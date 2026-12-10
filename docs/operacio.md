@@ -84,14 +84,14 @@ Es veuen a **Moviments** marcant «Inclou traspassos».
 Els avisos van als destinataris de cada espai (**Configuració**); els que no són
 de cap espai, com una sincronització fallida, van als destinataris generals.
 
-| Avís                           | Quan salta                                                   |
-| ------------------------------ | ------------------------------------------------------------ |
-| Possible descobert             | La projecció d'un espai baixa del seu llindar dins l'horitzó |
-| Consentiment a punt de caducar | 7, 3 i 1 dia abans                                           |
-| Consentiment caducat           | El banc rebutja la sessió                                    |
-| Canvi d'import d'un rebut      | L'últim rebut s'aparta més d'un 10% del que és habitual      |
-| Rebut que no ha arribat        | Han passat 7 dies de la data prevista                        |
-| Sincronització fallida         | L'intent del dia ha fallat                                   |
+| Avís                           | Quan salta                                                                                                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Possible descobert             | La projecció d'un espai baixa del seu llindar dins l'horitzó. El correu surt quan es crea l'avís; el resum de les 08:00 el porta si aquell correu no ha sortit |
+| Consentiment a punt de caducar | 7, 3 i 1 dia abans                                                                                                                                             |
+| Consentiment caducat           | El banc rebutja la sessió                                                                                                                                      |
+| Canvi d'import d'un rebut      | L'últim rebut s'aparta més d'un 10% del que és habitual                                                                                                        |
+| Rebut que no ha arribat        | Han passat 7 dies de la data prevista                                                                                                                          |
+| Sincronització fallida         | L'intent del dia ha fallat                                                                                                                                     |
 
 Cap avís es repeteix: la clau de deduplicació inclou el període. Si en descartes un, no
 torna.

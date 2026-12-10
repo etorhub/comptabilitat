@@ -7,6 +7,11 @@
  * configuration.
  *
  * A translation of `backend/app/workers/jobs/notify.py`.
+ *
+ * A projected overdraft does not wait for the digest: `checkOverdrafts`
+ * mails that one row as soon as it is created. A failed send leaves
+ * `notifiedAt` empty, so the digest (and, for a critical one, the hourly
+ * job) still picks it up.
  */
 
 import { and, asc, eq, isNull, ne } from "drizzle-orm";
@@ -45,10 +50,27 @@ export function recipientsOf(workspaceRecipients: readonly string[] | null): str
   return [...config.alertRecipients];
 }
 
+/** Heading and subtitle of one send. The digest and the hourly job omit both. */
+export interface NotifyOptions {
+  /**
+   * The hourly job. It only changes the heading: the caller has already
+   * kept the critical rows.
+   */
+  urgentOnly?: boolean;
+  /**
+   * Heading of this mail. A projected overdraft passes its own, so the
+   * message is not the daily digest. With a single alert, the subject is
+   * that alert's title.
+   */
+  title?: string;
+  /** Line under the heading. The workspace name is prefixed when there is one. */
+  subtitle?: string;
+}
+
 /**
  * Sends the alerts that have not been notified yet.
  *
- * With `nomesUrgents` only the critical ones come out, so that it can be
+ * With `urgentOnly` only the critical ones come out, so that it can be
  * called every hour without filling the inbox; the rest go in the daily digest.
  */
 export async function notifyPending(urgentOnly = false): Promise<string> {
@@ -63,6 +85,17 @@ export async function notifyPending(urgentOnly = false): Promise<string> {
     // «critical» < «info» < «warning» and the urgent ones come first.
     .orderBy(asc(alerts.severity), asc(alerts.createdAt));
 
+  return notifyAlerts(pending, { urgentOnly });
+}
+
+/**
+ * Sends exactly these alerts, grouped by workspace, and stamps `notifiedAt`
+ * on the ones that went out. A failed send leaves the stamp empty.
+ */
+export async function notifyAlerts(
+  pending: readonly Alert[],
+  options: NotifyOptions = {},
+): Promise<string> {
   if (pending.length === 0) return "Cap avis pendent d'enviar";
 
   const byWorkspace = new Map<number | null, Alert[]>();
@@ -92,10 +125,14 @@ export async function notifyPending(urgentOnly = false): Promise<string> {
       continue;
     }
 
-    const title = urgentOnly ? "Avis urgent de la comptabilitat" : "Resum d'avisos";
-    let subtitle = urgentOnly
-      ? "Hi ha una cosa que necessita atencio ara."
-      : `Avisos nous del ${dateShort(todayLocal())}.`;
+    const title =
+      options.title ??
+      (options.urgentOnly ? "Avis urgent de la comptabilitat" : "Resum d'avisos");
+    let subtitle =
+      options.subtitle ??
+      (options.urgentOnly
+        ? "Hi ha una cosa que necessita atencio ara."
+        : `Avisos nous del ${dateShort(todayLocal())}.`);
     if (workspace !== undefined) subtitle = `${workspace.name} · ${subtitle}`;
 
     const entries: SummaryEntry[] = workspaceAlerts.map((alert) => ({
@@ -109,10 +146,11 @@ export async function notifyPending(urgentOnly = false): Promise<string> {
     const { html, text } = await renderSummary(entries, title, subtitle);
     const name = workspace !== undefined ? `${title} · ${workspace.name}` : title;
     const first = workspaceAlerts[0];
-    const subject =
-      workspaceAlerts.length === 1 && first !== undefined
-        ? `${name}: ${first.title}`
-        : `${name} (${workspaceAlerts.length})`;
+    // A single descobert already names the workspace and the day in its title.
+    let subject = `${name} (${workspaceAlerts.length})`;
+    if (first !== undefined && workspaceAlerts.length === 1) {
+      subject = options.title !== undefined ? first.title : `${name}: ${first.title}`;
+    }
 
     if (!(await sendMail(subject, html, text, recipients))) {
       pendingUnsent += workspaceAlerts.length;
