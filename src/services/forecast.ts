@@ -14,6 +14,7 @@ import { config } from "../lib/config.ts";
 import { Decimal, money, toMoneyString, ZERO, type MoneyString } from "../lib/money.ts";
 import { addDays, daysBetween, todayLocal } from "../lib/time.ts";
 import { createAlert } from "./alerts.ts";
+import { notifyAlerts } from "./notify.ts";
 import { workspaceBalance, balanceSeries, type BalancePoint } from "./balances.ts";
 
 export interface EventExpected {
@@ -232,6 +233,15 @@ export async function checkOverdrafts(
       starting_balance: forecast.openingBalance,
     },
   });
+
+  // The same week does not create a second row, so it does not send again.
+  // A failed send leaves `notifiedAt` empty and the digest retries it.
+  if (createdOne) {
+    await notifyAlerts([createdOne], {
+      title: "Possible descobert",
+      subtitle: "La previsio baixa del llindar d'aquest espai.",
+    });
+  }
 
   return createdOne ? 1 : 0;
 }
