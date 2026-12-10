@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { checkDocument, type RuleName } from "../../htmx-contract/index.ts";
+import { checkDocument, type RuleName } from "htmx-contract";
 import type { ChatMessage } from "../../src/db/schema/index.ts";
 import { buildChatPrompt } from "../../src/lib/ollama/chat-prompts.ts";
 import { Message } from "../../src/routes/chat/chat.fragment.ts";

@@ -1,7 +1,7 @@
 /**
  * The HTMX contract, checked on every page of the application.
  *
- * `htmx-contract/` knows how to find the problems; this brings them to it. The
+ * The `htmx-contract` package knows how to find the problems; this brings them to it. The
  * difference matters: a tool that has to be called by hand is a tool somebody
  * will not call, and the four bugs that motivated it happened precisely because
  * the step that would have caught them —opening it in the browser— is skipped.
@@ -20,7 +20,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 
-import { checkDocument, formatViolations } from "../htmx-contract/index.ts";
+import { checkDocument, formatViolations } from "htmx-contract";
 import { db } from "../src/db/client.ts";
 import {
   accounts,

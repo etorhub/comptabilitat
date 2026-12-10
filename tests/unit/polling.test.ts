@@ -11,7 +11,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { checkDocument, type RuleName, type Violation } from "../../htmx-contract/index.ts";
+import { checkDocument, type RuleName, type Violation } from "htmx-contract";
 import { SyncState } from "../../src/routes/connections/connections.fragment.ts";
 import { Running } from "../../src/routes/jobs/jobs.fragment.ts";
 import { MAX_ATTEMPTS } from "../../src/lib/polling.ts";

@@ -17,7 +17,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
 
-import { checkDocument, formatViolations } from "../htmx-contract/index.ts";
+import { checkDocument, formatViolations } from "htmx-contract";
 import { db } from "../src/db/client.ts";
 import {
   accounts,

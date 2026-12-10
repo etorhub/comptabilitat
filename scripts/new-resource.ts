@@ -21,8 +21,8 @@
  *
  * The code it writes is English, as the rest of the repository is. The text
  * that reaches a screen and the URL segment stay Catalan: that is the
- * boundary `AGENTS.md` declares, and scaffolding that crossed it would teach
- * the opposite of the rule.
+ * language split `AGENTS.md` declares, and scaffolding that crossed it would
+ * teach the opposite of the rule.
  */
 
 import { mkdir, readdir } from "node:fs/promises";

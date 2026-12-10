@@ -32,10 +32,10 @@ They are Catalan on purpose, they are written down in `docs/operacio.md`, and
 renaming them buys nothing. Everything else under `.github/` and `scripts/` is
 code and is English.
 
-`htmx-contract/` is English like the rest, and on top of that it imports
-nothing from `src/`: it has to be liftable into a package of its own. If an
-extractable piece looks like it needs something from `src/`, it is cut wrong:
-pass it what it needs as an argument.
+The HTMX seam checker is the npm package `htmx-contract`. Tests import it as
+`htmx-contract`. Production code may import `htmx-contract/poll`, which is what
+`src/lib/polling.ts` does; the attempt parameter stays `intent`. Do not vendor
+the package back into the tree.
 
 ## The two commands
 

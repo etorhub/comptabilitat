@@ -30,9 +30,9 @@ These five explain half the rules, and all five were found by a person with a
 browser open, counting rows. Not one was caught by `tsc`, by oxlint, or by a
 route test.
 
-Now `htmx-contract/` catches them: the markup of each one is kept in
-`fixtures.ts` with a rule that fires on it. A rule that does not fail against its
-own bug is decoration.
+Now the `htmx-contract` package catches them: the markup of each one is kept in
+the package's fixtures, with a rule that fires on it. A rule that does not fail
+against its own bug is decoration.
 
 ### `e5dd962` — an error took away the row you were touching
 
@@ -234,22 +234,20 @@ an advisory lock in `migrate.ts` and is still to be done.)
 
 ---
 
-## Why `htmx-contract/` imports nothing
+## Why the checker is a package
 
-It is a piece that has to be liftable into a package of its own with a `git mv`.
+It used to live in this repository, in a directory that imported nothing, so it
+could leave with a `git mv`. It has left: it is [`htmx-contract`](https://www.npmjs.com/package/htmx-contract)
+on npm, and this application depends on it. Production code imports
+`htmx-contract/poll` because the poll bound is on the request path, which is
+why the package is a dependency and not a devDependency — the image installs
+with `bun install --production`. Tests import `htmx-contract`.
 
-The boundary that really stops that is the imports, and it is checked in full
-(`bun run boundary`): no file under `htmx-contract/` may import from `src/`,
-from `tests/`, or from any relative path escaping its own directory, and no
-package outside its allowlist — which is `bun:test` and nothing else. Language
-is no longer part of the check — the whole repository is English now, so there
-is nothing left to tell apart.
-
-**What it does not cover.** `swap.ts` is a **model** of HTMX 2, not HTMX. It
-does not see the CSS, nor whether the layout's `htmx:*` hooks run, nor the
+**What it does not cover.** The swap model is a **model** of HTMX 2, not HTMX.
+It does not see the CSS, nor whether the layout's `htmx:*` hooks run, nor the
 ECharts islands, nor any divergence between the model and the real algorithm.
-The list is in the [`htmx-contract/` README](../htmx-contract/README.md), and it
-is what has to be re-read whenever `public/htmx.min.js` is bumped.
+`MODELLED`, exported from `htmx-contract/swap`, is the list, and it is what has
+to be re-read whenever `public/htmx.min.js` is bumped.
 
 ## No retroactive recategorization
 

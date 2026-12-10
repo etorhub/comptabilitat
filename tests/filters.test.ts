@@ -12,7 +12,7 @@
 
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { attributeOf } from "../htmx-contract/index.ts";
+import { attributeOf } from "htmx-contract";
 import { db } from "../src/db/client.ts";
 import {
   accounts,

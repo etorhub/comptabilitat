@@ -17,8 +17,7 @@ jobs:
   fast:
     # No database service and no DATABASE_URL: if a test in this round gets as
     # far as making a query, it fails here. That is what keeps the separation
-    # honest, and what proves `htmx-contract/` can be lifted into a package of
-    # its own.
+    # honest.
     runs-on: ubuntu-latest
 
     env:
@@ -84,9 +83,6 @@ jobs:
 
       - name: Format
         run: bun run format:check
-
-      - name: Boundary of the extractable pieces
-        run: bun run boundary
 
       # The generated tables come from `src/lib/oob.ts` and `src/routes/`. This
       # is the step that stops the documentation drifting away from the code,

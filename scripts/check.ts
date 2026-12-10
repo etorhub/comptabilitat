@@ -35,11 +35,6 @@ const STEPS: Step[] = [
     fix: "Run `bun run format`. Nothing needs fixing by hand.",
   },
   {
-    name: "boundary",
-    command: ["bun", "run", "boundary"],
-    fix: "`htmx-contract/` may not import from the application. See AGENTS.md.",
-  },
-  {
     name: "docs",
     command: ["bun", "run", "docs:check"],
     fix: "Run `bun run docs`. The generated tables are not edited by hand.",

@@ -6,13 +6,14 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 # Les dependencies primer, perque la capa es reaprofiti mentre no canviïn.
+# `src/lib/polling.ts` importa `htmx-contract/poll` en temps d'execucio, aixi
+# que el paquet es una dependencia i no de desenvolupament: aquest install es
+# `--production`.
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 
 COPY tsconfig.json drizzle.config.ts ./
 COPY src ./src
-# `src/lib/polling.ts` importa `htmx-contract/poll.ts` en temps d'execucio.
-COPY htmx-contract ./htmx-contract
 COPY drizzle ./drizzle
 COPY public ./public
 COPY docker-entrypoint.sh ./
