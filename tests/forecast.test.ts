@@ -442,7 +442,7 @@ describe("the overdraft alert", () => {
     expect(alert?.ledgerId).toBe(workspace.id);
   });
 
-  test("is not repeated within the same week", async () => {
+  test("is not opened again while the breach stays the same", async () => {
     const [category] = await db
       .insert(categories)
       .values({

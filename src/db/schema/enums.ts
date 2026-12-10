@@ -213,6 +213,10 @@ export const ALERT_SEVERITIES = values("info", "warning", "critical");
 export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
 export const alertSeveritySchema = z.enum(ALERT_SEVERITIES);
 
-export const ALERT_STATUSES = values("new", "read", "dismissed");
+/**
+ * `resolved` is set when the condition clears. The column is a `varchar(32)`
+ * with no CHECK, so existing rows stay valid and no migration is needed.
+ */
+export const ALERT_STATUSES = values("new", "read", "dismissed", "resolved");
 export type AlertStatus = (typeof ALERT_STATUSES)[number];
 export const alertStatusSchema = z.enum(ALERT_STATUSES);

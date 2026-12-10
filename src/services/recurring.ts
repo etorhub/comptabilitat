@@ -26,7 +26,7 @@ import {
 import { ConflictError } from "../lib/http.ts";
 import { addDays, daysBetween, todayLocal } from "../lib/time.ts";
 import { Decimal, money, toMoneyString, type MoneyString } from "../lib/money.ts";
-import { createAlert } from "./alerts.ts";
+import { createAlert, resolveAlert } from "./alerts.ts";
 import { categoryInWorkspace } from "./categories.ts";
 
 const CADENCE_TOLERANCE_DAYS: Record<Cadence, number> = {
@@ -236,13 +236,14 @@ async function evaluateGroup(
         .gt(money(existing.amountTolerance))
     ) {
       const goesUp = money(last.amount).abs().gt(money(existing.expectedAmount).abs());
-      const createdOne = await createAlert({
+      const written = await createAlert({
         type: "recurring_amount_change",
         ledgerId,
-        dedupKey: `amount-change:${existing.id}:${lastDate}`,
+        dedupKey: `amount-change:${existing.id}`,
         title: `${existing.label}: l'import ${goesUp ? "puja" : "baixa"} a ${money(last.amount).abs().toFixed(2)} EUR`,
-        body: `L'import habitual era de ${money(existing.expectedAmount).abs().toFixed(2)} EUR i l'ultim rebut ha estat de ${money(last.amount).abs().toFixed(2)} EUR.`,
+        body: `L'import habitual era de ${money(existing.expectedAmount).abs().toFixed(2)} EUR i l'últim rebut ha estat de ${money(last.amount).abs().toFixed(2)} EUR.`,
         severity: "warning",
+        situation: { day: lastDate, amount: last.amount },
         payload: {
           series_id: existing.id,
           previous_amount: existing.expectedAmount,
@@ -250,7 +251,7 @@ async function evaluateGroup(
           transaction_id: last.id,
         },
       });
-      if (createdOne) stats.alertList += 1;
+      if (written?.created) stats.alertList += 1;
     }
 
     // If the detected amount diverges a lot with average, no warning is needed: it is already refreshed.
@@ -540,8 +541,10 @@ export async function updateSeriesAmount(
  * ended. Confirmed ones with `amount_mode: exact` do **not** end on their own
  * (the person wants them in the forecast); they only warn.
  */
-export async function checkMissingBills(ledgerId: number): Promise<number> {
-  const today = todayLocal();
+export async function checkMissingBills(
+  ledgerId: number,
+  today = todayLocal(),
+): Promise<number> {
   let created = 0;
 
   const dueSeries = await db
@@ -567,7 +570,10 @@ export async function checkMissingBills(ledgerId: number): Promise<number> {
     if (expected === null) continue;
 
     const daysLate = daysBetween(expected, today);
-    if (daysLate < MISSING_GRACE_DAYS) continue;
+    if (daysLate < MISSING_GRACE_DAYS) {
+      await resolveAlert(`missing:${series.id}`);
+      continue;
+    }
 
     if (daysLate > series.intervalDays + MISSING_GRACE_DAYS) {
       // Confirmed exact ones stay active; average ones can end.
@@ -577,19 +583,24 @@ export async function checkMissingBills(ledgerId: number): Promise<number> {
         .update(recurringSeries)
         .set({ status: "ended" })
         .where(eq(recurringSeries.id, series.id));
+      await resolveAlert(`missing:${series.id}`);
       continue;
     }
 
-    const createdOne = await createAlert({
+    const income = money(series.expectedAmount).isPositive();
+    const written = await createAlert({
       type: "recurring_missing",
       ledgerId,
-      dedupKey: `missing:${series.id}:${expected}`,
-      title: `${series.label}: no ha arribat el rebut previst`,
+      dedupKey: `missing:${series.id}`,
+      title: income
+        ? `${series.label}: no ha arribat l'ingrés previst`
+        : `${series.label}: no ha arribat el rebut previst`,
       body: `S'esperava un import aproximat de ${money(series.expectedAmount).abs().toFixed(2)} EUR i encara no consta.`,
       severity: "info",
+      situation: { day: expected, amount: series.expectedAmount },
       payload: { series_id: series.id, expected_date: expected },
     });
-    if (createdOne) created += 1;
+    if (written?.created) created += 1;
   }
 
   return created;
