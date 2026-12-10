@@ -10,6 +10,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  openMonth,
   reportFiltersSchema,
   reportFiltersToQuery,
   reportRange,
@@ -24,23 +25,56 @@ const fromQuery = (q: string) => Object.fromEntries(new URLSearchParams(q.replac
 describe("the report filters", () => {
   test("read des, fins and mesos", () => {
     const f = reportFiltersSchema.parse({ des: "2026-07-01", fins: "2026-07-31", mesos: "24" });
-    expect(f).toEqual({ des: "2026-07-01", to: "2026-07-31", months: 24 });
+    expect(f).toEqual({
+      des: "2026-07-01",
+      to: "2026-07-31",
+      months: 24,
+      criterion: "dates",
+    });
   });
 
   test("what the page writes is what it reads back", () => {
-    const f = reportFiltersSchema.parse({ des: "2026-01-01", fins: "2026-06-30", mesos: "6" });
-    const query = reportFiltersToQuery(f);
-    expect(query).toBe("?des=2026-01-01&fins=2026-06-30&mesos=6");
-    expect(reportFiltersSchema.parse(fromQuery(query))).toEqual(f);
+    const dates = reportFiltersSchema.parse({
+      des: "2026-01-01",
+      fins: "2026-06-30",
+      criteri: "dates",
+    });
+    const datesQuery = reportFiltersToQuery(dates);
+    expect(datesQuery).toBe("?des=2026-01-01&fins=2026-06-30&criteri=dates");
+    expect(reportFiltersSchema.parse(fromQuery(datesQuery))).toEqual(dates);
+
+    const months = reportFiltersSchema.parse({ mesos: "6", criteri: "mesos" });
+    const monthsQuery = reportFiltersToQuery(months);
+    expect(monthsQuery).toBe("?mesos=6&criteri=mesos");
+    expect(reportFiltersSchema.parse(fromQuery(monthsQuery))).toEqual(months);
   });
 
-  test("the range is the filters, or the last months up to today", () => {
-    const empty = reportFiltersSchema.parse({});
-    expect(reportRange(empty, "2026-09-27")).toEqual(["2025-09-20", "2026-09-27"]);
-    const six = reportFiltersSchema.parse({ mesos: "6" });
-    expect(reportRange(six, "2026-09-27")[0]).toBe("2026-03-25");
-    const fixed = reportFiltersSchema.parse({ des: "2026-07-01", fins: "2026-07-31" });
-    expect(reportRange(fixed, "2026-09-27")).toEqual(["2026-07-01", "2026-07-31"]);
+  test("twelve months are the last twelve complete ones", () => {
+    const filters = reportFiltersSchema.parse({ mesos: "12" });
+    expect(reportRange(filters, "2026-12-10")).toEqual(["2025-12-01", "2026-11-30"]);
+
+    const open = openMonth(filters, "2026-12-10");
+    expect(open).toEqual({ periode: "2026-12", inProgress: true });
+    // The total stops the day before the open month, so December is not in it.
+    expect(reportRange(filters, "2026-12-10")[1] < `${open?.periode}-01`).toBe(true);
+  });
+
+  test("an explicit range wins over mesos", () => {
+    const filters = reportFiltersSchema.parse({
+      des: "2026-07-01",
+      fins: "2026-07-31",
+      mesos: "12",
+    });
+    expect(filters.criterion).toBe("dates");
+    expect(reportRange(filters, "2026-12-10")).toEqual(["2026-07-01", "2026-07-31"]);
+    expect(openMonth(filters, "2026-12-10")).toBeNull();
+  });
+
+  test("the export query uses that same range", () => {
+    const filters = reportFiltersSchema.parse({ mesos: "6" });
+    const again = reportFiltersSchema.parse(fromQuery(reportFiltersToQuery(filters)));
+    expect(reportRange(again, "2026-12-10")).toEqual(["2026-06-01", "2026-11-30"]);
+    expect(reportRange(again, "2026-12-10")).toEqual(reportRange(filters, "2026-12-10"));
   });
 });
 

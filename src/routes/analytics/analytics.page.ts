@@ -6,7 +6,7 @@ import { html } from "hono/html";
 
 import type { Html } from "../../lib/html.ts";
 import { formatMoney, money } from "../../lib/money.ts";
-import { formatDate } from "../../lib/time.ts";
+import { formatDate, formatMonth } from "../../lib/time.ts";
 import type { BalancePoint, MonthlyBalanceChanges } from "../../services/balances.ts";
 import type { Forecast } from "../../services/forecast.ts";
 import {
@@ -126,6 +126,8 @@ export interface ReportsPageProps {
   incomeByCategory: CategoryPart[];
   merchantList: MerchantPart[];
   transfers: TransferSummary;
+  /** `YYYY-MM` of the open month, when the preset leaves it out of the totals. */
+  openMonth: string | null;
 }
 
 export function ReportsPage(props: ReportsPageProps): Html {
@@ -140,6 +142,7 @@ export function ReportsPage(props: ReportsPageProps): Html {
     incomeByCategory,
     merchantList,
     transfers,
+    openMonth,
   } = props;
 
   return html`
@@ -156,20 +159,40 @@ export function ReportsPage(props: ReportsPageProps): Html {
       hx-swap="outerHTML"
       hx-trigger="change"
     >
+      <input type="hidden" name="criteri" value="${filters.criterion}" />
       <label class="camp camp-linia camp-estret">
         <span class="camp-etiqueta">Des de</span>
-        <input type="date" name="des" value="${filters.des ?? ""}" />
+        <input
+          type="date"
+          name="des"
+          value="${filters.criterion === "dates" ? (filters.des ?? "") : ""}"
+          onchange="this.form.criteri.value='dates'; this.form.mesos.value='';"
+        />
       </label>
       <label class="camp camp-linia camp-estret">
         <span class="camp-etiqueta">Fins a</span>
-        <input type="date" name="fins" value="${filters.to ?? ""}" />
+        <input
+          type="date"
+          name="fins"
+          value="${filters.criterion === "dates" ? (filters.to ?? "") : ""}"
+          onchange="this.form.criteri.value='dates'; this.form.mesos.value='';"
+        />
       </label>
       <label class="camp camp-linia camp-estret">
         <span class="camp-etiqueta">Mesos</span>
-        <select name="mesos">
+        <select
+          name="mesos"
+          onchange="this.form.criteri.value='mesos'; this.form.des.value=''; this.form.fins.value='';"
+        >
+          <option value="" ${filters.criterion === "dates" ? "selected" : ""}></option>
           ${[6, 12, 24, 36].map(
             (m) =>
-              html`<option value="${m}" ${m === filters.months ? "selected" : ""}>${m}</option>`,
+              html`<option
+                value="${m}"
+                ${filters.criterion === "mesos" && m === filters.months ? "selected" : ""}
+              >
+                ${m}
+              </option>`,
           )}
         </select>
       </label>
@@ -184,6 +207,7 @@ export function ReportsPage(props: ReportsPageProps): Html {
       incomeByCategory,
       merchantList,
       transfers,
+      openMonth,
     })}
   ` as Html;
 }
@@ -197,6 +221,7 @@ export interface ReportsContentProps {
   incomeByCategory: CategoryPart[];
   merchantList: MerchantPart[];
   transfers: TransferSummary;
+  openMonth: string | null;
 }
 
 export function ReportsContent(props: ReportsContentProps): Html {
@@ -209,6 +234,7 @@ export function ReportsContent(props: ReportsContentProps): Html {
     incomeByCategory,
     merchantList,
     transfers,
+    openMonth,
   } = props;
   const transferNote = describeTransfers(transfers);
   // Inside the swapped piece, so they follow the filters: what you download is
@@ -232,6 +258,14 @@ export function ReportsContent(props: ReportsContentProps): Html {
     </div>
 
     ${transferNote ? html`<p class="text-suau">${transferNote}</p>` : ""}
+    ${
+      openMonth
+        ? html`<p class="text-suau">
+            ${formatMonth(openMonth)} encara no s'ha tancat: es veu al gràfic, però no entra als
+            totals ni a la línia del resultat.
+          </p>`
+        : ""
+    }
 
     ${MonthlyChart(monthly)} ${MerchantChart(merchantList)}
 

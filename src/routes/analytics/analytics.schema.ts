@@ -6,7 +6,7 @@
 
 import { z } from "zod/v4";
 
-import { addDays } from "../../lib/time.ts";
+import { addDays, addMonths } from "../../lib/time.ts";
 
 export const dashboardSchema = z.object({
   days: z.coerce.number().int().min(7).max(1095).default(180),
@@ -19,40 +19,83 @@ const isoDate = z
   .or(z.literal(""))
   .transform((v) => (v ? v : null));
 
+const blankToUndefined = (value: unknown) =>
+  value === "" || value === undefined || value === null ? undefined : value;
+
 /**
  * The report filters.
  *
- * The keys are the wire format (`des`, `fins`, `mesos`: what the form and
- * `reportFiltersToQuery()` send) and are translated to the code's names in the
- * transform. They were once renamed along with the identifiers, and from then
- * on «Fins a» and «Mesos» were silently ignored.
+ * The keys are the wire format (`des`, `fins`, `mesos`, `criteri`: what the
+ * form and `reportFiltersToQuery()` send) and are translated to the code's
+ * names in the transform. They were once renamed along with the identifiers,
+ * and from then on «Fins a» and «Mesos» were silently ignored.
+ *
+ * `criteri` says which control is in force. An old link with only `des` or
+ * `fins` is still a date range.
  */
 export const reportFiltersSchema = z
   .object({
     des: isoDate,
     fins: isoDate,
-    mesos: z.coerce.number().int().min(1).max(60).default(12),
+    mesos: z.preprocess(blankToUndefined, z.coerce.number().int().min(1).max(60).default(12)),
+    criteri: z.preprocess(blankToUndefined, z.enum(["mesos", "dates"]).optional()),
   })
-  .transform(({ des, fins, mesos }) => ({ des, to: fins, months: mesos }));
+  .transform(({ des, fins, mesos, criteri }) => ({
+    des,
+    to: fins,
+    months: mesos,
+    criterion: criteri ?? (des !== null || fins !== null ? "dates" : "mesos"),
+  }));
 
 export type ReportFilters = z.infer<typeof reportFiltersSchema>;
 
 export function reportFiltersToQuery(f: ReportFilters): string {
   const p = new URLSearchParams();
-  if (f.des) p.set("des", f.des);
-  if (f.to) p.set("fins", f.to);
-  if (f.months !== 12) p.set("mesos", String(f.months));
+  if (f.criterion === "dates") {
+    if (f.des) p.set("des", f.des);
+    if (f.to) p.set("fins", f.to);
+  } else if (f.months !== 12) {
+    p.set("mesos", String(f.months));
+  }
+  p.set("criteri", f.criterion);
   const q = p.toString();
   return q ? `?${q}` : "";
 }
 
 /**
- * The dates a report covers: what the filters say, or the last `months`
- * months up to today. The page and both downloads go through here, so what
- * you download is what you are looking at.
+ * The dates a report covers.
+ *
+ * «Mesos» is the last complete months: on 10 Dec 2026, twelve months is
+ * 1 Dec 2025 through 30 Nov 2026. The open month is not in this range, so
+ * the totals, the averages and the downloads leave it out. An explicit
+ * `des`/`fins` wins, including an old link that never sent `criteri`.
+ *
+ * The page and both downloads go through here, so what you download is what
+ * you are looking at.
  */
 export function reportRange(filters: ReportFilters, today: string): [string, string] {
-  return [filters.des ?? addDays(today, -filters.months * 31), filters.to ?? today];
+  if (filters.criterion === "dates") {
+    return [filters.des ?? addDays(today, -filters.months * 31), filters.to ?? today];
+  }
+
+  const endMonth = addMonths(today.slice(0, 7), -1);
+  const startMonth = addMonths(endMonth, -(filters.months - 1));
+  return [`${startMonth}-01`, addDays(`${addMonths(endMonth, 1)}-01`, -1)];
+}
+
+/**
+ * The month that is still open, when the preset is «mesos».
+ *
+ * It is drawn on the chart and flagged so the result line does not treat it
+ * as a finished month. A date range has none: the person asked for those
+ * days, partial or not.
+ */
+export function openMonth(
+  filters: ReportFilters,
+  today: string,
+): { periode: string; inProgress: true } | null {
+  if (filters.criterion !== "mesos") return null;
+  return { periode: today.slice(0, 7), inProgress: true };
 }
 
 export const forecastSchema = z.object({

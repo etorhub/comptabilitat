@@ -91,6 +91,8 @@ export interface MonthlyPoint {
   /** Expenses that are not from a recurring series. */
   variableExpenses: MoneyString;
   cleaned: MoneyString;
+  /** The month is not over. Totals skip it, and the result line does not plot it. */
+  inProgress?: boolean;
 }
 
 /** The transaction has at least one occurrence in `recurring_occurrences`. */

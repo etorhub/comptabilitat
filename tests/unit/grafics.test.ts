@@ -55,6 +55,7 @@ describe("grafics contract", () => {
     expect(graficsJs).toContain("d.fixedExpenses");
     expect(graficsJs).toContain("d.variableExpenses");
     expect(graficsJs).toContain("d.cleaned");
+    expect(graficsJs).toContain("d.inProgress");
     expect(graficsJs).not.toContain("d.ingressos");
     expect(graficsJs).not.toContain("d.despesesFixes");
   });
