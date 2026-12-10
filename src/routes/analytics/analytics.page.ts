@@ -6,14 +6,16 @@ import { html } from "hono/html";
 
 import type { Html } from "../../lib/html.ts";
 import { formatMoney, money } from "../../lib/money.ts";
-import { formatDate } from "../../lib/time.ts";
+import { formatDate, formatMonth } from "../../lib/time.ts";
 import type { BalancePoint, MonthlyBalanceChanges } from "../../services/balances.ts";
 import type { Forecast } from "../../services/forecast.ts";
-import type {
-  IncomeAndExpenses,
-  MonthlyPoint,
-  CategoryPart,
-  MerchantPart,
+import {
+  describeTransfers,
+  type IncomeAndExpenses,
+  type MonthlyPoint,
+  type CategoryPart,
+  type MerchantPart,
+  type TransferSummary,
 } from "../../services/reports.ts";
 import {
   CategoryChart,
@@ -123,6 +125,9 @@ export interface ReportsPageProps {
   expensesPerCategory: CategoryPart[];
   incomeByCategory: CategoryPart[];
   merchantList: MerchantPart[];
+  transfers: TransferSummary;
+  /** `YYYY-MM` of the open month, when the preset leaves it out of the totals. */
+  openMonth: string | null;
 }
 
 export function ReportsPage(props: ReportsPageProps): Html {
@@ -136,6 +141,8 @@ export function ReportsPage(props: ReportsPageProps): Html {
     expensesPerCategory,
     incomeByCategory,
     merchantList,
+    transfers,
+    openMonth,
   } = props;
 
   return html`
@@ -152,20 +159,40 @@ export function ReportsPage(props: ReportsPageProps): Html {
       hx-swap="outerHTML"
       hx-trigger="change"
     >
+      <input type="hidden" name="criteri" value="${filters.criterion}" />
       <label class="camp camp-linia camp-estret">
         <span class="camp-etiqueta">Des de</span>
-        <input type="date" name="des" value="${filters.des ?? ""}" />
+        <input
+          type="date"
+          name="des"
+          value="${filters.criterion === "dates" ? (filters.des ?? "") : ""}"
+          onchange="this.form.criteri.value='dates'; this.form.mesos.value='';"
+        />
       </label>
       <label class="camp camp-linia camp-estret">
         <span class="camp-etiqueta">Fins a</span>
-        <input type="date" name="fins" value="${filters.to ?? ""}" />
+        <input
+          type="date"
+          name="fins"
+          value="${filters.criterion === "dates" ? (filters.to ?? "") : ""}"
+          onchange="this.form.criteri.value='dates'; this.form.mesos.value='';"
+        />
       </label>
       <label class="camp camp-linia camp-estret">
         <span class="camp-etiqueta">Mesos</span>
-        <select name="mesos">
+        <select
+          name="mesos"
+          onchange="this.form.criteri.value='mesos'; this.form.des.value=''; this.form.fins.value='';"
+        >
+          <option value="" ${filters.criterion === "dates" ? "selected" : ""}></option>
           ${[6, 12, 24, 36].map(
             (m) =>
-              html`<option value="${m}" ${m === filters.months ? "selected" : ""}>${m}</option>`,
+              html`<option
+                value="${m}"
+                ${filters.criterion === "mesos" && m === filters.months ? "selected" : ""}
+              >
+                ${m}
+              </option>`,
           )}
         </select>
       </label>
@@ -179,6 +206,8 @@ export function ReportsPage(props: ReportsPageProps): Html {
       expensesPerCategory,
       incomeByCategory,
       merchantList,
+      transfers,
+      openMonth,
     })}
   ` as Html;
 }
@@ -191,6 +220,8 @@ export interface ReportsContentProps {
   expensesPerCategory: CategoryPart[];
   incomeByCategory: CategoryPart[];
   merchantList: MerchantPart[];
+  transfers: TransferSummary;
+  openMonth: string | null;
 }
 
 export function ReportsContent(props: ReportsContentProps): Html {
@@ -202,7 +233,10 @@ export function ReportsContent(props: ReportsContentProps): Html {
     expensesPerCategory,
     incomeByCategory,
     merchantList,
+    transfers,
+    openMonth,
   } = props;
+  const transferNote = describeTransfers(transfers);
   // Inside the swapped piece, so they follow the filters: what you download is
   // what you are looking at.
   const query = reportFiltersToQuery(filters);
@@ -222,6 +256,16 @@ export function ReportsContent(props: ReportsContentProps): Html {
         to: totals.cleaned.startsWith("-") ? "negatiu" : "positiu",
       })}
     </div>
+
+    ${transferNote ? html`<p class="text-suau">${transferNote}</p>` : ""}
+    ${
+      openMonth
+        ? html`<p class="text-suau">
+            ${formatMonth(openMonth)} encara no s'ha tancat: es veu al gràfic, però no entra als
+            totals ni a la línia del resultat.
+          </p>`
+        : ""
+    }
 
     ${MonthlyChart(monthly)} ${MerchantChart(merchantList)}
 
@@ -246,6 +290,21 @@ export function ForecastPage({ code, forecast }: ForecastPageProps): Html {
   return ForecastContent({ code, forecast });
 }
 
+function forecastOutlook(forecast: Forecast): string {
+  const rate = `La despesa variable mitjana és ${formatMoney(forecast.dailySpend)} al dia.`;
+  if (forecast.nextIncome !== null && forecast.lowPoint !== null) {
+    return (
+      `${rate} Abans de l'ingrés del ${formatDate(forecast.nextIncome.day)} ` +
+      `(${formatMoney(forecast.nextIncome.amount)}), el punt més baix previst és ` +
+      `${formatMoney(forecast.lowPoint.amount)} el ${formatDate(forecast.lowPoint.day)}.`
+    );
+  }
+  if (forecast.lowPoint !== null) {
+    return `${rate} El punt més baix previst és ${formatMoney(forecast.lowPoint.amount)} el ${formatDate(forecast.lowPoint.day)}.`;
+  }
+  return rate;
+}
+
 export function ForecastContent({
   code,
   forecast,
@@ -262,12 +321,13 @@ export function ForecastContent({
     <div class="dues-columnes previsio-cap">
       <div>
         <header class="capçalera">
-          <h1>Previsio</h1>
+          <h1>Previsió</h1>
           <p class="text-suau">
-            Al saldo d'avui s'hi sumen els rebuts previstos que has confirmat a
-            Recurrents (import fix o mitjana recent). Serveix per veure si
-            arribaras a la propera nomina sense passar del llindar.
+            Al saldo d'avui s'hi sumen els rebuts confirmats i s'hi resta la despesa
+            variable mitjana dels darrers 12 mesos tancats. La línia optimista només
+            compta els rebuts; la pessimista, un ritme de despesa més alt.
           </p>
+          <p class="text-suau">${forecastOutlook(forecast)}</p>
         </header>
 
         ${
@@ -306,7 +366,7 @@ export function ForecastContent({
         ${Stat({ tag: "Saldo d'avui", value: formatMoney(forecast.openingBalance) })}
         ${Stat({ tag: "Llindar de descobert", value: formatMoney(forecast.threshold) })}
         ${Stat({
-          tag: `D'aqui a ${forecast.horizonDays} dies`,
+          tag: `D'aquí a ${forecast.horizonDays} dies`,
           value: formatMoney(finalBalance),
           to: difference.isNegative() ? "negatiu" : difference.isPositive() ? "positiu" : "",
           detail: difference.isZero() ? "igual que avui" : `${differenceText} respecte d'avui`,

@@ -17,7 +17,7 @@ import { config, ebRedirectUrl } from "../lib/config.ts";
 import { EnableBankingClient } from "../lib/enablebanking/client.ts";
 import { parseAccount } from "../lib/enablebanking/parsing.ts";
 import { daysBetween, todayLocal } from "../lib/time.ts";
-import { createAlert } from "./alerts.ts";
+import { createAlert, resolveAlert } from "./alerts.ts";
 
 // --- Authorization -----------------------------------------------------------
 
@@ -202,26 +202,38 @@ export async function checkConsents(): Promise<number> {
 
     const days = daysBetween(today, connection.validUntil.toISOString().slice(0, 10));
 
+    const expiringKey = `consent-expiring:${connection.id}`;
+
     if (days < 0) {
       await db
         .update(bankConnections)
         .set({ status: "expired" })
         .where(eq(bankConnections.id, connection.id));
+      await resolveAlert(expiringKey);
       continue;
     }
 
-    if (![7, 3, 1].includes(days)) continue;
+    // Still inside the window, but not one of the three warning days: keep
+    // the row that 7, 3 or 1 already opened. Past a week out, it has cleared.
+    if (![7, 3, 1].includes(days)) {
+      if (days > 7) await resolveAlert(expiringKey);
+      continue;
+    }
 
-    const createdOne = await createAlert({
+    const written = await createAlert({
       type: "consent_expiring",
       ledgerId: null,
-      dedupKey: `consent-expiring:${connection.id}:${days}`,
+      dedupKey: expiringKey,
       title: `${connection.aspspName}: el consentiment caduca en ${days} ${days === 1 ? "dia" : "dies"}`,
-      body: "Cal tornar a autoritzar el banc des de Connexions abans que caduqui, o la importacio s'aturara.",
+      body: "Cal tornar a autoritzar el banc des de Connexions abans que caduqui, o la importació s'aturarà.",
       severity: days <= 1 ? "critical" : "warning",
+      situation: {
+        day: connection.validUntil.toISOString().slice(0, 10),
+        amount: String(days),
+      },
       payload: { connection_id: connection.id, days_left: days },
     });
-    if (createdOne) created += 1;
+    if (written?.created) created += 1;
   }
 
   return created;

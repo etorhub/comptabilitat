@@ -166,7 +166,7 @@ describe("Informes", () => {
     );
     expect(res.status).toBe(200);
     expect(res.headers.get("HX-Push-Url")).toBe(
-      "/e/personal/informes?des=2026-07-01&fins=2026-07-31",
+      "/e/personal/informes?des=2026-07-01&fins=2026-07-31&criteri=dates",
     );
     const html = await res.text();
     expect(html).toContain("1.000,00");
@@ -183,10 +183,10 @@ describe("Informes", () => {
       )
     ).text();
     expect(await hrefOf(html, 'a[href*="informe.xlsx"]')).toBe(
-      "/e/personal/informes/informe.xlsx?des=2026-07-01&fins=2026-07-31&mesos=6",
+      "/e/personal/informes/informe.xlsx?des=2026-07-01&fins=2026-07-31&criteri=dates",
     );
     expect(await hrefOf(html, 'a[href*="informe.pdf"]')).toBe(
-      "/e/personal/informes/informe.pdf?des=2026-07-01&fins=2026-07-31&mesos=6",
+      "/e/personal/informes/informe.pdf?des=2026-07-01&fins=2026-07-31&criteri=dates",
     );
 
     const xlsx = await requestAs(anna, "/e/personal/informes/informe.xlsx?mesos=6");

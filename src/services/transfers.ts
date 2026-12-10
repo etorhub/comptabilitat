@@ -1,20 +1,20 @@
 /**
- * Pairing of transfers between the owner's own accounts.
+ * Pairing of transfers between accounts this installation knows.
  *
- * Moving money between two accounts **of the same workspace** is neither
- * income nor expense: it only changes place. When an equal debit and credit
- * are paired, they stay out of the reports.
+ * Moving money between two of those accounts is neither income nor expense.
+ * When the two accounts are in the same workspace, the pair disappears from
+ * the reports entirely. When they are in different workspaces, each side
+ * still leaves income and expenses, and the report shows it on its own
+ * Traspassos line. A payment to someone else has no second leg here, so it
+ * stays spending: the bank's word «transferència» is not the rule.
  *
- * What arrives **from another workspace**, on the other hand, does count: to
- * whoever looks at Calella, money coming in is a real credit, and where it
- * comes from is not their business. That is why all of this happens inside a
- * single workspace.
- *
+ * The debit we start from belongs to `ledgerId`. The credit can sit in any
+ * workspace. The classification job calls this once per workspace, so a
+ * cross-workspace pair is found from the side the money left.
  */
 
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, gte, isNull } from "drizzle-orm";
 
-import { countableTransactions } from "./filters.ts";
 import { db } from "../db/client.ts";
 import { transactions } from "../db/schema/index.ts";
 import { money } from "../lib/money.ts";
@@ -26,36 +26,71 @@ const MATCH_WINDOW_DAYS = 3;
 
 interface Candidate {
   id: number;
+  ledgerId: number;
   accountId: number;
   bookingDate: string;
   amount: string;
   categoryId: number | null;
 }
 
-/** Pairs equivalent debits and credits between accounts of the same workspace. */
-export async function detectTransfers(ledgerId: number, lookbackDays = 120): Promise<number> {
-  const des = addDays(todayLocal(), -lookbackDays);
+/**
+ * Pairs equivalent debits and credits.
+ *
+ * Every still-unpaired booked row is a candidate. `lookbackDays` limits that
+ * scan when a caller asks; the nightly job does not, so a report of twelve
+ * months cannot keep a pair that is older than the old 120-day window.
+ */
+export async function detectTransfers(
+  ledgerId: number,
+  lookbackDays?: number,
+): Promise<number> {
+  const dateFrom = lookbackDays === undefined ? null : addDays(todayLocal(), -lookbackDays);
 
-  const candidates = await db
+  const rows = await db
     .select({
       id: transactions.id,
+      ledgerId: transactions.ledgerId,
       accountId: transactions.accountId,
       bookingDate: transactions.bookingDate,
       amount: transactions.amount,
       categoryId: transactions.categoryId,
     })
     .from(transactions)
-    // The same filter the reports use. The `is_excluded` here is not a detail:
-    // pairing an excluded transaction would write the group **on the other
-    // leg** and take it out of the reports without anyone asking.
-    .where(countableTransactions({ workspaces: ledgerId, des }))
+    // `is_excluded` is not a detail: pairing an excluded transaction would
+    // write the group **on the other leg** and take it out of the reports
+    // without anyone asking.
+    .where(
+      and(
+        eq(transactions.status, "booked"),
+        isNull(transactions.transferGroupId),
+        eq(transactions.isExcluded, false),
+        dateFrom === null ? undefined : gte(transactions.bookingDate, dateFrom),
+      ),
+    )
     .orderBy(asc(transactions.bookingDate), asc(transactions.id));
 
-  const debits = candidates.filter((c) => money(c.amount).isNegative());
+  const candidates: Candidate[] = [];
+  for (const row of rows) {
+    if (row.ledgerId === null) continue;
+    candidates.push({ ...row, ledgerId: row.ledgerId });
+  }
+
+  const debits = candidates.filter(
+    (c) => c.ledgerId === ledgerId && money(c.amount).isNegative(),
+  );
   const entries = candidates.filter((c) => money(c.amount).isPositive());
   if (debits.length === 0 || entries.length === 0) return 0;
 
-  const category = await transferCategory(ledgerId);
+  const categoryIds = new Map<number, number | null>();
+  const categoryFor = async (owner: number): Promise<number | null> => {
+    const known = categoryIds.get(owner);
+    if (known !== undefined) return known;
+    const category = await transferCategory(owner);
+    const id = category?.id ?? null;
+    categoryIds.set(owner, id);
+    return id;
+  };
+
   const spent = new Set<number>();
   let pairs = 0;
 
@@ -78,10 +113,12 @@ export async function detectTransfers(ledgerId: number, lookbackDays = 120): Pro
         // compile, instead of being written silently.
         const changes: Partial<typeof transactions.$inferInsert> = { transferGroupId: group };
 
-        // Only a leg with no category gets the transfer one: whatever is
-        // already categorized is never edited.
-        if (category !== null && item.categoryId === null) {
-          changes.categoryId = category.id;
+        // Only a leg with no category gets the transfer one, and it gets the
+        // category of **its own** workspace. Whatever is already categorized
+        // is never edited.
+        const categoryId = await categoryFor(item.ledgerId);
+        if (categoryId !== null && item.categoryId === null) {
+          changes.categoryId = categoryId;
           changes.categorySource = "rule";
           changes.categoryConfidence = 1;
           changes.needsReview = false;
@@ -97,7 +134,7 @@ export async function detectTransfers(ledgerId: number, lookbackDays = 120): Pro
   }
 
   if (pairs > 0) {
-    console.info(`[traspassos] ${pairs} aparellats dins de l'espai ${ledgerId}`);
+    console.info(`[traspassos] ${pairs} aparellats des de l'espai ${ledgerId}`);
   }
   return pairs;
 }

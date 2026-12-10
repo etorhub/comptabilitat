@@ -23,7 +23,13 @@ import { AppError } from "../../lib/http.ts";
 import { todayLocal } from "../../lib/time.ts";
 import { currentWorkspace } from "../../middleware/workspace.ts";
 import { reportToPdf, transactionsToCsv, summaryToXlsx } from "../../services/export.ts";
-import { incomeAndExpenses, categoryBreakdown, monthlySeries } from "../../services/reports.ts";
+import {
+  describeTransfers,
+  incomeAndExpenses,
+  categoryBreakdown,
+  monthlySeries,
+  transferSummary,
+} from "../../services/reports.ts";
 import { listTransactions } from "../../services/transactions.ts";
 import { reportFiltersSchema, reportRange } from "../analytics/analytics.schema.ts";
 import { filtersQuery, transactionFiltersSchema } from "../transactions/transactions.schema.ts";
@@ -95,13 +101,14 @@ reportsExportRoutes.get("/informe.xlsx", async (c) => {
   const today = todayLocal();
   const [des, to] = reportRange(reportFiltersSchema.parse(c.req.query()), today);
 
-  const [monthly, categories] = await Promise.all([
+  const [monthly, categories, transfers] = await Promise.all([
     monthlySeries([workspace.id], des, to),
     categoryBreakdown([workspace.id], des, to, true),
+    transferSummary([workspace.id], des, to),
   ]);
 
   return c.body(
-    await summaryToXlsx(monthly, categories),
+    await summaryToXlsx(monthly, categories, transfers),
     200,
     headers(
       `informe-${workspace.code}-${today.replace(/-/g, "")}.xlsx`,
@@ -116,10 +123,11 @@ reportsExportRoutes.get("/informe.pdf", async (c) => {
   // The same range as the page: the link carries its filters.
   const [des, to] = reportRange(reportFiltersSchema.parse(c.req.query()), today);
 
-  const [totals, monthly, categories] = await Promise.all([
+  const [totals, monthly, categories, transfers] = await Promise.all([
     incomeAndExpenses([workspace.id], des, to),
     monthlySeries([workspace.id], des, to),
     categoryBreakdown([workspace.id], des, to, true),
+    transferSummary([workspace.id], des, to),
   ]);
 
   const pdf = await reportToPdf({
@@ -131,6 +139,7 @@ reportsExportRoutes.get("/informe.pdf", async (c) => {
     cleaned: totals.cleaned,
     monthly,
     categories,
+    transfersNote: describeTransfers(transfers),
   });
 
   return c.body(

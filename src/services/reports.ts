@@ -11,12 +11,19 @@
  * which does the same over a `date` column and ties us less to the engine.
  */
 
-import { and, count, eq, inArray, isNull, sql, sum, type SQL } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNull, lte, sql, sum, type SQL } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import { categories, merchants, transactions } from "../db/schema/index.ts";
-import { Decimal, money, toMoneyString, type MoneyString } from "../lib/money.ts";
-import { todayLocal } from "../lib/time.ts";
+import {
+  Decimal,
+  formatMoney,
+  money,
+  toMoneyString,
+  ZERO,
+  type MoneyString,
+} from "../lib/money.ts";
+import { addDays, addMonths, daysBetween, todayLocal } from "../lib/time.ts";
 import { countableTransactions } from "./filters.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
 
@@ -84,6 +91,8 @@ export interface MonthlyPoint {
   /** Expenses that are not from a recurring series. */
   variableExpenses: MoneyString;
   cleaned: MoneyString;
+  /** The month is not over. Totals skip it, and the result line does not plot it. */
+  inProgress?: boolean;
 }
 
 /** The transaction has at least one occurrence in `recurring_occurrences`. */
@@ -127,6 +136,73 @@ export async function monthlySeries(
       cleaned: toMoneyString(income.minus(expenses)),
     };
   });
+}
+
+export interface VariableSpendRate {
+  /** Mean daily variable expense over the last 12 complete months. Positive. */
+  daily: MoneyString;
+  /**
+   * Daily rate from the 75th percentile of those monthly totals (nearest
+   * rank). Positive, and at least `daily` when the months are not all equal.
+   */
+  pessimisticDaily: MoneyString;
+}
+
+const NO_VARIABLE_SPEND: VariableSpendRate = { daily: "0.00", pessimisticDaily: "0.00" };
+
+function daysInMonth(month: string): number {
+  return daysBetween(`${month}-01`, `${addMonths(month, 1)}-01`);
+}
+
+/**
+ * How fast non-recurring spending runs.
+ *
+ * Booked, not excluded, not a transfer between accounts this installation
+ * holds, and not already a recurring occurrence. Income does not reduce it.
+ * The window is the last twelve complete months: the open month is left out,
+ * and a month with nothing counts as zero.
+ */
+export async function variableSpendRate(
+  ledgerIds: number[],
+  today: string,
+): Promise<VariableSpendRate> {
+  if (ledgerIds.length === 0) return NO_VARIABLE_SPEND;
+
+  const currentMonth = today.slice(0, 7);
+  const startMonth = addMonths(currentMonth, -12);
+  const endMonth = addMonths(currentMonth, -1);
+  const dateFrom = `${startMonth}-01`;
+  const dateTo = addDays(`${addMonths(endMonth, 1)}-01`, -1);
+
+  const periode = sql<string>`substring(${effectiveReportingDate}::text, 1, 7)`;
+  const rows = await db
+    .select({
+      periode,
+      total: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 and not ${isFixedExpense} then -${transactions.amount} else 0 end), 0)`,
+    })
+    .from(transactions)
+    .where(baseFilter(ledgerIds, dateFrom, dateTo))
+    .groupBy(periode);
+
+  const byMonth = new Map(rows.map((row) => [row.periode, money(row.total)]));
+  const monthly: Decimal[] = [];
+  let days = 0;
+  for (let month = startMonth; month <= endMonth; month = addMonths(month, 1)) {
+    monthly.push(byMonth.get(month) ?? ZERO);
+    days += daysInMonth(month);
+  }
+  if (days === 0 || monthly.length === 0) return NO_VARIABLE_SPEND;
+
+  const total = monthly.reduce((acc, value) => acc.plus(value), ZERO);
+  const sorted = monthly.toSorted((a, b) => a.comparedTo(b));
+  const rank = Math.ceil(0.75 * sorted.length) - 1;
+  const percentile = sorted[rank] ?? ZERO;
+  const meanLength = new Decimal(days).dividedBy(monthly.length);
+
+  return {
+    daily: toMoneyString(total.dividedBy(days)),
+    pessimisticDaily: toMoneyString(percentile.dividedBy(meanLength)),
+  };
 }
 
 export interface CategoryPart {
@@ -243,6 +319,86 @@ export async function merchantBreakdown(
     amount: toMoneyString(money(f.amount)),
     transactions: f.transactionCount,
   }));
+}
+
+export interface TransferSummary {
+  /**
+   * Cross-workspace transfers only, signed. Positive means money arrived
+   * from another workspace. A pair inside one workspace stays at zero: it is
+   * not a line of its own.
+   */
+  traspassos: MoneyString;
+  /** Income removed from the totals because it was a transfer. */
+  incomeLeftOut: MoneyString;
+  /** Expenses removed from the totals because they were a transfer. Positive. */
+  expensesLeftOut: MoneyString;
+}
+
+const EMPTY_TRANSFERS: TransferSummary = {
+  traspassos: "0.00",
+  incomeLeftOut: "0.00",
+  expensesLeftOut: "0.00",
+};
+
+/**
+ * How much paired transfers took out of this report, and the cross-workspace
+ * part of that, which the page shows on its own line.
+ *
+ * Same-workspace and cross-workspace pairs both carry `transfer_group_id`,
+ * so `countableTransactions` has already dropped them from income, expenses
+ * and the breakdowns. This reads those rows back.
+ */
+export async function transferSummary(
+  ledgerIds: number[],
+  dateFrom: string | null,
+  dateTo: string | null,
+): Promise<TransferSummary> {
+  if (ledgerIds.length === 0) return EMPTY_TRANSFERS;
+
+  const otherWorkspace = sql`exists (
+    select 1 from transactions as altre
+    where altre.transfer_group_id = ${transactions.transferGroupId}
+      and altre.ledger_id <> ${transactions.ledgerId}
+  )`;
+
+  const [row] = await db
+    .select({
+      income: sql<string>`coalesce(sum(case when ${transactions.amount} > 0 then ${transactions.amount} else 0 end), 0)`,
+      expenses: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 then -${transactions.amount} else 0 end), 0)`,
+      traspassos: sql<string>`coalesce(sum(case when ${otherWorkspace} then ${transactions.amount} else 0 end), 0)`,
+    })
+    .from(transactions)
+    .where(
+      and(
+        inArray(transactions.ledgerId, ledgerIds),
+        eq(transactions.status, "booked"),
+        eq(transactions.isExcluded, false),
+        sql`${transactions.transferGroupId} is not null`,
+        dateFrom == null ? undefined : gte(effectiveReportingDate, dateFrom),
+        dateTo == null ? undefined : lte(effectiveReportingDate, dateTo),
+      ),
+    );
+
+  return {
+    traspassos: toMoneyString(money(row?.traspassos ?? "0")),
+    incomeLeftOut: toMoneyString(money(row?.income ?? "0")),
+    expensesLeftOut: toMoneyString(money(row?.expenses ?? "0")),
+  };
+}
+
+/** The sentence Informes, the PDF and the spreadsheet use. Null when nothing was left out. */
+export function describeTransfers(summary: TransferSummary): string | null {
+  if (money(summary.incomeLeftOut).isZero() && money(summary.expensesLeftOut).isZero()) {
+    return null;
+  }
+
+  let text =
+    `S'han deixat fora ${formatMoney(summary.expensesLeftOut)} de despeses ` +
+    `i ${formatMoney(summary.incomeLeftOut)} d'ingressos, perquè són traspassos entre comptes d'aquesta instal·lació.`;
+  if (!money(summary.traspassos).isZero()) {
+    text += ` Entre espais: ${formatMoney(summary.traspassos)}.`;
+  }
+  return text;
 }
 
 export async function countPendingReview(ledgerIds: number[]): Promise<number> {

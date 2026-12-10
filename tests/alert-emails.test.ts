@@ -39,6 +39,7 @@ const { config } = await import("../src/lib/config.ts");
 const { addDays, todayLocal } = await import("../src/lib/time.ts");
 const { sendMail, renderSummary } = await import("../src/lib/email.ts");
 const { checkOverdrafts } = await import("../src/services/forecast.ts");
+const { checkMissingBills } = await import("../src/services/recurring.ts");
 const { notifyPending } = await import("../src/services/notify.ts");
 
 import type { AlertSeverity, Ledger } from "../src/db/schema/index.ts";
@@ -416,5 +417,296 @@ describe("a projected overdraft is mailed when it is created", () => {
 
     const [retried] = await db.select().from(alerts);
     expect(retried?.notifiedAt).not.toBeNull();
+  });
+});
+
+/**
+ * One row per subject. A new day updates it; mail goes out only when the
+ * row is new or the situation gets worse.
+ */
+describe("an alert updates in place", () => {
+  const today = "2026-06-15";
+
+  async function overdraftWorkspace(): Promise<{ workspace: Ledger; seriesId: number }> {
+    const [createdOne] = await db
+      .insert(ledgers)
+      .values({
+        code: "personal",
+        name: "Personal",
+        description: "",
+        currency: "EUR",
+        color: "#2563eb",
+        overdraftThreshold: "0.00",
+        position: 0,
+        isActive: true,
+        alertRecipients: [],
+      })
+      .returning();
+    const workspace = createdOne as Ledger;
+
+    const [category] = await db
+      .insert(categories)
+      .values({
+        ledgerId: workspace.id,
+        parentId: null,
+        slug: "lloguer-vida",
+        name: "Lloguer",
+        kind: "expense",
+        color: "#000000",
+        icon: "",
+        isSystem: false,
+        position: 0,
+      })
+      .returning();
+
+    const [connection] = await db
+      .insert(bankConnections)
+      .values({
+        name: "P",
+        aspspName: "S",
+        aspspCountry: "ES",
+        psuType: "personal",
+        status: "active",
+        lastError: "",
+      })
+      .returning();
+
+    const [account] = await db
+      .insert(accounts)
+      .values({
+        connectionId: connection?.id ?? 0,
+        ledgerId: workspace.id,
+        ebAccountUid: "uid-vida",
+        name: "C",
+        product: "",
+        iban: "ES00",
+        currency: "EUR",
+        cashAccountType: "CACC",
+        usage: "PRIV",
+        isActive: true,
+        raw: {},
+      })
+      .returning();
+
+    await db.insert(balances).values({
+      accountId: account?.id ?? 0,
+      balanceType: "CLBD",
+      amount: "1000.00",
+      currency: "EUR",
+      referenceDate: today,
+      fetchedAt: new Date(),
+    });
+
+    const [series] = await db
+      .insert(recurringSeries)
+      .values({
+        ledgerId: workspace.id,
+        signature: "vida|lloguer",
+        label: "Lloguer",
+        merchantId: null,
+        categoryId: category?.id ?? 0,
+        cadence: "monthly",
+        expectedAmount: "-1500.00",
+        amountTolerance: "5.00",
+        amountMode: "exact",
+        intervalDays: 60,
+        confidence: 1,
+        occurrencesCount: 3,
+        firstSeenDate: "2026-03-15",
+        lastSeenDate: "2026-05-15",
+        nextExpectedDate: "2026-07-05",
+        status: "active",
+        includeInForecast: true,
+      })
+      .returning();
+
+    return { workspace, seriesId: series?.id ?? 0 };
+  }
+
+  async function setBill(seriesId: number, day: string, amount: string): Promise<void> {
+    await db
+      .update(recurringSeries)
+      .set({ nextExpectedDate: day, expectedAmount: amount })
+      .where(eq(recurringSeries.id, seriesId));
+  }
+
+  test("one overdraft row, mailed again only when the breach gets worse", async () => {
+    const { workspace, seriesId } = await overdraftWorkspace();
+
+    expect(await checkOverdrafts(workspace, 60, today)).toBe(1);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.subject).toContain("d'aquí");
+    expect(sent[0]?.html).toContain("previsió");
+
+    let rows = await db.select().from(alerts).where(eq(alerts.type, "projected_overdraft"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.dedupKey).toBe(`overdraft:${workspace.id}`);
+    const id = rows[0]?.id;
+
+    await setBill(seriesId, "2026-06-20", "-1500.00");
+    expect(await checkOverdrafts(workspace, 60, today)).toBe(0);
+    expect(sent).toHaveLength(2);
+
+    rows = await db.select().from(alerts).where(eq(alerts.type, "projected_overdraft"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.id).toBe(id);
+    expect(rows[0]?.severity).toBe("critical");
+    const history = rows[0]?.payload.history;
+    expect(Array.isArray(history)).toBe(true);
+    expect(history).toHaveLength(1);
+
+    await setBill(seriesId, "2026-08-01", "-1100.00");
+    await checkOverdrafts(workspace, 60, today);
+    expect(sent).toHaveLength(2);
+
+    await db
+      .update(alerts)
+      .set({ status: "dismissed" })
+      .where(eq(alerts.id, id ?? 0));
+    await checkOverdrafts(workspace, 60, today);
+    expect(sent).toHaveLength(2);
+    expect((await db.select().from(alerts))[0]?.status).toBe("dismissed");
+
+    await setBill(seriesId, "2026-06-18", "-2000.00");
+    await checkOverdrafts(workspace, 60, today);
+    expect(sent).toHaveLength(3);
+    expect((await db.select().from(alerts))[0]?.status).toBe("new");
+    expect((await db.select().from(alerts))[0]?.payload.reopenedOnce).toBe(true);
+
+    await db
+      .update(alerts)
+      .set({ status: "dismissed" })
+      .where(eq(alerts.id, id ?? 0));
+    await setBill(seriesId, "2026-06-16", "-3000.00");
+    await checkOverdrafts(workspace, 60, today);
+    expect(sent).toHaveLength(3);
+    expect((await db.select().from(alerts))[0]?.status).toBe("dismissed");
+
+    await db
+      .update(recurringSeries)
+      .set({ status: "ended", includeInForecast: false })
+      .where(eq(recurringSeries.id, seriesId));
+    await checkOverdrafts(workspace, 60, today);
+    expect(sent).toHaveLength(3);
+    expect((await db.select().from(alerts))[0]?.status).toBe("resolved");
+  });
+
+  test("a missing bill stays one row, and income is not called a bill", async () => {
+    const [createdOne] = await db
+      .insert(ledgers)
+      .values({
+        code: "personal",
+        name: "Personal",
+        description: "",
+        currency: "EUR",
+        color: "#2563eb",
+        overdraftThreshold: "0.00",
+        position: 0,
+        isActive: true,
+        alertRecipients: [],
+      })
+      .returning();
+    const ledgerId = createdOne?.id ?? 0;
+
+    const [category] = await db
+      .insert(categories)
+      .values({
+        ledgerId,
+        parentId: null,
+        slug: "llum-vida",
+        name: "Llum",
+        kind: "expense",
+        color: "#000000",
+        icon: "",
+        isSystem: false,
+        position: 0,
+      })
+      .returning();
+
+    const [expense] = await db
+      .insert(recurringSeries)
+      .values({
+        ledgerId,
+        signature: "vida|llum",
+        label: "Llum",
+        merchantId: null,
+        categoryId: category?.id ?? 0,
+        cadence: "monthly",
+        expectedAmount: "-40.00",
+        amountTolerance: "5.00",
+        amountMode: "exact",
+        intervalDays: 30,
+        confidence: 1,
+        occurrencesCount: 3,
+        firstSeenDate: "2026-03-01",
+        lastSeenDate: "2026-05-01",
+        nextExpectedDate: "2026-06-01",
+        status: "active",
+        includeInForecast: true,
+      })
+      .returning();
+
+    expect(await checkMissingBills(ledgerId, today)).toBe(1);
+    expect(await notifyPending()).toContain("1 avisos enviats");
+    expect(sent).toHaveLength(1);
+
+    let rows = await db.select().from(alerts).where(eq(alerts.type, "recurring_missing"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.dedupKey).toBe(`missing:${expense?.id}`);
+    expect(rows[0]?.title).toContain("el rebut previst");
+    expect(rows[0]?.title).not.toContain("ingrés");
+
+    expect(await checkMissingBills(ledgerId, "2026-06-16")).toBe(0);
+    expect(await notifyPending()).not.toContain("enviats");
+    expect(sent).toHaveLength(1);
+    rows = await db.select().from(alerts).where(eq(alerts.type, "recurring_missing"));
+    expect(rows).toHaveLength(1);
+
+    await db
+      .update(recurringSeries)
+      .set({ nextExpectedDate: "2026-05-20" })
+      .where(eq(recurringSeries.id, expense?.id ?? 0));
+    await checkMissingBills(ledgerId, "2026-06-16");
+    expect(await notifyPending()).toContain("1 avisos enviats");
+    expect(sent).toHaveLength(2);
+    rows = await db.select().from(alerts).where(eq(alerts.type, "recurring_missing"));
+    expect(rows).toHaveLength(1);
+
+    await db
+      .update(recurringSeries)
+      .set({ nextExpectedDate: "2026-06-20" })
+      .where(eq(recurringSeries.id, expense?.id ?? 0));
+    await checkMissingBills(ledgerId, "2026-06-16");
+    expect(sent).toHaveLength(2);
+    expect(
+      (await db.select().from(alerts).where(eq(alerts.type, "recurring_missing")))[0]?.status,
+    ).toBe("resolved");
+
+    await db.insert(recurringSeries).values({
+      ledgerId,
+      signature: "vida|nomina",
+      label: "Nòmina",
+      merchantId: null,
+      categoryId: category?.id ?? 0,
+      cadence: "monthly",
+      expectedAmount: "2150.00",
+      amountTolerance: "5.00",
+      amountMode: "exact",
+      intervalDays: 30,
+      confidence: 1,
+      occurrencesCount: 3,
+      firstSeenDate: "2026-03-01",
+      lastSeenDate: "2026-05-01",
+      nextExpectedDate: "2026-06-01",
+      status: "active",
+      includeInForecast: true,
+    });
+
+    await checkMissingBills(ledgerId, today);
+    const [income] = await db
+      .select()
+      .from(alerts)
+      .where(eq(alerts.title, "Nòmina: no ha arribat l'ingrés previst"));
+    expect(income).toBeDefined();
   });
 });

@@ -30,6 +30,8 @@ import {
   categoryBreakdown,
   merchantBreakdown,
   monthlySeries,
+  transferSummary,
+  type MonthlyPoint,
 } from "../../services/reports.ts";
 import {
   ReportsContent,
@@ -42,6 +44,7 @@ import type { Brief } from "./analytics.fragment.ts";
 import {
   dashboardSchema,
   forecastSchema,
+  openMonth,
   reportFiltersSchema,
   reportFiltersToQuery,
   reportRange,
@@ -127,20 +130,60 @@ analyticsRoutes.get("/", async (c) => {
 
 // --- Reports ---------------------------------------------------------------
 
-async function reportData(ledgerId: number, query: Record<string, string>) {
-  const filters = reportFiltersSchema.parse(query);
-  const [des, to] = reportRange(filters, todayLocal());
+/**
+ * The open month, with whatever has already been booked in it.
+ *
+ * An empty month is still returned: the chart has a point to flag, and the
+ * totals (which use the closed range) do not include it.
+ */
+async function appendOpenMonth(
+  ledgerId: number,
+  closed: MonthlyPoint[],
+  open: { periode: string; inProgress: true } | null,
+  today: string,
+): Promise<MonthlyPoint[]> {
+  if (open === null) return closed;
 
-  const [totals, monthly, expensesPerCategory, incomeByCategory, merchantList] =
+  const [first] = monthBounds(today);
+  const rows = await monthlySeries([ledgerId], first, today);
+  const found = rows.find((row) => row.periode === open.periode);
+  const point = found ?? {
+    periode: open.periode,
+    income: "0.00",
+    expenses: "0.00",
+    fixedExpenses: "0.00",
+    variableExpenses: "0.00",
+    cleaned: "0.00",
+  };
+  return [...closed, { ...point, inProgress: true }];
+}
+
+async function reportData(ledgerId: number, query: Record<string, string>) {
+  const today = todayLocal();
+  const filters = reportFiltersSchema.parse(query);
+  const [des, to] = reportRange(filters, today);
+  const open = openMonth(filters, today);
+
+  const [totals, closedMonths, expensesPerCategory, incomeByCategory, merchantList, transfers] =
     await Promise.all([
       incomeAndExpenses([ledgerId], des, to),
       monthlySeries([ledgerId], des, to),
       categoryBreakdown([ledgerId], des, to, true),
       categoryBreakdown([ledgerId], des, to, false),
       merchantBreakdown([ledgerId], des, to, 10),
+      transferSummary([ledgerId], des, to),
     ]);
 
-  return { filters, totals, monthly, expensesPerCategory, incomeByCategory, merchantList };
+  return {
+    filters,
+    totals,
+    monthly: await appendOpenMonth(ledgerId, closedMonths, open, today),
+    openMonth: open?.periode ?? null,
+    expensesPerCategory,
+    incomeByCategory,
+    merchantList,
+    transfers,
+  };
 }
 
 analyticsRoutes.get("/informes", async (c) => {
@@ -184,7 +227,7 @@ analyticsRoutes.get("/previsio", async (c) => {
 
   return page(
     c,
-    await workspacePage(c, "Previsio", ForecastPage({ code: workspace.code, forecast })),
+    await workspacePage(c, "Previsió", ForecastPage({ code: workspace.code, forecast })),
   );
 });
 

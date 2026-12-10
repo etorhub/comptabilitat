@@ -6,8 +6,9 @@
  *
  *   - it belongs to the workspace being looked at;
  *   - it is booked (`booked`), not pending;
- *   - it is not part of a transfer between the owner's own accounts, which
- *     only moves the money around;
+ *   - it is not part of a transfer between accounts this installation holds
+ *     (same workspace or not), which only moves the money around. A payment
+ *     to someone else has no second leg, so it stays;
  *   - and nobody has excluded it by hand.
  *
  * **This lives in a single place on purpose.** There were five copies written

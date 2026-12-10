@@ -24,7 +24,7 @@ import { config } from "../lib/config.ts";
 import { EnableBankingClient } from "../lib/enablebanking/client.ts";
 import { SessionExpiredError } from "../lib/enablebanking/errors.ts";
 import { addDays, todayLocal } from "../lib/time.ts";
-import { createAlert } from "./alerts.ts";
+import { createAlert, resolveAlert } from "./alerts.ts";
 import {
   removeTransactions,
   startDateMonthsAgo,
@@ -147,6 +147,11 @@ export async function runTheImport(
       .set({ lastSyncAt: new Date(), lastError: result.errors.join("; ").slice(0, 2000) })
       .where(eq(bankConnections.id, connection.id));
 
+    if (result.errors.length === 0) {
+      await resolveAlert(`sync-failed:${connection.id}`);
+      await resolveAlert(`consent-expired:${connection.id}`);
+    }
+
     await finish(result.errors.length > 0 ? "partial" : "success", result.errors.join("; "));
     return result;
   } catch (error) {
@@ -159,13 +164,15 @@ export async function runTheImport(
         .set({ status: "expired", lastError: message })
         .where(eq(bankConnections.id, connection.id));
 
+      await resolveAlert(`consent-expiring:${connection.id}`);
       await createAlert({
         type: "consent_expired",
         ledgerId: null,
-        dedupKey: `consent-expired:${connection.id}:${todayLocal()}`,
+        dedupKey: `consent-expired:${connection.id}`,
         title: `${connection.aspspName}: el consentiment ha caducat`,
         body: "Cal tornar a autoritzar el banc des de Connexions per continuar important moviments.",
         severity: "critical",
+        situation: { day: todayLocal() },
         payload: { connection_id: connection.id },
       });
     } else {
@@ -177,11 +184,12 @@ export async function runTheImport(
       await createAlert({
         type: "sync_failed",
         ledgerId: null,
-        dedupKey: `sync-failed:${connection.id}:${todayLocal()}`,
-        title: `${connection.aspspName}: la sincronitzacio ha fallat`,
+        dedupKey: `sync-failed:${connection.id}`,
+        title: `${connection.aspspName}: la sincronització ha fallat`,
         body: message,
         severity: "warning",
-        payload: { connection_id: connection.id },
+        situation: { day: todayLocal() },
+        payload: { connection_id: connection.id, error: message },
       });
     }
 

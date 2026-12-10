@@ -87,6 +87,7 @@ export function MonthlyChart(data: MonthlyPoint[]): Html {
       fixedExpenses: toChartNumber(d.fixedExpenses),
       variableExpenses: toChartNumber(d.variableExpenses),
       cleaned: toChartNumber(d.cleaned),
+      ...(d.inProgress ? { inProgress: true } : {}),
     })),
   });
 }

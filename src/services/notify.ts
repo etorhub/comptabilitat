@@ -9,12 +9,13 @@
  * A translation of `backend/app/workers/jobs/notify.py`.
  *
  * A projected overdraft does not wait for the digest: `checkOverdrafts`
- * mails that one row as soon as it is created. A failed send leaves
- * `notifiedAt` empty, so the digest (and, for a critical one, the hourly
- * job) still picks it up.
+ * mails that one row as soon as it is created, and again when the breach
+ * gets worse. A failed send leaves `notifiedAt` empty, so the digest (and,
+ * for a critical one, the hourly job) still picks it up. A resolved alert
+ * is not pending, even if it was never mailed.
  */
 
-import { and, asc, eq, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import { alerts, ledgers, type Alert } from "../db/schema/index.ts";
@@ -74,7 +75,7 @@ export interface NotifyOptions {
  * called every hour without filling the inbox; the rest go in the daily digest.
  */
 export async function notifyPending(urgentOnly = false): Promise<string> {
-  const conditions = [isNull(alerts.notifiedAt), ne(alerts.status, "dismissed")];
+  const conditions = [isNull(alerts.notifiedAt), inArray(alerts.status, ["new", "read"])];
   if (urgentOnly) conditions.push(eq(alerts.severity, "critical"));
 
   const pending = await db

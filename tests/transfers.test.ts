@@ -27,6 +27,11 @@ import {
   userLedgerPermissions,
   users,
 } from "../src/db/schema/index.ts";
+import {
+  incomeAndExpenses,
+  merchantBreakdown,
+  transferSummary,
+} from "../src/services/reports.ts";
 import { seedCategories } from "../src/services/seed.ts";
 import { detectTransfers } from "../src/services/transfers.ts";
 
@@ -46,8 +51,11 @@ interface TransactionOptions {
   account: number;
   amount: string;
   day?: string;
+  ledger?: number;
   categorySource?: "none" | "user" | "rule" | "merchant" | "llm";
   categoryId?: number | null;
+  merchantId?: number | null;
+  description?: string;
   isExcluded?: boolean;
   key?: string;
 }
@@ -58,18 +66,18 @@ async function transaction(o: TransactionOptions): Promise<number> {
     .insert(transactions)
     .values({
       accountId: o.account,
-      ledgerId,
+      ledgerId: o.ledger ?? ledgerId,
       dedupKey: o.key ?? `k-${o.account}-${o.amount}-${day}-${Math.random()}`,
       source: "enablebanking",
       bookingDate: day,
       amount: o.amount,
       currency: "EUR",
       status: "booked",
-      description: "Traspas",
+      description: o.description ?? "Traspas",
       normalizedDescription: "TRASPAS",
       counterparty: "",
       bankTransactionCode: "",
-      merchantId: null,
+      merchantId: o.merchantId ?? null,
       categoryId: o.categoryId ?? null,
       categorySource: o.categorySource ?? "none",
       needsReview: false,
@@ -286,6 +294,185 @@ describe("both legs, or neither", () => {
  * synchronization and somebody applying a rule by hand— would tread on each
  * other and the counter would go backwards.
  */
+async function otherWorkspace(code: string): Promise<{ ledgerId: number; accountId: number }> {
+  const [workspace] = await db
+    .insert(ledgers)
+    .values({
+      code,
+      name: code,
+      description: "",
+      currency: "EUR",
+      color: "#16a34a",
+      overdraftThreshold: "0.00",
+      position: 1,
+      isActive: true,
+      alertRecipients: [],
+    })
+    .returning();
+  const id = workspace?.id ?? 0;
+  await seedCategories(id);
+
+  const [connection] = await db
+    .insert(bankConnections)
+    .values({
+      name: code,
+      aspspName: "Santander",
+      aspspCountry: "ES",
+      psuType: "personal",
+      status: "active",
+      lastError: "",
+    })
+    .returning();
+
+  const [account] = await db
+    .insert(accounts)
+    .values({
+      connectionId: connection?.id ?? 0,
+      ledgerId: id,
+      ebAccountUid: `uid-${code}`,
+      name: code,
+      product: "",
+      iban: "ES00",
+      currency: "EUR",
+      cashAccountType: "CACC",
+      usage: "PRIV",
+      isActive: true,
+      raw: {},
+    })
+    .returning();
+
+  return { ledgerId: id, accountId: account?.id ?? 0 };
+}
+
+async function merchant(name: string, owner = ledgerId): Promise<number> {
+  const [row] = await db
+    .insert(merchants)
+    .values({
+      ledgerId: owner,
+      normalizedName: name.toUpperCase(),
+      displayName: name,
+      defaultCategoryId: null,
+      categorySource: "none",
+      isConfirmed: false,
+      transactionCount: 1,
+      lastSeenAt: null,
+    })
+    .returning();
+  return row?.id ?? 0;
+}
+
+/**
+ * What reaches the reports once a pair exists.
+ *
+ * The pair is the rule, not the bank's word «transferència» and not the
+ * merchant name. A move between two accounts this installation holds leaves
+ * income and expenses. A payment to someone else does not.
+ */
+describe("what the reports count", () => {
+  test("a transfer into another espai leaves both income and expenses", async () => {
+    const calella = await otherWorkspace("calella");
+    const day = fewerDays(5);
+    const payee = await merchant("Traspas Entre Comptes");
+
+    await transaction({
+      account: accountA,
+      amount: "-400.00",
+      day,
+      merchantId: payee,
+      key: "personal-out",
+    });
+    await transaction({
+      account: calella.accountId,
+      amount: "400.00",
+      day,
+      ledger: calella.ledgerId,
+      key: "calella-in",
+    });
+
+    expect(await detectTransfers(ledgerId)).toBe(1);
+
+    expect((await incomeAndExpenses([ledgerId], null, null)).expenses).toBe("0.00");
+    expect((await incomeAndExpenses([calella.ledgerId], null, null)).income).toBe("0.00");
+
+    const ranking = await merchantBreakdown([ledgerId], null, null);
+    expect(
+      ranking.find((part) => part.merchantName === "Traspas Entre Comptes"),
+    ).toBeUndefined();
+
+    const personal = await transferSummary([ledgerId], null, null);
+    expect(personal.expensesLeftOut).toBe("400.00");
+    expect(personal.incomeLeftOut).toBe("0.00");
+    expect(personal.traspassos).toBe("-400.00");
+
+    const arrived = await transferSummary([calella.ledgerId], null, null);
+    expect(arrived.incomeLeftOut).toBe("400.00");
+    expect(arrived.expensesLeftOut).toBe("0.00");
+    expect(arrived.traspassos).toBe("400.00");
+  });
+
+  test("a transfer inside one espai is left out and is not a line of its own", async () => {
+    await transaction({ account: accountA, amount: "-250.00" });
+    await transaction({ account: accountB, amount: "250.00" });
+    await detectTransfers(ledgerId);
+
+    const totals = await incomeAndExpenses([ledgerId], null, null);
+    expect(totals.income).toBe("0.00");
+    expect(totals.expenses).toBe("0.00");
+
+    const summary = await transferSummary([ledgerId], null, null);
+    expect(summary.expensesLeftOut).toBe("250.00");
+    expect(summary.incomeLeftOut).toBe("250.00");
+    expect(summary.traspassos).toBe("0.00");
+  });
+
+  test("a pair older than 120 days is still paired", async () => {
+    await transaction({ account: accountA, amount: "-80.00", day: fewerDays(200) });
+    await transaction({ account: accountB, amount: "80.00", day: fewerDays(199) });
+
+    expect(await detectTransfers(ledgerId)).toBe(1);
+  });
+
+  test("a transfer to someone else stays spending", async () => {
+    const payee = await merchant("Maria Garcia Lopez");
+    await transaction({
+      account: accountA,
+      amount: "-750.00",
+      merchantId: payee,
+      description: "TRANSFERENCIA A MARIA GARCIA LOPEZ",
+      key: "lloguer",
+    });
+
+    expect(await detectTransfers(ledgerId)).toBe(0);
+    expect((await incomeAndExpenses([ledgerId], null, null)).expenses).toBe("750.00");
+    const ranking = await merchantBreakdown([ledgerId], null, null);
+    expect(ranking.some((part) => part.merchantName === "Maria Garcia Lopez")).toBe(true);
+  });
+
+  test("a traspas with no other leg stays spending", async () => {
+    const [category] = await db
+      .select()
+      .from(categories)
+      .where(
+        and(
+          eq(categories.ledgerId, ledgerId),
+          eq(categories.slug, "traspassos-traspas-entre-comptes-propis"),
+        ),
+      )
+      .limit(1);
+
+    await transaction({
+      account: accountA,
+      amount: "-400.00",
+      categoryId: category?.id ?? null,
+      categorySource: "user",
+      key: "sol",
+    });
+
+    expect(await detectTransfers(ledgerId)).toBe(0);
+    expect((await incomeAndExpenses([ledgerId], null, null)).expenses).toBe("400.00");
+  });
+});
+
 describe("a rule's counter", () => {
   test("nothing is lost even when two passes write to it at once", async () => {
     const [rule] = await db

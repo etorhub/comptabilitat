@@ -131,7 +131,8 @@
           lineStyle: { color: c.accentInk, width: 2 },
           itemStyle: { color: c.accentInk },
           data: dades.map(function (d) {
-            return d.cleaned;
+            // An open month is not a finished result, so the line stops before it.
+            return d.inProgress ? null : d.cleaned;
           }),
         },
       ];

@@ -55,6 +55,7 @@ describe("grafics contract", () => {
     expect(graficsJs).toContain("d.fixedExpenses");
     expect(graficsJs).toContain("d.variableExpenses");
     expect(graficsJs).toContain("d.cleaned");
+    expect(graficsJs).toContain("d.inProgress");
     expect(graficsJs).not.toContain("d.ingressos");
     expect(graficsJs).not.toContain("d.despesesFixes");
   });
@@ -85,6 +86,10 @@ describe("grafics contract", () => {
       threshold: "0.00",
       horizonDays: 30,
       dailySpend: "0.00",
+      pessimisticDailySpend: "0.00",
+      impliedOpening: "100.00",
+      lowPoint: null,
+      nextIncome: null,
       firstOverdraft: null,
       firstOverdraftAmount: null,
       history: [{ day: "2026-01-01", balance: "100.00" }],

@@ -84,17 +84,18 @@ Es veuen a **Moviments** marcant «Inclou traspassos».
 Els avisos van als destinataris de cada espai (**Configuració**); els que no són
 de cap espai, com una sincronització fallida, van als destinataris generals.
 
-| Avís                           | Quan salta                                                                                                                                                     |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Possible descobert             | La projecció d'un espai baixa del seu llindar dins l'horitzó. El correu surt quan es crea l'avís; el resum de les 08:00 el porta si aquell correu no ha sortit |
-| Consentiment a punt de caducar | 7, 3 i 1 dia abans                                                                                                                                             |
-| Consentiment caducat           | El banc rebutja la sessió                                                                                                                                      |
-| Canvi d'import d'un rebut      | L'últim rebut s'aparta més d'un 10% del que és habitual                                                                                                        |
-| Rebut que no ha arribat        | Han passat 7 dies de la data prevista                                                                                                                          |
-| Sincronització fallida         | L'intent del dia ha fallat                                                                                                                                     |
+| Avís                           | Quan salta                                                                                                                                                                    |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Possible descobert             | La línia esperada baixa del llindar. El correu surt en crear l'avís i si el descobert s'avança o l'import baixa; el resum de les 08:00 el porta si aquell correu no ha sortit |
+| Consentiment a punt de caducar | Un avís per connexió, actualitzat a 7, 3 i 1 dia. Cada pas és pitjor i torna a enviar correu                                                                                  |
+| Consentiment caducat           | El banc rebutja la sessió. Un avís per connexió                                                                                                                               |
+| Canvi d'import d'un rebut      | L'últim rebut s'aparta més d'un 10% del que és habitual. El correu es repeteix si l'import encara baixa                                                                       |
+| Rebut que no ha arribat        | Han passat 7 dies de la data prevista. Si l'import esperat és positiu, el títol diu «ingrés»                                                                                  |
+| Sincronització fallida         | L'intent ha fallat. Un avís per connexió; un altre dia amb el mateix error no torna a enviar correu                                                                           |
 
-Cap avís es repeteix: la clau de deduplicació inclou el període. Si en descartes un, no
-torna.
+Quan la condició desapareix, l'avís queda resolt i no s'envia correu. Si el descartes,
+no torna, excepte una vegada si la situació empitjora. Les files antigues, amb la data
+dins la clau, es deixen tal qual.
 
 El llindar de descobert de cada espai es configura a **Configuració** i per
 defecte és zero. Si

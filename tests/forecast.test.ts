@@ -1,8 +1,10 @@
 /**
  * Balance forecast and overdraft alert.
  *
- * The forecast only looks at `active` schedules with `include_in_forecast`.
- * There is no residual «variable expense».
+ * Confirmed schedules move the optimistic line. The expected line also
+ * subtracts the average daily variable spending of the last twelve complete
+ * months, and the pessimistic line uses a higher rate. The overdraft alert
+ * follows the expected line.
  */
 
 import { beforeEach, describe, expect, test } from "bun:test";
@@ -27,7 +29,7 @@ import { checkOverdrafts, buildForecast, eventsExpected } from "../src/services/
 import { confirmSeries, detectRecurring } from "../src/services/recurring.ts";
 import { incomeAndExpenses, monthlySeries } from "../src/services/reports.ts";
 import { seedCategories } from "../src/services/seed.ts";
-import { addDays, todayLocal } from "../src/lib/time.ts";
+import { addDays, addMonths, todayLocal } from "../src/lib/time.ts";
 import { money } from "../src/lib/money.ts";
 
 let workspace: Ledger;
@@ -216,11 +218,7 @@ describe("balance history", () => {
 });
 
 describe("the projection", () => {
-  test("with no schedules, the line is flat at today's balance", async () => {
-    for (let i = 0; i < 9; i += 1) {
-      await transaction(`d${i}`, addDays(todayLocal(), -i * 10), "-100.00");
-    }
-
+  test("with no schedules and no variable spending, the line is flat at today's balance", async () => {
     const forecast = await buildForecast(workspace, 30);
     expect(forecast.points).toHaveLength(31);
     expect(Number(forecast.points[0]?.expected)).toBeCloseTo(1000, 1);
@@ -332,6 +330,78 @@ describe("the projection", () => {
   });
 });
 
+describe("variable spending", () => {
+  test("slopes the expected line, leaves the optimistic one flat, and slopes the pessimistic one more", async () => {
+    const today = todayLocal();
+    const current = today.slice(0, 7);
+    const amounts = [100, 100, 100, 100, 100, 100, 100, 100, 400, 400, 400, 400];
+    for (let i = 0; i < amounts.length; i += 1) {
+      const month = addMonths(current, -(12 - i));
+      await transaction(`v${i}`, `${month}-15`, `-${amounts[i]}.00`);
+    }
+
+    const [category] = await db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(eq(categories.ledgerId, workspace.id))
+      .limit(1);
+    const categoryId = category?.id ?? 0;
+
+    await activeSeries({
+      amount: "-50.00",
+      intervalDays: 30,
+      nextExpectedDate: addDays(today, 10),
+      label: "Llum",
+      categoryId,
+    });
+    await activeSeries({
+      amount: "800.00",
+      intervalDays: 30,
+      nextExpectedDate: addDays(today, 20),
+      label: "Nomina",
+      categoryId,
+    });
+
+    const forecast = await buildForecast(workspace, 30);
+    const day0 = forecast.points[0];
+    const beforeBill = forecast.points[9];
+
+    expect(money(forecast.dailySpend).gt(0)).toBe(true);
+    expect(money(forecast.pessimisticDailySpend).gt(money(forecast.dailySpend))).toBe(true);
+    expect(day0?.optimista).toBe("1000.00");
+    expect(beforeBill?.optimista).toBe(day0?.optimista);
+    expect(money(beforeBill?.expected).lt(money(day0?.expected ?? "0"))).toBe(true);
+    expect(money(beforeBill?.pessimistic).lt(money(beforeBill?.expected ?? "0"))).toBe(true);
+    expect(forecast.nextIncome?.day).toBe(addDays(today, 20));
+    expect(forecast.nextIncome?.amount).toBe("800.00");
+    expect(forecast.lowPoint).not.toBeNull();
+    expect((forecast.lowPoint?.day ?? "") < (forecast.nextIncome?.day ?? "")).toBe(true);
+  });
+
+  test("the overdraft follows the expected line, not the optimistic one", async () => {
+    const today = todayLocal();
+    const current = today.slice(0, 7);
+    for (let i = 0; i < 12; i += 1) {
+      const month = addMonths(current, -(12 - i));
+      await transaction(`gran${i}`, `${month}-15`, "-3000.00");
+    }
+
+    const forecast = await buildForecast(workspace, 30);
+    expect(forecast.points.every((point) => money(point.optimista).gte(1000))).toBe(true);
+    expect(forecast.firstOverdraft).not.toBeNull();
+    expect(await checkOverdrafts(workspace, 30)).toBe(1);
+  });
+
+  test("the implied opening is reported and the drawn line still starts from the bank balance", async () => {
+    await transaction("antic", addDays(todayLocal(), -40), "-100.00");
+
+    const forecast = await buildForecast(workspace, 10);
+    expect(forecast.openingBalance).toBe("1000.00");
+    expect(forecast.history[forecast.history.length - 1]?.balance).toBe("1000.00");
+    expect(forecast.impliedOpening).toBe("1100.00");
+  });
+});
+
 describe("the overdraft alert", () => {
   test("fires when a confirmed schedule crosses the threshold", async () => {
     const [category] = await db
@@ -372,7 +442,7 @@ describe("the overdraft alert", () => {
     expect(alert?.ledgerId).toBe(workspace.id);
   });
 
-  test("is not repeated within the same week", async () => {
+  test("is not opened again while the breach stays the same", async () => {
     const [category] = await db
       .insert(categories)
       .values({

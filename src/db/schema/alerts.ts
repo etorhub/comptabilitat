@@ -31,9 +31,10 @@ export const alerts = pgTable(
     severity: domainEnum<AlertSeverity>().notNull(),
     status: domainEnum<AlertStatus>().notNull(),
     /**
-     * Unique **globally**, not per workspace. The key includes the period, so
-     * the same condition does not raise an alert again every day; and since a
-     * dismissed alert keeps its row, it does not come back either.
+     * Unique **globally**, not per workspace. The key is the subject (one
+     * overdraft per workspace, one missing bill per series, one consent per
+     * connection), so a later run updates the row instead of opening another.
+     * Rows already stored with a period in the key are left as they are.
      */
     dedupKey: varchar("dedup_key", { length: 200 }).notNull(),
     title: varchar({ length: 250 }).notNull(),
