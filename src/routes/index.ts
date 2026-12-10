@@ -39,6 +39,15 @@ function withAdmin(routes: Hono): Hono {
   return sub;
 }
 
+/** Installation administration: a session, and being an administrator. */
+function adminApp(routes: Hono): Hono {
+  const sub = new Hono();
+  sub.use("*", requireUser);
+  sub.use("*", requireAdmin);
+  sub.route("/", routes);
+  return sub;
+}
+
 export function registerRoutes(app: Hono): void {
   // --- Cross-cutting -------------------------------------------------------
   app.route("/", authRoutes);
@@ -57,22 +66,17 @@ export function registerRoutes(app: Hono): void {
   // **applies the guard to the whole application**, not just to its own
   // routes, and would lock non-administrators out of the program. The guard
   // hangs off the sub-program and is mounted already under `/usuaris`.
-  const userList = new Hono();
-  userList.use("*", requireUser);
-  userList.use("*", requireAdmin);
-  userList.route("/", usersRoutes);
+  const userList = adminApp(usersRoutes);
+  const connections = adminApp(connectionsRoutes);
+  const jobs = adminApp(jobsRoutes);
+  // The canonical pages are under /administracio. The old paths stay so the
+  // existing posts and the 301 of each index keep working. The more specific
+  // mounts have to come first: a `/:id` on usuaris would otherwise swallow them.
+  app.route("/administracio/bancs", connections);
+  app.route("/administracio/tasques", jobs);
+  app.route("/administracio", userList);
   app.route("/usuaris", userList);
-
-  const connections = new Hono();
-  connections.use("*", requireUser);
-  connections.use("*", requireAdmin);
-  connections.route("/", connectionsRoutes);
   app.route("/connexions", connections);
-
-  const jobs = new Hono();
-  jobs.use("*", requireUser);
-  jobs.use("*", requireAdmin);
-  jobs.route("/", jobsRoutes);
   app.route("/feines", jobs);
 
   // --- Inside a workspace --------------------------------------------------
@@ -92,6 +96,7 @@ export function registerRoutes(app: Hono): void {
   workspace.route("/etiquetes", withAdmin(tagsRoutes));
   workspace.route("/configuracio", withAdmin(workspacesRoutes));
   workspace.route("/moviments", transactionsRoutes);
+  workspace.route("/previsio/recurrents", recurringRoutes);
   workspace.route("/recurrents", recurringRoutes);
   // Downloads hang off Transactions and Reports, which is where they come
   // from. Each program knows only its own routes: before, a single one was

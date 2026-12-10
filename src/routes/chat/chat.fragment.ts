@@ -84,6 +84,27 @@ function when(instant: Date): string {
  * On a phone it goes under the conversation and leaves the open one out, so
  * the question you just asked is not drawn twice in a row.
  */
+/** The side panel. The full page stays at `/xat`; this is the same pieces. */
+export function ChatDock(props: {
+  code: string;
+  conversations: ConversationSummary[];
+  canEdit: boolean;
+  enabled: boolean;
+}): Html {
+  return html`<div class="xat-panel-cos">
+    <p class="t-caption"><a href="/e/${props.code}/xat">Obre el xat</a></p>
+    ${ConversationList({ code: props.code, conversations: props.conversations, current: null })}
+    ${Conversation({
+      code: props.code,
+      conversationId: null,
+      messages: [],
+      actions: new Map(),
+      canEdit: props.canEdit,
+      enabled: props.enabled,
+    })}
+  </div>` as Html;
+}
+
 export function ConversationList({
   code,
   conversations,

@@ -28,7 +28,8 @@
   --paper: #ffffff; /* superficie de l'app, taules, capçaleres de fons */
   --paper-sunken: #f4f5f7; /* barra lateral, capçal de taula, grups */
   --paper-raised: #f9fafb; /* hover de fila, franges de grup per dia */
-  --ink: #17191c; /* text principal, filets forts */
+  /* --ink comes from tokens.css. The old palette used to set it here and
+     beat the design token, because this file loads second. */
   --ink-70: #3d4249; /* text secundari, elements de navegacio */
   --ink-55: #5b616a; /* text de metadades, peus, comptadors */
   --ink-40: #7b818a; /* etiquetes, eyebrows, inactiu */
@@ -74,14 +75,7 @@
   --weight-regular: 400;
   --weight-semibold: 600; /* l'unic gruixut. Cap 700. */
 
-  /* ---- Espai (base 4px) ---------------------------------------------------- */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
+  /* --space-1 … --space-8 come from tokens.css. --space-10 is only used here. */
   --space-10: 40px;
 
   --pad-page-x: 34px;
@@ -2341,4 +2335,202 @@ textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-line);
   outline: none;
+}
+
+/* --- Shell of the redesign -------------------------------------------------
+   components.css is more specific on `.app a` than on `.nav-item`, so a nav
+   link would take the link colour. These put the design classes back.
+   `.legacy` is the unmigrated page body: components.css zeroes its headings
+   and restyles its links, and this puts the previous ones back. */
+
+.app .nav-item {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.app .nav-item.is-active {
+  color: var(--ink);
+}
+
+.app a.btn {
+  color: inherit;
+  text-decoration: none;
+}
+
+.app a.btn-primary {
+  color: var(--on-primary);
+}
+
+.app .tab {
+  color: var(--ink-3);
+  text-decoration: none;
+}
+
+.app .tab.is-active {
+  color: var(--ink);
+}
+
+.legacy h1,
+.legacy h2,
+.legacy h3,
+.legacy h4 {
+  margin: 0.5em 0 0.25em;
+}
+
+.legacy p {
+  margin: 0 0 0.75em;
+}
+
+.legacy a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+}
+
+.help.is-invalid {
+  color: var(--neg);
+}
+
+.moviments-cos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  align-items: flex-start;
+}
+
+.moviments-cos > div {
+  flex: 1 1 520px;
+  min-width: 0;
+}
+
+.detall {
+  flex: 0 1 320px;
+}
+
+.side {
+  min-height: 100vh;
+  position: sticky;
+  top: 0;
+}
+
+.side-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.side-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.side-name {
+  font: 500 13px/18px var(--font-ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.espai-switch select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  padding: 0;
+  height: auto;
+}
+
+.espai-switch select:focus {
+  outline: none;
+  box-shadow: none;
+  border: 0;
+}
+
+.xat-panel {
+  display: none;
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 40;
+  width: min(420px, 100vw);
+  height: 100vh;
+  overflow: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  box-shadow: var(--shadow-2);
+  padding: var(--space-4);
+}
+
+#xat-obert:checked ~ .xat-panel {
+  display: block;
+}
+
+/* Phone navigation. Wide screens keep the sidebar. */
+.tabbar-live,
+.mes-panel {
+  display: none;
+}
+
+.tabbar-live label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 44px;
+  font: 500 11px/14px var(--font-ui);
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.mes-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 84px;
+  z-index: 30;
+  padding: var(--space-3);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.mes-panel a,
+.mes-panel label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+#mes-obert:checked ~ .mes-panel {
+  display: block;
+}
+
+@media (max-width: 800px) {
+  .shell-side {
+    display: none;
+  }
+
+  .tabbar-live {
+    display: grid;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+  }
+
+  .main {
+    padding-bottom: 96px;
+  }
 }

@@ -19,6 +19,7 @@ import {
   fragment,
   idFromRoute,
   NotFoundError,
+  moved,
   page,
   pushUrl,
   toast,
@@ -221,6 +222,9 @@ async function oobMonitor(filters = historyFiltersSchema.parse({})) {
 // --- Page ------------------------------------------------------------------
 
 jobsRoutes.get("/", async (c) => {
+  if (!c.req.path.startsWith("/administracio/tasques")) {
+    return moved(c, "/administracio/tasques");
+  }
   const me = currentUser(c);
   const mine = await myWorkspaces(me.id);
   const filters = historyFiltersSchema.parse(c.req.query());
@@ -235,6 +239,7 @@ jobsRoutes.get("/", async (c) => {
       path: c.req.path,
       workspaces: mine,
       admin: true,
+      legacy: false,
       children: JobsPage(data),
     }),
   );
@@ -245,7 +250,7 @@ jobsRoutes.get("/", async (c) => {
 jobsRoutes.get("/fragment/historial", async (c) => {
   const filters = historyFiltersSchema.parse(c.req.query());
   const history = await readHistory(filtersToService(filters));
-  pushUrl(c, `/feines${historyFiltersToQuery(filters)}`);
+  pushUrl(c, `/administracio/tasques${historyFiltersToQuery(filters)}`);
   return fragment(c, HistoryList({ page: history, filters }));
 });
 

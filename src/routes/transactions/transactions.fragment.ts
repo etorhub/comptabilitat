@@ -8,6 +8,8 @@
 import { html, raw } from "hono/html";
 
 import { Checkbox, Select } from "../../components/form.ts";
+import { Amount, CategoryChip, DayHead, Merchant } from "../../components/ui.ts";
+import { dayHeader } from "../../lib/format.ts";
 import type { CategorySource } from "../../db/schema/index.ts";
 import { Spinner, Pagination, DataTable } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
@@ -72,6 +74,28 @@ export interface TableProps {
   knownTags?: string[];
 }
 
+/** One header per calendar day, then the rows of that day. */
+function rowsByDay(props: TableProps): Html[] {
+  const { code, page, groups, canEdit, knownTags = [] } = props;
+  const rows: Html[] = [];
+  let last = "";
+  const span = canEdit ? 6 : 5;
+  for (const transaction of page.items) {
+    if (transaction.bookingDate !== last) {
+      last = transaction.bookingDate;
+      rows.push(
+        html`<tr>
+          <td colspan="${span}" data-etiqueta="Dia">
+            ${DayHead({ label: dayHeader(transaction.bookingDate) })}
+          </td>
+        </tr>` as Html,
+      );
+    }
+    rows.push(Row({ code, transaction, groups, canEdit, knownTags }));
+  }
+  return rows;
+}
+
 export function Table({
   code,
   page,
@@ -124,9 +148,7 @@ export function Table({
         <th>Comerç</th>
         <th>Categoria</th>
         <th class="dreta">Import</th>` as Html,
-      rows: page.items.map((transaction) =>
-        Row({ code, transaction, groups, canEdit, knownTags }),
-      ),
+      rows: rowsByDay({ code, page, groups, filters, canEdit, knownTags }),
       empty: "Cap moviment encaixa amb aquests filtres.",
       footer: Pagination({
         page,
@@ -338,7 +360,15 @@ function CategoryCell({
 
   return html`
     <span class="categoria-compacta">
-      <span>${transaction.categoryName}</span>
+      ${
+        transaction.categoryName
+          ? CategoryChip({
+              name: transaction.categoryName,
+              state: transaction.categorySource === "llm" ? "suggested" : "picked",
+              icon: transaction.categorySource === "llm" ? "bulb" : undefined,
+            })
+          : CategoryChip({ name: "Sense categoria", state: "empty" })
+      }
       <button
         type="button"
         class="boto-icona"
@@ -440,6 +470,15 @@ export function Row({
             : html`<span>${transaction.description}</span>`
         }
         ${CardChip({ last4: transaction.last4 })}
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          hx-get="${base}/fragment/detall"
+          hx-target="#detall"
+          hx-swap="innerHTML"
+        >
+          Detall
+        </button>
         ${
           transaction.transferGroupId
             ? html`<span class="etiqueta etiqueta-suau" title="Traspas entre comptes propis"
@@ -455,7 +494,7 @@ export function Row({
           transaction.seriesId !== null
             ? html`<a
               class="etiqueta"
-              href="/e/${code}/recurrents"
+              href="/e/${code}/previsio/recurrents"
               title="${transaction.seriesLabel ?? "Serie recurrent"}"
               >recurrent</a
             >`
@@ -802,7 +841,7 @@ export function ReviewQueue({ code, items, groups, total }: ReviewQueueProps): H
     ${
       items.length === 0
         ? html`<p class="buit text-suau">
-          No hi ha res per revisar. Tot te categoria.
+          No hi ha res per revisar. Tot té categoria.
         </p>`
         : html`
           <p class="text-suau">
@@ -849,8 +888,11 @@ export function ReviewCard({
     ${
       item.suggestedCategoryName
         ? html`<p class="proposta">
-          <span class="etiqueta">proposta del model</span>
-          ${item.suggestedCategoryName}
+          ${CategoryChip({
+            name: item.suggestedCategoryName,
+            state: "suggested",
+            icon: "bulb",
+          })}
           ${
             item.confidence !== null
               ? html`<span class="text-suau">· ${String(Math.round(item.confidence * 100))}%</span>`
@@ -875,7 +917,7 @@ export function ReviewCard({
         groups,
         empty: "— tria una categoria —",
       })}
-      <button type="submit" class="boto">Confirma</button>
+      <button type="submit" class="btn btn-primary">Accepta</button>
     </form>
   </li>` as Html;
 }
@@ -883,4 +925,37 @@ export function ReviewCard({
 /** Once confirmed, the item leaves the queue. */
 export function ReviewDone(id: number): Html {
   return html`<li id="revisio-${id}" hidden></li>` as Html;
+}
+
+/** The side panel for one movement. Not a page. */
+export function Detail({
+  code,
+  transaction,
+}: {
+  code: string;
+  transaction: TransactionView;
+}): Html {
+  return html`<div class="detall-cos">
+    ${Merchant({
+      title: transaction.description,
+      meta: transaction.accountName ?? "",
+    })}
+    <p>${Amount(transaction.amount)}</p>
+    ${
+      transaction.categoryName
+        ? CategoryChip({
+            name: transaction.categoryName,
+            state: transaction.categorySource === "llm" ? "suggested" : undefined,
+            icon: transaction.categorySource === "llm" ? "bulb" : undefined,
+          })
+        : CategoryChip({ name: "Sense categoria", state: "empty" })
+    }
+    ${
+      transaction.descriptionHint
+        ? html`<p class="t-caption">${transaction.descriptionHint}</p>`
+        : ""
+    }
+    <p class="t-caption">${shortDate(transaction.bookingDate)}</p>
+    <p><a href="/e/${code}/moviments">Tanca</a></p>
+  </div>` as Html;
 }

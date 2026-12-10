@@ -56,6 +56,7 @@ import {
 import { countToReview } from "../../services/counters.ts";
 import {
   ActionCard,
+  ChatDock,
   Conversation,
   ConversationList,
   Message,
@@ -121,7 +122,22 @@ chatRoutes.get("/", async (c) => {
         canEdit,
         enabled: config.ollamaEnabled,
       }),
+      { legacy: false },
     ),
+  );
+});
+
+chatRoutes.get("/fragment/panell", async (c) => {
+  const { workspace, userId, canEdit } = who(c);
+  const conversations = await listConversations(workspace.id, userId);
+  return fragment(
+    c,
+    ChatDock({
+      code: workspace.code,
+      conversations,
+      canEdit,
+      enabled: config.ollamaEnabled,
+    }),
   );
 });
 
@@ -135,7 +151,9 @@ chatRoutes.get("/:id", async (c) => {
   ]);
   return page(
     c,
-    await workspacePage(c, conversation.title, ChatPage({ ...props, conversations })),
+    await workspacePage(c, conversation.title, ChatPage({ ...props, conversations }), {
+      legacy: false,
+    }),
   );
 });
 

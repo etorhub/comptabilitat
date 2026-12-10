@@ -31,7 +31,8 @@ describe("static files", () => {
     expect(html).toContain("app.css?v=");
     expect(html).toContain(staticHref("htmx.min.js"));
     expect(html).toMatch(/htmx\.min\.js\?v=[0-9a-f]{8}/);
-    expect(html).toContain('class="app cos-centrat"');
+    expect(html).toContain('class="app"');
+    expect(html).toContain("components.css?v=");
     expect(html).not.toContain("fonts.googleapis.com");
   });
 

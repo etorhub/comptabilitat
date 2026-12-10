@@ -4,8 +4,10 @@
 
 import { html } from "hono/html";
 
+import { Kpi, PageHead, Tabs } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import { balance, estimate, money, shortDate } from "../../lib/format.ts";
+import type { TagSummary } from "../../services/tags.ts";
 import { money as decimal } from "../../lib/money.ts";
 import { formatMonth } from "../../lib/time.ts";
 import type { BalancePoint, MonthlyBalanceChanges } from "../../services/balances.ts";
@@ -25,7 +27,6 @@ import {
   ForecastChart,
   BalanceChart,
   BriefCard,
-  HeaderBalance,
   CategoriesTable,
   EventsTable,
   Stat,
@@ -59,7 +60,6 @@ export function DashboardPage(props: DashboardPageProps): Html {
   const {
     code,
     workspaceName,
-    workspaceColor,
     balance: amount,
     balanceDate,
     currentMonth,
@@ -76,32 +76,32 @@ export function DashboardPage(props: DashboardPageProps): Html {
   } = props;
 
   return html`
-    <header class="capçalera">
-      <h1>
-        <span class="punt punt-gran" style="background:${workspaceColor}" aria-hidden="true"></span>
-        ${workspaceName}
-      </h1>
-    </header>
+    ${PageHead({
+      title: "Inici",
+      sub: `A ${workspaceName} el saldo és ${balance(amount)}.`,
+    })}
 
     <div class="xifres">
-      ${HeaderBalance({ balance: amount, date: balanceDate })}
-      ${Stat({
-        tag: "Aquest mes",
+      ${Kpi({
+        label: "Saldo",
+        value: balance(amount),
+        sub: balanceDate ? shortDate(balanceDate) : "",
+      })}
+      ${Kpi({
+        label: "Aquest mes",
         value: money(currentMonth.cleaned),
-        to: currentMonth.cleaned.startsWith("-") ? "negatiu" : "positiu",
-        detail: html`${balance(currentMonth.income)} entren ·
-        ${balance(currentMonth.expenses)} surten`,
+        sub: html`${balance(currentMonth.income)} entren · ${balance(currentMonth.expenses)} surten`,
       })}
-      ${Stat({
-        tag: "Per revisar",
-        value: String(toReview),
-        href: `/e/${code}/moviments/revisio`,
-        detail: unclassified > 0 ? `${unclassified} sense classificar` : "",
+      ${Kpi({
+        label: "Per revisar",
+        value: html`<a href="/e/${code}/moviments?vista=revisar">${String(toReview)}</a>`,
+        sub: unclassified > 0 ? `${String(unclassified)} sense classificar` : "",
       })}
-      ${Stat({
-        tag: "Avisos",
-        value: String(activeAlerts),
-        href: canSeeAlerts ? `/e/${code}/avisos` : undefined,
+      ${Kpi({
+        label: "Avisos",
+        value: canSeeAlerts
+          ? html`<a href="/e/${code}/avisos">${String(activeAlerts)}</a>`
+          : String(activeAlerts),
       })}
     </div>
 
@@ -129,6 +129,8 @@ export interface ReportsPageProps {
   transfers: TransferSummary;
   /** `YYYY-MM` of the open month, when the preset leaves it out of the totals. */
   openMonth: string | null;
+  tab?: "resum" | "categories" | "etiquetes";
+  tags?: TagSummary[];
 }
 
 export function ReportsPage(props: ReportsPageProps): Html {
@@ -146,14 +148,47 @@ export function ReportsPage(props: ReportsPageProps): Html {
     openMonth,
   } = props;
 
+  const tab = props.tab ?? "resum";
   return html`
-    <header class="capçalera">
-      <h1>Informes</h1>
-    </header>
+    ${PageHead({
+      title: "Informes",
+      sub: "El que s'ha gastat i el que ha entrat, sense els traspassos entre comptes propis.",
+      actions: html`<a class="btn" href="/e/${code}/resums">Resums</a>`,
+    })}
+    ${Tabs([
+      { href: `/e/${code}/informes`, label: "Resum", active: tab === "resum" },
+      {
+        href: `/e/${code}/informes?tab=categories`,
+        label: "Categories",
+        active: tab === "categories",
+      },
+      {
+        href: `/e/${code}/informes?tab=etiquetes`,
+        label: "Etiquetes",
+        active: tab === "etiquetes",
+      },
+    ])}
+    ${
+      tab === "etiquetes"
+        ? html`<ul class="list">
+            ${(props.tags ?? []).map(
+              (tag) => html`<li class="li">
+                <a href="/e/${code}/etiquetes/${encodeURIComponent(tag.name)}">${tag.name}</a>
+                <span class="t-caption">${String(tag.transactionCount)} moviments</span>
+                ${money(tag.net)}
+              </li>`,
+            )}
+            ${(props.tags ?? []).length === 0 ? html`<li>Encara no hi ha etiquetes.</li>` : ""}
+          </ul>`
+        : ""
+    }
 
     ${BriefCard({ code, brief, enabled: briefsEnabled })}
 
-    <form
+    ${
+      tab === "etiquetes"
+        ? ""
+        : html`<form
       class="filtres superficie targeta"
       hx-get="/e/${code}/informes/fragment/contingut"
       hx-target="#contingut-informes"
@@ -197,19 +232,24 @@ export function ReportsPage(props: ReportsPageProps): Html {
           )}
         </select>
       </label>
-    </form>
+    </form>`
+    }
 
-    ${ReportsContent({
-      code,
-      filters,
-      totals,
-      monthly,
-      expensesPerCategory,
-      incomeByCategory,
-      merchantList,
-      transfers,
-      openMonth,
-    })}
+    ${
+      tab === "etiquetes"
+        ? ""
+        : ReportsContent({
+            code,
+            filters,
+            totals,
+            monthly,
+            expensesPerCategory,
+            incomeByCategory,
+            merchantList,
+            transfers,
+            openMonth,
+          })
+    }
   ` as Html;
 }
 
@@ -321,15 +361,15 @@ export function ForecastContent({
   return html`<div id="previsio-contingut">
     <div class="dues-columnes previsio-cap">
       <div>
-        <header class="capçalera">
-          <h1>Previsió</h1>
-          <p class="text-suau">
-            Al saldo d'avui s'hi sumen els rebuts confirmats i s'hi resta la despesa
-            variable mitjana dels darrers 12 mesos tancats. La línia optimista només
-            compta els rebuts; la pessimista, un ritme de despesa més alt.
-          </p>
-          <p class="text-suau">${forecastOutlook(forecast)}</p>
-        </header>
+        ${PageHead({
+          title: "Previsió",
+          sub: forecastOutlook(forecast),
+          actions: html`<a class="btn" href="/e/${code}/previsio/recurrents">Recurrents</a>`,
+        })}
+        <p class="page-sub">
+          Al saldo d'avui s'hi sumen els rebuts confirmats i s'hi resta la despesa
+          variable mitjana dels darrers 12 mesos tancats.
+        </p>
 
         ${
           forecast.firstOverdraft !== null

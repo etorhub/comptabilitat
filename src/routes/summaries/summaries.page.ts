@@ -8,6 +8,7 @@
 
 import { html } from "hono/html";
 
+import { PageHead } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import { MonthlyList, monthName, Report, type ReportProps } from "./summaries.fragment.ts";
 
@@ -21,15 +22,11 @@ export interface SummariesPageProps {
 
 export function SummariesPage({ code, daily, lastMonth, monthly }: SummariesPageProps): Html {
   return html`
-    <header class="capçalera">
-      <h1>Resums</h1>
-      <p class="text-suau">
-        Cada matí, després d'importar els moviments, el model local redacta com va el mes.
-        I a principis de mes, l'informe del mes que s'ha tancat. Les xifres les calcula
-        l'aplicació; el model només les explica.
-      </p>
-      <p><a href="/e/${code}/informes">← Tornar als informes</a></p>
-    </header>
+    ${PageHead({
+      title: "Resums",
+      sub: "Cada matí el model local redacta com va el mes. Les xifres les calcula l'aplicació; el model només les explica.",
+      actions: html`<a class="btn" href="/e/${code}/informes">Informes</a>`,
+    })}
 
     <h2>Com va el mes</h2>
     ${Report(daily)}

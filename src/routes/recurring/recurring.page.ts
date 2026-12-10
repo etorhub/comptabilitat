@@ -4,6 +4,7 @@
 
 import { html } from "hono/html";
 
+import { PageHead, Tabs } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import type { SeriesView } from "../../services/recurring-list.ts";
@@ -23,15 +24,14 @@ export function RecurringPage(props: RecurringPageProps): Html {
   const { code, proposals, active, filters, canEdit, groups } = props;
 
   return html`
-    <header class="capçalera">
-      <h1>Recurrents</h1>
-      <p class="text-suau">
-        Rebuts previstos per a la previsio de saldo. El sistema en proposa a
-        partir de l'historic; cal confirmar-los abans que entri a la previsio.
-        L'import pot ser fix (lloguer, sou) o la mitjana recent (aigua, llum).
-        Tambe se'n pot afegir un a ma.
-      </p>
-    </header>
+    ${PageHead({
+      title: "Previsió",
+      sub: "Rebuts previstos. El sistema en proposa a partir de l'històric; cal acceptar-los abans que entrin a la previsió.",
+    })}
+    ${Tabs([
+      { href: `/e/${code}/previsio`, label: "Saldo" },
+      { href: `/e/${code}/previsio/recurrents`, label: "Recurrents", active: true },
+    ])}
 
     ${
       canEdit

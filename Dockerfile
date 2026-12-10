@@ -16,6 +16,9 @@ COPY tsconfig.json drizzle.config.ts ./
 COPY src ./src
 COPY drizzle ./drizzle
 COPY public ./public
+# The shell reads these at runtime: tokens, components and the mask icons.
+COPY docs/design/css ./docs/design/css
+COPY docs/design/icons ./docs/design/icons
 COPY docker-entrypoint.sh ./
 RUN chmod +x docker-entrypoint.sh
 

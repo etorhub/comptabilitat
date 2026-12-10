@@ -54,15 +54,27 @@ const Pages: { resource: string; url: string; what: string }[] = [
   { resource: "analytics", url: "/e/personal/informes", what: "informes" },
   { resource: "analytics", url: "/e/personal/previsio", what: "previsio de saldo" },
   { resource: "transactions", url: "/e/personal/moviments", what: "llista de moviments" },
-  { resource: "transactions", url: "/e/personal/moviments/revisio", what: "safata de revisio" },
-  { resource: "recurring", url: "/e/personal/recurrents", what: "recurrents" },
-  { resource: "categories", url: "/e/personal/categories", what: "pla de categories" },
-  { resource: "tags", url: "/e/personal/etiquetes", what: "etiquetes" },
+  {
+    resource: "transactions",
+    url: "/e/personal/moviments?vista=revisar",
+    what: "safata de revisio",
+  },
+  { resource: "recurring", url: "/e/personal/previsio/recurrents", what: "recurrents" },
+  {
+    resource: "categories",
+    url: "/e/personal/configuracio?seccio=categories",
+    what: "pla de categories",
+  },
+  {
+    resource: "tags",
+    url: "/e/personal/configuracio?seccio=etiquetes",
+    what: "etiquetes",
+  },
   { resource: "alerts", url: "/e/personal/avisos", what: "avisos" },
   { resource: "workspaces", url: "/e/personal/configuracio", what: "configuracio de l'espai" },
-  { resource: "connections", url: "/connexions", what: "connexions bancaries" },
-  { resource: "jobs", url: "/feines", what: "feines del planificador" },
-  { resource: "users", url: "/usuaris", what: "usuaris" },
+  { resource: "connections", url: "/administracio/bancs", what: "connexions bancaries" },
+  { resource: "jobs", url: "/administracio/tasques", what: "feines del planificador" },
+  { resource: "users", url: "/administracio", what: "usuaris" },
   { resource: "chat", url: "/e/personal/xat", what: "xat" },
   { resource: "summaries", url: "/e/personal/resums", what: "resums" },
 ];
@@ -114,6 +126,26 @@ describe("every page meets the contract", () => {
       // The message comes out whole: a list of rules without what they say
       // forces whoever reads it to go and look for the code.
       expect(violations, `${url}\n${formatViolations(violations)}`).toEqual([]);
+    });
+  }
+});
+
+describe("old urls redirect to the new ones", () => {
+  const moves: [string, string][] = [
+    ["/usuaris", "/administracio"],
+    ["/connexions", "/administracio/bancs"],
+    ["/feines", "/administracio/tasques"],
+    ["/e/personal/recurrents", "/e/personal/previsio/recurrents"],
+    ["/e/personal/moviments/revisio", "/e/personal/moviments?vista=revisar"],
+    ["/e/personal/categories", "/e/personal/configuracio?seccio=categories"],
+    ["/e/personal/etiquetes", "/e/personal/configuracio?seccio=etiquetes"],
+  ];
+
+  for (const [from, to] of moves) {
+    test(`${from} → ${to}`, async () => {
+      const res = await requestAs(session, from);
+      expect(res.status).toBe(301);
+      expect(res.headers.get("Location")).toBe(to);
     });
   }
 });

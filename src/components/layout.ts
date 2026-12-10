@@ -8,6 +8,10 @@
  *   2. The `#toast`, the only place errors appear.
  *   3. The `htmx:beforeSwap` that lets 4xx responses through. Without it htmx
  *      discards error responses and the `#toast` would never arrive.
+ *
+ * The sidebar is the design system's. Pages that have not been migrated yet
+ * sit in `.legacy`, so `components.css` can be linked without wiping their
+ * headings and links.
  */
 
 import { html, raw } from "hono/html";
@@ -16,8 +20,10 @@ import type { Html } from "../lib/html.ts";
 import type { Ledger, LedgerRole, User } from "../db/schema/index.ts";
 import { CSRF_HEADER } from "../lib/csrf.ts";
 import { staticHref } from "../lib/static-files.ts";
-import { accentStyle, espaiVars } from "../lib/theme.ts";
+import { espaiVars } from "../lib/theme.ts";
 import { oobAttributes } from "../lib/oob.ts";
+import { copy } from "../copy.ts";
+import { Button, Icon, initialOf, type IconName } from "./ui.ts";
 
 export interface LayoutProps {
   title: string;
@@ -29,14 +35,15 @@ export interface LayoutProps {
   workspace?: Ledger | undefined;
   /**
    * The URL being viewed (`c.req.path`), so it can be marked in the menu.
-   *
-   * The stylesheet already gave `.menu a[aria-current="page"]` a background
-   * and no template ever wrote it: the sidebar did not say where you were,
-   * neither by colour nor to a screen reader.
    */
   path?: string;
   /** Administració: no espai, a neutral accent. Usuaris, connexions, tasques. */
   admin?: boolean;
+  /**
+   * Unmigrated page bodies. `components.css` zeroes heading margins and
+   * restyles every link; `.legacy` puts the old ones back.
+   */
+  legacy?: boolean;
   /** The sidebar counters. They are out-of-band targets. */
   toReview?: number;
   newAlerts?: number;
@@ -51,13 +58,13 @@ export interface LayoutProps {
  *   be let through. No extensions.
  * - `afterSwap`: redraws any charts that came in with a fragment. It does
  *   nothing unless the page has charts.
+ * - ⌘J / Ctrl+J toggles the xat panel. The panel itself is a checkbox, the
+ *   same idiom as the old drawer: no client state.
  */
 const SCRIPT_BASE = raw(`
 document.body.addEventListener("htmx:beforeSwap", function (e) {
   var codi = e.detail.xhr.status;
   if (codi >= 400 && codi < 500) {
-    // Let the error markup in (the out-of-band #toast and, when there is one,
-    // the form re-rendered with its per-field errors).
     e.detail.shouldSwap = true;
     e.detail.isError = false;
   }
@@ -68,22 +75,19 @@ document.body.addEventListener("htmx:afterSwap", function () {
 document.body.addEventListener("htmx:afterSettle", function () {
   if (window.Grafics) window.Grafics.dibuixaTots();
 });
+document.addEventListener("keydown", function (e) {
+  if ((e.metaKey || e.ctrlKey) && (e.key === "j" || e.key === "J")) {
+    var box = document.getElementById("xat-obert");
+    if (!box) return;
+    e.preventDefault();
+    box.checked = !box.checked;
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+});
 `);
 
-/**
- * The drawer's two icons.
- *
- * Drawn here rather than loaded from a file: they are two strokes, and they do
- * not justify another request on every page load. `aria-hidden`, because
- * whoever needs to understand them does so through the `aria-label` of the
- * `<label>` that contains them.
- */
-const iconMenu = raw(
-  `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,
-);
-
-const closeIcon = raw(
-  `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+const MARK = raw(
+  `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`,
 );
 
 export function Layout(props: LayoutProps): Html {
@@ -97,83 +101,46 @@ export function Layout(props: LayoutProps): Html {
     newAlerts = 0,
     path = "",
     admin = false,
+    legacy = true,
   } = props;
 
-  const accent = accentStyle(workspace?.color);
   const espai = workspace ? espaiVars(workspace.color, workspace.colorUi) : "";
 
   return html`<!doctype html>
-    <html lang="ca">
+    <html lang="ca" data-theme="light">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <!--
-          There is only one palette (paper and ink), like a printed sheet: no
-          toggle and no dark variant. See styles/app.css.
-        -->
         <meta name="color-scheme" content="light" />
         <title>${title} · Comptabilitat</title>
         <link rel="icon" href="${staticHref("favicon.svg")}" />
         <link rel="stylesheet" href="${staticHref("tokens.css")}" />
+        <link rel="stylesheet" href="${staticHref("components.css")}" />
         <link rel="stylesheet" href="${staticHref("app.css")}" />
-        ${
-          accent
-            ? html`<style>
-          :root {
-            ${raw(accent)};
-          }
-        </style>`
-            : ""
-        }
         <script src="${staticHref("htmx.min.js")}" defer></script>
-        <!--
-          The charts are an island: ECharts plus one file that reads the data
-          the server wrote into the page. No bundler and no client state.
-        -->
         <script src="${staticHref("echarts.min.js")}" defer></script>
         <script src="${staticHref("grafics.js")}" defer></script>
       </head>
-      <!--
-        The CSRF token appears here and nowhere else. It is tied to the
-        session, so it rotates with it and dies with it.
-      -->
       <body
         class="${admin ? "app is-admin" : "app"}"
         style="${espai}"
         hx-headers='{"${raw(CSRF_HEADER)}": "${csrfToken}"}'
       >
         <a class="salta" href="#contingut">Ves al contingut</a>
-
-        <!--
-          The navigation drawer, with no JavaScript at all: a hidden checkbox
-          and a few labels. Same idiom as the collapsible search on the
-          transactions page (the toggle-cerca class).
-
-          Since every link is a full page load, the checkbox resets itself on
-          navigation and the drawer closes on its own.
-        -->
-        <input type="checkbox" id="menu-obert" class="toggle-menu visualment-ocult" />
-
-        <header class="barra-mobil">
-          <label for="menu-obert" class="boto-menu" aria-label="Obre el menu">
-            ${iconMenu}
-          </label>
-          <span class="marca">Comptabilitat</span>
-          ${workspace ? html`<span class="barra-mobil-espai text-suau">${workspace.name}</span>` : ""}
-        </header>
-
-        <div class="disposicio">
-          <!-- Tapping outside the drawer closes it. For sighted users only. -->
-          <label for="menu-obert" class="rerefons-menu" aria-hidden="true"></label>
-
-          ${Sidebar({ user, workspaces, workspace, toReview, newAlerts, path })}
-
-          <main id="contingut" class="principal">${props.children}</main>
+        <div class="shell">
+          <div class="shell-side">
+            ${Sidebar({ user, workspaces, workspace, toReview, newAlerts, path, admin })}
+          </div>
+          <main id="contingut" class="main">
+            <div class="container">
+              ${legacy ? html`<div class="legacy">${props.children}</div>` : props.children}
+            </div>
+          </main>
         </div>
-
-        <!-- The only place errors appear. See lib/http.ts. -->
+        ${workspace ? TabBar(workspace.code, path) : ""}
+        ${workspace ? MorePanel(workspace.code, user.isAdmin) : ""}
+        ${workspace ? ChatPanel(workspace.code) : ""}
         <div id="toast" aria-live="polite"></div>
-
         <script>
           ${SCRIPT_BASE}
         </script>
@@ -188,140 +155,244 @@ interface SidebarProps {
   toReview: number;
   newAlerts: number;
   path: string;
+  admin: boolean;
 }
 
 /**
  * Which menu link is the current page.
  *
  * The **longest** match wins, not the first: `/e/x` is the start of all the
- * others, and `/e/x/moviments` is the start of `/e/x/moviments/revisio`. With
- * first-match, "Panell" would be marked everywhere.
+ * others, and `/administracio` is the start of `/administracio/bancs`.
  */
 function activeLink(routes: string[], path: string): string | undefined {
   const paths = routes.filter((href) => path === href || path.startsWith(`${href}/`));
   return paths.toSorted((a, b) => b.length - a.length)[0];
 }
 
-function Sidebar({ user, workspaces, workspace, toReview, newAlerts, path }: SidebarProps) {
-  const code = workspace?.code;
+interface NavItem {
+  href: string;
+  text: string;
+  icon: IconName;
+  counter?: Html;
+}
 
-  const links: { href: string; text: string; counter?: Html }[] = code
+function NavLink(item: NavItem, current: boolean): Html {
+  return html`<a
+    class="nav-item${current ? " is-active" : ""}"
+    href="${item.href}"
+    ${current ? raw('aria-current="page"') : ""}
+  >
+    ${Icon(item.icon)}
+    <span>${item.text}</span>
+    ${item.counter ?? ""}
+  </a>` as Html;
+}
+
+function Sidebar({
+  user,
+  workspaces,
+  workspace,
+  toReview,
+  newAlerts,
+  path,
+  admin,
+}: SidebarProps) {
+  const code = workspace?.code;
+  const back = workspaces[0];
+
+  const links: NavItem[] = code
     ? [
-        { href: `/e/${code}`, text: "Panell" },
-        { href: `/e/${code}/moviments`, text: "Moviments" },
+        { href: `/e/${code}`, text: copy.inici, icon: "home" },
         {
-          // The review queue is a view of the transactions, which is why it
-          // hangs off them. In the React app it was `/e/:codi/revisio`.
-          href: `/e/${code}/moviments/revisio`,
-          text: "Per revisar",
+          href: `/e/${code}/moviments`,
+          text: copy.moviments,
+          icon: "list",
           counter: ReviewCounter(toReview),
         },
-        { href: `/e/${code}/recurrents`, text: "Recurrents" },
-        { href: `/e/${code}/previsio`, text: "Previsio" },
-        { href: `/e/${code}/informes`, text: "Informes" },
-        { href: `/e/${code}/xat`, text: "Xat" },
+        { href: `/e/${code}/previsio`, text: copy.previsio, icon: "trend" },
+        { href: `/e/${code}/informes`, text: "Informes", icon: "bars" },
+        ...(user.isAdmin
+          ? [
+              {
+                href: `/e/${code}/avisos`,
+                text: copy.avisos,
+                icon: "bell" as const,
+                counter: AlertCounter(newAlerts),
+              },
+            ]
+          : []),
       ]
     : [];
 
-  const settings: { href: string; text: string; counter?: Html }[] = code
+  const espaiLinks: NavItem[] = code
     ? [
-        { href: `/e/${code}/configuracio`, text: "Espai" },
-        { href: `/e/${code}/categories`, text: "Categories" },
-        { href: `/e/${code}/etiquetes`, text: "Etiquetes" },
-        { href: `/e/${code}/avisos`, text: "Avisos", counter: AlertCounter(newAlerts) },
+        { href: `/e/${code}/xat`, text: "Xat", icon: "chat" },
+        ...(user.isAdmin
+          ? [
+              {
+                href: `/e/${code}/configuracio`,
+                text: copy.configuracio,
+                icon: "sliders" as const,
+              },
+            ]
+          : []),
       ]
     : [];
 
+  const adminLinks: NavItem[] = [
+    { href: "/administracio", text: copy.acces, icon: "users" },
+    { href: "/administracio/bancs", text: "Bancs", icon: "bank" },
+    { href: "/administracio/tasques", text: "Tasques", icon: "clock" },
+  ];
+
+  const shown = admin ? adminLinks : [...links, ...espaiLinks];
   const active = activeLink(
-    [
-      ...links.map((e) => e.href),
-      ...settings.map((e) => e.href),
-      ...(user.isAdmin ? ["/connexions", "/feines", "/usuaris"] : []),
-    ],
+    [...shown.map((e) => e.href), ...(user.isAdmin && !admin ? ["/administracio"] : [])],
     path,
   );
-  // The space goes inside: without it, every link that is not the current one
-  // would end up as `<a href="…" >`.
-  const brand = (href: string) => (href === active ? raw(' aria-current="page"') : "");
 
-  return html`<nav class="barra" aria-label="Navegacio principal">
-    <div class="barra-cap">
-      <span class="marca">Comptabilitat</span>
-      <!-- Only visible when the sidebar is a drawer, i.e. on a phone. -->
-      <label for="menu-obert" class="tanca-menu" aria-label="Tanca el menu">${closeIcon}</label>
+  const initial = initialOf(user.fullName || user.email);
+  const name = user.fullName || user.email;
+
+  return html`<nav class="side" aria-label="Navegació principal">
+    <div class="brand">
+      <span class="brand-mark">${MARK}</span>
+      Comptabilitat
     </div>
 
     ${
-      workspaces.length > 0
-        ? html`<label class="camp">
-          <span class="camp-etiqueta">Espai</span>
-          <select
-            class="selector-espai"
-            aria-label="Canvia d'espai"
-            onchange="window.location.href = '/e/' + this.value"
-          >
-            ${workspaces.map(
-              (e) =>
-                html`<option value="${e.code}" ${e.code === code ? raw("selected") : ""}>
-                  ${e.name}
-                </option>`,
-            )}
-          </select>
-        </label>`
-        : ""
+      admin
+        ? html`<div class="nav">
+            ${
+              back
+                ? html`<a class="nav-item" href="/e/${back.code}">
+                    ${Icon("chev-left")}
+                    <span>Torna a ${back.name}</span>
+                  </a>`
+                : ""
+            }
+            <div class="nav-label">Administració</div>
+            <p class="t-caption">Afecta tota la instal·lació, no un espai.</p>
+            ${adminLinks.map((item) => NavLink(item, item.href === active))}
+          </div>`
+        : html`${
+            workspaces.length > 0
+              ? html`<label class="espai-switch">
+                  <span class="dot dot-lg" style="background:var(--espai)"></span>
+                  <select
+                    aria-label="Canvia d'espai"
+                    onchange="window.location.href = '/e/' + this.value"
+                  >
+                    ${code ? "" : html`<option value="" selected>Tria un espai</option>`}
+                    ${workspaces.map(
+                      (e) =>
+                        html`<option value="${e.code}" ${e.code === code ? raw("selected") : ""}>
+                          ${e.name}
+                        </option>`,
+                    )}
+                  </select>
+                  ${Icon("chev-down", "sm")}
+                </label>`
+              : ""
+          }
+          <div class="nav">
+            ${links.map((item) => NavLink(item, item.href === active))}
+          </div>
+          ${
+            espaiLinks.length > 0
+              ? html`<div class="nav">
+                  <div class="nav-label">Espai</div>
+                  ${espaiLinks.map((item) => NavLink(item, item.href === active))}
+                </div>`
+              : ""
+          }
+          ${
+            user.isAdmin
+              ? html`<div class="nav">
+                  <a class="nav-item" href="/administracio">
+                    ${Icon("shield")}
+                    <span>${copy.administracio}</span>
+                  </a>
+                </div>`
+              : ""
+          }`
     }
 
-    <ul class="menu">
-      ${links.map(
-        (link) => html`<li>
-          <a href="${link.href}"${brand(link.href)}>
-            <span>${link.text}</span>
-            ${link.counter ?? ""}
-          </a>
-        </li>`,
-      )}
-    </ul>
-
-    ${
-      user.isAdmin && code
-        ? html`<div class="menu-seccio">
-          <h2 class="menu-titol">Configuracio</h2>
-          <ul class="menu">
-            ${settings.map(
-              (link) => html`<li>
-                <a href="${link.href}"${brand(link.href)}>
-                  <span>${link.text}</span>
-                  ${link.counter ?? ""}
-                </a>
-              </li>`,
-            )}
-          </ul>
-        </div>`
-        : ""
-    }
-
-    ${
-      user.isAdmin
-        ? html`<div class="menu-seccio">
-          <h2 class="menu-titol">Administracio</h2>
-          <ul class="menu">
-            <li>
-              <a href="/connexions"${brand("/connexions")}>Connexions bancaries</a>
-            </li>
-            <li><a href="/feines"${brand("/feines")}>Tasques</a></li>
-            <li><a href="/usuaris"${brand("/usuaris")}>Usuaris</a></li>
-          </ul>
-        </div>`
-        : ""
-    }
-
-    <div class="barra-peu">
-      <span class="usuari" title="${user.email}">${user.fullName || user.email}</span>
+    <div class="side-foot">
+      <span class="av av-sm av-round">${initial}</span>
+      <span class="side-who">
+        <span class="side-name">${name}</span>
+        <span class="t-caption">${user.isAdmin ? "Administrador" : "Membre"}</span>
+      </span>
       <form hx-post="/sortida" hx-swap="none" hx-disabled-elt="find button">
-        <button type="submit" class="boto boto-discret">Surt</button>
+        ${Button({ icon: "logout", ariaLabel: copy.surt, variant: "ghost", size: "sm" })}
       </form>
     </div>
-  </nav>`;
+  </nav>` as Html;
+}
+
+function tabLink(href: string, icon: IconName, label: string, active: boolean): Html {
+  return html`<a
+    href="${href}"
+    class="${active ? "is-active" : ""}"
+    ${active ? raw('aria-current="page"') : ""}
+  >
+    ${Icon(icon)}
+    <span>${label}</span>
+  </a>` as Html;
+}
+
+/**
+ * Phone navigation. The sidebar stays for wide screens; under 800px the
+ * stylesheet hides it and shows this bar. "Més" opens a panel of the links
+ * that do not fit. No second copy of the review counter: that id lives once,
+ * on the sidebar.
+ */
+function TabBar(code: string, path: string): Html {
+  const base = `/e/${code}`;
+  const revisa = path.includes("vista=revisar");
+  const moviments = path.startsWith(`${base}/moviments`) && !revisa;
+  const inici = path === base || path === `${base}/`;
+  const previsio = path.startsWith(`${base}/previsio`);
+
+  return html`<nav class="tabbar tabbar-live" aria-label="Navegació">
+    ${tabLink(base, "home", copy.inici, inici)}
+    ${tabLink(`${base}/moviments`, "list", copy.moviments, moviments)}
+    ${tabLink(`${base}/moviments?vista=revisar`, "inbox", copy.revisa, revisa)}
+    ${tabLink(`${base}/previsio`, "trend", copy.previsio, previsio)}
+    <label for="mes-obert">
+      ${Icon("grid")}
+      <span>Més</span>
+    </label>
+  </nav>` as Html;
+}
+
+function MorePanel(code: string, isAdmin: boolean): Html {
+  return html`<input type="checkbox" id="mes-obert" class="visualment-ocult" />
+    <nav class="mes-panel" aria-label="Més">
+      <a href="/e/${code}/informes">Informes</a>
+      ${isAdmin ? html`<a href="/e/${code}/avisos">Avisos</a>` : ""}
+      <label for="xat-obert">Xat</label>
+      ${isAdmin ? html`<a href="/e/${code}/configuracio">Configuració</a>` : ""}
+      ${isAdmin ? html`<a href="/administracio">Administració</a>` : ""}
+    </nav>` as Html;
+}
+
+/**
+ * The xat dock. The checkbox is the open state; ⌘J flips it from the script
+ * above. The conversation fragment loads the first time it opens.
+ */
+function ChatPanel(code: string): Html {
+  return html`<input
+      type="checkbox"
+      id="xat-obert"
+      class="visualment-ocult"
+      hx-get="/e/${code}/xat/fragment/panell"
+      hx-trigger="change[this.checked] once"
+      hx-target="#panell-xat"
+      hx-swap="innerHTML"
+    />
+    <aside id="panell-xat" class="xat-panel" aria-label="Xat"></aside>` as Html;
 }
 
 /**
@@ -330,11 +401,14 @@ function Sidebar({ user, workspaces, workspace, toReview, newAlerts, path }: Sid
  * They replace the previous application's `invalidaEspai()`, which re-fetched
  * almost everything after every mutation. Now whoever changes the number
  * returns it, and that is all. See `AGENTS.md`.
+ *
+ * Each id is drawn once. A second copy, on a phone tab for instance, would
+ * leave the other one stuck with the old number.
  */
 export function ReviewCounter(n: number, oob = false) {
   return html`<span
     ${oobAttributes("comptador-revisio", oob)}
-    class="comptador ${n > 0 ? "comptador-actiu" : ""}"
+    class="count${n > 0 ? " is-primary" : ""}"
     >${n > 0 ? String(n) : ""}</span
   >`;
 }
@@ -342,7 +416,7 @@ export function ReviewCounter(n: number, oob = false) {
 export function AlertCounter(n: number, oob = false) {
   return html`<span
     ${oobAttributes("comptador-avisos", oob)}
-    class="comptador ${n > 0 ? "comptador-avis" : ""}"
+    class="count${n > 0 ? " is-warn" : ""}"
     >${n > 0 ? String(n) : ""}</span
   >`;
 }

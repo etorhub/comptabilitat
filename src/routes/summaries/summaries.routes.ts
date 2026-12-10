@@ -84,6 +84,7 @@ summariesRoutes.get("/", async (c) => {
         lastMonth: previous?.text ? null : props(c, "monthly", lastMonth, previous),
         monthly,
       }),
+      { legacy: false },
     ),
   );
 });
@@ -115,6 +116,7 @@ summariesRoutes.get("/:periode", async (c) => {
       c,
       "Informe mensual",
       MonthlyReportPage({ code: workspace.code, report: props(c, "monthly", period, report) }),
+      { legacy: false },
     ),
   );
 });

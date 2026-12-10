@@ -4,6 +4,7 @@
 
 import { html } from "hono/html";
 
+import { PageHead } from "../../components/ui.ts";
 import type { JobRun } from "../../db/schema/index.ts";
 import type { Html } from "../../lib/html.ts";
 import type { HistoryPage, HealthSummary } from "../../services/job-runs.ts";
@@ -34,14 +35,10 @@ export function JobsPage(props: JobsPageProps): Html {
   const entries = scheduleEntries(latest);
 
   return html`
-    <header class="capçalera">
-      <h1>Tasques</h1>
-      <p class="text-suau">
-        Les mateixes tasques que el planificador i que
-        <code>bun run jobs …</code>. Aqui pots engegar-les a ma i veure cada
-        execució: horaris, durada, errors i resultats.
-      </p>
-    </header>
+    ${PageHead({
+      title: "Tasques",
+      sub: "Les mateixes tasques que el planificador. Aquí es poden engegar a mà i veure cada execució.",
+    })}
 
     <section class="feines-zona superficie targeta">
       <h2 class="menu-titol">Estat</h2>

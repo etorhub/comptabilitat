@@ -301,7 +301,7 @@ describe("the review queue", () => {
     await transaction({ needsReview: true });
     await transaction({ amount: "-10.00", day: "2026-02-08" });
 
-    const res = await app.request("/e/personal/moviments/revisio", {
+    const res = await app.request("/e/personal/moviments?vista=revisar", {
       headers: { Cookie: session.cookie },
     });
     const body = await res.text();

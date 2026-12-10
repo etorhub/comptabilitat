@@ -173,7 +173,7 @@ beforeEach(async () => {
 
 describe("the authorization flow", () => {
   test("the forms go through htmx, so they carry the session token", async () => {
-    const res = await app.request("/connexions", {
+    const res = await app.request("/administracio/bancs", {
       headers: { Cookie: adminSession.cookie },
     });
     expect(res.status).toBe(200);

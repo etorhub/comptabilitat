@@ -1,7 +1,7 @@
 /**
  * Routes of the tags resource.
  *
- * GET /etiquetes → page with totals.
+ * GET /etiquetes → 301 to configuració, section etiquetes.
  * GET /etiquetes/:nom → detail with transactions.
  * GET /etiquetes/:nom/fragment/taula → pagination fragment.
  * POST /etiquetes/:nom/esborra → removes the tag from the whole workspace.
@@ -11,19 +11,26 @@ import { Hono } from "hono";
 
 import { workspacePage } from "../../components/workspace-page.ts";
 import { roleAtLeast } from "../../db/schema/index.ts";
-import { AppError, fragment, page, pushUrl, redirect, toastOnly } from "../../lib/http.ts";
+import {
+  AppError,
+  fragment,
+  moved,
+  page,
+  pushUrl,
+  redirect,
+  toastOnly,
+} from "../../lib/http.ts";
 import { currentRole, currentWorkspace, requireEditor } from "../../middleware/workspace.ts";
 import { categoryOptions } from "../../services/categories.ts";
 import {
   deleteTagFromWorkspace,
   workspaceTags,
-  listTags,
   normalizeTag,
   summaryTag,
 } from "../../services/tags.ts";
 import { listTransactions } from "../../services/transactions.ts";
 import { DetailTable } from "./tags.fragment.ts";
-import { TagDetailPage, TagsPage } from "./tags.page.ts";
+import { TagDetailPage } from "./tags.page.ts";
 import {
   nameFromRoute,
   PER_PAGE,
@@ -73,13 +80,7 @@ async function detailData(ledgerId: number, name: string, query: Record<string, 
 
 tagsRoutes.get("/", async (c) => {
   const workspace = currentWorkspace(c);
-  const canEdit = roleAtLeast(currentRole(c), "editor");
-  const tags = await listTags(workspace.id);
-
-  return page(
-    c,
-    await workspacePage(c, "Etiquetes", TagsPage({ code: workspace.code, tags, canEdit })),
-  );
+  return moved(c, `/e/${workspace.code}/configuracio?seccio=etiquetes`);
 });
 
 // Fragment before :nom so that Hono does not mistake «fragment» for a name.

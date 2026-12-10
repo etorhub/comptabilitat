@@ -4,9 +4,44 @@
 
 import { html } from "hono/html";
 
+import { PageHead, Tabs } from "../../components/ui.ts";
 import type { Ledger } from "../../db/schema/index.ts";
 import type { Html } from "../../lib/html.ts";
 import { WorkspaceForm, MembersTable, type MemberView } from "./workspaces.fragment.ts";
+
+export const SECCIONS = [
+  "general",
+  "avisos",
+  "comptes",
+  "membres",
+  "categories",
+  "etiquetes",
+] as const;
+
+export type Seccio = (typeof SECCIONS)[number];
+
+const SECCIO_LABEL: Record<Seccio, string> = {
+  general: "General",
+  avisos: "Avisos",
+  comptes: "Comptes",
+  membres: "Membres",
+  categories: "Categories",
+  etiquetes: "Etiquetes",
+};
+
+export function seccioOf(value: string | undefined): Seccio {
+  return (SECCIONS as readonly string[]).includes(value ?? "") ? (value as Seccio) : "general";
+}
+
+export function SectionNav(props: { code: string; seccio: Seccio }): Html {
+  return Tabs(
+    SECCIONS.map((seccio) => ({
+      href: `/e/${props.code}/configuracio?seccio=${seccio}`,
+      label: SECCIO_LABEL[seccio],
+      active: seccio === props.seccio,
+    })),
+  );
+}
 
 export interface WorkspacePageProps {
   workspace: Ledger;
@@ -16,13 +51,10 @@ export interface WorkspacePageProps {
 
 export function WorkspacePage({ workspace, members, canConfigure }: WorkspacePageProps): Html {
   return html`
-    <header class="capçalera">
-      <h1>Espai</h1>
-      <p class="text-suau">
-        El que hi ha aqui val nomes per a aquest espai: el llindar de descobert i
-        els destinataris dels avisos no en toquen cap altre.
-      </p>
-    </header>
+    ${PageHead({
+      title: "Configuració",
+      sub: "El que hi ha aquí val només per a aquest espai.",
+    })}
 
     ${
       canConfigure

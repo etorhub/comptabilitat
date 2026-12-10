@@ -94,3 +94,30 @@ export function espaiUi(picked: string, min = 4.6): string {
 //   espaiUi('#0E9384') === '#008475'   raw is 3.8:1 (Calella; the mockups used a hand-picked #0C7C70)
 //   espaiUi('#EAB308') === '#9E6A00'   a light yellow becomes a dark gold
 // Floating-point details can move a result by one step; test with contrast() >= 4.6 rather than exact hex if that bites.
+
+/** Fixed state colours from tokens.css. A picked espai colour should not sit on top of these. */
+const STATE_COLORS = {
+  neg: "#B42318",
+  pos: "#0D7A4F",
+  warn: "#946200",
+} as const;
+
+/**
+ * When the colour someone picked is close to a state colour, the settings
+ * form says so. Distance is Euclidean in sRGB, on a 0–1 scale.
+ */
+export function colorNearState(picked: string): keyof typeof STATE_COLORS | null {
+  const rgb = hexToRgb(picked);
+  if (rgb.some((channel) => Number.isNaN(channel))) return null;
+  let closest: keyof typeof STATE_COLORS | null = null;
+  let best = 0.22;
+  for (const name of Object.keys(STATE_COLORS) as (keyof typeof STATE_COLORS)[]) {
+    const other = hexToRgb(STATE_COLORS[name]);
+    const distance = Math.hypot(rgb[0] - other[0], rgb[1] - other[1], rgb[2] - other[2]);
+    if (distance < best) {
+      best = distance;
+      closest = name;
+    }
+  }
+  return closest;
+}

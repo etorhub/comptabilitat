@@ -14,6 +14,7 @@ import {
   clearToast,
   fragment,
   idFromRoute,
+  moved,
   page,
   pushUrl,
   toast,
@@ -48,6 +49,9 @@ export const recurringRoutes = new Hono();
 
 recurringRoutes.get("/", async (c) => {
   const workspace = currentWorkspace(c);
+  if (!c.req.path.includes("/previsio/recurrents")) {
+    return moved(c, `/e/${workspace.code}/previsio/recurrents`);
+  }
   const filters = recurringFiltersSchema.parse(c.req.query());
   const canEdit = roleAtLeast(currentRole(c), "editor");
   const [proposals, active, groups] = await Promise.all([
@@ -71,6 +75,7 @@ recurringRoutes.get("/", async (c) => {
         canEdit,
         groups,
       }),
+      { legacy: false },
     ),
   );
 });
