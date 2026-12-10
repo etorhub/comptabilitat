@@ -17,7 +17,7 @@
  * attribute or changes the quotes, and then it fails in a way nobody understands.
  */
 
-import { attributeOf } from "../htmx-contract/index.ts";
+import { attributeOf } from "htmx-contract";
 import { app } from "../src/server.ts";
 
 /** The password every test uses. */

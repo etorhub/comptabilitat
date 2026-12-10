@@ -22,7 +22,6 @@ it, not even that it exists.
 | `src/services/`  | The logic: import, classification, recurring series, forecast, reports                                                |
 | `src/db/schema/` | The Drizzle schema, by aggregate                                                                                      |
 | `src/workers/`   | The scheduler and the five scheduled jobs                                                                             |
-| `htmx-contract/` | The HTMX seam checker, with no imports from `src/`                                                                    |
 | `public/`        | HTMX, ECharts, the compiled stylesheet and the charts file                                                            |
 | `deploy/`        | Docker Compose stacks (production and local), Cloudflare tunnel and backups                                           |
 | `docs/`          | The why (`why.md`), the generated reference (`reference.md`), workspaces, trying it locally, deployment and operation |
@@ -102,10 +101,11 @@ bun run ok    # the checks + the round that wants no database. One second
 
 When it fails it says which step failed and what to do.
 
-`bun run test:unit` is `htmx-contract/` and `tests/unit/`: the markup, the
-normalization, the exports and the HTMX contract. They do not touch the database,
-and in CI they run as a job **with no PostgreSQL service at all**, which is what
-keeps the separation honest.
+`bun run test:unit` is `tests/unit/`: the markup, the normalization and the
+exports. The HTMX contract itself is the `htmx-contract` package; these tests
+call it, they do not contain it. They do not touch the database, and in CI they
+run as a job **with no PostgreSQL service at all**, which is what keeps the
+separation honest.
 
 The rest of the tests do want one, separately:
 

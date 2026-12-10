@@ -19,14 +19,14 @@
  * each response asks for the next attempt, and when they run out the fragment
  * stops emitting a trigger and shows that it has given up.
  *
- * This file is the thin application layer; the mechanism lives in
- * `htmx-contract/poll.ts`, which is English because it has to be able to leave.
+ * This file is the thin application layer. The mechanism lives in
+ * `htmx-contract/poll`; the attempt parameter stays `intent`.
  */
 
 import { raw } from "hono/html";
 import type { HtmlEscapedString } from "hono/utils/html";
 
-import { pollAttributes, readAttempt } from "../../htmx-contract/poll.ts";
+import { pollAttributes, readAttempt } from "htmx-contract/poll";
 
 /** The query parameter the counter rides in. Catalan, like the rest of the URL. */
 export const ATTEMPT_PARAM = "intent";
