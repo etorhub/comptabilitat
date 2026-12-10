@@ -170,6 +170,33 @@ beforeEach(async () => {
 });
 
 describe("the authorization flow", () => {
+  test("the forms go through htmx, so they carry the session token", async () => {
+    const res = await app.request("/connexions", {
+      headers: { Cookie: adminSession.cookie },
+    });
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    // A plain POST does not send the body's `hx-headers`, and the middleware
+    // answers that the form has expired. Both buttons have to be htmx.
+    expect(html).toContain('hx-post="/connexions/autoritza"');
+    expect(html).not.toContain('action="/connexions/autoritza"');
+    expect(html).toContain('hx-post="/sortida"');
+  });
+
+  test("a plain submit, without the token, is rejected", async () => {
+    const res = await app.request("/connexions/autoritza", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Cookie: adminSession.cookie,
+      },
+      body: new URLSearchParams({ aspsp_name: "Santander" }).toString(),
+    });
+    expect(res.status).toBe(403);
+    expect(await res.text()).toContain("El formulari ha caducat");
+  });
+
   test("creates the accounts, with no workspace assigned", async () => {
     const res = await authorize(adminSession, { aspsp_name: "Santander" });
 

@@ -87,8 +87,8 @@ services:
     devices:
       - /dev/dri:/dev/dri
     group_add:
-      - "44"   # video
-      - "105"  # render (DXP2800)
+      - "44" # video
+      - "105" # render (DXP2800)
     # `externa` nomes perque `ollama pull` pugui baixar els models: `interna`
     # no te sortida a internet.
     networks: [interna, externa]
