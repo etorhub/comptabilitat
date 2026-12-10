@@ -256,6 +256,21 @@ export function ForecastPage({ code, forecast }: ForecastPageProps): Html {
   return ForecastContent({ code, forecast });
 }
 
+function forecastOutlook(forecast: Forecast): string {
+  const rate = `La despesa variable mitjana és ${formatMoney(forecast.dailySpend)} al dia.`;
+  if (forecast.nextIncome !== null && forecast.lowPoint !== null) {
+    return (
+      `${rate} Abans de l'ingrés del ${formatDate(forecast.nextIncome.day)} ` +
+      `(${formatMoney(forecast.nextIncome.amount)}), el punt més baix previst és ` +
+      `${formatMoney(forecast.lowPoint.amount)} el ${formatDate(forecast.lowPoint.day)}.`
+    );
+  }
+  if (forecast.lowPoint !== null) {
+    return `${rate} El punt més baix previst és ${formatMoney(forecast.lowPoint.amount)} el ${formatDate(forecast.lowPoint.day)}.`;
+  }
+  return rate;
+}
+
 export function ForecastContent({
   code,
   forecast,
@@ -272,12 +287,13 @@ export function ForecastContent({
     <div class="dues-columnes previsio-cap">
       <div>
         <header class="capçalera">
-          <h1>Previsio</h1>
+          <h1>Previsió</h1>
           <p class="text-suau">
-            Al saldo d'avui s'hi sumen els rebuts previstos que has confirmat a
-            Recurrents (import fix o mitjana recent). Serveix per veure si
-            arribaras a la propera nomina sense passar del llindar.
+            Al saldo d'avui s'hi sumen els rebuts confirmats i s'hi resta la despesa
+            variable mitjana dels darrers 12 mesos tancats. La línia optimista només
+            compta els rebuts; la pessimista, un ritme de despesa més alt.
           </p>
+          <p class="text-suau">${forecastOutlook(forecast)}</p>
         </header>
 
         ${
@@ -316,7 +332,7 @@ export function ForecastContent({
         ${Stat({ tag: "Saldo d'avui", value: formatMoney(forecast.openingBalance) })}
         ${Stat({ tag: "Llindar de descobert", value: formatMoney(forecast.threshold) })}
         ${Stat({
-          tag: `D'aqui a ${forecast.horizonDays} dies`,
+          tag: `D'aquí a ${forecast.horizonDays} dies`,
           value: formatMoney(finalBalance),
           to: difference.isNegative() ? "negatiu" : difference.isPositive() ? "positiu" : "",
           detail: difference.isZero() ? "igual que avui" : `${differenceText} respecte d'avui`,

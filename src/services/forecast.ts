@@ -1,9 +1,11 @@
 /**
- * Projection of the balance from the confirmed expected direct debits.
+ * Projection of the balance.
  *
- * The active schedules with `include_in_forecast` are added to today's
- * balance. There is no residual «variable expense»: what is not an expected
- * direct debit is looked at in the reports, not in the forecast.
+ * Confirmed schedules are added to today's balance. On top of that, the
+ * expected line subtracts the average daily non-recurring spending of the
+ * last twelve complete months. The optimistic line is the schedules alone.
+ * The pessimistic line uses a higher daily rate, the 75th percentile of
+ * those months. The real line stays anchored on the bank balance.
  */
 
 import { and, eq } from "drizzle-orm";
@@ -15,7 +17,13 @@ import { Decimal, money, toMoneyString, ZERO, type MoneyString } from "../lib/mo
 import { addDays, daysBetween, todayLocal } from "../lib/time.ts";
 import { createAlert } from "./alerts.ts";
 import { notifyAlerts } from "./notify.ts";
-import { workspaceBalance, balanceSeries, type BalancePoint } from "./balances.ts";
+import {
+  workspaceBalance,
+  balanceSeries,
+  impliedOpening,
+  type BalancePoint,
+} from "./balances.ts";
+import { variableSpendRate } from "./reports.ts";
 
 export interface EventExpected {
   day: string;
@@ -29,8 +37,14 @@ export interface ForecastPoint {
   expected: MoneyString;
   optimista: MoneyString;
   pessimistic: MoneyString;
-  /** Least-squares line over `esperat`: the overall trend. */
+  /** Least-squares line over the expected series. */
   trend: MoneyString;
+}
+
+export interface ForecastMark {
+  day: string;
+  amount: MoneyString;
+  label?: string;
 }
 
 export interface Forecast {
@@ -38,14 +52,25 @@ export interface Forecast {
   ledgerName: string;
   currency: string;
   openingBalance: MoneyString;
+  /**
+   * Today's balance minus movements booked up to that balance's date.
+   * The drawn history does not start here.
+   */
+  impliedOpening: MoneyString | null;
   threshold: MoneyString;
   horizonDays: number;
-  /** Always zero: kept in the type so as not to break the charts' UI. */
+  /** Average daily non-recurring spending. Positive. The expected line subtracts it. */
   dailySpend: MoneyString;
+  /** Higher daily rate, from the 75th percentile of monthly variable spending. */
+  pessimisticDailySpend: MoneyString;
   /** Real balance rebuilt backwards (same width as the horizon). */
   history: BalancePoint[];
   points: ForecastPoint[];
   events: EventExpected[];
+  /** Lowest expected balance before the next recurring income. */
+  lowPoint: ForecastMark | null;
+  /** Next confirmed recurring income inside the horizon. */
+  nextIncome: ForecastMark | null;
   firstOverdraft: string | null;
   firstOverdraftAmount: MoneyString | null;
 }
@@ -99,11 +124,13 @@ export async function buildForecast(
   const start = todayLocal();
   const horitzo = addDays(start, days);
 
-  const [{ total: balance }, events, history] = await Promise.all([
+  const [{ total: balance }, events, history, spend, opening] = await Promise.all([
     workspaceBalance(workspace.id),
     eventsExpected(workspace.id, horitzo, start),
     // Same width to the left and to the right of the chart.
     balanceSeries([workspace.id], addDays(start, -days), start),
+    variableSpendRate([workspace.id], start),
+    impliedOpening(workspace.id),
   ]);
 
   const byDay = new Map<string, Decimal>();
@@ -112,23 +139,33 @@ export async function buildForecast(
   }
 
   const threshold = money(workspace.overdraftThreshold);
+  const daily = money(spend.daily);
+  const pessimisticDaily = money(spend.pessimisticDaily);
 
   const pointsWithoutTrend: Omit<ForecastPoint, "trend">[] = [];
-  let running = money(balance);
+  let expectedRunning = money(balance);
+  let optimisticRunning = money(balance);
+  let pessimisticRunning = money(balance);
   let firstOverdraft: string | null = null;
   let firstOverdraftAmount: MoneyString | null = null;
 
   for (let offset = 0; offset <= days; offset += 1) {
     const day = addDays(start, offset);
-    running = running.plus(byDay.get(day) ?? new Decimal(0));
-    const expected = running.toDecimalPlaces(2);
+    const bills = byDay.get(day) ?? new Decimal(0);
+    // Today's balance already includes today. The daily rate applies from
+    // tomorrow, so the line leaves today's balance and then slopes.
+    const variable = offset === 0 ? new Decimal(0) : daily;
+    const pessimisticVariable = offset === 0 ? new Decimal(0) : pessimisticDaily;
+    expectedRunning = expectedRunning.plus(bills).minus(variable);
+    optimisticRunning = optimisticRunning.plus(bills);
+    pessimisticRunning = pessimisticRunning.plus(bills).minus(pessimisticVariable);
 
-    // With no residual expense, the bands coincide with the expected value.
+    const expected = expectedRunning.toDecimalPlaces(2);
     pointsWithoutTrend.push({
       day,
       expected: toMoneyString(expected),
-      optimista: toMoneyString(expected),
-      pessimistic: toMoneyString(expected),
+      optimista: toMoneyString(optimisticRunning.toDecimalPlaces(2)),
+      pessimistic: toMoneyString(pessimisticRunning.toDecimalPlaces(2)),
     });
 
     if (firstOverdraft === null && expected.lt(threshold)) {
@@ -143,17 +180,37 @@ export async function buildForecast(
     trend: toMoneyString(trendLine[i] ?? ZERO),
   }));
 
+  const nextIncomeEvent = events.find((event) => money(event.amount).isPositive());
+  let lowPoint: ForecastMark | null = null;
+  for (const point of points) {
+    if (nextIncomeEvent !== undefined && point.day >= nextIncomeEvent.day) break;
+    if (lowPoint === null || money(point.expected).lt(money(lowPoint.amount))) {
+      lowPoint = { day: point.day, amount: point.expected };
+    }
+  }
+
   return {
     ledgerId: workspace.id,
     ledgerName: workspace.name,
     currency: workspace.currency,
     openingBalance: balance,
+    impliedOpening: opening,
     threshold: workspace.overdraftThreshold,
     horizonDays: days,
-    dailySpend: "0.00",
+    dailySpend: spend.daily,
+    pessimisticDailySpend: spend.pessimisticDaily,
     history,
     points,
     events,
+    lowPoint,
+    nextIncome:
+      nextIncomeEvent === undefined
+        ? null
+        : {
+            day: nextIncomeEvent.day,
+            amount: nextIncomeEvent.amount,
+            label: nextIncomeEvent.label,
+          },
     firstOverdraft,
     firstOverdraftAmount,
   };
@@ -214,8 +271,9 @@ export async function checkOverdrafts(
   );
 
   let body =
-    `Amb el saldo actual de ${money(forecast.openingBalance).toFixed(2)} EUR i els rebuts ` +
-    `previstos confirmats, el saldo baixaria a ${money(forecast.firstOverdraftAmount).toFixed(2)} EUR el ` +
+    `Amb el saldo actual de ${money(forecast.openingBalance).toFixed(2)} EUR, els rebuts ` +
+    `previstos confirmats i una despesa variable de ${money(forecast.dailySpend).toFixed(2)} EUR al dia, ` +
+    `el saldo baixaria a ${money(forecast.firstOverdraftAmount).toFixed(2)} EUR el ` +
     `${forecast.firstOverdraft}.`;
   if (cause) body += ` El primer rebut important previst es ${cause.label}.`;
 

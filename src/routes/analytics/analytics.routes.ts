@@ -194,7 +194,7 @@ analyticsRoutes.get("/previsio", async (c) => {
 
   return page(
     c,
-    await workspacePage(c, "Previsio", ForecastPage({ code: workspace.code, forecast })),
+    await workspacePage(c, "Previsió", ForecastPage({ code: workspace.code, forecast })),
   );
 });
 

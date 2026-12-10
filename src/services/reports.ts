@@ -15,8 +15,15 @@ import { and, count, eq, gte, inArray, isNull, lte, sql, sum, type SQL } from "d
 
 import { db } from "../db/client.ts";
 import { categories, merchants, transactions } from "../db/schema/index.ts";
-import { Decimal, formatMoney, money, toMoneyString, type MoneyString } from "../lib/money.ts";
-import { todayLocal } from "../lib/time.ts";
+import {
+  Decimal,
+  formatMoney,
+  money,
+  toMoneyString,
+  ZERO,
+  type MoneyString,
+} from "../lib/money.ts";
+import { addDays, addMonths, daysBetween, todayLocal } from "../lib/time.ts";
 import { countableTransactions } from "./filters.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
 
@@ -127,6 +134,73 @@ export async function monthlySeries(
       cleaned: toMoneyString(income.minus(expenses)),
     };
   });
+}
+
+export interface VariableSpendRate {
+  /** Mean daily variable expense over the last 12 complete months. Positive. */
+  daily: MoneyString;
+  /**
+   * Daily rate from the 75th percentile of those monthly totals (nearest
+   * rank). Positive, and at least `daily` when the months are not all equal.
+   */
+  pessimisticDaily: MoneyString;
+}
+
+const NO_VARIABLE_SPEND: VariableSpendRate = { daily: "0.00", pessimisticDaily: "0.00" };
+
+function daysInMonth(month: string): number {
+  return daysBetween(`${month}-01`, `${addMonths(month, 1)}-01`);
+}
+
+/**
+ * How fast non-recurring spending runs.
+ *
+ * Booked, not excluded, not a transfer between accounts this installation
+ * holds, and not already a recurring occurrence. Income does not reduce it.
+ * The window is the last twelve complete months: the open month is left out,
+ * and a month with nothing counts as zero.
+ */
+export async function variableSpendRate(
+  ledgerIds: number[],
+  today: string,
+): Promise<VariableSpendRate> {
+  if (ledgerIds.length === 0) return NO_VARIABLE_SPEND;
+
+  const currentMonth = today.slice(0, 7);
+  const startMonth = addMonths(currentMonth, -12);
+  const endMonth = addMonths(currentMonth, -1);
+  const dateFrom = `${startMonth}-01`;
+  const dateTo = addDays(`${addMonths(endMonth, 1)}-01`, -1);
+
+  const periode = sql<string>`substring(${effectiveReportingDate}::text, 1, 7)`;
+  const rows = await db
+    .select({
+      periode,
+      total: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 and not ${isFixedExpense} then -${transactions.amount} else 0 end), 0)`,
+    })
+    .from(transactions)
+    .where(baseFilter(ledgerIds, dateFrom, dateTo))
+    .groupBy(periode);
+
+  const byMonth = new Map(rows.map((row) => [row.periode, money(row.total)]));
+  const monthly: Decimal[] = [];
+  let days = 0;
+  for (let month = startMonth; month <= endMonth; month = addMonths(month, 1)) {
+    monthly.push(byMonth.get(month) ?? ZERO);
+    days += daysInMonth(month);
+  }
+  if (days === 0 || monthly.length === 0) return NO_VARIABLE_SPEND;
+
+  const total = monthly.reduce((acc, value) => acc.plus(value), ZERO);
+  const sorted = monthly.toSorted((a, b) => a.comparedTo(b));
+  const rank = Math.ceil(0.75 * sorted.length) - 1;
+  const percentile = sorted[rank] ?? ZERO;
+  const meanLength = new Decimal(days).dividedBy(monthly.length);
+
+  return {
+    daily: toMoneyString(total.dividedBy(days)),
+    pessimisticDaily: toMoneyString(percentile.dividedBy(meanLength)),
+  };
 }
 
 export interface CategoryPart {

@@ -81,6 +81,29 @@ export async function workspaceBalance(ledgerId: number): Promise<WorkspaceBalan
   return { total: toMoneyString(total), date };
 }
 
+/**
+ * What the balance would have been before the first imported movement:
+ * today's bank balance minus every movement booked on or before that
+ * balance's date.
+ *
+ * The chart does not start from this figure. It stays anchored on the bank
+ * balance and walks backward; this only shows whether the imported history
+ * reconciles.
+ */
+export async function impliedOpening(ledgerId: number): Promise<MoneyString | null> {
+  const current = await workspaceBalance(ledgerId);
+  if (current.date === null) return null;
+
+  const [row] = await db
+    .select({ total: sum(transactions.amount) })
+    .from(transactions)
+    .where(
+      and(eq(transactions.ledgerId, ledgerId), lte(transactions.bookingDate, current.date)),
+    );
+
+  return toMoneyString(money(current.total).minus(money(row?.total ?? "0")));
+}
+
 export interface BalancePoint {
   day: string;
   balance: MoneyString;
