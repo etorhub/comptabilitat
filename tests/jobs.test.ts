@@ -20,7 +20,7 @@ import {
   userSessions,
 } from "../src/db/schema/index.ts";
 import { hashPassword } from "../src/lib/auth.ts";
-import { runJob } from "../src/services/job-runs.ts";
+import { lastRunPerJob, runJob, startJob } from "../src/services/job-runs.ts";
 import { seedCategories } from "../src/services/seed.ts";
 
 async function waitForTerminal(jobName: string, timeoutMs = 10_000): Promise<void> {
@@ -265,6 +265,52 @@ describe("the jobs screen", () => {
     expect(html).toContain("boom");
     expect(html).toContain("1–1 de 1");
     expect(html).not.toContain(">Manteniment</a>");
+  });
+});
+
+describe("the last run of a job", () => {
+  test("a child sync counts, and a manual one is a run of its own", async () => {
+    const childStarted = new Date("2026-12-09T04:45:00Z");
+    const [parent] = await db
+      .insert(jobRuns)
+      .values({
+        jobName: "passada-diaria",
+        trigger: "scheduled",
+        status: "success",
+        parentId: null,
+        startedAt: new Date("2026-12-09T04:45:00Z"),
+        finishedAt: childStarted,
+        summary: "ok",
+        error: "",
+      })
+      .returning();
+
+    await db.insert(jobRuns).values({
+      jobName: "sync",
+      trigger: "scheduled",
+      status: "success",
+      parentId: parent?.id ?? 0,
+      startedAt: childStarted,
+      finishedAt: childStarted,
+      summary: "fet",
+      error: "",
+    });
+
+    const fromThePass = await lastRunPerJob(["sync"]);
+    expect(fromThePass.get("sync")?.parentId).toBe(parent?.id ?? 0);
+
+    const manual = await startJob("sync", "manual", async () => "fet a ma");
+    const deadline = Date.now() + 5_000;
+    let finished = await db.select().from(jobRuns).where(eq(jobRuns.id, manual.id));
+    while (Date.now() < deadline && finished[0]?.status === "running") {
+      await Bun.sleep(20);
+      finished = await db.select().from(jobRuns).where(eq(jobRuns.id, manual.id));
+    }
+
+    expect(finished[0]?.parentId).toBeNull();
+    expect(finished[0]?.trigger).toBe("manual");
+    expect(finished[0]?.status).toBe("success");
+    expect((await lastRunPerJob(["sync"])).get("sync")?.id).toBe(manual.id);
   });
 });
 

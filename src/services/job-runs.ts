@@ -293,7 +293,11 @@ export async function readChildren(parentId: number): Promise<JobRun[]> {
     .orderBy(asc(jobRuns.startedAt));
 }
 
-/** Last top-level run for each `job_name` asked for. */
+/**
+ * Last run for each `job_name`, whether it was started on its own or as a
+ * step of a pass. The Tasques badge reads this: a sync that only ever ran
+ * inside the daily pass is still a sync.
+ */
 export async function lastRunPerJob(names: string[]): Promise<Map<string, JobRun>> {
   const map = new Map<string, JobRun>();
   if (names.length === 0) return map;
@@ -305,7 +309,7 @@ export async function lastRunPerJob(names: string[]): Promise<Map<string, JobRun
       const [row] = await db
         .select()
         .from(jobRuns)
-        .where(and(eq(jobRuns.jobName, name), isNull(jobRuns.parentId)))
+        .where(eq(jobRuns.jobName, name))
         .orderBy(desc(jobRuns.startedAt))
         .limit(1);
       if (row) map.set(name, row);

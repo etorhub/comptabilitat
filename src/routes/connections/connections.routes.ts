@@ -48,6 +48,7 @@ import { myWorkspaces } from "../../middleware/workspace.ts";
 import { moveAccountToWorkspace, type TransactionSummary } from "../../services/accounts.ts";
 import { lastBalance } from "../../services/balances.ts";
 import { finishAuthorization, beginAuthorization } from "../../services/consent.ts";
+import { startJob } from "../../services/job-runs.ts";
 import { alreadySyncing, openImport, runTheImport } from "../../services/sync.ts";
 import { SyncState, AccountRow, List, type ConnectionView } from "./connections.fragment.ts";
 import { ConnectionsPage } from "./connections.page.ts";
@@ -232,15 +233,17 @@ connectionsRoutes.post("/:id/sincronitza", async (c) => {
     return fragment(c, SyncState({ connectionId: id, run: await lastRun(id) }));
   }
 
-  // The row is created **before** answering, so the fragment can already carry
-  // the poll; the real work goes in the background, because the first import
-  // can take longer than any proxy will wait.
+  // The sync_runs row is created **before** answering, so the fragment can
+  // already carry the poll. The same import is also a `sync` row in
+  // job_runs: otherwise Tasques keeps saying it never ran. startJob returns
+  // as soon as that row exists and does the import in the background.
   const run = await openImport(connection, "manual");
+  const daysBack = parsed.success ? parsed.data.days_back : null;
 
-  void runTheImport(connection, run, {
-    daysBack: parsed.success ? parsed.data.days_back : null,
-  }).catch((error: unknown) => {
-    console.error("[sync] la importacio ha fallat:", error);
+  await startJob("sync", "manual", async () => {
+    const result = await runTheImport(connection, run, { daysBack });
+    const line = `${connection.aspspName}: ${result.inserted} nous, ${result.updatedCount} actualitzats`;
+    return result.errors.length > 0 ? `${line} (${result.errors.length} errors)` : line;
   });
 
   return fragment(c, SyncState({ connectionId: id, run: run ?? null }));
