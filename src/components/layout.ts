@@ -314,7 +314,7 @@ function Sidebar({ user, workspaces, workspace, toReview, newAlerts, path }: Sid
 
     <div class="barra-peu">
       <span class="usuari" title="${user.email}">${user.fullName || user.email}</span>
-      <form method="post" action="/sortida">
+      <form hx-post="/sortida" hx-swap="none" hx-disabled-elt="find button">
         <button type="submit" class="boto boto-discret">Surt</button>
       </form>
     </div>

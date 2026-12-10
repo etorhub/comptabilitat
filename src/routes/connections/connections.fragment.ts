@@ -109,7 +109,7 @@ export function Card({
         </button>
       </form>
 
-      <form method="post" action="/connexions/autoritza">
+      <form hx-post="/connexions/autoritza" hx-swap="none" hx-disabled-elt="find button">
         <input type="hidden" name="connection_id" value="${connection.id}" />
         <button type="submit" class="boto boto-discret">Renova el consentiment</button>
       </form>
@@ -245,7 +245,12 @@ export function SyncState({
 }
 
 export function ConnectForm(): Html {
-  return html`<form method="post" action="/connexions/autoritza" class="superficie targeta">
+  return html`<form
+    hx-post="/connexions/autoritza"
+    hx-swap="none"
+    hx-disabled-elt="find button"
+    class="superficie targeta"
+  >
     <h2>Connecta un banc</h2>
     <p class="text-suau">
       T'enviara al banc perque hi facis l'autenticacio forta i triïs quins

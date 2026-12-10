@@ -149,9 +149,10 @@ connectionsRoutes.get("/", async (c) => {
 /**
  * Starts the authorization.
  *
- * This is an ordinary form, not HTMX: the response is a redirect **to the
- * bank**, and an `hx-post` would end up pasting the bank's page inside a
- * `<div>`. `redirect()` already takes care of it if you arrive over HTMX.
+ * The forms are `hx-post`. The CSRF token is published once, on the
+ * `<body>`'s `hx-headers`, and a plain submit never sends it — the middleware
+ * then answers «El formulari ha caducat». `redirect()` replies with
+ * `HX-Redirect`, so the bank's page is a full navigation.
  */
 connectionsRoutes.post("/autoritza", async (c) => {
   const user = currentUser(c);
