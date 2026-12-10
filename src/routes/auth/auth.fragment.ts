@@ -14,6 +14,7 @@ import { html, raw } from "hono/html";
 import type { Html } from "../../lib/html.ts";
 
 import { Field, FormError, type FieldErrors } from "../../components/form.ts";
+import { Button } from "../../components/ui.ts";
 import { CSRF_FIELD } from "../../lib/csrf.ts";
 
 export interface LoginFormProps {
@@ -51,7 +52,7 @@ export function LoginForm(props: LoginFormProps): Html {
       autocomplete: "current-password",
     })}
 
-    <button type="submit" class="boto">Entra</button>
+    ${Button({ label: "Entra", type: "submit", variant: "primary" })}
   </form>` as Html;
 }
 
@@ -108,6 +109,6 @@ export function PasswordForm(props: PasswordFormProps): Html {
       autocomplete: "new-password",
     })}
 
-    <button type="submit" class="boto">Canvia-la</button>
+    ${Button({ label: "Canvia la contrasenya", type: "submit", variant: "primary" })}
   </form>` as Html;
 }

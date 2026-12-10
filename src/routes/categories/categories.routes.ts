@@ -10,8 +10,7 @@
 import { Hono } from "hono";
 
 import { zodErrors } from "../../components/form.ts";
-import { workspacePage } from "../../components/workspace-page.ts";
-import { clearToast, fragment, idFromRoute, page, toast, withOob } from "../../lib/http.ts";
+import { clearToast, fragment, idFromRoute, moved, toast, withOob } from "../../lib/http.ts";
 import { roleAtLeast } from "../../db/schema/index.ts";
 import { currentRole, currentWorkspace, requireEditor } from "../../middleware/workspace.ts";
 import {
@@ -23,7 +22,6 @@ import {
   renameCategory,
 } from "../../services/categories.ts";
 import { Tree, Row, EditRow, DeletedRow, CreateForm } from "./categories.fragment.ts";
-import { CategoriesPage } from "./categories.page.ts";
 import { categoryCreateSchema, categoryUpdateSchema } from "./categories.schema.ts";
 
 export const categoriesRoutes = new Hono();
@@ -47,20 +45,7 @@ async function viewOf(id: number, ledgerId: number) {
 
 categoriesRoutes.get("/", async (c) => {
   const workspace = currentWorkspace(c);
-  const canEdit = roleAtLeast(currentRole(c), "editor");
-  const [tree, groups] = await Promise.all([
-    categoryTree(workspace.id),
-    categoryOptions(workspace.id),
-  ]);
-
-  return page(
-    c,
-    await workspacePage(
-      c,
-      "Categories",
-      CategoriesPage({ code: workspace.code, tree, groups, canEdit }),
-    ),
-  );
+  return moved(c, `/e/${workspace.code}/configuracio?seccio=categories`);
 });
 
 // --- Fragments -------------------------------------------------------------

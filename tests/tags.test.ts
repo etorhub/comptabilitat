@@ -399,7 +399,7 @@ describe("tag routes", () => {
 
   test("the index shows the total", async () => {
     await addTag(transactionPersonal, personalId, "casament");
-    const res = await app.request("/e/personal/etiquetes", {
+    const res = await app.request("/e/personal/configuracio?seccio=etiquetes", {
       headers: { Cookie: adminSession.cookie },
     });
     expect(res.status).toBe(200);

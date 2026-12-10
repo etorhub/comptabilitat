@@ -1,0 +1,40 @@
+/**
+ * Catalan copy that reaches a screen.
+ *
+ * Accents are part of the string. `tests/unit/copy.test.ts` fails if one of
+ * the known unaccented forms shows up here.
+ */
+
+export const copy = {
+  inici: "Inici",
+  moviments: "Moviments",
+  revisa: "Revisa",
+  previsio: "Previsió",
+  recurrents: "Recurrents",
+  informes: "Informes",
+  analisi: "Anàlisi",
+  resums: "Resums",
+  avisos: "Avisos",
+  configuracio: "Configuració",
+  administracio: "Administració",
+  acces: "Accés",
+  bancs: "Bancs",
+  bancaries: "Connexions bancàries",
+  tasques: "Tasques",
+  nomina: "Nòmina",
+  sincronitzacio: "Sincronització",
+  classificacio: "Classificació",
+  nomes: "només",
+  aqui: "aquí",
+  caracters: "caràcters",
+  surt: "Surt",
+  entra: "Entra",
+  accepta: "Accepta",
+  desa: "Desa",
+  senseCategoria: "Sense categoria",
+} as const;
+
+/** Every string the catalogue renders, in one place for the accent check. */
+export function catalogueText(): string {
+  return Object.values(copy).join("\n");
+}

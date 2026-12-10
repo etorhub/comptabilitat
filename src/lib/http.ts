@@ -101,6 +101,24 @@ export function redirect(c: Context, url: string) {
   return c.redirect(url, 303);
 }
 
+/**
+ * A permanent move (301). Old bookmarks keep working, and an htmx request
+ * follows `HX-Redirect` instead of swapping the empty body into the page.
+ *
+ * The query string of the request is kept when `pathname` has none of its own,
+ * so `/feines?feina=sync` lands on `/administracio/tasques?feina=sync`.
+ */
+export function moved(c: Context, pathname: string) {
+  const search = new URL(c.req.url).search;
+  const url = pathname.includes("?") || search === "" ? pathname : pathname + search;
+  c.header("Location", url);
+  if (c.req.header("HX-Request") === "true") {
+    c.header("HX-Redirect", url);
+    c.header("HX-Reswap", "none");
+  }
+  return c.body(null, 301);
+}
+
 // --- Notices (`#toast`) ----------------------------------------------------
 
 export type ToastTone = "error" | "success" | "info";

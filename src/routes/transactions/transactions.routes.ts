@@ -17,6 +17,7 @@ import {
   clearToast,
   fragment,
   idFromRoute,
+  moved,
   page,
   pushUrl,
   toast,
@@ -41,6 +42,7 @@ import {
   cardsAvailable,
 } from "../../services/transactions.ts";
 import {
+  Detail,
   Row,
   ConceptRow,
   ReportingDateRow,
@@ -111,6 +113,27 @@ async function validCategory(categoryId: number | null, ledgerId: number): Promi
 
 transactionsRoutes.get("/", async (c) => {
   const workspace = currentWorkspace(c);
+  const vista = c.req.query("vista");
+  if (vista === "revisar") {
+    const [{ items, total }, groups] = await Promise.all([
+      reviewQueue(workspace.id),
+      categoryOptions(workspace.id),
+    ]);
+    return page(
+      c,
+      await workspacePage(
+        c,
+        "Per revisar",
+        ReviewPage({ code: workspace.code, items, groups, total }),
+        { legacy: false },
+      ),
+    );
+  }
+  const query = filtersQuery(c);
+  if (vista === "transferencies") {
+    query.type = ["transferencia"];
+    query.traspassos = "1";
+  }
   const {
     page: paged,
     filters,
@@ -118,7 +141,8 @@ transactionsRoutes.get("/", async (c) => {
     accountList,
     knownTags,
     knownCards,
-  } = await data(workspace.id, filtersQuery(c));
+  } = await data(workspace.id, query);
+  const toReview = await countToReview(workspace.id);
 
   return page(
     c,
@@ -134,7 +158,10 @@ transactionsRoutes.get("/", async (c) => {
         canEdit: roleAtLeast(currentRole(c), "editor"),
         knownTags,
         knownCards,
+        vista: vista === "transferencies" ? "transferencies" : "tots",
+        toReview,
       }),
+      { legacy: false },
     ),
   );
 });
@@ -198,6 +225,15 @@ transactionsRoutes.get("/:id/fragment/fila", async (c) => {
       clearToast(),
     ),
   );
+});
+
+transactionsRoutes.get("/:id/fragment/detall", async (c) => {
+  const workspace = currentWorkspace(c);
+  const transaction = await transactionInWorkspace(
+    idFromRoute(c.req.param("id"), "Aquest moviment no existeix"),
+    workspace.id,
+  );
+  return fragment(c, Detail({ code: workspace.code, transaction }));
 });
 
 /** The row with the category dropdown open for editing. */
@@ -531,19 +567,7 @@ transactionsRoutes.post("/:id/etiquetes/treure", requireEditor, async (c) => {
 
 transactionsRoutes.get("/revisio", async (c) => {
   const workspace = currentWorkspace(c);
-  const [{ items, total }, groups] = await Promise.all([
-    reviewQueue(workspace.id),
-    categoryOptions(workspace.id),
-  ]);
-
-  return page(
-    c,
-    await workspacePage(
-      c,
-      "Per revisar",
-      ReviewPage({ code: workspace.code, items, groups, total }),
-    ),
-  );
+  return moved(c, `/e/${workspace.code}/moviments?vista=revisar`);
 });
 
 /**

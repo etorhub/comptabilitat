@@ -4,6 +4,7 @@
 
 import { html } from "hono/html";
 
+import { PageHead } from "../../components/ui.ts";
 import type { Ledger } from "../../db/schema/index.ts";
 import type { Html } from "../../lib/html.ts";
 import { ConnectForm, List, type ConnectionView } from "./connections.fragment.ts";
@@ -20,13 +21,10 @@ export function ConnectionsPage({
   callbackResult,
 }: ConnectionsPageProps): Html {
   return html`
-    <header class="capçalera">
-      <h1>Connexions bancaries</h1>
-      <p class="text-suau">
-        Les connexions son de la instal·lacio, no de cap espai. El que pertany a
-        un espai es el <strong>compte</strong>, i s'hi assigna aqui sota.
-      </p>
-    </header>
+    ${PageHead({
+      title: "Bancs",
+      sub: "Les connexions són de la instal·lació, no de cap espai. El que pertany a un espai és el compte.",
+    })}
 
     ${
       callbackResult

@@ -392,7 +392,11 @@ describe("asking", () => {
     failing = true;
     const { html } = await ask(anna, "quant he gastat?");
     expect(html).toContain("El model local no ha contestat");
-    expect(html).not.toContain("hx-trigger");
+    // The shell's xat dock has its own one-shot trigger. The answer itself
+    // must not keep polling once the model has failed.
+    const answer = html.match(/<li id="missatge-\d+"[\s\S]*?<\/li>/)?.[0] ?? "";
+    expect(answer).toContain("El model local no ha contestat");
+    expect(answer).not.toContain("hx-trigger");
   });
 
   test("an empty question comes back as the form, with what was typed and a 422", async () => {

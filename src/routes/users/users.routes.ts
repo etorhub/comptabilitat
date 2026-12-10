@@ -20,6 +20,7 @@ import {
   NotFoundError,
   fragment,
   idFromRoute,
+  moved,
   page,
   toast,
   toastOnly,
@@ -74,6 +75,9 @@ const activeWorkspaces = () =>
 // --- Page ------------------------------------------------------------------
 
 usersRoutes.get("/", async (c) => {
+  if (!c.req.path.startsWith("/administracio")) {
+    return moved(c, "/administracio");
+  }
   const me = currentUser(c);
   const [userList, workspaces, mine] = await Promise.all([
     listUsers(),
@@ -90,6 +94,7 @@ usersRoutes.get("/", async (c) => {
       path: c.req.path,
       workspaces: mine,
       admin: true,
+      legacy: false,
       children: UsersPage({ userList, workspaces, me: me.id }),
     }),
   );

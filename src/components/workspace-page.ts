@@ -18,6 +18,7 @@ export async function workspacePage(
   c: Context,
   title: string,
   children: unknown,
+  options?: { legacy?: boolean },
 ): Promise<Html> {
   const user = currentUser(c);
   const workspace = currentWorkspace(c);
@@ -31,11 +32,12 @@ export async function workspacePage(
     title,
     user,
     csrfToken: c.get("csrfToken") ?? "",
-    path: c.req.path,
+    path: c.req.path + new URL(c.req.url).search,
     workspaces,
     workspace,
     toReview,
     newAlerts,
+    legacy: options?.legacy ?? true,
     children,
   });
 }

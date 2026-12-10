@@ -374,7 +374,7 @@ export function Running({
       exhausted
         ? html`<p class="text-suau">
           Fa massa estona que dura; s'ha deixat de comprovar.
-          <a href="/feines">Torna-ho a mirar</a>.
+          <a href="/administracio/tasques">Torna-ho a mirar</a>.
         </p>`
         : ""
     }
@@ -456,7 +456,7 @@ function RunRow(run: JobRun, children: JobRun[]): Html {
   return html`<tr>
     <td>
       <a
-        href="/feines#execucio-${run.id}"
+        href="/administracio/tasques#execucio-${run.id}"
         hx-get="/feines/fragment/execucio/${run.id}"
         hx-target="#detall-execucio"
         hx-swap="innerHTML"

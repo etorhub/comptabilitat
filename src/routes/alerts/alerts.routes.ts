@@ -77,7 +77,9 @@ alertsRoutes.get("/", async (c) => {
 
   return page(
     c,
-    await workspacePage(c, "Avisos", AlertsPage({ code: workspace.code, alertList, filters })),
+    await workspacePage(c, "Avisos", AlertsPage({ code: workspace.code, alertList, filters }), {
+      legacy: false,
+    }),
   );
 });
 

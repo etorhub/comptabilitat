@@ -45,34 +45,49 @@ async function bar(path: string): Promise<string> {
   );
 }
 
-/** The `href` of the link marked as the current page. */
+/** The `href` of the sidebar link marked as the current page. */
 function marked(page: string): string[] {
-  return [...page.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map((m) => m[1] ?? "");
+  const side = page.match(/<nav class="side"[\s\S]*?<\/nav>/)?.[0] ?? "";
+  const found: string[] = [];
+  for (const tag of side.matchAll(/<a\b[^>]*>/g)) {
+    const open = tag[0] ?? "";
+    if (!open.includes('aria-current="page"')) continue;
+    const href = open.match(/href="([^"]+)"/);
+    if (href?.[1]) found.push(href[1]);
+  }
+  return found;
 }
 
 describe("aria-current in the sidebar", () => {
   test("marks the page being viewed, and only one", async () => {
     expect(marked(await bar("/e/personal/moviments"))).toEqual(["/e/personal/moviments"]);
-    // And those of the configuration group, which the master moved aside.
-    expect(marked(await bar("/e/personal/etiquetes"))).toEqual(["/e/personal/etiquetes"]);
-    expect(marked(await bar("/e/personal/categories"))).toEqual(["/e/personal/categories"]);
+    expect(marked(await bar("/e/personal/configuracio"))).toEqual(["/e/personal/configuracio"]);
   });
 
   test("the longest path wins, not the first that matches", async () => {
-    // «Panell» is `/e/personal`, which is the start of all the others.
+    // «Inici» is `/e/personal`, which is the start of all the others.
     expect(marked(await bar("/e/personal/avisos"))).toEqual(["/e/personal/avisos"]);
-    // And «Moviments» is the start of «Per revisar».
-    expect(marked(await bar("/e/personal/moviments/revisio"))).toEqual([
-      "/e/personal/moviments/revisio",
+    // Recurrents hangs off Previsió.
+    expect(marked(await bar("/e/personal/previsio/recurrents"))).toEqual([
+      "/e/personal/previsio",
     ]);
     // The dashboard, on its own page, is marked.
     expect(marked(await bar("/e/personal"))).toEqual(["/e/personal"]);
   });
 
   test("also on the administration screens", async () => {
-    expect(marked(await bar("/usuaris"))).toEqual(["/usuaris"]);
-    expect(marked(await bar("/connexions"))).toEqual(["/connexions"]);
-    expect(marked(await bar("/feines"))).toEqual(["/feines"]);
+    const admin = String(
+      await Layout({
+        title: "Prova",
+        user,
+        csrfToken: "x",
+        workspaces,
+        path: "/administracio/bancs",
+        admin: true,
+        children: "",
+      }),
+    );
+    expect(marked(admin)).toEqual(["/administracio/bancs"]);
   });
 
   test("a URL belonging to no link marks none", async () => {
@@ -92,24 +107,15 @@ describe("aria-current in the sidebar", () => {
  * opening and nothing breaks —the browser does not complain about a `for`
  * pointing nowhere—, so what is checked here is that both sides say the same.
  */
-describe("the navigation drawer", () => {
-  test("the checkbox and every `for` pointing at it have the same name", async () => {
+describe("the sidebar", () => {
+  test("the xat panel is a checkbox, and the leave button has a name", async () => {
     const page = await bar("/e/personal");
 
-    expect(page).toContain('<input type="checkbox" id="menu-obert"');
-    // The open one, the backdrop and the close one.
-    expect([...page.matchAll(/for="menu-obert"/g)]).toHaveLength(3);
+    expect(page).toContain('id="xat-obert"');
+    expect(page).toContain('aria-label="Surt"');
   });
 
-  test("the drawer's buttons say what they do", async () => {
-    const page = await bar("/e/personal");
-
-    // They are `<label>`s with an icon inside: without this they say nothing.
-    expect(page).toContain('aria-label="Obre el menu"');
-    expect(page).toContain('aria-label="Tanca el menu"');
-  });
-
-  test("the counters are not duplicated in the top bar", async () => {
+  test("the counters are not duplicated", async () => {
     // They are out-of-band targets and each id has a single owner: if they
     // were drawn twice, the swap would find only one and the other would be
     // left stuck with the old number. See AGENTS.md.
@@ -119,10 +125,8 @@ describe("the navigation drawer", () => {
     expect([...page.matchAll(/id="comptador-avisos"/g)]).toHaveLength(1);
   });
 
-  test("the top bar says which workspace you are in", async () => {
-    expect(await bar("/e/personal")).toContain(
-      '<span class="barra-mobil-espai text-suau">Personal</span>',
-    );
+  test("the switcher names the workspace", async () => {
+    expect(await bar("/e/personal")).toContain("Personal");
   });
 });
 

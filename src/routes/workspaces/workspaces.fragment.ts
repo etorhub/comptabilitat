@@ -5,6 +5,8 @@
 import { html, raw } from "hono/html";
 
 import { Field, FormError, type FieldErrors } from "../../components/form.ts";
+import { Notice } from "../../components/ui.ts";
+import { colorNearState } from "../../lib/espai-color.ts";
 import { LEDGER_ROLES, type Ledger, type LedgerRole } from "../../db/schema/index.ts";
 import { DataTable } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
@@ -43,6 +45,14 @@ export function WorkspaceForm({ workspace, errors, done = false }: WorkspaceForm
       ${Field({ name: "name", tag: "Nom", value: workspace.name, errors, required: true })}
       ${Field({ name: "color", tag: "Color", type: "color", value: workspace.color, errors })}
     </div>
+    ${
+      colorNearState(workspace.color) !== null
+        ? Notice({
+            children:
+              "Aquest color s'assembla al vermell, al verd o a l'ambre dels estats. Un altre es llegeix millor.",
+          })
+        : ""
+    }
 
     ${Field({
       name: "description",
@@ -75,7 +85,7 @@ export function MembersTable({ members }: { members: MemberView[] }): Html {
   return html`<section class="superficie targeta">
     <h2>Qui hi entra</h2>
     <p class="text-suau nota">
-      L'acces es dona des de <a href="/usuaris">Usuaris</a>, que es on hi ha
+      L'accés es dona des de <a href="/administracio">Accés</a>, que és on hi ha
       tots els espais alhora.
     </p>
     ${DataTable({

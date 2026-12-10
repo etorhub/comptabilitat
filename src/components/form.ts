@@ -12,6 +12,7 @@
 
 import { html, raw } from "hono/html";
 import type { Html } from "../lib/html.ts";
+import { Field as Control } from "./ui.ts";
 
 /** Per-field errors, as `zodErrors()` produces them. */
 export type FieldErrors = Record<string, string[]>;
@@ -66,31 +67,21 @@ export function Field(props: FieldProps): Html {
     placeholder,
   } = props;
 
-  const id = props.id ?? name;
-  const error = fieldError(errors, name);
-  const idError = `${id}-error`;
-  const helpId = `${id}-ajuda`;
-  const describe = [error ? idError : null, help ? helpId : null].filter(Boolean).join(" ");
-
-  return html`<label class="camp">
-    <span class="camp-etiqueta">${tag}${required ? html`<abbr title="obligatori">*</abbr>` : ""}</span>
-    <input
-      type="${type}"
-      name="${name}"
-      id="${id}"
-      value="${value ?? ""}"
-      ${required ? raw("required") : ""}
-      ${autofocus ? raw("autofocus") : ""}
-      ${autocomplete ? raw(`autocomplete="${autocomplete}"`) : ""}
-      ${maxlength ? raw(`maxlength="${maxlength}"`) : ""}
-      ${step ? raw(`step="${step}"`) : ""}
-      ${placeholder ? raw(`placeholder="${placeholder}"`) : ""}
-      ${error ? raw('aria-invalid="true"') : ""}
-      ${describe ? raw(`aria-describedby="${describe}"`) : ""}
-    />
-    ${help ? html`<small id="${helpId}" class="camp-ajuda">${help}</small>` : ""}
-    ${error ? html`<p id="${idError}" class="camp-error">${error}</p>` : ""}
-  </label>` as Html;
+  return Control({
+    label: tag,
+    name,
+    id: props.id,
+    type,
+    value,
+    help,
+    error: fieldError(errors, name),
+    required,
+    autocomplete,
+    autofocus,
+    maxlength,
+    step,
+    placeholder,
+  });
 }
 
 export interface Option {
@@ -144,9 +135,10 @@ export function Select(props: SelectProps): Html {
       ${o.text}
     </option>`;
 
-  return html`<label class="camp">
-    <span class="camp-etiqueta">${tag}</span>
+  return html`<div class="field${error ? " is-invalid" : ""}">
+    <label class="label" for="${id}">${tag}</label>
     <select
+      class="select"
       name="${name}"
       id="${id}"
       ${error ? raw('aria-invalid="true"') : ""}
@@ -165,9 +157,9 @@ export function Select(props: SelectProps): Html {
         ) ?? ""
       }
     </select>
-    ${help ? html`<small class="camp-ajuda">${help}</small>` : ""}
-    ${error ? html`<p id="${idError}" class="camp-error">${error}</p>` : ""}
-  </label>` as Html;
+    ${help ? html`<p class="help">${help}</p>` : ""}
+    ${error ? html`<p id="${idError}" class="help is-invalid" role="alert">${error}</p>` : ""}
+  </div>` as Html;
 }
 
 interface CheckboxProps {
@@ -180,7 +172,7 @@ interface CheckboxProps {
 
 export function Checkbox(props: CheckboxProps): Html {
   const { name, tag, marked = false, attributes, value } = props;
-  return html`<label class="casella">
+  return html`<label class="check">
     <input
       type="checkbox"
       name="${name}"

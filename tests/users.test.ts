@@ -83,7 +83,7 @@ beforeEach(async () => {
 describe("the users screen", () => {
   test("an administrator gets in", async () => {
     const { cookie } = await signIn("arrel@exemple.cat");
-    const res = await app.request("/usuaris", { headers: { Cookie: cookie } });
+    const res = await app.request("/administracio", { headers: { Cookie: cookie } });
     expect(res.status).toBe(200);
   });
 
@@ -101,7 +101,7 @@ describe("the administration guard does not close off the rest of the program", 
     for (const path of [
       "/e/personal",
       "/e/personal/moviments",
-      "/e/personal/recurrents",
+      "/e/personal/previsio/recurrents",
       "/e/personal/informes",
       "/e/personal/previsio",
     ]) {
@@ -120,8 +120,8 @@ describe("the administration guard does not close off the rest of the program", 
 describe("the workspace configuration, administrators only", () => {
   const configPaths = [
     "/e/personal/configuracio",
-    "/e/personal/categories",
-    "/e/personal/etiquetes",
+    "/e/personal/configuracio?seccio=categories",
+    "/e/personal/configuracio?seccio=etiquetes",
     "/e/personal/avisos",
   ];
 
@@ -141,9 +141,8 @@ describe("the workspace configuration, administrators only", () => {
     ).text();
     const bar = html.slice(0, html.indexOf('id="contingut"'));
 
-    expect(bar).not.toContain(">Configuracio</h2>");
-    expect(bar).not.toContain(">Administracio</h2>");
-    expect(bar).not.toContain("/e/personal/categories");
+    expect(bar).not.toContain("/e/personal/configuracio");
+    expect(bar).not.toContain("/administracio");
     expect(bar).not.toContain("/e/personal/avisos");
   });
 
@@ -165,23 +164,18 @@ describe("the workspace configuration, administrators only", () => {
     const html = await (
       await app.request("/e/personal", { headers: { Cookie: cookie } })
     ).text();
-    const idxConfig = html.indexOf(">Configuracio</h2>");
-    const idxAdmin = html.indexOf(">Administracio</h2>");
+    const idxConfig = html.indexOf(">Configuració<");
+    const idxAdmin = html.indexOf(">Administració<");
     expect(idxConfig).toBeGreaterThan(-1);
     expect(idxAdmin).toBeGreaterThan(-1);
     expect(idxConfig).toBeLessThan(idxAdmin);
 
     expect(html).toContain("/e/personal/configuracio");
-    expect(html).toContain(">Espai</span>");
-    expect(html).toContain("/e/personal/categories");
-    expect(html).toContain("/e/personal/etiquetes");
     expect(html).toContain("/e/personal/avisos");
     expect(html).not.toContain("/e/personal/comercos");
     expect(html).not.toContain("/e/personal/actors");
     expect(html).not.toContain("/e/personal/regles");
-    expect(html).toContain("/connexions");
-    expect(html).toContain("/feines");
-    expect(html).toContain("/usuaris");
+    expect(html).toContain("/administracio");
   });
 });
 
@@ -389,6 +383,7 @@ describe("resetting the password", () => {
     });
     expect(res.status).toBe(422);
     const body = await res.text();
-    expect(body).toContain("camp-error");
+    expect(body).toContain("is-invalid");
+    expect(body).toContain("10 car");
   });
 });

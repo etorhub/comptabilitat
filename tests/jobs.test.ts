@@ -94,7 +94,7 @@ beforeEach(async () => {
 describe("the jobs screen", () => {
   test("an administrator gets in and sees the schedule, passes and history", async () => {
     const { cookie } = await signIn("arrel@exemple.cat");
-    const res = await app.request("/feines", { headers: { Cookie: cookie } });
+    const res = await app.request("/administracio/tasques", { headers: { Cookie: cookie } });
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain("Passada diaria");
@@ -261,7 +261,9 @@ describe("the jobs screen", () => {
       headers: { Cookie: cookie },
     });
     expect(res.status).toBe(200);
-    expect(res.headers.get("HX-Push-Url")).toBe("/feines?feina=sync&estat=failed");
+    expect(res.headers.get("HX-Push-Url")).toBe(
+      "/administracio/tasques?feina=sync&estat=failed",
+    );
     const html = await res.text();
     expect(html).toContain("Sincronitzacio");
     expect(html).toContain("boom");

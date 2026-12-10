@@ -20,7 +20,7 @@ export function ChatPage({
   return html`
     <header class="capçalera">
       <div class="capçalera-fila">
-        <h1>Xat</h1>
+        <h1 class="page-title">Xat</h1>
         ${
           conversationId === null
             ? ""

@@ -8,20 +8,31 @@
 
 import { asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
+import { html } from "hono/html";
 
 import { zodErrors } from "../../components/form.ts";
 import { espaiUi } from "../../lib/espai-color.ts";
 import { workspacePage } from "../../components/workspace-page.ts";
 import { db } from "../../db/client.ts";
-import { ledgers, roleAtLeast, userLedgerPermissions, users } from "../../db/schema/index.ts";
+import {
+  accounts,
+  ledgers,
+  roleAtLeast,
+  userLedgerPermissions,
+  users,
+} from "../../db/schema/index.ts";
 import { fragment, page, toast, withOob } from "../../lib/http.ts";
 import {
   currentRole,
   currentWorkspace,
   requireWorkspaceAdmin,
 } from "../../middleware/workspace.ts";
-import { WorkspaceForm, type MemberView } from "./workspaces.fragment.ts";
-import { WorkspacePage } from "./workspaces.page.ts";
+import { categoryOptions, categoryTree } from "../../services/categories.ts";
+import { listTags } from "../../services/tags.ts";
+import { CategoriesPage } from "../categories/categories.page.ts";
+import { TagsPage } from "../tags/tags.page.ts";
+import { WorkspaceForm, MembersTable, type MemberView } from "./workspaces.fragment.ts";
+import { SectionNav, WorkspacePage, seccioOf } from "./workspaces.page.ts";
 import { workspaceUpdateSchema } from "./workspaces.schema.ts";
 
 export const workspacesRoutes = new Hono();
@@ -41,19 +52,83 @@ async function members(ledgerId: number): Promise<MemberView[]> {
   return rows;
 }
 
+function maskedIban(iban: string): string {
+  const compact = iban.replace(/\s/g, "");
+  return `···· ${compact.slice(-4)}`;
+}
+
 workspacesRoutes.get("/", async (c) => {
   const workspace = currentWorkspace(c);
+  const seccio = seccioOf(c.req.query("seccio"));
+  const canEdit = roleAtLeast(currentRole(c), "editor");
+  const canConfigure = roleAtLeast(currentRole(c), "admin");
+
+  let body;
+  if (seccio === "categories") {
+    const [tree, groups] = await Promise.all([
+      categoryTree(workspace.id),
+      categoryOptions(workspace.id),
+    ]);
+    body = CategoriesPage({ code: workspace.code, tree, groups, canEdit });
+  } else if (seccio === "etiquetes") {
+    body = TagsPage({
+      code: workspace.code,
+      tags: await listTags(workspace.id),
+      canEdit,
+    });
+  } else if (seccio === "comptes") {
+    const rows = await db
+      .select({
+        name: accounts.name,
+        product: accounts.product,
+        iban: accounts.iban,
+        currency: accounts.currency,
+      })
+      .from(accounts)
+      .where(eq(accounts.ledgerId, workspace.id))
+      .orderBy(asc(accounts.name));
+    body = html`<section>
+      <h1>Comptes</h1>
+      <ul>
+        ${
+          rows.length === 0
+            ? html`<li>Encara no hi ha cap compte en aquest espai.</li>`
+            : rows.map(
+                (row) =>
+                  html`<li>
+                    ${row.name || row.product}
+                    <small>${maskedIban(row.iban)} · ${row.currency}</small>
+                  </li>`,
+              )
+        }
+      </ul>
+    </section>`;
+  } else if (seccio === "membres") {
+    body = MembersTable({ members: await members(workspace.id) });
+  } else if (seccio === "avisos") {
+    body = html`<section>
+      <h1>Avisos</h1>
+      <p class="text-suau">
+        El llindar i qui rep el correu quan la previsió el travessa. La safata
+        dels avisos és a Avisos.
+      </p>
+      ${canConfigure ? WorkspaceForm({ workspace }) : html`<p>Cal ser administrador d'aquest espai.</p>`}
+    </section>`;
+  } else {
+    body = WorkspacePage({
+      workspace,
+      members: await members(workspace.id),
+      canConfigure,
+    });
+  }
 
   return page(
     c,
     await workspacePage(
       c,
-      "Espai",
-      WorkspacePage({
-        workspace,
-        members: await members(workspace.id),
-        canConfigure: roleAtLeast(currentRole(c), "admin"),
-      }),
+      "Configuració",
+      html`${SectionNav({ code: workspace.code, seccio })}${body}`,
+      { legacy: false },
     ),
   );
 });

@@ -41,7 +41,7 @@ homeRoutes.get("/sense-espais", requireUser, async (c) => {
           ${
             user.isAdmin
               ? html`pots crear-ne un o donar-te acces des de
-              <a href="/usuaris">Usuaris</a>.`
+              <a href="/administracio">Accés</a>.`
               : html`demana-ho a qui administri la instal·lacio.`
           }
         </p>

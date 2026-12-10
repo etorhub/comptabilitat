@@ -21,10 +21,14 @@ fragment testable without a browser and without a DOM.
 file and `docs/why.md` and `docs/reference.md`. Everything that reaches a
 screen stays **Catalan**: template text, toast messages, seeded category names,
 the local model's prompt, the alert emails. So do the **URL segments**
-(`/e/:codi/moviments`, `/etiquetes`, `/connexions`) and the **query-string and
-form field names** (`cerca`, `pagina`, `compte`, `nova_etiqueta`, …): they are
-the wire format, and renaming one breaks links and bookmarks that already
-exist.
+(`/e/:codi/moviments`, `/e/:codi/configuracio`, `/administracio`,
+`/administracio/bancs`, `/administracio/tasques`) and the **query-string and
+form field names** (`cerca`, `pagina`, `compte`, `vista`, `seccio`, `tab`,
+`nova_etiqueta`, …): they are the wire format, and renaming one breaks links
+and bookmarks that already exist. The previous paths (`/usuaris`, `/connexions`,
+`/feines`, `/e/:codi/recurrents`, `/e/:codi/moviments/revisio`,
+`/e/:codi/categories`, `/e/:codi/etiquetes`) answer 301 to the new ones. Posts
+and fragments stay on the paths the forms already use.
 
 The same goes for what is **typed by hand on the machine**: the `make` targets
 (`make usuari`) and the CLI flags (`--espai`, `--rol`, `--codi`, `--descripcio`).
@@ -139,7 +143,7 @@ The list: [`docs/reference.md`](docs/reference.md).
 ## Polling
 
 The exception to the rule above: the state of a synchronization, the jobs in
-progress at `/feines`, and a chat answer or a report the local model is still
+progress at `/administracio/tasques`, and a chat answer or a report the local model is still
 writing at `/e/:codi/xat` and `/e/:codi/resums`.
 
 - **Every poll goes through `lib/polling.ts`.** None is written by hand: an

@@ -21,6 +21,7 @@ import {
   monthlyBalanceChanges,
 } from "../../services/balances.ts";
 import { latestDaily, type ReportView } from "../../services/ai-reports.ts";
+import { listTags } from "../../services/tags.ts";
 import { buildForecast } from "../../services/forecast.ts";
 import {
   countPendingReview,
@@ -124,6 +125,7 @@ analyticsRoutes.get("/", async (c) => {
         brief: briefOf(latest),
         briefsEnabled: config.ollamaEnabled,
       }),
+      { legacy: false },
     ),
   );
 });
@@ -188,9 +190,12 @@ async function reportData(ledgerId: number, query: Record<string, string>) {
 
 analyticsRoutes.get("/informes", async (c) => {
   const workspace = currentWorkspace(c);
-  const [data, latest] = await Promise.all([
+  const tabQuery = c.req.query("tab");
+  const tab = tabQuery === "categories" || tabQuery === "etiquetes" ? tabQuery : "resum";
+  const [data, latest, tags] = await Promise.all([
     reportData(workspace.id, c.req.query()),
     latestDaily(workspace.id),
+    tab === "etiquetes" ? listTags(workspace.id) : Promise.resolve([]),
   ]);
   const brief = briefOf(latest);
 
@@ -203,8 +208,11 @@ analyticsRoutes.get("/informes", async (c) => {
         code: workspace.code,
         brief,
         briefsEnabled: config.ollamaEnabled,
+        tab,
+        tags,
         ...data,
       }),
+      { legacy: false },
     ),
   );
 });
@@ -213,7 +221,13 @@ analyticsRoutes.get("/informes/fragment/contingut", async (c) => {
   const workspace = currentWorkspace(c);
   const { filters, ...data } = await reportData(workspace.id, c.req.query());
 
-  pushUrl(c, `/e/${workspace.code}/informes${reportFiltersToQuery(filters)}`);
+  const tab = c.req.query("tab");
+  const base = `/e/${workspace.code}/informes${reportFiltersToQuery(filters)}`;
+  const withTab =
+    tab === "categories" || tab === "etiquetes"
+      ? `${base}${base.includes("?") ? "&" : "?"}tab=${tab}`
+      : base;
+  pushUrl(c, withTab);
 
   return fragment(c, ReportsContent({ code: workspace.code, filters, ...data }));
 });
@@ -227,7 +241,9 @@ analyticsRoutes.get("/previsio", async (c) => {
 
   return page(
     c,
-    await workspacePage(c, "Previsió", ForecastPage({ code: workspace.code, forecast })),
+    await workspacePage(c, "Previsió", ForecastPage({ code: workspace.code, forecast }), {
+      legacy: false,
+    }),
   );
 });
 

@@ -12,8 +12,8 @@ export function LoginPage(props: LoginFormProps): Html {
   return Shell({
     title: "Entra",
     children: html`
-      <h1>Comptabilitat</h1>
-      <p class="text-suau">Entra per veure els teus espais.</p>
+      <h1 class="page-title">Comptabilitat</h1>
+      <p class="page-sub">Entra per veure els teus espais.</p>
       ${LoginForm(props)}
     `,
   });

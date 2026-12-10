@@ -36,6 +36,7 @@ import {
   NotFoundError,
   fragment,
   idFromRoute,
+  moved,
   page,
   redirect,
   toast,
@@ -119,6 +120,9 @@ const activeWorkspaces = () =>
 // --- Page ------------------------------------------------------------------
 
 connectionsRoutes.get("/", async (c) => {
+  if (!c.req.path.startsWith("/administracio/bancs")) {
+    return moved(c, "/administracio/bancs");
+  }
   const user = currentUser(c);
   const [connections, workspaces, mine] = await Promise.all([
     listConnections(),
@@ -141,6 +145,7 @@ connectionsRoutes.get("/", async (c) => {
       path: c.req.path,
       workspaces: mine,
       admin: true,
+      legacy: false,
       children: ConnectionsPage({ connections, workspaces, callbackResult }),
     }),
   );
@@ -184,7 +189,7 @@ export const callbackRoute = new Hono();
 
 callbackRoute.get("/api/auth/callback", async (c) => {
   const parsed = callbackSchema.safeParse(c.req.query());
-  const base = `${config.publicBaseUrl}/connexions`;
+  const base = `${config.publicBaseUrl}/administracio/bancs`;
 
   if (!parsed.success || parsed.data.error || !parsed.data.code || !parsed.data.state) {
     const reason = encodeURIComponent(parsed.success ? (parsed.data.error ?? "") : "");

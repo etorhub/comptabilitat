@@ -17,7 +17,7 @@ export interface ShellProps {
 
 export function Shell(props: ShellProps): Html {
   return html`<!doctype html>
-    <html lang="ca">
+    <html lang="ca" data-theme="light">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -25,11 +25,16 @@ export function Shell(props: ShellProps): Html {
         <title>${props.title} · Comptabilitat</title>
         <link rel="icon" href="${staticHref("favicon.svg")}" />
         <link rel="stylesheet" href="${staticHref("tokens.css")}" />
+        <link rel="stylesheet" href="${staticHref("components.css")}" />
         <link rel="stylesheet" href="${staticHref("app.css")}" />
         <script src="${staticHref("htmx.min.js")}" defer></script>
       </head>
-      <body class="app cos-centrat">
-        <main class="targeta-centrada">${props.children}</main>
+      <body class="app">
+        <main class="main">
+          <div class="container" style="max-width: 420px; padding-top: 12vh">
+            ${props.children}
+          </div>
+        </main>
         <div id="toast" aria-live="polite"></div>
         <script>
           document.body.addEventListener("htmx:beforeSwap", function (e) {
@@ -49,12 +54,12 @@ export function NotFoundPage(): Html {
   return Shell({
     title: "No s'ha trobat",
     children: html`
-      <h1>No s'ha trobat</h1>
-      <p class="text-suau">
-        La pagina que busques no existeix, o no hi tens acces. Si creus que hi
-        hauries de poder entrar, demana-ho a qui administri la instal·lacio.
+      <h1 class="page-title">No s'ha trobat</h1>
+      <p class="page-sub">
+        La pàgina que busques no existeix, o no hi tens accés. Si creus que hi
+        hauries de poder entrar, demana-ho a qui administri la instal·lació.
       </p>
-      <p><a class="boto" href="/">Torna a l'inici</a></p>
+      <p><a class="btn btn-primary" href="/">Torna a l'inici</a></p>
     `,
   });
 }
@@ -63,9 +68,9 @@ export function ErrorPage(message: string): Html {
   return Shell({
     title: "Error",
     children: html`
-      <h1>Hi ha hagut un error</h1>
-      <p class="text-suau">${message}</p>
-      <p><a class="boto" href="/">Torna a l'inici</a></p>
+      <h1 class="page-title">Hi ha hagut un error</h1>
+      <p class="page-sub">${message}</p>
+      <p><a class="btn btn-primary" href="/">Torna a l'inici</a></p>
     `,
   });
 }
