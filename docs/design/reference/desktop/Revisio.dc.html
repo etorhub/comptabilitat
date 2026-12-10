@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Moviments per revisar</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rv-row{display:grid;grid-template-columns:32px minmax(0,1.1fr) minmax(0,1.5fr) 96px 104px;gap:16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.rv-row:last-child{border-bottom:0}
+.rv-row.is-focus{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--primary)}
+.rv-alts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rv-alt{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px 0 4px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:500 13px/18px var(--font-ui);color:var(--ink-2);cursor:pointer}
+.rv-alt .kbd{height:18px;min-width:18px;border-radius:999px;border-bottom-width:1px}
+.rv-key{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:center;font:400 13px/18px var(--font-ui);color:var(--ink-2)}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #C2410C; min-height: 980px">
+  <div class="shell-side">
+    <dc-import name="Sidebar" active="moviments" espai="Pardals" espai-color="#C2410C" espai-meta="Compte Pardals · 1.275 €" pending="7" alerts="7" hint-size="100%,960px"></dc-import>
+  </div>
+  <main class="main">
+    <div class="container" style="gap: 16px">
+
+      <div class="page-head">
+        <h1 class="page-title">Moviments</h1>
+        <div class="toolbar">
+          <div class="search" style="width: 320px; max-width: 100%"><span class="ic ic-sm ic-search" aria-hidden="true"></span><input aria-label="Cerca moviments" placeholder="Comerç, concepte o import"><span class="kbd">/</span></div>
+          <button type="button" class="btn"><span class="ic ic-sm ic-download" aria-hidden="true"></span>Exporta</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <a class="tab" href="Moviments.dc.html">Tots</a>
+        <a class="tab is-active" href="Revisio.dc.html">Per revisar <span class="count is-primary">7</span></a>
+        <a class="tab" href="#transferencies">Transferències</a>
+      </div>
+
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 4px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <p style="margin: 0; font: 500 20px/28px var(--font-display); letter-spacing: -0.01em">7 moviments de 6 comerços esperen categoria</p>
+          <p class="t-small t-muted">El model local proposa i tu decideixes. El que confirmis s'aplica a tot el comerç, dins de Pardals.</p>
+        </div>
+        <button type="button" class="btn"><span class="ic ic-sm ic-check" aria-hidden="true"></span>Accepta les 5 propostes</button>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div class="bar" style="flex: 1"><span style="width: 0%; background: var(--primary)"></span></div>
+        <span class="t-caption num">0 de 6 comerços</span>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <section class="card" style="flex: 1 1 560px; min-width: 0; overflow: hidden" aria-label="Cua de revisió">
+
+          <div class="rv-row is-focus">
+            <span class="av">C</span>
+            <div class="m-body">
+              <span class="m-name">Condis 581</span>
+              <span class="m-meta"><span class="num">2 moviments · 16–28 nov.</span></span>
+              <span class="t-caption" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Transaccion Contactless en Condis 581 Barc</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span class="cat is-suggested" style="align-self: flex-start"><span class="ic ic-xs ic-bulb" aria-hidden="true"></span><span class="parent" style="color: var(--primary-ink)">Alimentació ›</span> Supermercat</span>
+              <div class="rv-alts">
+                <button type="button" class="rv-alt"><span class="kbd">1</span>Mercat i fruiteria</button>
+                <button type="button" class="rv-alt"><span class="kbd">2</span>Bars i cafeteries</button>
+                <button type="button" class="rv-alt" style="padding-left: 8px">Una altra…</button>
+              </div>
+            </div>
+            <span class="amt" style="text-align: right">−31,25 €</span>
+            <button type="button" class="btn btn-primary btn-sm">Accepta <span class="kbd">↵</span></button>
+          </div>
+
+          <div class="rv-row">
+            <span class="av">P</span>
+            <div class="m-body"><span class="m-name">Peixateria Laia</span><span class="m-meta"><span class="num">26 nov.</span><span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·4017</span></span></div>
+            <span class="cat is-suggested" style="justify-self: start"><span class="ic ic-xs ic-bulb" aria-hidden="true"></span>Mercat i fruiteria</span>
+            <span class="amt" style="text-align: right">−22,20 €</span>
+            <button type="button" class="btn btn-sm">Accepta</button>
+          </div>
+
+          <div class="rv-row">
+            <span class="av">R</span>
+            <div class="m-body"><span class="m-name">Restaurante Ben</span><span class="m-meta"><span class="num">15 nov.</span><span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·4017</span></span></div>
+            <span class="cat is-suggested" style="justify-self: start"><span class="ic ic-xs ic-bulb" aria-hidden="true"></span>Restaurants</span>
+            <span class="amt" style="text-align: right">−22,00 €</span>
+            <button type="button" class="btn btn-sm">Accepta</button>
+          </div>
+
+          <div class="rv-row">
+            <span class="av">C</span>
+            <div class="m-body"><span class="m-name">CRV la Moreneta dels Q</span><span class="m-meta"><span class="num">11 nov.</span><span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·4017</span></span></div>
+            <span class="cat is-suggested" style="justify-self: start"><span class="ic ic-xs ic-bulb" aria-hidden="true"></span>Bars i cafeteries</span>
+            <span class="amt" style="text-align: right">−7,39 €</span>
+            <button type="button" class="btn btn-sm">Accepta</button>
+          </div>
+
+          <div class="rv-row">
+            <span class="av">V</span>
+            <div class="m-body"><span class="m-name">Virreina</span><span class="m-meta"><span class="num">31 oct.</span><span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·0522</span></span></div>
+            <span class="cat is-empty" style="justify-self: start"><span class="ic ic-xs ic-plus" aria-hidden="true"></span>Sense proposta: tria'n una</span>
+            <span class="amt" style="text-align: right">−51,00 €</span>
+            <button type="button" class="btn btn-sm">Tria…</button>
+          </div>
+
+          <div class="rv-row">
+            <span class="av">W</span>
+            <div class="m-body"><span class="m-name">Web Agencia Val</span><span class="m-meta"><span class="num">29 set.</span><span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·0522</span></span><span class="t-caption">Internet en WEB Agencia VAL</span></div>
+            <span class="cat is-suggested" style="justify-self: start"><span class="ic ic-xs ic-bulb" aria-hidden="true"></span>Internet i telèfon</span>
+            <span class="amt" style="text-align: right">−140,88 €</span>
+            <button type="button" class="btn btn-sm">Accepta</button>
+          </div>
+        </section>
+
+        <aside style="flex: 0 1 340px; min-width: 280px; display: flex; flex-direction: column; gap: 16px">
+          <section class="card card-pad" style="display: flex; flex-direction: column; gap: 14px" aria-label="Què passarà">
+            <span class="t-overline">Si acceptes</span>
+            <p style="margin: 0; font: 500 15px/22px var(--font-ui)">Condis 581 <span class="t-muted">→</span> Alimentació › Supermercat</p>
+            <p class="t-small t-2">S'aplica als 2 moviments pendents i a tots els que arribin d'aquest comerç a Pardals.</p>
+            <div class="field">
+              <label class="label" for="rv-nom">Nom del comerç</label>
+              <input id="rv-nom" class="input" value="Condis 581">
+              <span class="help">Es mostrarà així a tot arreu.</span>
+            </div>
+            <label class="check t-small"><input type="checkbox">Aplica-ho també a Personal i Calella</label>
+          </section>
+          <section class="card card-pad" style="display: flex; flex-direction: column; gap: 10px" aria-label="Dreceres de teclat">
+            <span class="t-overline" style="display: inline-flex; align-items: center; gap: 8px"><span class="ic ic-sm ic-keyboard" aria-hidden="true"></span>Dreceres</span>
+            <div class="rv-key"><span style="display: flex; gap: 4px"><span class="kbd">J</span><span class="kbd">K</span></span>Següent · anterior</div>
+            <div class="rv-key"><span><span class="kbd">↵</span></span>Accepta la proposta</div>
+            <div class="rv-key"><span style="display: flex; gap: 4px"><span class="kbd">1</span><span class="kbd">2</span></span>Tria una alternativa</div>
+            <div class="rv-key"><span><span class="kbd">E</span></span>Una altra categoria</div>
+            <div class="rv-key"><span><span class="kbd">S</span></span>Salta per ara</div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

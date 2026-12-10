@@ -18,8 +18,7 @@ import type {
   Totals,
   Unexpected,
 } from "../../services/report-facts.ts";
-import { formatMoney } from "../money.ts";
-import { formatDate } from "../time.ts";
+import { balance, estimate, money, shortDate } from "../format.ts";
 
 /** Bump this when the text changes: it is stored with every report. */
 export const REPORT_PROMPT_VERSION = "1";
@@ -49,9 +48,9 @@ Normes estrictes:
 function totalsLines(label: string, t: Totals): string[] {
   return [
     `${label}:`,
-    `  Ingressos: ${formatMoney(t.income)}`,
-    `  Despeses: ${formatMoney(t.expenses)}`,
-    `  Resultat (ingressos menys despeses): ${formatMoney(t.result)}`,
+    `  Ingressos: ${balance(t.income)}`,
+    `  Despeses: ${balance(t.expenses)}`,
+    `  Resultat (ingressos menys despeses): ${money(t.result)}`,
   ];
 }
 
@@ -66,23 +65,23 @@ function unexpectedLines(u: Unexpected): string[] {
       "Despeses grans que no són cap rebut recurrent",
       u.outsideRecurring,
       (e) =>
-        `${formatDate(e.date)}: ${e.label}${e.category ? ` (${e.category})` : ""}, ${formatMoney(e.amount)}`,
+        `${shortDate(e.date)}: ${e.label}${e.category ? ` (${e.category})` : ""}, ${balance(e.amount)}`,
     ),
     ...list(
       "Categories molt per sobre del que és habitual",
       u.categorySpikes,
-      (s) => `${s.category}: ${formatMoney(s.amount)} (un mes normal: ${formatMoney(s.usual)})`,
+      (s) => `${s.category}: ${balance(s.amount)} (un mes normal: ${balance(s.usual)})`,
     ),
     ...list(
       "Rebuts recurrents més cars del previst",
       u.dearerBills,
       (b) =>
-        `${formatDate(b.date)}: ${b.label}, ${formatMoney(b.amount)} (s'esperava ${formatMoney(b.expected)})`,
+        `${shortDate(b.date)}: ${b.label}, ${balance(b.amount)} (s'esperava ${balance(b.expected)})`,
     ),
     ...list(
       "Comerços nous on s'ha pagat per primera vegada",
       u.newMerchants,
-      (m) => `${formatDate(m.date)}: ${m.label}, ${formatMoney(m.amount)}`,
+      (m) => `${shortDate(m.date)}: ${m.label}, ${money(m.amount)}`,
     ),
   ];
 }
@@ -95,12 +94,12 @@ export function buildMonthlyPrompt(workspace: string, facts: MonthlyFacts): stri
     "",
     "Xifres:",
     ...totalsLines(`Mes ${facts.month}`, facts.totals),
-    `  De les despeses, rebuts recurrents: ${formatMoney(facts.fixedExpenses)}; la resta: ${formatMoney(facts.variableExpenses)}`,
+    `  De les despeses, rebuts recurrents: ${balance(facts.fixedExpenses)}; la resta: ${balance(facts.variableExpenses)}`,
     ...totalsLines("Mes anterior", facts.previous),
     ...list(
       "Categories on s'ha gastat més",
       facts.topCategories,
-      (c) => `${c.category}: ${formatMoney(c.amount)} (${c.percent}% de les despeses)`,
+      (c) => `${c.category}: ${balance(c.amount)} (${c.percent}% de les despeses)`,
     ),
     ...unexpectedLines(facts.unexpected),
     "",
@@ -111,7 +110,7 @@ export function buildMonthlyPrompt(workspace: string, facts: MonthlyFacts): stri
 /** The morning brief: how the month is going and what is still to come. */
 export function buildDailyPrompt(workspace: string, facts: DailyFacts): string {
   return [
-    `Escriu el resum d'avui (${formatDate(facts.day)}) de com va el mes a l'espai «${workspace}».`,
+    `Escriu el resum d'avui (${shortDate(facts.day)}) de com va el mes a l'espai «${workspace}».`,
     "Explica com va el mes fins ara comparat amb el mes passat, quins rebuts falten fins a final de mes, amb quin saldo s'acabarà previsiblement i si hi ha hagut alguna despesa inesperada.",
     "",
     "Xifres:",
@@ -119,16 +118,16 @@ export function buildDailyPrompt(workspace: string, facts: DailyFacts): string {
     ...totalsLines("El mes passat fins al mateix dia", facts.lastMonthToDate),
     facts.balance === null
       ? "Saldo actual: desconegut"
-      : `Saldo actual dels comptes: ${formatMoney(facts.balance)}`,
+      : `Saldo actual dels comptes: ${balance(facts.balance)}`,
     ...list(
       "Moviments previstos fins a final de mes (negatiu = rebut, positiu = ingrés)",
       facts.expected,
-      (e) => `${formatDate(e.date)}: ${e.label}, ${formatMoney(e.amount)}`,
+      (e) => `${shortDate(e.date)}: ${e.label}, ${money(e.amount)}`,
     ),
-    `Total previst fins a final de mes: ${formatMoney(facts.expectedTotal)}`,
+    `Total previst fins a final de mes: ${estimate(facts.expectedTotal)}`,
     facts.projectedBalance === null
       ? "Saldo previst a final de mes: desconegut"
-      : `Saldo previst a final de mes: ${formatMoney(facts.projectedBalance)}`,
+      : `Saldo previst a final de mes: ${estimate(facts.projectedBalance)}`,
     ...unexpectedLines(facts.unexpected),
     "",
     "Respon amb el JSON.",

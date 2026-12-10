@@ -4,3 +4,6 @@ public/htmx.min.js
 public/echarts.min.js
 public/app.css
 bun.lock
+# The redesign kit is a handoff, not application source. Prettier rewrites its
+# generated CSS (it lowercases the hex tokens) and explodes the canvas HTML.
+docs/design

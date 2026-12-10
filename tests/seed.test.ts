@@ -13,6 +13,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../src/db/client.ts";
 import { categories, ledgers } from "../src/db/schema/index.ts";
 import { seedCategories } from "../src/services/seed.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 import {
   PROTECTED_SLUGS,
   SLUG_CASH_WITHDRAWAL,
@@ -33,6 +34,7 @@ beforeAll(async () => {
       description: "",
       currency: "EUR",
       color: "#2563eb",
+      colorUi: espaiUi("#2563eb"),
       overdraftThreshold: "0.00",
       position: 0,
       isActive: true,

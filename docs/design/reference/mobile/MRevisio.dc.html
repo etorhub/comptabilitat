@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Revisa</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mr-alt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font:500 15px/20px var(--font-ui);color:var(--ink);cursor:pointer;text-align:left}
+.mr-tx{display:flex;justify-content:space-between;gap:8px;font:400 14px/20px var(--font-ui);color:var(--ink-2);padding:8px 0;border-top:1px solid var(--line)}
+</style>
+</helmet>
+<div class="app phone" style="--espai: #C2410C">
+  <div class="m-top" style="padding-bottom: 10px">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <h1 class="t-h1">Revisa</h1>
+      <span class="t-caption" style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: var(--espai-pardals)"></span>Pardals · comerç 1 de 6</span>
+    </div>
+    <button type="button" class="btn btn-ghost btn-lg">Salta</button>
+  </div>
+  <div style="padding: 0 20px 14px"><div class="bar" style="height: 4px"><span style="width: 8%; background: var(--primary)"></span></div></div>
+
+  <div class="m-scroll" style="gap: 14px">
+    <section class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span class="av av-lg">C</span>
+        <div class="m-body" style="flex: 1">
+          <span style="font: 600 20px/26px var(--font-display); letter-spacing: -0.01em">Condis 581</span>
+          <span class="t-caption">Transaccion Contactless en Condis 581 Barc</span>
+        </div>
+      </div>
+      <div>
+        <div class="mr-tx"><span>28 nov. · ·4017</span><span class="amt">−19,20 €</span></div>
+        <div class="mr-tx"><span>16 nov. · ·4017</span><span class="amt">−12,05 €</span></div>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span class="t-overline" style="padding: 0 4px">Proposta del model</span>
+      <button type="button" class="btn btn-primary btn-xl btn-block" style="justify-content: space-between"><span style="display: inline-flex; align-items: center; gap: 10px"><span class="ic ic-check" aria-hidden="true"></span>Supermercat</span><span style="font-weight: 400; opacity: .85">Alimentació</span></button>
+      <span class="t-overline" style="padding: 6px 4px 0">O bé</span>
+      <button type="button" class="mr-alt"><span class="dot" style="background: var(--cat-alimentacio)"></span>Mercat i fruiteria</button>
+      <button type="button" class="mr-alt"><span class="dot" style="background: var(--cat-oci)"></span>Bars i cafeteries</button>
+      <button type="button" class="mr-alt" style="color: var(--ink-2)"><span class="ic ic-search" aria-hidden="true"></span>Una altra categoria</button>
+    </div>
+
+    <p class="t-small t-muted" style="margin: 0; padding: 0 4px">S'aplica als 2 moviments i als que arribin de Condis 581 a Pardals.</p>
+  </div>
+
+  <dc-import name="MTabBar" active="revisa" pending="7" hint-size="390px,84px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

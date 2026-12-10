@@ -31,6 +31,18 @@ function hsl(h: number, s: number, l: number): string {
   return `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
 }
 
+/**
+ * `--espai` and `--espai-ui` for the page root. Empty when either value is not
+ * a hex colour, so a bad row cannot inject CSS.
+ */
+export function espaiVars(
+  color: string | null | undefined,
+  colorUi: string | null | undefined,
+): string {
+  if (!color || !HEX.test(color) || !colorUi || !HEX.test(colorUi)) return "";
+  return `--espai:${color};--espai-ui:${colorUi}`;
+}
+
 /** The CSS declarations that override the accent, or `""` for an invalid color. */
 export function accentStyle(color: string | null | undefined): string {
   const match = color ? HEX.exec(color) : null;

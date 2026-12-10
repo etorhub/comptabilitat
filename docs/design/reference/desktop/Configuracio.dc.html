@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Configuració de l'espai</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cf-tbl td{padding:10px 12px}
+.cf-tbl td:first-child,.cf-tbl th:first-child{padding-left:20px}
+.cf-tbl td:last-child,.cf-tbl th:last-child{padding-right:16px}
+.cf-tbl tbody tr:last-child td{border-bottom:0}
+.cf-parent{display:flex;align-items:center;gap:8px;font:600 14px/20px var(--font-ui);color:var(--ink)}
+.cf-child{display:flex;align-items:center;gap:8px;padding-left:46px;font:400 14px/20px var(--font-ui);color:var(--ink-2)}
+.cf-tog{width:24px;height:24px;border:0;background:transparent;border-radius:6px;display:inline-grid;place-items:center;color:var(--ink-3);cursor:pointer;padding:0}
+.cf-tog:hover{background:var(--surface-3)}
+.cf-saved{display:inline-flex;align-items:center;gap:6px;font:400 12px/16px var(--font-ui);color:var(--pos)}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #2563EB; min-height: 1880px">
+  <div class="shell-side">
+    <dc-import name="Sidebar" active="config" espai="Personal" espai-color="#2563EB" espai-meta="Compte Personal · 2.840 €" pending="" alerts="" hint-size="100%,960px"></dc-import>
+  </div>
+  <main class="main">
+    <div class="container" style="gap: 20px">
+
+      <div class="page-head">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 class="page-title" style="display: flex; align-items: center; gap: 10px"><span class="dot" style="width: 12px; height: 12px; background: var(--espai-personal)"></span>Configuració de Personal</h1>
+          <p class="page-sub">Tot el que hi ha aquí només afecta aquest espai.</p>
+        </div>
+        <span class="cf-saved"><span class="ic ic-sm ic-check" aria-hidden="true"></span>Els canvis es desen sols</span>
+      </div>
+
+      <nav class="tabs" aria-label="Seccions">
+        <a class="tab is-active" href="#general">General</a>
+        <a class="tab" href="#avisos">Avisos</a>
+        <a class="tab" href="#comptes">Comptes</a>
+        <a class="tab" href="#membres">Membres</a>
+        <a class="tab" href="#categories">Categories</a>
+        <a class="tab" href="#etiquetes">Etiquetes</a>
+      </nav>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 20px; align-items: start">
+        <section id="general" class="card card-pad" style="display: flex; flex-direction: column; gap: 16px">
+          <h2 class="t-h2">General</h2>
+          <div class="field" style="max-width: 320px"><label class="label" for="cf-nom">Nom</label><input id="cf-nom" class="input" value="Personal"></div>
+          <div class="field"><span class="label">Color</span><div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><div class="swatches" role="radiogroup" aria-label="Color de l'espai"><button type="button" class="swatch is-active" style="background: #2563EB" aria-label="Blau" aria-pressed="true"></button><button type="button" class="swatch" style="background: #C2410C" aria-label="Rovell"></button><button type="button" class="swatch" style="background: #0E9384" aria-label="Verd blavós"></button><button type="button" class="swatch" style="background: #7C3AED" aria-label="Violeta"></button><button type="button" class="swatch" style="background: #475569" aria-label="Pissarra"></button></div><button type="button" class="btn btn-ghost btn-sm"><span class="ic ic-sm ic-plus" aria-hidden="true"></span>Personalitzat</button></div><div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg); border-radius: 10px; flex-wrap: wrap"><span class="t-caption">Vista prèvia</span><button type="button" class="btn btn-primary btn-sm">Desa</button><span class="cat is-suggested"><span class="ic ic-xs ic-bulb" aria-hidden="true"></span>Supermercat</span><span class="nav-item is-active" style="height: 30px"><span class="ic ic-sm ic-list" aria-hidden="true"></span>Moviments</span></div><span class="help">És el color de les accions d'aquest espai. Si és massa clar per a text blanc, els botons en fan servir una versió més fosca.</span></div>
+          <div class="field"><label class="label" for="cf-desc">Descripció</label><input id="cf-desc" class="input" value="Comptabilitat personal"></div>
+        </section>
+
+        <section id="avisos" class="card card-pad" style="display: flex; flex-direction: column; gap: 16px">
+          <h2 class="t-h2">Avisos</h2>
+          <div class="field"><label class="label" for="cf-llindar">Llindar de descobert</label><div class="input-affix" style="width: 160px"><input id="cf-llindar" value="0,00"><span class="affix">€</span></div><span class="help">T'avisem si la previsió baixa d'aquí. Amb línia de crèdit, posa-hi el límit en negatiu.</span></div>
+          <div class="field"><label class="label" for="cf-dest">Qui els rep</label><div class="chipbox"><span class="pill pill-neutral">etor@exemple.cat<span class="ic ic-xs ic-x" aria-hidden="true"></span></span><input id="cf-dest" placeholder="Afegeix un correu"></div><span class="help">Si no hi ha ningú, van als destinataris generals de la instal·lació.</span></div>
+        </section>
+
+        <section id="comptes" class="card card-pad" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h2 class="t-h2">Comptes</h2><a class="t-small" href="Administracio.dc.html">Gestiona a Administració</a></div>
+          <div class="li" style="padding: 8px 0; border: 0"><span class="sev sev-neutral"><span class="ic ic-bank" aria-hidden="true"></span></span><div class="m-body" style="flex: 1"><span class="m-name">Compte Personal</span><span class="m-meta">Santander · ES91····1330</span></div><span class="amt">2.840,15 €</span></div>
+        </section>
+
+        <section id="membres" class="card card-pad" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h2 class="t-h2">Membres</h2><a class="t-small" href="Administracio.dc.html">Gestiona l'accés</a></div>
+          <div class="li" style="padding: 8px 0; border: 0"><span class="av av-round" style="background: var(--ink); color: #fff">E</span><div class="m-body" style="flex: 1"><span class="m-name">Etor (tu)</span><span class="m-meta">etor@exemple.cat</span></div><span class="pill pill-neutral">Pot configurar</span></div>
+        </section>
+      </div>
+
+      <section id="categories" class="card" style="overflow: hidden">
+        <div class="card-head" style="flex-wrap: wrap">
+          <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+            <h2 class="t-h2">Categories</h2>
+            <span class="seg"><button type="button" class="is-active">Despeses</button><button type="button">Ingressos</button></span>
+          </div>
+          <div class="toolbar">
+            <label class="check t-small"><input type="checkbox">Mostra les buides (14)</label>
+            <button type="button" class="btn btn-sm"><span class="ic ic-sm ic-plus" aria-hidden="true"></span>Nova categoria</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl cf-tbl" style="width: 100%">
+            <thead><tr><th scope="col" style="width: 58%">Categoria</th><th scope="col" class="r" style="width: 14%">Moviments</th><th scope="col" class="r" style="width: 18%">Total</th><th scope="col" class="r" style="width: 10%"><br></th></tr></thead>
+            <tbody>
+              <tr><td><span class="cf-parent"><button type="button" class="cf-tog" aria-label="Plega Habitatge" aria-expanded="true"><span class="ic ic-sm ic-chev-down" aria-hidden="true"></span></button><span class="dot dot-lg" style="background: var(--cat-habitatge)"></span>Habitatge</span></td><td class="r num">19</td><td class="r"><span class="amt">−6.650,00 €</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Habitatge"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td></tr>
+              <tr><td><span class="cf-child">Lloguer o hipoteca</span></td><td class="r num t-2">19</td><td class="r"><span class="amt" style="font-weight: 400">−6.650,00 €</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Lloguer o hipoteca"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td></tr>
+              <tr><td><span class="cf-child t-muted" style="font-size: 13px">+ 4 buides: Comunitat, IBI i taxes, Reparacions i obres, Mobiliari</span></td><td><br></td><td><br></td><td><br></td></tr>
+              <tr><td><span class="cf-parent"><button type="button" class="cf-tog" aria-label="Desplega Subministraments" aria-expanded="false"><span class="ic ic-sm ic-chev-right" aria-hidden="true"></span></button><span class="dot dot-lg" style="background: var(--cat-subministraments)"></span>Subministraments</span></td><td class="r num">19</td><td class="r"><span class="amt">−1.375,60 €</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Subministraments"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td></tr>
+              <tr><td><span class="cf-parent"><button type="button" class="cf-tog" aria-label="Desplega Alimentació" aria-expanded="false"><span class="ic ic-sm ic-chev-right" aria-hidden="true"></span></button><span class="dot dot-lg" style="background: var(--cat-alimentacio)"></span>Alimentació</span></td><td class="r num">66</td><td class="r"><span class="amt">−2.651,04 €</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Alimentació"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td></tr>
+              <tr><td><span class="cf-parent"><button type="button" class="cf-tog" aria-label="Desplega Transport" aria-expanded="false"><span class="ic ic-sm ic-chev-right" aria-hidden="true"></span></button><span class="dot dot-lg" style="background: var(--cat-transport)"></span>Transport</span></td><td class="r num">31</td><td class="r"><span class="amt">−1.705,12 €</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Transport"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td></tr>
+              <tr><td><span class="cf-parent"><button type="button" class="cf-tog" aria-label="Plega Compres" aria-expanded="true"><span class="ic ic-sm ic-chev-down" aria-hidden="true"></span></button><span class="dot dot-lg" style="background: var(--cat-compres)"></span>Compres</span></td><td class="r num">21</td><td class="r"><span class="amt">−1.802,77 €</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Compres"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td></tr>
+              <tr><td><span class="cf-child">Electrònica</span></td><td class="r num t-2">14</td><td class="r"><span class="amt" style="font-weight: 400">−996,40 €</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Electrònica"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td></tr>
+              <tr><td><span class="cf-child">Esport <span class="badge">Pròpia</span></span></td><td class="r num t-2">7</td><td class="r"><span class="amt" style="font-weight: 400">−806,37 €</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Esport"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td></tr>
+              <tr><td><span class="cf-parent"><button type="button" class="cf-tog" aria-label="Desplega Salut" aria-expanded="false"><span class="ic ic-sm ic-chev-right" aria-hidden="true"></span></button><span class="dot dot-lg" style="background: var(--cat-salut)"></span>Salut</span></td><td class="r num">22</td><td class="r"><span class="amt">−389,40 €</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Salut"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td></tr>
+              <tr><td><span class="cf-parent"><button type="button" class="cf-tog" aria-label="Desplega Oci i restauració" aria-expanded="false"><span class="ic ic-sm ic-chev-right" aria-hidden="true"></span></button><span class="dot dot-lg" style="background: var(--cat-oci)"></span>Oci i restauració</span></td><td class="r num">27</td><td class="r"><span class="amt">−362,18 €</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Oci i restauració"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td></tr>
+              <tr><td><span class="cf-parent"><button type="button" class="cf-tog" aria-label="Desplega Subscripcions" aria-expanded="false"><span class="ic ic-sm ic-chev-right" aria-hidden="true"></span></button><span class="dot dot-lg" style="background: var(--cat-subscripcions)"></span>Subscripcions</span></td><td class="r num">38</td><td class="r"><span class="amt">−474,62 €</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Subscripcions"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-foot"><span class="t-caption">Fes clic en un nom per canviar-lo. Esborrar una categoria amb moviments et demana on moure'ls.</span></div>
+      </section>
+
+      <section id="etiquetes" class="card card-pad" style="display: flex; flex-direction: column; gap: 16px">
+        <h2 class="t-h2">Etiquetes</h2>
+        <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 28px 24px; border: 1px dashed var(--line-2); border-radius: 12px">
+          <span class="sev sev-neutral" style="width: 44px; height: 44px; border-radius: 12px"><span class="ic ic-lg ic-tag" aria-hidden="true"></span></span>
+          <span class="t-h3">Encara no hi ha etiquetes a Personal</span>
+          <span class="t-small t-2" style="max-width: 420px">Les etiquetes agrupen despeses d'un mateix projecte, com un viatge o unes obres, encara que siguin de categories diferents. Afegeix-ne una des de qualsevol moviment i en veuràs el total a Informes.</span>
+          <a class="btn btn-sm" href="Moviments.dc.html">Ves a Moviments</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1880}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

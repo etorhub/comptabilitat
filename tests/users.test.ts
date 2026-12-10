@@ -23,6 +23,7 @@ import {
 } from "../src/db/schema/index.ts";
 import { hashPassword } from "../src/lib/auth.ts";
 import { seedCategories } from "../src/services/seed.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 let idPersonal = 0;
 
@@ -41,6 +42,7 @@ beforeEach(async () => {
       description: "",
       currency: "EUR",
       color: "#2563eb",
+      colorUi: espaiUi("#2563eb"),
       overdraftThreshold: "0.00",
       position: 0,
       isActive: true,

@@ -31,6 +31,11 @@ export const ledgers = pgTable(
     description: varchar({ length: 500 }).notNull(),
     currency: varchar({ length: 3 }).notNull(),
     color: varchar({ length: 9 }).notNull(),
+    /**
+     * Contrast-safe fill for white text: `espaiUi(color)`. Written whenever
+     * `color` is saved, and back-filled for rows that predate the column.
+     */
+    colorUi: varchar("color_ui", { length: 9 }).notNull(),
     /** Below this projected balance, the overdraft alert fires. */
     overdraftThreshold: money("overdraft_threshold").notNull(),
     position: integer().notNull(),

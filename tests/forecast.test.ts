@@ -31,6 +31,7 @@ import { incomeAndExpenses, monthlySeries } from "../src/services/reports.ts";
 import { seedCategories } from "../src/services/seed.ts";
 import { addDays, addMonths, todayLocal } from "../src/lib/time.ts";
 import { money } from "../src/lib/money.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 let workspace: Ledger;
 let accountId = 0;
@@ -130,6 +131,7 @@ beforeEach(async () => {
       description: "",
       currency: "EUR",
       color: "#2563eb",
+      colorUi: espaiUi("#2563eb"),
       overdraftThreshold: "0.00",
       position: 0,
       isActive: true,

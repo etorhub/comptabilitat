@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Inici</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.in-esp{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.app a.in-esp:hover{border-color:var(--line-2);text-decoration:none}
+.in-esp.is-current{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.in-todo{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.in-todo:last-child{border-bottom:0}
+.in-catrow{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 84px;gap:12px;align-items:center}
+.in-q{display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:400 13px/18px var(--font-ui);color:var(--ink-2);cursor:pointer;text-align:left}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #2563EB; min-height: 1360px">
+  <div class="shell-side">
+    <dc-import name="Sidebar" active="inici" espai="Personal" espai-color="#2563EB" espai-meta="Compte Personal · 2.840 €" pending="" alerts="" hint-size="100%,960px"></dc-import>
+  </div>
+  <main class="main">
+    <div class="container" style="gap: 24px">
+
+      <div class="page-head">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span class="t-small t-muted">Dijous, 10 de desembre</span>
+          <h1 class="page-title">Bon vespre, Etor</h1>
+        </div>
+        <span class="t-small t-muted" style="display: inline-flex; align-items: center; gap: 6px"><span class="ic ic-sm ic-refresh" aria-hidden="true"></span>Sincronitzat avui a les 06:30</span>
+      </div>
+
+      <section aria-label="Els teus espais" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px">
+        <a class="in-esp is-current" href="Inici.dc.html">
+          <span style="display: flex; align-items: center; gap: 8px; font: 500 14px/20px var(--font-ui)"><span class="dot dot-lg" style="background: var(--espai-personal)"></span>Personal<span class="t-caption" style="margin-left: auto">Ara mateix</span></span>
+          <span class="t-kpi-sm">2.840,15 €</span>
+          <span style="display: flex; gap: 6px; flex-wrap: wrap"><span class="pill pill-ok"><span class="ic ic-check" aria-hidden="true"></span>Tot revisat</span></span>
+        </a>
+        <a class="in-esp" href="Revisio.dc.html">
+          <span style="display: flex; align-items: center; gap: 8px; font: 500 14px/20px var(--font-ui)"><span class="dot dot-lg" style="background: var(--espai-pardals)"></span>Pardals</span>
+          <span class="t-kpi-sm">1.275,00 €</span>
+          <span style="display: flex; gap: 6px; flex-wrap: wrap"><span class="pill pill-info"><span class="ic ic-inbox" aria-hidden="true"></span>7 per revisar</span><span class="pill pill-neg"><span class="ic ic-alert" aria-hidden="true"></span>Risc 22 des.</span></span>
+        </a>
+        <a class="in-esp" href="Inici.dc.html">
+          <span style="display: flex; align-items: center; gap: 8px; font: 500 14px/20px var(--font-ui)"><span class="dot dot-lg" style="background: var(--espai-calella)"></span>Calella</span>
+          <span class="t-kpi-sm">610,40 €</span>
+          <span style="display: flex; gap: 6px; flex-wrap: wrap"><span class="pill pill-ok"><span class="ic ic-check" aria-hidden="true"></span>Tot revisat</span></span>
+        </a>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+        <div style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+          <section class="card">
+            <div class="card-head">
+              <h2 class="t-h2">Saldo previst</h2>
+              <div class="toolbar"><span class="seg"><button type="button">30 dies</button><button type="button" class="is-active">90 dies</button></span><a class="btn btn-ghost btn-sm" href="Previsio.dc.html">Obre<span class="ic ic-sm ic-arrow-right" aria-hidden="true"></span></a></div>
+            </div>
+            <div class="card-pad" style="display: flex; flex-direction: column; gap: 16px">
+              <p style="margin: 0; font: 500 20px/28px var(--font-display); letter-spacing: -0.01em; max-width: 34ch">Arribes a la nòmina del 10 de gener amb uns <span class="num">2.390 €</span> de marge.</p>
+              <div style="position: relative; height: 170px; padding-left: 56px">
+                <span class="t-caption num" style="position: absolute; left: 0; top: 32px">6.000 €</span>
+                <span class="t-caption num" style="position: absolute; left: 0; top: 72px">4.000 €</span>
+                <span class="t-caption num" style="position: absolute; left: 0; top: 112px">2.000 €</span>
+                <span class="t-caption num" style="position: absolute; left: 0; top: 152px">0 €</span>
+                <svg viewBox="0 0 700 170" preserveAspectRatio="none" width="100%" height="170" style="display: block" role="img" aria-label="Saldo real des del 10 de novembre i saldo previst fins al 10 de març">
+                  <path d="M0 40H700M0 80H700M0 120H700" stroke="#EEF0F3" stroke-width="1" vector-effect="non-scaling-stroke"/>
+                  <path d="M175 103.2 L350 103.2 L355.8 60.2 L367.5 62.1 L379.2 69.1 L525 69.1 L530.8 26.1 L542.5 28.1 L554.2 35.1 L700 35.1 L700 80.1 L554.2 67.6 L530.8 56.6 L525 99.1 L379.2 86.6 L355.8 75.7 L350 118.2 Z" fill="#2B4FD8" fill-opacity="0.10"/>
+                  <path d="M0 160H700" stroke="#B42318" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+                  <path d="M175 0V170" stroke="#9AA0AC" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
+                  <path d="M0 122 L5 122 L6 80 L17.5 84 L29 91 L46.7 99 L116.7 101 L175 103.2" fill="none" stroke="#14161B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                  <path d="M175 103.2 L350 112.2 L355.8 69.5 L367.5 72 L379.2 79.6 L525 87.1 L530.8 44.4 L542.5 47 L554.2 54.6 L700 62.1" fill="none" stroke="#2B4FD8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                </svg>
+              </div>
+              <div style="position: relative; height: 16px; margin-left: 56px" class="t-caption">
+                <span style="position: absolute; left: 0">nov.</span>
+                <span style="position: absolute; left: 17.5%">des.</span>
+                <span style="position: absolute; left: 25%; transform: translateX(-50%); color: var(--ink); font-weight: 600">avui</span>
+                <span style="position: absolute; left: 43.3%">gen.</span>
+                <span style="position: absolute; left: 69.2%">feb.</span>
+                <span style="position: absolute; left: 92.5%">mar.</span>
+              </div>
+              <div style="display: flex; gap: 18px; flex-wrap: wrap" class="t-caption">
+                <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: var(--ink)"></span>Real</span>
+                <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: var(--chart-forecast)"></span>Previst, amb la despesa habitual</span>
+                <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 10px; background: rgba(43,79,216,.14); border-radius: 2px"></span>Rang possible</span>
+                <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; border-top: 2px dashed var(--neg)"></span>Llindar 0 €</span>
+              </div>
+            </div>
+            <div class="card-foot" style="justify-content: flex-start; gap: 32px; flex-wrap: wrap">
+              <div class="kpi"><span class="kpi-label">Saldo d'avui</span><span class="amt" style="font-size: 16px">2.840,15 €</span></div>
+              <div class="kpi"><span class="kpi-label">Punt més baix · 9 gen.</span><span class="amt" style="font-size: 16px">≈ 2.390 €</span></div>
+              <div class="kpi"><span class="kpi-label">Propera nòmina · 10 gen.</span><span class="amt pos" style="font-size: 16px">+2.150,00 €</span></div>
+              <div class="kpi"><span class="kpi-label">D'aquí a 90 dies</span><span class="amt" style="font-size: 16px">≈ 4.895 €</span></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2 class="t-h2">Desembre, fins avui</h2>
+              <a class="btn btn-ghost btn-sm" href="Informes.dc.html">Informes<span class="ic ic-sm ic-arrow-right" aria-hidden="true"></span></a>
+            </div>
+            <div class="card-pad" style="display: flex; flex-wrap: wrap; gap: 28px">
+              <div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 14px">
+                <div class="kpi"><span class="kpi-label">Has gastat</span><span class="t-kpi">719,74 €</span><span class="kpi-sub">Mitjana mensual: <span class="num">867,53 €</span></span></div>
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <div class="bar" style="height: 8px; gap: 2px; background: transparent"><span style="width: 62%; background: var(--chart-fixed)"></span><span style="width: 38%; background: var(--chart-variable)"></span></div>
+                  <div style="display: flex; justify-content: space-between; gap: 8px" class="t-caption">
+                    <span style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: var(--chart-fixed)"></span>Fixes <span class="num t-2">447,38 €</span></span>
+                    <span style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: var(--chart-variable)"></span>Variables <span class="num t-2">272,36 €</span></span>
+                  </div>
+                </div>
+              </div>
+              <div style="flex: 2 1 300px; display: flex; flex-direction: column; gap: 10px">
+                <div class="in-catrow"><span style="display: inline-flex; align-items: center; gap: 8px" class="t-small"><span class="dot" style="background: var(--cat-habitatge)"></span>Habitatge</span><div class="bar"><span style="width: 100%; background: var(--cat-habitatge)"></span></div><span class="amt t-small" style="text-align: right">350,00 €</span></div>
+                <div class="in-catrow"><span style="display: inline-flex; align-items: center; gap: 8px" class="t-small"><span class="dot" style="background: var(--cat-transport)"></span>Transport</span><div class="bar"><span style="width: 31%; background: var(--cat-transport)"></span></div><span class="amt t-small" style="text-align: right">109,03 €</span></div>
+                <div class="in-catrow"><span style="display: inline-flex; align-items: center; gap: 8px" class="t-small"><span class="dot" style="background: var(--cat-subministraments)"></span>Subministraments</span><div class="bar"><span style="width: 21%; background: var(--cat-subministraments)"></span></div><span class="amt t-small" style="text-align: right">72,40 €</span></div>
+                <div class="in-catrow"><span style="display: inline-flex; align-items: center; gap: 8px" class="t-small"><span class="dot" style="background: var(--cat-alimentacio)"></span>Alimentació</span><div class="bar"><span style="width: 16%; background: var(--cat-alimentacio)"></span></div><span class="amt t-small" style="text-align: right">55,48 €</span></div>
+                <div class="in-catrow"><span style="display: inline-flex; align-items: center; gap: 8px" class="t-small"><span class="dot" style="background: var(--cat-compres)"></span>Compres</span><div class="bar"><span style="width: 13%; background: var(--cat-compres)"></span></div><span class="amt t-small" style="text-align: right">46,91 €</span></div>
+                <div class="in-catrow"><span style="display: inline-flex; align-items: center; gap: 8px" class="t-small"><span class="dot" style="background: var(--cat-altres)"></span>3 més</span><div class="bar"><span style="width: 25%; background: var(--cat-altres)"></span></div><span class="amt t-small" style="text-align: right">85,92 €</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2 class="t-h2">Últims moviments</h2>
+              <a class="btn btn-ghost btn-sm" href="Moviments.dc.html">Tots<span class="ic ic-sm ic-arrow-right" aria-hidden="true"></span></a>
+            </div>
+            <div style="padding: 0 20px">
+              <div class="li"><span class="av">F</span><div class="m-body" style="flex: 1"><span class="m-name">Farmacia Central</span><span class="m-meta">Avui · Farmàcia</span></div><span class="amt">−13,72 €</span></div>
+              <div class="li"><span class="av">R</span><div class="m-body" style="flex: 1"><span class="m-name">Repsol</span><span class="m-meta">Ahir · Combustible · ·1234</span></div><span class="amt">−42,94 €</span></div>
+              <div class="li"><span class="av">B</span><div class="m-body" style="flex: 1"><span class="m-name">Bar el Racó</span><span class="m-meta">8 des. · Bars i cafeteries · 2 moviments</span></div><span class="amt">−25,54 €</span></div>
+            </div>
+          </section>
+        </div>
+
+        <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+          <section class="card">
+            <div class="card-head"><h2 class="t-h2">Pendent</h2><span class="t-caption">a tots els espais</span></div>
+            <div style="padding: 0 20px">
+              <div class="in-todo"><span class="sev sev-info"><span class="ic ic-inbox" aria-hidden="true"></span></span><div class="m-body" style="flex: 1"><span class="t-h3" style="font-size: 14px">7 moviments per revisar</span><span class="m-meta"><span class="dot" style="background: var(--espai-pardals)"></span>Pardals · 6 comerços</span></div><a class="btn btn-sm" href="Revisio.dc.html">Revisa</a></div>
+              <div class="in-todo"><span class="sev sev-neg"><span class="ic ic-alert" aria-hidden="true"></span></span><div class="m-body" style="flex: 1"><span class="t-h3" style="font-size: 14px">Possible descobert el 22 des.</span><span class="m-meta"><span class="dot" style="background: var(--espai-pardals)"></span>Pardals · baixaria a −2,01 €</span></div><a class="btn btn-sm" href="Avisos.dc.html">Mira</a></div>
+              <div class="in-todo"><span class="sev sev-warn"><span class="ic ic-clock" aria-hidden="true"></span></span><div class="m-body" style="flex: 1"><span class="t-h3" style="font-size: 14px">5 rebuts no han arribat</span><span class="m-meta"><span class="dot" style="background: var(--espai-pardals)"></span>Pardals · des del 30 nov.</span></div><a class="btn btn-sm" href="Avisos.dc.html">Mira</a></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2 class="t-h2">Propers rebuts</h2><a class="btn btn-ghost btn-sm" href="Previsio.dc.html">Tots</a></div>
+            <div style="padding: 0 20px">
+              <div class="li"><div class="m-body" style="flex: 1"><span class="m-name">Empresa Exemple SL</span><span class="m-meta">10 gen. · Nòmina</span></div><span class="amt pos">+2.150,00 €</span></div>
+              <div class="li"><div class="m-body" style="flex: 1"><span class="m-name">Endesa Energia XXI</span><span class="m-meta">12 gen. · Electricitat</span></div><span class="amt">−72,40 €</span></div>
+              <div class="li"><div class="m-body" style="flex: 1"><span class="m-name">Netflix i Spotify</span><span class="m-meta">12 gen. · 2 subscripcions</span></div><span class="amt">−24,98 €</span></div>
+              <div class="li"><div class="m-body" style="flex: 1"><span class="m-name">Maria Garcia Lopez</span><span class="m-meta">14 gen. · Lloguer</span></div><span class="amt">−350,00 €</span></div>
+            </div>
+          </section>
+
+          <section class="card card-pad" style="display: flex; flex-direction: column; gap: 12px">
+            <h2 class="t-h3" style="display: flex; align-items: center; gap: 8px"><span class="ic ic-chat" aria-hidden="true" style="color: var(--primary)"></span>Pregunta sobre Personal</h2>
+            <div class="search"><input aria-label="Pregunta" placeholder="Per exemple: quant gasto en benzina?"><span class="kbd">⌘J</span></div>
+            <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start">
+              <button type="button" class="in-q">Compara desembre amb novembre</button>
+              <button type="button" class="in-q">Quins rebuts han pujat aquest any?</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

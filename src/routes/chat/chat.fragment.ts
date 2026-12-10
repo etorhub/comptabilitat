@@ -17,11 +17,11 @@ import { fieldError, type FieldErrors } from "../../components/form.ts";
 import type { ChatMessage } from "../../db/schema/index.ts";
 import type { Html } from "../../lib/html.ts";
 import { jsonScript } from "../../lib/http.ts";
-import { formatMoney, toChartNumber } from "../../lib/money.ts";
+import { balance, money, shortDate } from "../../lib/format.ts";
+import { toChartNumber } from "../../lib/money.ts";
 import { poll, pollExhausted } from "../../lib/polling.ts";
 import { LOCAL_TZ, localDateOf, todayLocal } from "../../lib/time.ts";
 import type { ActionView } from "../../services/chat-actions.ts";
-import { shortDate } from "../../services/chat-intents.ts";
 import type {
   AnswerPayload,
   BreakdownPart,
@@ -64,22 +64,17 @@ const iconDelete = html`<svg
   <path d="M19 6l-1 14H6L5 6" />
 </svg>`;
 
-const dayFormat = new Intl.DateTimeFormat("ca-ES", {
-  day: "numeric",
-  month: "short",
-  timeZone: LOCAL_TZ,
-});
 const timeFormat = new Intl.DateTimeFormat("ca-ES", {
   hour: "2-digit",
   minute: "2-digit",
   timeZone: LOCAL_TZ,
 });
 
-/** «14:05» for today, «3 de set.» for any other day. */
+/** «14:05» for today, «3 set.» for any other day. */
 function when(instant: Date): string {
   return localDateOf(instant) === todayLocal()
     ? timeFormat.format(instant)
-    : dayFormat.format(instant);
+    : shortDate(instant);
 }
 
 /**
@@ -366,7 +361,10 @@ function Payload({
 function Context(period: string, filter: string): Html {
   const parts = [filter, period].filter((x) => x !== "");
   if (parts.length === 0) return html`` as Html;
-  return html`<p class="xat-context text-suau">Moviments ${parts.join(", ")}.</p>` as Html;
+  const text = parts.join(", ");
+  // A short date already ends in the abbreviation's period («10 des.»).
+  const stop = text.endsWith(".") ? "" : ".";
+  return html`<p class="xat-context text-suau">Moviments ${text}${stop}</p>` as Html;
 }
 
 function TransactionsLink(code: string, query: string): Html {
@@ -384,7 +382,7 @@ function Rows(rows: ListRow[]): Html[] {
       <td>${r.merchantName ?? ""}</td>
       <td>${r.categoryName ?? html`<span class="text-suau">Sense classificar</span>`}</td>
       <td class="dreta ${r.amount.startsWith("-") ? "negatiu" : "positiu"}">
-        ${formatMoney(r.amount)}
+        ${money(r.amount)}
       </td>
     </tr>` as Html,
   );
@@ -402,7 +400,7 @@ function ListTable(rows: ListRow[], totals: Totals): Html {
     rows: Rows(rows),
     empty: "Cap moviment.",
     footer: html`<p class="text-suau">
-      Despeses ${formatMoney(totals.expenses)} · ingressos ${formatMoney(totals.income)}
+      Despeses ${balance(totals.expenses)} · ingressos ${balance(totals.income)}
     </p>` as Html,
   });
 }
@@ -417,7 +415,7 @@ function BreakdownTable(parts: BreakdownPart[], groupBy: "category" | "merchant"
         html`<tr>
         <td>${p.name}</td>
         <td class="dreta">${String(p.count)}</td>
-        <td class="dreta">${formatMoney(p.amount)}</td>
+        <td class="dreta">${balance(p.amount)}</td>
       </tr>` as Html,
     ),
     empty: "Cap moviment.",
@@ -428,8 +426,8 @@ function compareRow(t: Totals & { period: string }): Html {
   return html`<tr>
     <td>${t.period}</td>
     <td class="dreta">${String(t.count)}</td>
-    <td class="dreta">${formatMoney(t.expenses)}</td>
-    <td class="dreta">${formatMoney(t.income)}</td>
+    <td class="dreta">${balance(t.expenses)}</td>
+    <td class="dreta">${balance(t.income)}</td>
   </tr>` as Html;
 }
 

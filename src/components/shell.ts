@@ -24,16 +24,11 @@ export function Shell(props: ShellProps): Html {
         <meta name="color-scheme" content="light" />
         <title>${props.title} · Comptabilitat</title>
         <link rel="icon" href="${staticHref("favicon.svg")}" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
-        />
+        <link rel="stylesheet" href="${staticHref("tokens.css")}" />
         <link rel="stylesheet" href="${staticHref("app.css")}" />
         <script src="${staticHref("htmx.min.js")}" defer></script>
       </head>
-      <body class="cos-centrat">
+      <body class="app cos-centrat">
         <main class="targeta-centrada">${props.children}</main>
         <div id="toast" aria-live="polite"></div>
         <script>

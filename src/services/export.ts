@@ -13,7 +13,8 @@
 import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
 
-import { money, formatMoney } from "../lib/money.ts";
+import { balance, money } from "../lib/format.ts";
+import { money as decimal } from "../lib/money.ts";
 import type { TransactionView } from "./transactions.ts";
 import {
   describeTransfers,
@@ -74,7 +75,7 @@ export function transactionsToCsv(transactionList: TransactionView[]): Uint8Arra
       row(transaction)
         .map((value, i) => {
           // The amount column goes with a decimal comma.
-          if (i === 6) return money(String(value)).toFixed(2).replace(".", ",");
+          if (i === 6) return decimal(String(value)).toFixed(2).replace(".", ",");
           return escapeCsv(String(value));
         })
         .join(";"),
@@ -189,9 +190,9 @@ export function reportToPdf(data: ReportData): Promise<Uint8Array<ArrayBuffer>> 
     // Summary
     doc.fontSize(11).fillColor("#0f172a");
     const summary: [string, string][] = [
-      ["Ingressos", formatMoney(data.income)],
-      ["Despeses", formatMoney(data.expenses)],
-      ["Resultat", formatMoney(data.cleaned)],
+      ["Ingressos", balance(data.income)],
+      ["Despeses", balance(data.expenses)],
+      ["Resultat", money(data.cleaned)],
     ];
     for (const [tag, value] of summary) {
       doc.font("Helvetica").fillColor("#64748b").text(tag, { continued: true });
@@ -247,9 +248,9 @@ export function reportToPdf(data: ReportData): Promise<Uint8Array<ArrayBuffer>> 
       ["Periode", "Ingressos", "Despeses", "Resultat"],
       data.monthly.map((p) => [
         p.periode,
-        formatMoney(p.income),
-        formatMoney(p.expenses),
-        formatMoney(p.cleaned),
+        balance(p.income),
+        balance(p.expenses),
+        money(p.cleaned),
       ]),
       [28, 24, 24, 24],
     );
@@ -259,7 +260,7 @@ export function reportToPdf(data: ReportData): Promise<Uint8Array<ArrayBuffer>> 
       ["Categoria", "Import", "Part", "Moviments"],
       data.categories.map((t) => [
         t.categoryName,
-        formatMoney(t.amount),
+        balance(t.amount),
         `${Math.round(t.share * 100)}%`,
         String(t.transactions),
       ]),

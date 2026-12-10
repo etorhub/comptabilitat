@@ -30,7 +30,7 @@ describe("BalanceChanges", () => {
       }),
     );
     expect(text).toContain("agost");
-    expect(text).toMatch(/xifra-valor negatiu">-340/);
+    expect(text).toMatch(/xifra-valor negatiu">−340,00/);
     expect(text).toMatch(/xifra-valor positiu">\+120,50/);
     expect(text).toContain("últims 12 mesos");
   });

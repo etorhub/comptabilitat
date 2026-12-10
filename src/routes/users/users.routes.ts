@@ -89,6 +89,7 @@ usersRoutes.get("/", async (c) => {
       csrfToken: c.get("csrfToken") ?? "",
       path: c.req.path,
       workspaces: mine,
+      admin: true,
       children: UsersPage({ userList, workspaces, me: me.id }),
     }),
   );

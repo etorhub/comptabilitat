@@ -9,8 +9,7 @@ import type { ConnectionStatus, Ledger, SyncRun } from "../../db/schema/index.ts
 import { isSyncFinished } from "../../db/schema/index.ts";
 import { EmptyState, Spinner, DataTable } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
-import { formatMoney } from "../../lib/money.ts";
-import { formatDate } from "../../lib/time.ts";
+import { balance, shortDate } from "../../lib/format.ts";
 import { oobAttributes } from "../../lib/oob.ts";
 import { poll, pollExhausted } from "../../lib/polling.ts";
 
@@ -84,7 +83,7 @@ export function Card({
       ${
         connection.lastSyncAt
           ? html`<span class="text-suau">
-            ultima importacio ${formatDate(connection.lastSyncAt.toISOString().slice(0, 10))}
+            ultima importacio ${shortDate(connection.lastSyncAt.toISOString().slice(0, 10))}
           </span>`
           : ""
       }
@@ -150,7 +149,7 @@ export function AccountRow({
       <small class="text-suau">${account.ibanMasked}</small>
     </td>
     <td class="dreta">
-      ${account.balance !== null ? formatMoney(account.balance) : html`<span class="text-suau">—</span>`}
+      ${account.balance !== null ? balance(account.balance) : html`<span class="text-suau">—</span>`}
     </td>
     <td>
       ${Select({

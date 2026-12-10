@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Avisos</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.av-alert{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:14px;align-items:start;padding:18px 20px;border-bottom:1px solid var(--line)}
+.av-alert:last-child{border-bottom:0}
+.av-hist{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:400 12px/16px var(--font-ui);color:var(--ink-3)}
+.av-hist s{color:var(--ink-4)}
+.av-tbl td{padding:11px 12px}
+.av-tbl td:first-child{padding-left:20px}
+.av-tbl td:last-child{padding-right:16px}
+.av-tbl tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #C2410C; min-height: 1000px">
+  <div class="shell-side">
+    <dc-import name="Sidebar" active="avisos" espai="Pardals" espai-color="#C2410C" espai-meta="Compte Pardals · 1.275 €" pending="7" alerts="7" hint-size="100%,960px"></dc-import>
+  </div>
+  <main class="main">
+    <div class="container" style="gap: 16px">
+
+      <div class="page-head">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 class="page-title">Avisos</h1>
+          <p class="page-sub">Un avís per situació. Si canvia, s'actualitza; no se'n crea un altre.</p>
+        </div>
+        <div class="toolbar">
+          <span class="seg"><button type="button" class="is-active">Pendents <span class="count">7</span></button><button type="button">Tots</button><button type="button">Descartats</button></span>
+          <a class="btn btn-ghost" href="Configuracio.dc.html"><span class="ic ic-sm ic-sliders" aria-hidden="true"></span>Configura</a>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <div style="flex: 1 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+
+          <section class="card" aria-label="Necessiten una decisió">
+            <div class="card-head"><h2 class="t-h2">Necessiten una decisió</h2><span class="count">2</span></div>
+            <article class="av-alert">
+              <span class="sev sev-neg"><span class="ic ic-alert" aria-hidden="true"></span></span>
+              <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+                <h3 class="t-h3" style="font-size: 16px">Possible descobert el 22 de desembre</h3>
+                <p class="t-body t-2">Amb els rebuts confirmats, el saldo de Pardals baixaria a <span class="amt neg-strong">−2,01 €</span>, per sota del llindar de 0 €. El rebut que el fa baixar és Vodafone Servicios.</p>
+                <div class="av-hist"><span class="ic ic-xs ic-clock" aria-hidden="true"></span>Detectat el 9 de nov. · actualitzat avui · abans deia <s>d'aquí a 81 dies</s> <s>42 dies</s> <s>18 dies</s></div>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center">
+                <a class="btn btn-primary btn-sm" href="Previsio.dc.html">Veure la previsió</a>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Descarta"><span class="ic ic-sm ic-x" aria-hidden="true"></span></button>
+              </div>
+            </article>
+            <article class="av-alert">
+              <span class="sev sev-warn"><span class="ic ic-trend" aria-hidden="true"></span></span>
+              <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+                <h3 class="t-h3" style="font-size: 16px">Comunitat de propietaris: l'import ha baixat</h3>
+                <p class="t-body t-2">L'últim rebut ha estat de <span class="amt">50,00 €</span>; l'habitual era <span class="amt">227,92 €</span>. Si és el nou import, la previsió s'hi ajusta.</p>
+                <div class="av-hist"><span class="ic ic-xs ic-clock" aria-hidden="true"></span>16 de nov.</div>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center">
+                <button type="button" class="btn btn-sm">És el nou import</button>
+                <button type="button" class="btn btn-ghost btn-sm">És puntual</button>
+              </div>
+            </article>
+          </section>
+
+          <section class="card" style="overflow: hidden" aria-label="No han arribat">
+            <div class="card-head">
+              <div style="display: flex; align-items: center; gap: 12px">
+                <span class="sev sev-warn"><span class="ic ic-clock" aria-hidden="true"></span></span>
+                <div style="display: flex; flex-direction: column"><h2 class="t-h3" style="font-size: 16px">5 moviments previstos no han arribat</h2><span class="t-caption">Potser han arribat amb un altre nom o un altre import.</span></div>
+              </div>
+            </div>
+            <div class="tbl-wrap">
+              <table class="tbl av-tbl" style="width: 100%">
+                <thead><tr><th scope="col" style="width: 38%">Previst</th><th scope="col" style="width: 16%">Esperat el</th><th scope="col" class="r" style="width: 16%">Import</th><th scope="col" class="r" style="width: 30%"><br></th></tr></thead>
+                <tbody>
+                  <tr><td><span class="m-name">Bonpreu Esclat · energia</span></td><td class="num t-2">10 des.</td><td class="r"><span class="amt">−47,95 €</span></td><td class="r"><span class="row-actions" style="gap: 6px"><button type="button" class="btn btn-sm">Ja ha arribat…</button><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Més opcions"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></span></td></tr>
+                  <tr><td><span class="m-name">Ajuntament de Barcelona</span></td><td class="num t-2">10 des.</td><td class="r"><span class="amt">−56,96 €</span></td><td class="r"><span class="row-actions" style="gap: 6px"><button type="button" class="btn btn-sm">Ja ha arribat…</button><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Més opcions"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></span></td></tr>
+                  <tr><td><span class="m-name">Lloguer</span></td><td class="num t-2">6 des.</td><td class="r"><span class="amt">−300,00 €</span></td><td class="r"><span class="row-actions" style="gap: 6px"><button type="button" class="btn btn-sm">Ja ha arribat…</button><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Més opcions"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></span></td></tr>
+                  <tr><td><span class="m-name">Ingrés Ona</span></td><td class="num t-2">30 nov.</td><td class="r"><span class="amt pos">+893,00 €</span></td><td class="r"><span class="row-actions" style="gap: 6px"><button type="button" class="btn btn-sm">Ja ha arribat…</button><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Més opcions"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></span></td></tr>
+                  <tr><td><span class="m-name">Ingrés Etor</span></td><td class="num t-2">30 nov.</td><td class="r"><span class="amt pos">+1.700,00 €</span></td><td class="r"><span class="row-actions" style="gap: 6px"><button type="button" class="btn btn-sm">Ja ha arribat…</button><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Més opcions"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card-foot"><span class="t-caption">Al menú: «Ja no és recurrent» o «Espera una setmana més».</span><button type="button" class="btn btn-ghost btn-sm">Descarta'ls tots</button></div>
+          </section>
+        </div>
+
+        <aside style="flex: 0 1 320px; min-width: 260px; display: flex; flex-direction: column; gap: 20px">
+          <section class="card card-pad" style="display: flex; flex-direction: column; gap: 12px">
+            <h2 class="t-h3" style="font-size: 16px">Com t'avisem</h2>
+            <div class="li" style="padding: 6px 0; border: 0"><span class="ic ic-sm ic-clock" aria-hidden="true" style="color: var(--ink-3)"></span><span class="t-small t-2">Resum diari a les 08:00</span></div>
+            <div class="li" style="padding: 6px 0; border: 0"><span class="ic ic-sm ic-alert" aria-hidden="true" style="color: var(--ink-3)"></span><span class="t-small t-2">Descoberts: comprovació cada hora</span></div>
+            <div class="li" style="padding: 6px 0; border: 0"><span class="ic ic-sm ic-users" aria-hidden="true" style="color: var(--ink-3)"></span><span class="t-small t-2">Per correu a 2 persones de Pardals</span></div>
+            <a class="btn btn-sm" href="Configuracio.dc.html" style="align-self: flex-start">Canvia-ho</a>
+          </section>
+          <section class="card card-pad" style="display: flex; flex-direction: column; gap: 8px">
+            <h2 class="t-h3" style="font-size: 16px">Resolts aquesta setmana</h2>
+            <div class="li" style="padding: 8px 0"><span class="ic ic-sm ic-check" aria-hidden="true" style="color: var(--pos)"></span><span class="t-small t-2" style="flex: 1">Vodafone Servicios ha arribat</span><span class="t-caption">dl.</span></div>
+            <div class="li" style="padding: 8px 0"><span class="ic ic-sm ic-check" aria-hidden="true" style="color: var(--pos)"></span><span class="t-small t-2" style="flex: 1">6 moviments classificats</span><span class="t-caption">dt.</span></div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

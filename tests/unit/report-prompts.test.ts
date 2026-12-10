@@ -63,5 +63,5 @@ test("the daily prompt says when the balance is unknown", () => {
   expect(prompt).toContain("Saldo actual: desconegut");
   expect(prompt).toContain("Saldo previst a final de mes: desconegut");
   expect(prompt).toContain("Lloguer");
-  expect(prompt).toContain("-800,00");
+  expect(prompt).toContain("−800,00");
 });

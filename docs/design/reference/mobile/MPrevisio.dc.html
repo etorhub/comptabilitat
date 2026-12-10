@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Previsió</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mp-k{display:flex;flex-direction:column;gap:2px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.mp-row{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}
+.mp-row:last-child{border-bottom:0}
+</style>
+</helmet>
+<div class="app phone" style="--espai: #2563EB">
+  <div class="m-top" style="padding-bottom: 8px">
+    <h1 class="t-h1">Previsió</h1>
+    <span class="seg"><button type="button" style="height: 34px">30 d</button><button type="button" class="is-active" style="height: 34px">90 d</button><button type="button" style="height: 34px">180 d</button></span>
+  </div>
+
+  <div class="m-scroll">
+    <p style="margin: 0; padding: 0 4px; font: 600 21px/28px var(--font-display); letter-spacing: -0.015em">Arribes a la nòmina del 10 de gener amb uns <span class="num">2.390 €</span> de marge.</p>
+
+    <section class="card" style="padding: 14px 14px 10px">
+      <svg viewBox="0 0 700 170" preserveAspectRatio="none" width="100%" height="150" style="display: block" role="img" aria-label="Saldo real del darrer mes i previsió fins al 10 de març">
+        <path d="M0 40H700M0 80H700M0 120H700" stroke="#EEF0F3" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        <path d="M175 103.2 L350 103.2 L355.8 60.2 L367.5 62.1 L379.2 69.1 L525 69.1 L530.8 26.1 L542.5 28.1 L554.2 35.1 L700 35.1 L700 80.1 L554.2 67.6 L530.8 56.6 L525 99.1 L379.2 86.6 L355.8 75.7 L350 118.2 Z" fill="#2B4FD8" fill-opacity="0.10"/>
+        <path d="M0 160H700" stroke="#B42318" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+        <path d="M175 0V170" stroke="#9AA0AC" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
+        <path d="M0 122 L5 122 L6 80 L17.5 84 L29 91 L46.7 99 L116.7 101 L175 103.2" fill="none" stroke="#14161B" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        <path d="M175 103.2 L350 112.2 L355.8 69.5 L367.5 72 L379.2 79.6 L525 87.1 L530.8 44.4 L542.5 47 L554.2 54.6 L700 62.1" fill="none" stroke="#2B4FD8" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div style="display: flex; justify-content: space-between; padding-top: 6px" class="t-caption"><span>nov.</span><span style="color: var(--ink); font-weight: 600">avui</span><span>gen.</span><span>feb.</span><span>mar.</span></div>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; padding-top: 8px" class="t-caption">
+        <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 2px; background: var(--ink)"></span>Real</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 2px; background: var(--chart-forecast)"></span>Previst</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; border-top: 2px dashed var(--neg)"></span>Llindar 0 €</span>
+      </div>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <div class="mp-k"><span class="t-caption">Saldo d'avui</span><span class="amt" style="font-size: 17px">2.840,15 €</span></div>
+      <div class="mp-k"><span class="t-caption">Punt més baix · 9 gen.</span><span class="amt" style="font-size: 17px">≈ 2.390 €</span></div>
+      <div class="mp-k"><span class="t-caption">Nòmina · 10 gen.</span><span class="amt pos" style="font-size: 17px">+2.150,00 €</span></div>
+      <div class="mp-k"><span class="t-caption">D'aquí a 90 dies</span><span class="amt" style="font-size: 17px">≈ 4.895 €</span></div>
+    </div>
+
+    <section class="card" style="padding: 4px 16px">
+      <div class="mp-row"><span class="m-body" style="flex: 1"><span class="m-name">Empresa Exemple SL</span><span class="m-meta">10 gen. · després: 4.525 €</span></span><span class="amt pos">+2.150,00 €</span></div>
+      <div class="mp-row"><span class="m-body" style="flex: 1"><span class="m-name">Endesa, Netflix, Spotify</span><span class="m-meta">12 gen. · després: 4.398 €</span></span><span class="amt">−97,38 €</span></div>
+      <div class="mp-row"><span class="m-body" style="flex: 1"><span class="m-name">Maria Garcia Lopez</span><span class="m-meta">14 gen. · després: 4.018 €</span></span><span class="amt">−350,00 €</span></div>
+    </section>
+  </div>
+
+  <dc-import name="MTabBar" active="previsio" pending="7" hint-size="390px,84px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

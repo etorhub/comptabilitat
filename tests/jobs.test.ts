@@ -22,6 +22,7 @@ import {
 import { hashPassword } from "../src/lib/auth.ts";
 import { lastRunPerJob, runJob, startJob } from "../src/services/job-runs.ts";
 import { seedCategories } from "../src/services/seed.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 async function waitForTerminal(jobName: string, timeoutMs = 10_000): Promise<void> {
   const start = Date.now();
@@ -54,6 +55,7 @@ beforeEach(async () => {
       description: "",
       currency: "EUR",
       color: "#2563eb",
+      colorUi: espaiUi("#2563eb"),
       overdraftThreshold: "0.00",
       position: 0,
       isActive: true,

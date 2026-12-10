@@ -28,6 +28,7 @@ import { classifyTransaction, classifyPending } from "../src/services/classifica
 import { seedCategories } from "../src/services/seed.ts";
 import { app } from "../src/server.ts";
 import { PASSWORD, signIn } from "./helpers.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 const Today = "2026-02-10";
 
@@ -167,6 +168,7 @@ beforeEach(async () => {
         description: "",
         currency: "EUR",
         color: "#2563eb",
+        colorUi: espaiUi("#2563eb"),
         overdraftThreshold: "0.00",
         position: i,
         isActive: true,
@@ -305,8 +307,8 @@ describe("the review queue", () => {
     const body = await res.text();
 
     expect(res.status).toBe(200);
-    expect(body).toContain("-30,00");
-    expect(body).not.toContain("-10,00");
+    expect(body).toContain("−30,00");
+    expect(body).not.toContain("−10,00");
   });
 });
 

@@ -26,6 +26,7 @@ import { seedCategories } from "../src/services/seed.ts";
 import { listTransactions, cardsAvailable } from "../src/services/transactions.ts";
 import { app } from "../src/server.ts";
 import { PASSWORD, signIn } from "./helpers.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 let ledgerId = 0;
 let accountId = 0;
@@ -65,6 +66,7 @@ beforeEach(async () => {
       description: "",
       currency: "EUR",
       color: "#2563eb",
+      colorUi: espaiUi("#2563eb"),
       overdraftThreshold: "0.00",
       position: 0,
       isActive: true,

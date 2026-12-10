@@ -43,6 +43,7 @@ const { checkMissingBills } = await import("../src/services/recurring.ts");
 const { notifyPending } = await import("../src/services/notify.ts");
 
 import type { AlertSeverity, Ledger } from "../src/db/schema/index.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 /** The `config` is `as const` for the type, but the fields can be touched. */
 const settings = config as {
@@ -212,6 +213,7 @@ describe("each workspace has its own recipients", () => {
         description: "",
         currency: "EUR",
         color: "#2563eb",
+        colorUi: espaiUi("#2563eb"),
         overdraftThreshold: "0.00",
         position: 0,
         isActive: true,
@@ -242,6 +244,7 @@ describe("each workspace has its own recipients", () => {
         description: "",
         currency: "EUR",
         color: "#2563eb",
+        colorUi: espaiUi("#2563eb"),
         overdraftThreshold: "0.00",
         position: 0,
         isActive: true,
@@ -271,6 +274,7 @@ async function workspaceNearingOverdraft(): Promise<Ledger> {
       description: "",
       currency: "EUR",
       color: "#2563eb",
+      colorUi: espaiUi("#2563eb"),
       overdraftThreshold: "0.00",
       position: 0,
       isActive: true,
@@ -436,6 +440,7 @@ describe("an alert updates in place", () => {
         description: "",
         currency: "EUR",
         color: "#2563eb",
+        colorUi: espaiUi("#2563eb"),
         overdraftThreshold: "0.00",
         position: 0,
         isActive: true,
@@ -600,6 +605,7 @@ describe("an alert updates in place", () => {
         description: "",
         currency: "EUR",
         color: "#2563eb",
+        colorUi: espaiUi("#2563eb"),
         overdraftThreshold: "0.00",
         position: 0,
         isActive: true,

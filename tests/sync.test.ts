@@ -29,6 +29,7 @@ import {
 } from "../src/db/schema/index.ts";
 import { seedCategories } from "../src/services/seed.ts";
 import { dedupKey, parseTransaction } from "../src/lib/enablebanking/parsing.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 let workspaceId = 0;
 let connection: BankConnection;
@@ -84,6 +85,7 @@ beforeEach(async () => {
       description: "",
       currency: "EUR",
       color: "#2563eb",
+      colorUi: espaiUi("#2563eb"),
       overdraftThreshold: "0.00",
       position: 0,
       isActive: true,

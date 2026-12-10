@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Inici</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mi-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.mi-row:last-child{border-bottom:0}
+</style>
+</helmet>
+<div class="app phone" style="--espai: #2563EB">
+  <div class="m-top">
+    <button type="button" class="m-espai" aria-label="Canvia d'espai"><span class="dot dot-lg" style="background: var(--espai-personal)"></span>Personal<span class="ic ic-sm ic-chev-down" aria-hidden="true" style="color: var(--ink-3)"></span></button>
+    <div style="display: flex; gap: 4px">
+      <button type="button" class="btn btn-ghost btn-lg btn-icon" aria-label="Cerca"><span class="ic ic-lg ic-search" aria-hidden="true"></span></button>
+      <a class="btn btn-ghost btn-lg btn-icon" href="MMes.dc.html" aria-label="Avisos"><span class="ic ic-lg ic-bell" aria-hidden="true"></span></a>
+    </div>
+  </div>
+
+  <div class="m-scroll">
+    <h1 style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Inici</h1>
+    <section class="card" style="padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 10px">
+      <span class="kpi-label">Saldo · Compte Personal</span>
+      <span style="font: 600 36px/40px var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums">2.840,15 €</span>
+      <p style="margin: 0; font: 500 15px/21px var(--font-ui); color: var(--ink-2)">Arribes a la nòmina del 10 de gener amb uns <span class="num" style="color: var(--ink)">2.390 €</span> de marge.</p>
+      <svg viewBox="0 0 700 170" preserveAspectRatio="none" width="100%" height="84" style="display: block" role="img" aria-label="Saldo real del darrer mes i previsió dels propers 90 dies">
+        <path d="M175 103.2 L350 103.2 L355.8 60.2 L367.5 62.1 L379.2 69.1 L525 69.1 L530.8 26.1 L542.5 28.1 L554.2 35.1 L700 35.1 L700 80.1 L554.2 67.6 L530.8 56.6 L525 99.1 L379.2 86.6 L355.8 75.7 L350 118.2 Z" fill="#2B4FD8" fill-opacity="0.10"/>
+        <path d="M0 160H700" stroke="#B42318" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+        <path d="M175 0V170" stroke="#9AA0AC" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
+        <path d="M0 122 L5 122 L6 80 L17.5 84 L29 91 L46.7 99 L116.7 101 L175 103.2" fill="none" stroke="#14161B" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        <path d="M175 103.2 L350 112.2 L355.8 69.5 L367.5 72 L379.2 79.6 L525 87.1 L530.8 44.4 L542.5 47 L554.2 54.6 L700 62.1" fill="none" stroke="#2B4FD8" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div style="display: flex; justify-content: space-between" class="t-caption"><span>nov.</span><span style="color: var(--ink); font-weight: 600">avui</span><span>gen.</span><span>feb.</span><span>mar.</span></div>
+      <a href="MPrevisio.dc.html" class="t-small" style="display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 32px">Veure la previsió<span class="ic ic-sm ic-chev-right" aria-hidden="true"></span></a>
+    </section>
+
+    <section class="card" style="padding: 4px 16px">
+      <a class="mi-row" href="MRevisio.dc.html"><span class="sev sev-info"><span class="ic ic-inbox" aria-hidden="true"></span></span><span class="m-body" style="flex: 1"><span class="m-name">7 moviments per revisar</span><span class="m-meta"><span class="dot" style="background: var(--espai-pardals)"></span>Pardals</span></span><span class="ic ic-chev-right" aria-hidden="true" style="color: var(--ink-3)"></span></a>
+      <a class="mi-row" href="MPrevisio.dc.html"><span class="sev sev-neg"><span class="ic ic-alert" aria-hidden="true"></span></span><span class="m-body" style="flex: 1"><span class="m-name">Possible descobert el 22 des.</span><span class="m-meta"><span class="dot" style="background: var(--espai-pardals)"></span>Pardals · −2,01 €</span></span><span class="ic ic-chev-right" aria-hidden="true" style="color: var(--ink-3)"></span></a>
+    </section>
+
+    <section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+        <span class="kpi-label">Desembre, fins avui</span>
+        <span class="t-caption">mitjana <span class="num">867,53 €</span></span>
+      </div>
+      <span class="t-kpi-sm">719,74 €</span>
+      <div style="display: grid; grid-template-columns: 110px minmax(0, 1fr) 74px; gap: 8px 10px; align-items: center">
+        <span class="t-small" style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: var(--cat-habitatge)"></span>Habitatge</span><div class="bar"><span style="width: 100%; background: var(--cat-habitatge)"></span></div><span class="amt t-small" style="text-align: right">350,00 €</span>
+        <span class="t-small" style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: var(--cat-transport)"></span>Transport</span><div class="bar"><span style="width: 31%; background: var(--cat-transport)"></span></div><span class="amt t-small" style="text-align: right">109,03 €</span>
+        <span class="t-small" style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: var(--cat-altres)"></span>La resta</span><div class="bar"><span style="width: 75%; background: var(--cat-altres)"></span></div><span class="amt t-small" style="text-align: right">260,71 €</span>
+      </div>
+    </section>
+  </div>
+
+  <dc-import name="MTabBar" active="inici" pending="7" hint-size="390px,84px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -34,6 +34,7 @@ import {
 } from "../src/services/reports.ts";
 import { seedCategories } from "../src/services/seed.ts";
 import { detectTransfers } from "../src/services/transfers.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 const Today = new Date().toISOString().slice(0, 10);
 
@@ -114,6 +115,7 @@ beforeEach(async () => {
       description: "",
       currency: "EUR",
       color: "#2563eb",
+      colorUi: espaiUi("#2563eb"),
       overdraftThreshold: "0.00",
       position: 0,
       isActive: true,
@@ -303,6 +305,7 @@ async function otherWorkspace(code: string): Promise<{ ledgerId: number; account
       description: "",
       currency: "EUR",
       color: "#16a34a",
+      colorUi: espaiUi("#16a34a"),
       overdraftThreshold: "0.00",
       position: 1,
       isActive: true,

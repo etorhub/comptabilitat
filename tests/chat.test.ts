@@ -40,6 +40,7 @@ import {
 } from "../src/services/chat.ts";
 import { OllamaChatModel } from "../src/lib/ollama/client.ts";
 import { PASSWORD, requestAs, signIn, type Session } from "./helpers.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 /** The `config` is `as const` for the type, but the fields can be touched. */
 const settings = config as { ollamaEnabled: boolean; ollamaBaseUrl: string };
@@ -168,6 +169,7 @@ beforeEach(async () => {
         description: "",
         currency: "EUR",
         color: "#2563eb",
+        colorUi: espaiUi("#2563eb"),
         overdraftThreshold: "0.00",
         position: i,
         isActive: true,
@@ -318,7 +320,7 @@ describe("asking", () => {
     // 20 + 15.50 + 10: the masked one is not found by its bank concept.
     expect(html).toContain("Has gastat 45,50");
     expect(html).toContain("3 moviments");
-    expect(html).toMatch(/del \d\d\/\d\d\/\d{4} al \d\d\/\d\d\/\d{4}/);
+    expect(html).toMatch(/del \d{1,2} [a-z]{3}\. al \d{1,2} [a-z]{3}\./);
     expect(html).toContain("/e/personal/moviments?cerca=glovo");
     expect(formatViolations(await checkDocument(html))).toBe("no violations");
   });

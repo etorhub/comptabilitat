@@ -17,6 +17,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { closeDb, db } from "./db/client.ts";
 import { ledgers, ledgerRoleSchema, userLedgerPermissions, users } from "./db/schema/index.ts";
 import { hashPassword, purgeExpiredSessions } from "./lib/auth.ts";
+import { espaiUi } from "./lib/espai-color.ts";
 import { workspaceCreateSchema } from "./routes/workspaces/workspaces.schema.ts";
 import { seedCategories } from "./services/seed.ts";
 import { fillForTests } from "./services/demo.ts";
@@ -138,6 +139,7 @@ async function createWorkspace(): Promise<void> {
       description: data.description,
       currency: "EUR",
       color: data.color,
+      colorUi: espaiUi(data.color),
       overdraftThreshold: "0.00",
       position: (last?.position ?? -1) + 1,
       isActive: true,

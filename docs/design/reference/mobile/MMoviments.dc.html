@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Moviments</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mm-day{display:flex;justify-content:space-between;align-items:center;padding:14px 4px 6px;font:600 12px/16px var(--font-ui);color:var(--ink-3)}
+.mm-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.mm-group{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.mm-group .mm-row:last-child{border-bottom:0}
+.mm-chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px}
+.mm-chips .filter{height:36px;flex:none}
+</style>
+</helmet>
+<div class="app phone" style="--espai: #2563EB">
+  <div class="m-top" style="padding-bottom: 8px">
+    <h1 class="t-h1">Moviments</h1>
+    <button type="button" class="m-espai" aria-label="Canvia d'espai" style="font-size: 14px; height: 36px"><span class="dot" style="background: var(--espai-personal)"></span>Personal</button>
+  </div>
+  <div style="padding: 0 16px 10px">
+    <div class="search" style="height: 44px; border-radius: 12px"><span class="ic ic-search" aria-hidden="true"></span><input aria-label="Cerca moviments" placeholder="Comerç, concepte o import"></div>
+  </div>
+  <div class="mm-chips" style="padding-bottom: 4px">
+    <button type="button" class="filter is-set"><span class="ic ic-calendar" aria-hidden="true"></span>Desembre<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+    <button type="button" class="filter">Categoria<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+    <button type="button" class="filter">Compte<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+    <button type="button" class="filter">Etiqueta<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+  </div>
+
+  <div class="m-scroll" style="gap: 0">
+    <div class="mm-day"><span>Avui</span><span class="num">−13,72 €</span></div>
+    <div class="mm-group">
+      <a class="mm-row" href="#"><span class="av">F</span><span class="m-body" style="flex: 1"><span class="m-name">Farmacia Central</span><span class="m-meta"><span class="dot" style="background: var(--cat-salut)"></span>Farmàcia</span></span><span class="amt">−13,72 €</span></a>
+    </div>
+    <div class="mm-day"><span>Ahir</span><span class="num">−42,94 €</span></div>
+    <div class="mm-group">
+      <a class="mm-row" href="#"><span class="av">R</span><span class="m-body" style="flex: 1"><span class="m-name">Repsol</span><span class="m-meta"><span class="dot" style="background: var(--cat-transport)"></span>Combustible · ·1234</span></span><span class="amt">−42,94 €</span></a>
+    </div>
+    <div class="mm-day"><span>Dimarts, 8 de desembre</span><span class="num">−25,54 €</span></div>
+    <div class="mm-group">
+      <a class="mm-row" href="#"><span class="av">B</span><span class="m-body" style="flex: 1"><span class="m-name">Bar el Racó</span><span class="m-meta"><span class="dot" style="background: var(--cat-oci)"></span>Bars i cafeteries</span></span><span class="amt">−17,13 €</span></a>
+      <a class="mm-row" href="#"><span class="av">B</span><span class="m-body" style="flex: 1"><span class="m-name">Bar el Racó</span><span class="m-meta"><span class="dot" style="background: var(--cat-oci)"></span>Bars i cafeteries</span></span><span class="amt">−8,41 €</span></a>
+    </div>
+    <div class="mm-day"><span>Dilluns, 7 de desembre</span><span class="num">−134,68 €</span></div>
+    <div class="mm-group">
+      <a class="mm-row" href="#"><span class="av">A</span><span class="m-body" style="flex: 1"><span class="m-name">Amazon EU SARL</span><span class="m-meta"><span class="dot" style="background: var(--cat-compres)"></span>Electrònica · ·1234</span></span><span class="amt">−46,91 €</span></a>
+      <a class="mm-row" href="#"><span class="av">F</span><span class="m-body" style="flex: 1"><span class="m-name">Farmacia Central</span><span class="m-meta"><span class="dot" style="background: var(--cat-salut)"></span>Farmàcia</span></span><span class="amt">−21,68 €</span></a>
+      <a class="mm-row" href="#"><span class="av">R</span><span class="m-body" style="flex: 1"><span class="m-name">Repsol</span><span class="m-meta"><span class="dot" style="background: var(--cat-transport)"></span>Combustible · ·1234</span></span><span class="amt">−66,09 €</span></a>
+    </div>
+    <div class="mm-day"><span>Dissabte, 5 de desembre</span><span class="num">−25,52 €</span></div>
+    <div class="mm-group">
+      <a class="mm-row" href="#"><span class="av">C</span><span class="m-body" style="flex: 1"><span class="m-name">Carrefour Express</span><span class="m-meta"><span class="dot" style="background: var(--cat-alimentacio)"></span>Supermercat · ·1234</span></span><span class="amt">−25,52 €</span></a>
+    </div>
+  </div>
+
+  <dc-import name="MTabBar" active="moviments" pending="7" hint-size="390px,84px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
