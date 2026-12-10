@@ -14,7 +14,7 @@ import { Select } from "../../components/form.ts";
 import type { CategoryKind } from "../../db/schema/index.ts";
 import { DataTable } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
-import { formatMoney } from "../../lib/money.ts";
+import { money } from "../../lib/format.ts";
 import { oobAttributes } from "../../lib/oob.ts";
 import type { CategoryView, CategoryGroup, NodeCategory } from "../../services/categories.ts";
 
@@ -81,7 +81,7 @@ export function Row({ code, category, canEdit, child }: RowProps): Html {
       }
     </td>
     <td class="dreta">${String(category.transactionCount)}</td>
-    <td class="dreta">${formatMoney(category.totalAmount)}</td>
+    <td class="dreta">${money(category.totalAmount)}</td>
     ${
       canEdit
         ? html`<td class="accions">

@@ -30,6 +30,7 @@ import {
 import type { CategoryCatalog, MerchantContext } from "../src/lib/ollama/prompts.ts";
 import { categoryCatalog, classifyMerchants } from "../src/services/llm-classification.ts";
 import { seedCategories } from "../src/services/seed.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 /** The `config` is `as const` for the type, but the fields can be touched. */
 const settings = config as { ollamaEnabled: boolean; ollamaMinConfidence: number };
@@ -152,6 +153,7 @@ beforeEach(async () => {
       description: "",
       currency: "EUR",
       color: "#2563eb",
+      colorUi: espaiUi("#2563eb"),
       overdraftThreshold: "0.00",
       position: 0,
       isActive: true,

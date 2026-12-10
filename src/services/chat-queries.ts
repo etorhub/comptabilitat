@@ -28,7 +28,8 @@ import {
 
 import { db } from "../db/client.ts";
 import { accounts, categories, merchants, transactions } from "../db/schema/index.ts";
-import { formatMoney, money, toMoneyString, type MoneyString } from "../lib/money.ts";
+import { balance } from "../lib/format.ts";
+import { money as decimal, toMoneyString, type MoneyString } from "../lib/money.ts";
 import { listCategories } from "./categories.ts";
 import { countableTransactions } from "./filters.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
@@ -314,11 +315,11 @@ export function describeFilter(f: ResolvedFilter): string {
   if (f.categoryLabel) parts.push(`a ${f.categoryLabel}`);
   if (f.accountLabel) parts.push(`del compte ${f.accountLabel}`);
   if (f.amountMin !== null && f.amountMax !== null) {
-    parts.push(`d'entre ${formatMoney(f.amountMin)} i ${formatMoney(f.amountMax)}`);
+    parts.push(`d'entre ${balance(f.amountMin)} i ${balance(f.amountMax)}`);
   } else if (f.amountMin !== null) {
-    parts.push(`de ${formatMoney(f.amountMin)} o més`);
+    parts.push(`de ${balance(f.amountMin)} o més`);
   } else if (f.amountMax !== null) {
-    parts.push(`de ${formatMoney(f.amountMax)} o menys`);
+    parts.push(`de ${balance(f.amountMax)} o menys`);
   }
   return parts.join(", ");
 }
@@ -430,8 +431,8 @@ export async function totals(where: SQL | undefined): Promise<Totals> {
     .where(where);
   return {
     count: row?.n ?? 0,
-    income: toMoneyString(money(row?.income ?? "0")),
-    expenses: toMoneyString(money(row?.expenses ?? "0")),
+    income: toMoneyString(decimal(row?.income ?? "0")),
+    expenses: toMoneyString(decimal(row?.expenses ?? "0")),
   };
 }
 
@@ -443,9 +444,9 @@ function plural(n: number, one: string, many: string): string {
 export function totalsSentence(t: Totals, direction: Direction): string {
   const moves = plural(t.count, "moviment", "moviments");
   if (t.count === 0) return "No hi ha cap moviment que hi encaixi.";
-  if (direction === "expense") return `Has gastat ${formatMoney(t.expenses)} en ${moves}.`;
-  if (direction === "income") return `Has ingressat ${formatMoney(t.income)} en ${moves}.`;
-  return `${moves}: ${formatMoney(t.expenses)} de despeses i ${formatMoney(t.income)} d'ingressos.`;
+  if (direction === "expense") return `Has gastat ${balance(t.expenses)} en ${moves}.`;
+  if (direction === "income") return `Has ingressat ${balance(t.income)} en ${moves}.`;
+  return `${moves}: ${balance(t.expenses)} de despeses i ${balance(t.income)} d'ingressos.`;
 }
 
 export async function answerTotal(f: ResolvedFilter): Promise<Answer> {
@@ -529,7 +530,7 @@ export async function answerBreakdown(
     parts = rows.map((r) => ({
       name: r.name ?? "Sense classificar",
       color: r.color ?? "#94a3b8",
-      amount: toMoneyString(money(r.amount)),
+      amount: toMoneyString(decimal(r.amount)),
       count: r.n,
     }));
   } else {
@@ -545,7 +546,7 @@ export async function answerBreakdown(
     parts = rows.map((r) => ({
       name: r.name || "—",
       color: null,
-      amount: toMoneyString(money(r.amount)),
+      amount: toMoneyString(decimal(r.amount)),
       count: r.n,
     }));
   }
@@ -554,7 +555,7 @@ export async function answerBreakdown(
   const what = groupBy === "category" ? "categoria" : "comerç";
   return {
     text: top
-      ? `On més ${direction === "income" ? "has ingressat" : "has gastat"} per ${what}: ${top.name}, amb ${formatMoney(top.amount)}.`
+      ? `On més ${direction === "income" ? "has ingressat" : "has gastat"} per ${what}: ${top.name}, amb ${balance(top.amount)}.`
       : "No hi ha cap moviment que hi encaixi.",
     payload: {
       kind: "breakdown",
@@ -582,8 +583,8 @@ export async function answerSeries(f: ResolvedFilter): Promise<Answer> {
 
   const points = rows.map((r) => ({
     month: r.month,
-    income: toMoneyString(money(r.income)),
-    expenses: toMoneyString(money(r.expenses)),
+    income: toMoneyString(decimal(r.income)),
+    expenses: toMoneyString(decimal(r.expenses)),
   }));
   const direction: Direction = f.direction === "any" ? "expense" : f.direction;
   return {
@@ -620,16 +621,16 @@ export async function answerCompare(
     totals(filterWhere({ ...f, range: otherRange }, "report")),
   ]);
   const key = f.direction === "income" ? "income" : "expenses";
-  const difference = money(a[key]).minus(money(b[key]));
+  const difference = decimal(a[key]).minus(decimal(b[key]));
   const verb = f.direction === "income" ? "Has ingressat" : "Has gastat";
   const trend = difference.isZero()
     ? "el mateix que"
     : difference.isPositive()
-      ? `${formatMoney(difference)} més que`
-      : `${formatMoney(difference.abs())} menys que`;
+      ? `${balance(difference)} més que`
+      : `${balance(difference.abs())} menys que`;
 
   return {
-    text: `${verb} ${trend} en l'altre període (${formatMoney(a[key])} contra ${formatMoney(b[key])}).`,
+    text: `${verb} ${trend} en l'altre període (${balance(a[key])} contra ${balance(b[key])}).`,
     payload: {
       kind: "compare",
       filter: describeFilter(f),

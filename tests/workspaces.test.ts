@@ -17,6 +17,7 @@ import { db } from "../src/db/client.ts";
 import { alerts, ledgers, userLedgerPermissions, users } from "../src/db/schema/index.ts";
 import { hashPassword } from "../src/lib/auth.ts";
 import { eq } from "drizzle-orm";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 let idCalella = 0;
 let calellaAlertId = 0;
@@ -37,6 +38,7 @@ beforeAll(async () => {
         description: "",
         currency: "EUR",
         color: "#2563eb",
+        colorUi: espaiUi("#2563eb"),
         overdraftThreshold: "0.00",
         position: 0,
         isActive: true,
@@ -48,6 +50,7 @@ beforeAll(async () => {
         description: "",
         currency: "EUR",
         color: "#0891b2",
+        colorUi: espaiUi("#0891b2"),
         overdraftThreshold: "0.00",
         position: 1,
         isActive: true,

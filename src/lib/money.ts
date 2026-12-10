@@ -80,18 +80,3 @@ export function abs(value: MoneyString | Decimal): Decimal {
 export function toChartNumber(value: MoneyString | Decimal): number {
   return money(value).toNumber();
 }
-
-// --- Formatting ------------------------------------------------------------
-
-// Catalan and euros, because this is shown on screen.
-const currencyFormatter = new Intl.NumberFormat("ca-ES", {
-  style: "currency",
-  currency: "EUR",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-/** «1.234,56 €» */
-export function formatMoney(value: MoneyString | Decimal | null | undefined): string {
-  return currencyFormatter.format(money(value).toNumber());
-}

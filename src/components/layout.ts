@@ -16,7 +16,7 @@ import type { Html } from "../lib/html.ts";
 import type { Ledger, LedgerRole, User } from "../db/schema/index.ts";
 import { CSRF_HEADER } from "../lib/csrf.ts";
 import { staticHref } from "../lib/static-files.ts";
-import { accentStyle } from "../lib/theme.ts";
+import { accentStyle, espaiVars } from "../lib/theme.ts";
 import { oobAttributes } from "../lib/oob.ts";
 
 export interface LayoutProps {
@@ -35,6 +35,8 @@ export interface LayoutProps {
    * neither by colour nor to a screen reader.
    */
   path?: string;
+  /** Administració: no espai, a neutral accent. Usuaris, connexions, tasques. */
+  admin?: boolean;
   /** The sidebar counters. They are out-of-band targets. */
   toReview?: number;
   newAlerts?: number;
@@ -94,9 +96,11 @@ export function Layout(props: LayoutProps): Html {
     toReview = 0,
     newAlerts = 0,
     path = "",
+    admin = false,
   } = props;
 
   const accent = accentStyle(workspace?.color);
+  const espai = workspace ? espaiVars(workspace.color, workspace.colorUi) : "";
 
   return html`<!doctype html>
     <html lang="ca">
@@ -110,12 +114,7 @@ export function Layout(props: LayoutProps): Html {
         <meta name="color-scheme" content="light" />
         <title>${title} · Comptabilitat</title>
         <link rel="icon" href="${staticHref("favicon.svg")}" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
-        />
+        <link rel="stylesheet" href="${staticHref("tokens.css")}" />
         <link rel="stylesheet" href="${staticHref("app.css")}" />
         ${
           accent
@@ -138,7 +137,11 @@ export function Layout(props: LayoutProps): Html {
         The CSRF token appears here and nowhere else. It is tied to the
         session, so it rotates with it and dies with it.
       -->
-      <body hx-headers='{"${raw(CSRF_HEADER)}": "${csrfToken}"}'>
+      <body
+        class="${admin ? "app is-admin" : "app"}"
+        style="${espai}"
+        hx-headers='{"${raw(CSRF_HEADER)}": "${csrfToken}"}'
+      >
         <a class="salta" href="#contingut">Ves al contingut</a>
 
         <!--

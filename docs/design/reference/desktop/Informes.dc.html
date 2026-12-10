@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Informes</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.if-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.if-kpis > div{padding:18px 20px;border-right:1px solid var(--line)}
+.if-kpis > div:last-child{border-right:0}
+.if-tbl td{padding:11px 12px}
+.if-tbl td:first-child,.if-tbl th:first-child{padding-left:20px}
+.if-tbl td:last-child,.if-tbl th:last-child{padding-right:20px}
+.if-tbl tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #2563EB; min-height: 1360px">
+  <div class="shell-side">
+    <dc-import name="Sidebar" active="informes" espai="Personal" espai-color="#2563EB" espai-meta="Compte Personal · 2.840 €" pending="" alerts="" hint-size="100%,960px"></dc-import>
+  </div>
+  <main class="main">
+    <div class="container" style="gap: 16px">
+
+      <div class="page-head">
+        <h1 class="page-title">Informes</h1>
+        <div class="toolbar">
+          <span class="seg" aria-label="Període"><button type="button">3 mesos</button><button type="button" class="is-active">12 mesos</button><button type="button">Aquest any</button><button type="button"><span class="ic ic-sm ic-calendar" aria-hidden="true"></span>Tria</button></span>
+          <button type="button" class="btn"><span class="ic ic-sm ic-download" aria-hidden="true"></span>Exporta<span class="ic ic-sm ic-chev-down" aria-hidden="true"></span></button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <a class="tab is-active" href="Informes.dc.html">Resum</a>
+        <a class="tab" href="#categories">Categories</a>
+        <a class="tab" href="#etiquetes">Etiquetes</a>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+        <span class="t-body t-2"><b style="color: var(--ink)">Des. 2025 – nov. 2026</b> · 12 mesos complets. Desembre, en curs, no entra als totals.</span>
+        <div class="notice is-info" style="padding: 6px 10px"><span class="ic ic-sm ic-transfer" aria-hidden="true"></span><span>400,00 € de traspassos entre els teus comptes, fora dels totals. <a href="Moviments.dc.html">Mostra'ls</a></span></div>
+      </div>
+
+      <section class="card if-kpis" aria-label="Totals del període">
+        <div class="kpi"><span class="kpi-label">Ingressos</span><span class="t-kpi-sm" style="color: var(--pos)">+25.800,00 €</span><span class="kpi-sub">12 nòmines</span></div>
+        <div class="kpi"><span class="kpi-label">Despeses</span><span class="t-kpi-sm">−10.410,40 €</span><span class="kpi-sub">Fixes 5.285 € · variables 5.125 €</span></div>
+        <div class="kpi"><span class="kpi-label">Estalvi</span><span class="t-kpi-sm">+15.389,60 €</span><span class="kpi-sub">1.282 € de mitjana al mes</span></div>
+        <div class="kpi"><span class="kpi-label">Taxa d'estalvi</span><span class="t-kpi-sm">60 %</span><span class="kpi-sub">de cada euro que entra</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head" style="flex-wrap: wrap">
+          <h2 class="t-h2">Mes a mes</h2>
+          <div style="display: flex; gap: 16px; flex-wrap: wrap" class="t-caption">
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 2px; background: var(--chart-income)"></span>Ingressos</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 2px; background: var(--chart-fixed)"></span>Despeses fixes</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 2px; background: var(--chart-variable)"></span>Despeses variables</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: var(--ink)"></span>Estalvi</span>
+          </div>
+        </div>
+        <div style="padding: 16px 20px 14px">
+          <svg viewBox="0 0 1060 300" width="100%" style="display: block; height: auto" role="img" aria-label="Ingressos, despeses fixes i variables i estalvi per mes, de desembre de 2025 a desembre de 2026. L'estalvi es manté entre 1.160 i 1.450 euros i baixa a 980 al novembre. Desembre de 2026 encara està en curs.">
+<g font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5F6675">
+<path d="M64 260.0H1050" stroke="#CFD4DC" stroke-width="1"/>
+<text x="54" y="264.0" text-anchor="end">0 €</text>
+<path d="M64 212.0H1050" stroke="#EEF0F3" stroke-width="1"/>
+<text x="54" y="216.0" text-anchor="end">500 €</text>
+<path d="M64 164.0H1050" stroke="#EEF0F3" stroke-width="1"/>
+<text x="54" y="168.0" text-anchor="end">1.000 €</text>
+<path d="M64 116.0H1050" stroke="#EEF0F3" stroke-width="1"/>
+<text x="54" y="120.0" text-anchor="end">1.500 €</text>
+<path d="M64 68.0H1050" stroke="#EEF0F3" stroke-width="1"/>
+<text x="54" y="72.0" text-anchor="end">2.000 €</text>
+<path d="M64 20.0H1050" stroke="#EEF0F3" stroke-width="1"/>
+<text x="54" y="24.0" text-anchor="end">2.500 €</text>
+<path d="M78.9 260.0V57.6Q78.9 53.6 82.9 53.6H96.9Q100.9 53.6 100.9 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="102.9" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M102.9 215.8V188.1Q102.9 184.1 106.9 184.1H120.9Q124.9 184.1 124.9 188.1V215.8Z" fill="#E8873A"/>
+<text x="101.9" y="280" text-anchor="middle">des.</text>
+<path d="M154.8 260.0V57.6Q154.8 53.6 158.8 53.6H172.8Q176.8 53.6 176.8 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="178.8" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M178.8 215.8V189.0Q178.8 185.0 182.8 185.0H196.8Q200.8 185.0 200.8 189.0V215.8Z" fill="#E8873A"/>
+<text x="177.8" y="280" text-anchor="middle">gen.</text>
+<path d="M230.6 260.0V57.6Q230.6 53.6 234.6 53.6H248.6Q252.6 53.6 252.6 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="254.6" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M254.6 215.8V180.4Q254.6 176.4 258.6 176.4H272.6Q276.6 176.4 276.6 180.4V215.8Z" fill="#E8873A"/>
+<text x="253.6" y="280" text-anchor="middle">feb.</text>
+<path d="M306.5 260.0V57.6Q306.5 53.6 310.5 53.6H324.5Q328.5 53.6 328.5 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="330.5" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M330.5 215.8V176.6Q330.5 172.6 334.5 172.6H348.5Q352.5 172.6 352.5 176.6V215.8Z" fill="#E8873A"/>
+<text x="329.5" y="280" text-anchor="middle">març</text>
+<path d="M382.3 260.0V57.6Q382.3 53.6 386.3 53.6H400.3Q404.3 53.6 404.3 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="406.3" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M406.3 215.8V176.6Q406.3 172.6 410.3 172.6H424.3Q428.3 172.6 428.3 176.6V215.8Z" fill="#E8873A"/>
+<text x="405.3" y="280" text-anchor="middle">abr.</text>
+<path d="M458.2 260.0V57.6Q458.2 53.6 462.2 53.6H476.2Q480.2 53.6 480.2 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="482.2" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M482.2 215.8V183.3Q482.2 179.3 486.2 179.3H500.2Q504.2 179.3 504.2 183.3V215.8Z" fill="#E8873A"/>
+<text x="481.2" y="280" text-anchor="middle">maig</text>
+<path d="M534.0 260.0V57.6Q534.0 53.6 538.0 53.6H552.0Q556.0 53.6 556.0 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="558.0" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M558.0 215.8V194.8Q558.0 190.8 562.0 190.8H576.0Q580.0 190.8 580.0 194.8V215.8Z" fill="#E8873A"/>
+<text x="557.0" y="280" text-anchor="middle">juny</text>
+<path d="M609.8 260.0V57.6Q609.8 53.6 613.8 53.6H627.8Q631.8 53.6 631.8 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="633.8" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M633.8 215.8V167.0Q633.8 163.0 637.8 163.0H651.8Q655.8 163.0 655.8 167.0V215.8Z" fill="#E8873A"/>
+<text x="632.8" y="280" text-anchor="middle">jul.</text>
+<path d="M685.7 260.0V57.6Q685.7 53.6 689.7 53.6H703.7Q707.7 53.6 707.7 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="709.7" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M709.7 215.8V172.7Q709.7 168.7 713.7 168.7H727.7Q731.7 168.7 731.7 172.7V215.8Z" fill="#E8873A"/>
+<text x="708.7" y="280" text-anchor="middle">ag.</text>
+<path d="M761.5 260.0V57.6Q761.5 53.6 765.5 53.6H779.5Q783.5 53.6 783.5 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="785.5" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M785.5 215.8V181.4Q785.5 177.4 789.5 177.4H803.5Q807.5 177.4 807.5 181.4V215.8Z" fill="#E8873A"/>
+<text x="784.5" y="280" text-anchor="middle">set.</text>
+<path d="M837.4 260.0V57.6Q837.4 53.6 841.4 53.6H855.4Q859.4 53.6 859.4 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="861.4" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M861.4 215.8V185.2Q861.4 181.2 865.4 181.2H879.4Q883.4 181.2 883.4 185.2V215.8Z" fill="#E8873A"/>
+<text x="860.4" y="280" text-anchor="middle">oct.</text>
+<path d="M913.2 260.0V57.6Q913.2 53.6 917.2 53.6H931.2Q935.2 53.6 935.2 57.6V260.0Z" fill="#2B4FD8"/>
+<rect x="937.2" y="217.8" width="22" height="42.2" fill="#B8580F"/>
+<path d="M937.2 215.8V149.7Q937.2 145.7 941.2 145.7H955.2Q959.2 145.7 959.2 149.7V215.8Z" fill="#E8873A"/>
+<text x="936.2" y="280" text-anchor="middle">nov.</text>
+<rect x="1013.1" y="217.1" width="22" height="42.9" fill="#B8580F" fill-opacity="0.4"/>
+<path d="M1013.1 215.1V192.9Q1013.1 188.9 1017.1 188.9H1031.1Q1035.1 188.9 1035.1 192.9V215.1Z" fill="#E8873A" fill-opacity="0.4"/>
+<text x="1012.1" y="280" text-anchor="middle" fill="#14161B" font-weight="600">des.</text>
+<text x="1012.1" y="178.9" text-anchor="middle" fill="#14161B" font-weight="600">en curs</text>
+<text x="101.9" y="296" text-anchor="middle" font-size="11">2025</text>
+<text x="177.8" y="296" text-anchor="middle" font-size="11">2026</text>
+<path d="M101.9 127.5 L177.8 126.6 L253.6 135.2 L329.5 139.0 L405.3 139.0 L481.2 132.3 L557.0 120.8 L632.8 148.6 L708.7 142.9 L784.5 134.2 L860.4 130.4 L936.2 165.9" fill="none" stroke="#14161B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="101.9" cy="127.5" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+<circle cx="177.8" cy="126.6" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+<circle cx="253.6" cy="135.2" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+<circle cx="329.5" cy="139.0" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+<circle cx="405.3" cy="139.0" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+<circle cx="481.2" cy="132.3" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+<circle cx="557.0" cy="120.8" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+<circle cx="632.8" cy="148.6" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+<circle cx="708.7" cy="142.9" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+<circle cx="784.5" cy="134.2" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+<circle cx="860.4" cy="130.4" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+<circle cx="936.2" cy="165.9" r="4" fill="#14161B" stroke="#fff" stroke-width="2"/>
+</g>
+          </svg>
+        </div>
+      </section>
+
+      <section class="card" style="overflow: hidden">
+        <div class="card-head">
+          <h2 class="t-h2">On va la despesa</h2>
+          <span class="seg"><button type="button" class="is-active">Categoria</button><button type="button">Comerç</button></span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl if-tbl" style="width: 100%">
+            <thead>
+              <tr><th scope="col" style="width: 26%">Categoria</th><th scope="col" style="width: 38%">Part</th><th scope="col" class="r" style="width: 14%">Import</th><th scope="col" class="r" style="width: 10%">%</th><th scope="col" class="r" style="width: 12%">Moviments</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row" style="font: 500 14px/20px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink); padding-left: 20px"><span style="display: inline-flex; align-items: center; gap: 8px"><span class="dot" style="background: var(--cat-habitatge)"></span>Habitatge</span></th><td><div class="bar" style="height: 8px"><span style="width: 100%; background: var(--cat-habitatge)"></span></div></td><td class="r"><span class="amt">4.200,00 €</span></td><td class="r num t-2">40 %</td><td class="r num t-2">12</td></tr>
+              <tr><th scope="row" style="font: 500 14px/20px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink); padding-left: 20px"><span style="display: inline-flex; align-items: center; gap: 8px"><span class="dot" style="background: var(--cat-compres)"></span>Compres</span></th><td><div class="bar" style="height: 8px"><span style="width: 36%; background: var(--cat-compres)"></span></div></td><td class="r"><span class="amt">1.531,20 €</span></td><td class="r num t-2">15 %</td><td class="r num t-2">23</td></tr>
+              <tr><th scope="row" style="font: 500 14px/20px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink); padding-left: 20px"><span style="display: inline-flex; align-items: center; gap: 8px"><span class="dot" style="background: var(--cat-alimentacio)"></span>Alimentació</span></th><td><div class="bar" style="height: 8px"><span style="width: 36%; background: var(--cat-alimentacio)"></span></div></td><td class="r"><span class="amt">1.493,32 €</span></td><td class="r num t-2">14 %</td><td class="r num t-2">61</td></tr>
+              <tr><th scope="row" style="font: 500 14px/20px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink); padding-left: 20px"><span style="display: inline-flex; align-items: center; gap: 8px"><span class="dot" style="background: var(--cat-transport)"></span>Transport</span></th><td><div class="bar" style="height: 8px"><span style="width: 34%; background: var(--cat-transport)"></span></div></td><td class="r"><span class="amt">1.418,75 €</span></td><td class="r num t-2">14 %</td><td class="r num t-2">26</td></tr>
+              <tr><th scope="row" style="font: 500 14px/20px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink); padding-left: 20px"><span style="display: inline-flex; align-items: center; gap: 8px"><span class="dot" style="background: var(--cat-subministraments)"></span>Subministraments</span></th><td><div class="bar" style="height: 8px"><span style="width: 21%; background: var(--cat-subministraments)"></span></div></td><td class="r"><span class="amt">868,80 €</span></td><td class="r num t-2">8 %</td><td class="r num t-2">12</td></tr>
+              <tr><th scope="row" style="font: 500 14px/20px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink); padding-left: 20px"><span style="display: inline-flex; align-items: center; gap: 8px"><span class="dot" style="background: var(--cat-salut)"></span>Salut</span></th><td><div class="bar" style="height: 8px"><span style="width: 7%; background: var(--cat-salut)"></span></div></td><td class="r"><span class="amt">312,44 €</span></td><td class="r num t-2">3 %</td><td class="r num t-2">14</td></tr>
+              <tr><th scope="row" style="font: 500 14px/20px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink); padding-left: 20px"><span style="display: inline-flex; align-items: center; gap: 8px"><span class="dot" style="background: var(--cat-subscripcions)"></span>Subscripcions</span></th><td><div class="bar" style="height: 8px"><span style="width: 7%; background: var(--cat-subscripcions)"></span></div></td><td class="r"><span class="amt">299,76 €</span></td><td class="r num t-2">3 %</td><td class="r num t-2">24</td></tr>
+              <tr><th scope="row" style="font: 500 14px/20px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink); padding-left: 20px"><span style="display: inline-flex; align-items: center; gap: 8px"><span class="dot" style="background: var(--cat-oci)"></span>Oci i restauració</span></th><td><div class="bar" style="height: 8px"><span style="width: 7%; background: var(--cat-oci)"></span></div></td><td class="r"><span class="amt">286,13 €</span></td><td class="r num t-2">3 %</td><td class="r num t-2">19</td></tr>
+            </tbody>
+            <tfoot>
+              <tr><th scope="row" style="font: 600 14px/20px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink); padding: 12px 12px 12px 20px; border-top: 1px solid var(--line-2)">Total</th><td style="border-top: 1px solid var(--line-2)"><br></td><td class="r" style="border-top: 1px solid var(--line-2)"><span class="amt" style="font-weight: 600">10.410,40 €</span></td><td class="r num t-2" style="border-top: 1px solid var(--line-2)">100 %</td><td class="r num t-2" style="border-top: 1px solid var(--line-2)">191</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

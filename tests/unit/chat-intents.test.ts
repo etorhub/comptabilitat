@@ -30,7 +30,7 @@ describe("periods", () => {
     expect(resolvePeriod({ kind: "last_12_months" }, TODAY)).toEqual({
       from: "2025-09-26",
       to: TODAY,
-      label: "del 26/09/2025 al 26/09/2026",
+      label: "del 26 set. al 26 set.",
     });
     expect(resolvePeriod({ kind: "last_year" }, TODAY)).toMatchObject({
       from: "2025-01-01",

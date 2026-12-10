@@ -27,8 +27,28 @@ describe("static files", () => {
     const html = await res.text();
     // `app.css` is generated and may not exist in CI; the `?v=` has to be
     // there anyway (with a digest or with the `absent` marker).
+    expect(html).toContain("tokens.css?v=");
     expect(html).toContain("app.css?v=");
     expect(html).toContain(staticHref("htmx.min.js"));
     expect(html).toMatch(/htmx\.min\.js\?v=[0-9a-f]{8}/);
+    expect(html).toContain('class="app cos-centrat"');
+    expect(html).not.toContain("fonts.googleapis.com");
+  });
+
+  test("design assets are served and cached", async () => {
+    for (const path of [
+      "/tokens.css",
+      "/components.css",
+      "/icons/home.svg",
+      "/fonts/inter-latin-400.woff2",
+    ]) {
+      const res = await app.request(path);
+      expect(res.status).toBe(200);
+      const cache = res.headers.get("Cache-Control") ?? "";
+      expect(cache).toContain("immutable");
+    }
+    const css = await (await app.request("/tokens.css")).text();
+    expect(css).toContain("@font-face");
+    expect(css).not.toContain("fonts.googleapis.com");
   });
 });

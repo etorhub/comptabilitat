@@ -11,6 +11,7 @@
 
 import { z } from "zod/v4";
 
+import { shortDate } from "../lib/format.ts";
 import { CHAT_INTENTS, CHAT_PERIODS } from "../lib/ollama/chat-prompts.ts";
 import { Decimal } from "../lib/money.ts";
 import { addDays } from "../lib/time.ts";
@@ -103,11 +104,6 @@ export interface DateRange {
   to: string | null;
   /** Always shown with the answer, so a misunderstanding can be caught. */
   label: string;
-}
-
-/** «26/09/2025», because this goes on screen. */
-export function shortDate(iso: string): string {
-  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 }
 
 function lastDayOfMonth(y: number, m: number): number {

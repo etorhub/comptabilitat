@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Barra lateral</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<nav class="app side" aria-label="Navegació principal" style="--espai: {{espaiColor}}; background: var(--bg); min-height: 960px; font-family: var(--font-ui); color: var(--ink)">
+  <div class="brand">
+    <span class="brand-mark"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span>
+    Comptabilitat
+  </div>
+
+  <sc-if value="{{isEspai}}" hint-placeholder-val="{{ true }}">
+  <div style="display: flex; flex-direction: column; gap: 18px; flex: 1; min-height: 884px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <button type="button" class="espai-switch" aria-label="Canvia d'espai">
+        <span class="dot dot-lg" style="background: {{espaiColor}}"></span>
+        <span style="flex: 1; min-width: 0">{{espai}}<span class="meta">{{espaiMeta}}</span></span>
+        <span class="ic ic-sm ic-chev-down" aria-hidden="true" style="color: var(--ink-3)"></span>
+      </button>
+      <button type="button" class="cmdk"><span class="ic ic-sm ic-search" aria-hidden="true"></span><span style="flex: 1; text-align: left">Cerca</span><span class="kbd">⌘K</span></button>
+    </div>
+
+    <div class="nav">
+      <a class="nav-item {{c.inici}}" href="Inici.dc.html"><span class="ic ic-home" aria-hidden="true"></span>Inici</a>
+      <a class="nav-item {{c.moviments}}" href="Moviments.dc.html"><span class="ic ic-list" aria-hidden="true"></span>Moviments<sc-if value="{{showPending}}" hint-placeholder-val="{{ false }}"><span class="count" aria-label="{{pending}} per revisar">{{pending}}</span></sc-if></a>
+      <a class="nav-item {{c.previsio}}" href="Previsio.dc.html"><span class="ic ic-trend" aria-hidden="true"></span>Previsió</a>
+      <a class="nav-item {{c.informes}}" href="Informes.dc.html"><span class="ic ic-bars" aria-hidden="true"></span>Informes</a>
+      <a class="nav-item {{c.avisos}}" href="Avisos.dc.html"><span class="ic ic-bell" aria-hidden="true"></span>Avisos<sc-if value="{{showAlerts}}" hint-placeholder-val="{{ false }}"><span class="count is-warn" aria-label="{{alerts}} avisos pendents">{{alerts}}</span></sc-if></a>
+    </div>
+
+    <div class="nav">
+      <div class="nav-label">Espai</div>
+      <a class="nav-item {{c.xat}}" href="#xat"><span class="ic ic-chat" aria-hidden="true"></span>Xat<span class="kbd">⌘J</span></a>
+      <a class="nav-item {{c.config}}" href="Configuracio.dc.html"><span class="ic ic-sliders" aria-hidden="true"></span>Configuració</a>
+    </div>
+
+    <div style="flex: 1"></div>
+
+    <div class="nav" style="border-top: 1px solid var(--line); padding-top: 12px">
+      <a class="nav-item" href="Administracio.dc.html"><span class="ic ic-shield" aria-hidden="true"></span>Administració</a>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px 0">
+        <span class="av av-sm av-round" style="background: var(--ink); color: #fff">E</span>
+        <span style="flex: 1; display: flex; flex-direction: column"><span style="font: 500 13px/18px var(--font-ui)">Etor</span><span class="t-caption">Administrador</span></span>
+        <button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Surt"><span class="ic ic-sm ic-logout" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+  <div style="display: flex; flex-direction: column; gap: 18px; flex: 1; min-height: 884px">
+    <a class="nav-item" href="Inici.dc.html" style="color: var(--ink-3)"><span class="ic ic-chev-left" aria-hidden="true"></span>Torna a {{espai}}</a>
+    <div style="display: flex; flex-direction: column; gap: 4px; padding: 4px 10px 0">
+      <span style="display: inline-flex; align-items: center; gap: 8px; font: 600 15px/20px var(--font-display)"><span class="ic ic-sm ic-shield" aria-hidden="true" style="color: var(--ink-3)"></span>Administració</span>
+      <span class="t-caption">Afecta tota la instal·lació, no un espai.</span>
+    </div>
+    <div class="nav">
+      <a class="nav-item {{c.acces}}" href="Administracio.dc.html"><span class="ic ic-users" aria-hidden="true"></span>Accés</a>
+      <a class="nav-item {{c.bancs}}" href="Administracio.dc.html#bancs"><span class="ic ic-bank" aria-hidden="true"></span>Bancs</a>
+      <a class="nav-item {{c.tasques}}" href="Administracio.dc.html#tasques"><span class="ic ic-clock" aria-hidden="true"></span>Tasques</a>
+    </div>
+    <div style="flex: 1"></div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 0; border-top: 1px solid var(--line)">
+      <span class="av av-sm av-round" style="background: var(--ink); color: #fff">E</span>
+      <span style="flex: 1; display: flex; flex-direction: column"><span style="font: 500 13px/18px var(--font-ui)">Etor</span><span class="t-caption">Administrador</span></span>
+    </div>
+  </div>
+  </sc-if>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["inici","moviments","previsio","informes","avisos","xat","config","acces","bancs","tasques"],"default":"inici"},"mode":{"editor":"enum","options":["espai","admin"],"default":"espai"},"espai":{"editor":"text","default":"Personal"},"espaiColor":{"editor":"color","default":"#2563EB","options":["#2563EB","#C2410C","#0E9384"]},"espaiMeta":{"editor":"text","default":"Compte Personal · 2.840 €"},"pending":{"editor":"text","default":""},"alerts":{"editor":"text","default":""},"$preview":{"width":248,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active ?? 'inici';
+    const keys = ['inici','moviments','previsio','informes','avisos','xat','config','acces','bancs','tasques'];
+    const c = {};
+    keys.forEach(k => { c[k] = k === a ? 'is-active' : ''; });
+    const mode = this.props.mode ?? 'espai';
+    const pending = this.props.pending ?? '';
+    const alerts = this.props.alerts ?? '';
+    return {
+      c,
+      isEspai: mode !== 'admin',
+      isAdmin: mode === 'admin',
+      espai: this.props.espai ?? 'Personal',
+      espaiColor: this.props.espaiColor ?? '#2563EB',
+      espaiMeta: this.props.espaiMeta ?? 'Compte Personal · 2.840 €',
+      pending,
+      alerts,
+      showPending: String(pending).length > 0,
+      showAlerts: String(alerts).length > 0
+    };
+  }
+}
+</script>
+</body>
+</html>

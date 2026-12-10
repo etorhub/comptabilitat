@@ -5,7 +5,7 @@
 import { html, raw } from "hono/html";
 
 import type { Html } from "../../lib/html.ts";
-import { formatMoney } from "../../lib/money.ts";
+import { balance, money } from "../../lib/format.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import type { TagSummary } from "../../services/tags.ts";
 import type { TransactionsPage } from "../../services/transactions.ts";
@@ -65,9 +65,9 @@ function SummaryRow({
       <a href="${href}">${summary.name}</a>
     </td>
     <td class="dreta">${String(summary.transactionCount)}</td>
-    <td class="dreta positiu">${formatMoney(summary.income)}</td>
-    <td class="dreta negatiu">${formatMoney(summary.expenses)}</td>
-    <td class="dreta ${cleanNegative ? "negatiu" : "positiu"}">${formatMoney(summary.net)}</td>
+    <td class="dreta positiu">${balance(summary.income)}</td>
+    <td class="dreta negatiu">${balance(summary.expenses)}</td>
+    <td class="dreta ${cleanNegative ? "negatiu" : "positiu"}">${money(summary.net)}</td>
     ${
       canEdit
         ? html`<td class="dreta">
@@ -121,8 +121,8 @@ export function DetailHeader({
     <p class="text-suau">
       ${String(summary.transactionCount)}
       ${summary.transactionCount === 1 ? "moviment" : "moviments"} · ingressos
-      ${formatMoney(summary.income)} · despeses ${formatMoney(summary.expenses)} · net
-      <span class="${cleanNegative ? "negatiu" : "positiu"}">${formatMoney(summary.net)}</span>
+      ${balance(summary.income)} · despeses ${balance(summary.expenses)} · net
+      <span class="${cleanNegative ? "negatiu" : "positiu"}">${money(summary.net)}</span>
     </p>
   </header>` as Html;
 }
@@ -181,7 +181,7 @@ export function DetailTable({
           <nav class="paginacio" aria-label="Paginacio">
             <span class="text-suau">
               ${String(from)}–${String(to)} de ${String(page.total)} · suma
-              ${formatMoney(page.totalAmount)}
+              ${money(page.totalAmount)}
             </span>
             ${DetailSteps({ code, enc, query, total: page.total })}
           </nav>

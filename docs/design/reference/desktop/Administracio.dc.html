@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Administració</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ad-tbl td{padding:11px 12px}
+.ad-tbl td:first-child,.ad-tbl th:first-child{padding-left:20px}
+.ad-tbl td:last-child,.ad-tbl th:last-child{padding-right:16px}
+.ad-tbl tbody tr:last-child td{border-bottom:0}
+.ad-tbl .select{height:32px;font-size:13px;width:150px;max-width:100%}
+.ad-espai{display:inline-flex;align-items:center;gap:6px}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #2563EB; --espai-ui: #14161B; min-height: 1300px">
+  <div class="shell-side">
+    <dc-import name="Sidebar" mode="admin" active="acces" espai="Personal" espai-color="#2563EB" espai-meta="" pending="" alerts="" hint-size="100%,960px"></dc-import>
+  </div>
+  <main class="main">
+    <div class="container" style="gap: 20px">
+
+      <div class="page-head">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 class="page-title">Administració</h1>
+          <p class="page-sub">Afecta tota la instal·lació. Ser administrador no dona accés a cap espai: l'accés es concedeix espai per espai.</p>
+        </div>
+      </div>
+
+      <section id="acces" class="card" style="overflow: hidden">
+        <div class="card-head"><h2 class="t-h2">Accés als espais</h2><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-plus" aria-hidden="true"></span>Convida algú</button></div>
+        <div class="tbl-wrap">
+          <table class="tbl ad-tbl" style="width: 100%">
+            <thead><tr><th scope="col" style="width: 26%">Persona</th><th scope="col" style="width: 16%"><span class="ad-espai"><span class="dot" style="background: var(--espai-personal)"></span>Personal</span></th><th scope="col" style="width: 16%"><span class="ad-espai"><span class="dot" style="background: var(--espai-calella)"></span>Calella</span></th><th scope="col" style="width: 16%"><span class="ad-espai"><span class="dot" style="background: var(--espai-pardals)"></span>Pardals</span></th><th scope="col" style="width: 18%">Administra</th><th scope="col" class="r" style="width: 8%"><br></th></tr></thead>
+            <tbody>
+              <tr>
+                <td><div class="m"><span class="av av-round" style="background: var(--ink); color: #fff">E</span><div class="m-body"><span class="m-name">Etor (tu)</span><span class="m-meta">etor@exemple.cat</span></div></div></td>
+                <td><select class="select" aria-label="Accés d'Etor a Personal"><option>Pot configurar</option></select></td>
+                <td><select class="select" aria-label="Accés d'Etor a Calella"><option>Pot configurar</option></select></td>
+                <td><select class="select" aria-label="Accés d'Etor a Pardals"><option>Pot configurar</option></select></td>
+                <td><span class="pill pill-info"><span class="ic ic-shield" aria-hidden="true"></span>Bancs i persones</span></td>
+                <td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Etor"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td>
+              </tr>
+              <tr>
+                <td><div class="m"><span class="av av-round">P</span><div class="m-body"><span class="m-name">La parella</span><span class="m-meta">parella@exemple.cat</span></div></div></td>
+                <td><select class="select" aria-label="Accés de La parella a Personal" style="color: var(--ink-3)"><option>Sense accés</option></select></td>
+                <td><select class="select" aria-label="Accés de La parella a Calella"><option>Pot veure</option></select></td>
+                <td><select class="select" aria-label="Accés de La parella a Pardals"><option>Pot configurar</option></select></td>
+                <td><span class="t-small t-muted">No</span></td>
+                <td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a La parella"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-foot"><span class="t-caption"><b>Pot veure</b>: només lectura. <b>Pot configurar</b>: també categories, regles i avisos de l'espai. Contrasenya i desactivació, al menú de cada persona.</span></div>
+      </section>
+
+      <section id="bancs" class="card" style="overflow: hidden">
+        <div class="card-head"><h2 class="t-h2">Connexions bancàries</h2><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-plus" aria-hidden="true"></span>Connecta un banc</button></div>
+        <div style="display: flex; align-items: center; gap: 16px; padding: 16px 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line)">
+          <span class="av av-lg" style="background: var(--surface-3)">S</span>
+          <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px; min-width: 0">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="t-h3" style="font-size: 16px">Santander</span><span class="pill pill-ok"><span class="ic ic-check" aria-hidden="true"></span>Activa</span><span class="t-caption">Última importació avui, 06:30</span></div>
+            <div style="display: flex; align-items: center; gap: 10px; max-width: 420px"><div class="bar" style="flex: 1"><span style="width: 89%; background: var(--pos)"></span></div><span class="t-caption" style="white-space: nowrap">Consentiment fins al 28 feb. · 80 dies</span></div>
+          </div>
+          <div class="toolbar"><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-refresh" aria-hidden="true"></span>Sincronitza</button><button type="button" class="btn btn-ghost btn-sm">Renova el consentiment</button></div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl ad-tbl" style="width: 100%">
+            <thead><tr><th scope="col" style="width: 30%">Compte</th><th scope="col" style="width: 22%">IBAN</th><th scope="col" class="r" style="width: 18%">Saldo</th><th scope="col" style="width: 30%">Espai</th></tr></thead>
+            <tbody>
+              <tr><td><span class="m-name">Compte Calella</span></td><td class="num t-2">ES91····1331</td><td class="r"><span class="amt">610,40 €</span></td><td><select class="select" aria-label="Espai del Compte Calella"><option>Calella</option></select></td></tr>
+              <tr><td><span class="m-name">Compte Pardals</span></td><td class="num t-2">ES91····1332</td><td class="r"><span class="amt">1.275,00 €</span></td><td><select class="select" aria-label="Espai del Compte Pardals"><option>Pardals</option></select></td></tr>
+              <tr><td><span class="m-name">Compte Personal</span></td><td class="num t-2">ES91····1330</td><td class="r"><span class="amt">2.840,15 €</span></td><td><select class="select" aria-label="Espai del Compte Personal"><option>Personal</option></select></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tasques" class="card" style="overflow: hidden">
+        <div class="card-head"><div style="display: flex; flex-direction: column; gap: 2px"><h2 class="t-h2">Tasques programades</h2><span class="t-caption">Les mateixes que <span class="spec">bun run jobs</span>; les execucions manuals també queden aquí.</span></div><span class="pill pill-ok"><span class="ic ic-check" aria-hidden="true"></span>Cap error en 24 h</span></div>
+        <div class="tbl-wrap">
+          <table class="tbl ad-tbl" style="width: 100%">
+            <thead><tr><th scope="col" style="width: 34%">Tasca</th><th scope="col" style="width: 18%">Horari</th><th scope="col" style="width: 22%">Darrera execució</th><th scope="col" style="width: 14%">Estat</th><th scope="col" class="r" style="width: 12%"><br></th></tr></thead>
+            <tbody>
+              <tr><td><div class="m-body"><span class="m-name">Passada diària</span><span class="m-meta">Sincronització → Classificació → Anàlisi</span></div></td><td class="t-2">Cada dia, 06:30</td><td class="t-2">Avui 06:30 · 42 s</td><td><span class="pill pill-ok">Correcta</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm"><span class="ic ic-sm ic-play" aria-hidden="true"></span>Executa</button></td></tr>
+              <tr><td><div class="m-body"><span class="m-name">Sincronització</span><span class="m-meta">Manual, des de Bancs</span></div></td><td class="t-2">—</td><td class="t-2">Avui 17:12 · 9 s</td><td><span class="pill pill-ok">Correcta</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm"><span class="ic ic-sm ic-play" aria-hidden="true"></span>Executa</button></td></tr>
+              <tr><td><div class="m-body"><span class="m-name">Avisos</span><span class="m-meta">Resum diari per correu</span></div></td><td class="t-2">Cada dia, 08:00</td><td class="t-2">Avui 08:00 · 1 s</td><td><span class="pill pill-ok">Correcta</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm"><span class="ic ic-sm ic-play" aria-hidden="true"></span>Executa</button></td></tr>
+              <tr><td><div class="m-body"><span class="m-name">Avisos urgents</span><span class="m-meta">Descoberts previstos</span></div></td><td class="t-2">Cada hora, :05</td><td class="t-2">Fa 33 min · 1 s</td><td><span class="pill pill-ok">Correcta</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm"><span class="ic ic-sm ic-play" aria-hidden="true"></span>Executa</button></td></tr>
+              <tr><td><div class="m-body"><span class="m-name">Manteniment</span><span class="m-meta">Neteja i còpia de la base de dades</span></div></td><td class="t-2">Cada dia, 04:30</td><td class="t-muted">Encara no</td><td><span class="pill pill-neutral">Mai executada</span></td><td class="r"><button type="button" class="btn btn-ghost btn-sm"><span class="ic ic-sm ic-play" aria-hidden="true"></span>Executa</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

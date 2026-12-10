@@ -11,6 +11,7 @@ import { html } from "hono/html";
 import type { Alert, AlertSeverity } from "../../db/schema/index.ts";
 import { Checkbox } from "../../components/form.ts";
 import { EmptyState } from "../../components/views.ts";
+import { relative } from "../../lib/format.ts";
 import type { Html } from "../../lib/html.ts";
 import { alertFiltersToQuery, type AlertFilters } from "./alerts.schema.ts";
 
@@ -19,13 +20,6 @@ const SEVERITY: Record<AlertSeverity, { tag: string; cssClass: string }> = {
   warning: { tag: "Atencio", cssClass: "avis-atencio" },
   info: { tag: "Informatiu", cssClass: "avis-info" },
 };
-
-const dateLong = new Intl.DateTimeFormat("ca-ES", {
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 export interface AlertsListProps {
   code: string;
@@ -76,7 +70,7 @@ export function AlertCard({ code, alert, filters }: AlertCardProps): Html {
       <span class="etiqueta">${severity.tag}</span>
       <h2 class="avis-titol">${alert.title}</h2>
       <time class="text-suau" datetime="${alert.createdAt.toISOString()}">
-        ${dateLong.format(alert.createdAt)}
+        ${relative(alert.createdAt)}
       </time>
     </div>
 

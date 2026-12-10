@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Previsió</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.pv-kpis > div{padding:18px 20px;border-right:1px solid var(--line)}
+.pv-kpis > div:last-child{border-right:0}
+.pv-month{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--surface-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);font:600 12px/16px var(--font-ui);color:var(--ink-2)}
+.pv-tbl td{padding:10px 12px}
+.pv-tbl td:first-child{padding-left:16px}
+.pv-tbl td:last-child{padding-right:16px}
+.pv-tbl tbody tr:last-child td{border-bottom:0}
+.pv-calc{display:flex;justify-content:space-between;gap:12px;font:400 14px/20px var(--font-ui);color:var(--ink-2)}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #2563EB; min-height: 1480px">
+  <div class="shell-side">
+    <dc-import name="Sidebar" active="previsio" espai="Personal" espai-color="#2563EB" espai-meta="Compte Personal · 2.840 €" pending="" alerts="" hint-size="100%,960px"></dc-import>
+  </div>
+  <main class="main">
+    <div class="container" style="gap: 16px">
+
+      <div class="page-head">
+        <h1 class="page-title">Previsió</h1>
+        <span class="seg" aria-label="Horitzó"><button type="button">30 dies</button><button type="button" class="is-active">90 dies</button><button type="button">180 dies</button></span>
+      </div>
+
+      <div class="tabs">
+        <a class="tab is-active" href="Previsio.dc.html">Saldo previst</a>
+        <a class="tab" href="#recurrents">Recurrents <span class="count">5</span></a>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 4px; padding: 8px 0 4px">
+        <p style="margin: 0; font: 600 26px/34px var(--font-display); letter-spacing: -0.02em">Arribes a la nòmina del 10 de gener amb uns <span class="num">2.390 €</span> de marge.</p>
+        <p class="t-body t-muted">Comptant els rebuts recurrents confirmats i la teva despesa habitual, uns 15 € al dia.</p>
+      </div>
+
+      <section class="card pv-kpis" aria-label="Xifres clau">
+        <div class="kpi"><span class="kpi-label">Saldo d'avui</span><span class="t-kpi-sm">2.840,15 €</span><span class="kpi-sub">Compte Personal</span></div>
+        <div class="kpi"><span class="kpi-label">Punt més baix</span><span class="t-kpi-sm">≈ 2.390 €</span><span class="kpi-sub">9 gen., el dia abans de cobrar</span></div>
+        <div class="kpi"><span class="kpi-label">Propera nòmina</span><span class="t-kpi-sm" style="color: var(--pos)">+2.150,00 €</span><span class="kpi-sub">10 gen. · d'aquí a 31 dies</span></div>
+        <div class="kpi"><span class="kpi-label">D'aquí a 90 dies</span><span class="t-kpi-sm">≈ 4.895 €</span><span class="kpi-sub">Rang: 3.995 € – 6.245 €</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head" style="flex-wrap: wrap">
+          <h2 class="t-h2">Saldo, real i previst</h2>
+          <div style="display: flex; gap: 16px; flex-wrap: wrap" class="t-caption">
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: var(--ink)"></span>Real</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: var(--chart-forecast)"></span>Previst</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 10px; background: rgba(43,79,216,.14); border-radius: 2px"></span>Rang: només rebuts ↔ despesa alta</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--chart-forecast)"></span>Rebut</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; border-top: 2px dashed var(--neg)"></span>Llindar</span>
+          </div>
+        </div>
+        <div style="padding: 16px 20px 18px">
+          <svg viewBox="0 0 1060 330" width="100%" style="display: block; height: auto" role="img" aria-label="Saldo real de l'11 de setembre al 10 de desembre i saldo previst fins al 10 de març. El punt més baix previst és d'uns 2.390 euros el 9 de gener.">
+            <g font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5F6675">
+              <path d="M60 50H1050M60 130H1050M60 210H1050" stroke="#EEF0F3" stroke-width="1"/>
+              <text x="50" y="54" text-anchor="end">6.000 €</text>
+              <text x="50" y="134" text-anchor="end">4.000 €</text>
+              <text x="50" y="214" text-anchor="end">2.000 €</text>
+              <text x="50" y="294" text-anchor="end">0 €</text>
+              <path d="M555 176.4 L720 176.4 L725.5 90.4 L736.5 94.3 L747.5 108.3 L885 108.3 L890.5 22.3 L901.5 26.2 L912.5 40.2 L1050 40.2 L1050 130.2 L912.5 105.2 L890.5 83.3 L885 168.3 L747.5 143.3 L725.5 121.4 L720 206.4 Z" fill="#2B4FD8" fill-opacity="0.10" stroke="none"/>
+              <path d="M60 290H1050" stroke="#B42318" stroke-width="1.5" stroke-dasharray="6 5" fill="none"/>
+              <text x="1050" y="282" text-anchor="end" fill="#3B414D">Llindar 0 €</text>
+              <path d="M555 18V290" stroke="#9AA0AC" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
+              <text x="560" y="14" fill="#14161B" font-weight="600">Avui</text>
+              <path d="M60 226 L82 226 L93 228.8 L104 244 L148 248 L170 249.2 L192 252 L219.5 254 L225 170 L236 172 L247 192 L313 193.2 L324 198 L346 208 L368 214 L390 214 L395.5 130 L406.5 138 L417.5 152 L434 168 L456 169.2 L500 172 L555 176.4" fill="none" stroke="#14161B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+              <path d="M555 176.4 L720 194.4 L725.5 109 L736.5 114.1 L747.5 129.3 L885 144.3 L890.5 58.9 L901.5 64 L912.5 79.2 L1050 94.2" fill="none" stroke="#2B4FD8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+              <circle cx="725.5" cy="109" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
+              <circle cx="736.5" cy="114.1" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
+              <circle cx="747.5" cy="129.3" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
+              <circle cx="890.5" cy="58.9" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
+              <circle cx="901.5" cy="64" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
+              <circle cx="912.5" cy="79.2" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
+              <circle cx="555" cy="176.4" r="4.5" fill="#14161B" stroke="#fff" stroke-width="2"/>
+              <circle cx="720" cy="194.4" r="4.5" fill="#fff" stroke="#2B4FD8" stroke-width="2"/>
+              <text x="712" y="222" text-anchor="end" fill="#14161B" font-weight="600">≈ 2.390 €</text>
+              <text x="712" y="238" text-anchor="end">punt més baix, 9 gen.</text>
+              <text x="1050" y="114" text-anchor="end" fill="#14161B" font-weight="600">≈ 4.895 €</text>
+              <path d="M60 290.5V296M170 290.5V296M340.5 290.5V296M505.5 290.5V296M676 290.5V296M846.5 290.5V296M1000.5 290.5V296" stroke="#CFD4DC" stroke-width="1" fill="none"/>
+              <text x="60" y="314">set.</text>
+              <text x="170" y="314">oct.</text>
+              <text x="340.5" y="314">nov.</text>
+              <text x="505.5" y="314">des.</text>
+              <text x="676" y="314">gen.</text>
+              <text x="846.5" y="314">feb.</text>
+              <text x="1000.5" y="314">mar.</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <section class="card" style="flex: 2 1 560px; min-width: 0; overflow: hidden">
+          <div class="card-head"><h2 class="t-h2">Propers rebuts</h2><a class="btn btn-ghost btn-sm" href="#recurrents">Gestiona els recurrents</a></div>
+          <div class="pv-month" style="border-top: 0"><span>Gener 2027</span><span class="t-caption">saldo previst després de cada rebut</span></div>
+          <div class="tbl-wrap"><table class="tbl pv-tbl" style="width: 100%"><tbody>
+            <tr><td style="width: 12%" class="num t-2">10 gen.</td><td style="width: 34%"><span class="m-name">Empresa Exemple SL</span></td><td style="width: 22%"><span class="cat"><span class="dot" style="background: var(--cat-ingressos)"></span>Nòmina</span></td><td class="r" style="width: 16%"><span class="amt pos">+2.150,00 €</span></td><td class="r t-2" style="width: 16%"><span class="num">4.525,15 €</span></td></tr>
+            <tr><td class="num t-2">12 gen.</td><td><span class="m-name">Netflix International B.V.</span></td><td><span class="cat"><span class="dot" style="background: var(--cat-subscripcions)"></span>Subscripcions</span></td><td class="r"><span class="amt">−12,99 €</span></td><td class="r t-2"><span class="num">4.482,16 €</span></td></tr>
+            <tr><td class="num t-2">12 gen.</td><td><span class="m-name">Endesa Energia XXI</span></td><td><span class="cat"><span class="dot" style="background: var(--cat-subministraments)"></span>Electricitat</span></td><td class="r"><span class="amt">−72,40 €</span></td><td class="r t-2"><span class="num">4.409,76 €</span></td></tr>
+            <tr><td class="num t-2">12 gen.</td><td><span class="m-name">Spotify AB</span></td><td><span class="cat"><span class="dot" style="background: var(--cat-subscripcions)"></span>Subscripcions</span></td><td class="r"><span class="amt">−11,99 €</span></td><td class="r t-2"><span class="num">4.397,77 €</span></td></tr>
+            <tr><td class="num t-2">14 gen.</td><td><span class="m-name">Maria Garcia Lopez</span></td><td><span class="cat"><span class="dot" style="background: var(--cat-habitatge)"></span>Lloguer</span></td><td class="r"><span class="amt">−350,00 €</span></td><td class="r t-2"><span class="num">4.017,77 €</span></td></tr>
+          </tbody></table></div>
+          <div class="pv-month"><span>Febrer 2027</span><span></span></div>
+          <div class="tbl-wrap"><table class="tbl pv-tbl" style="width: 100%"><tbody>
+            <tr><td style="width: 12%" class="num t-2">9 feb.</td><td style="width: 34%"><span class="m-name">Empresa Exemple SL</span></td><td style="width: 22%"><span class="cat"><span class="dot" style="background: var(--cat-ingressos)"></span>Nòmina</span></td><td class="r" style="width: 16%"><span class="amt pos">+2.150,00 €</span></td><td class="r t-2" style="width: 16%"><span class="num">5.777,77 €</span></td></tr>
+            <tr><td class="num t-2">11 feb.</td><td><span class="m-name">Netflix International B.V.</span></td><td><span class="cat"><span class="dot" style="background: var(--cat-subscripcions)"></span>Subscripcions</span></td><td class="r"><span class="amt">−12,99 €</span></td><td class="r t-2"><span class="num">5.734,78 €</span></td></tr>
+            <tr><td class="num t-2">11 feb.</td><td><span class="m-name">Endesa Energia XXI</span></td><td><span class="cat"><span class="dot" style="background: var(--cat-subministraments)"></span>Electricitat</span></td><td class="r"><span class="amt">−72,40 €</span></td><td class="r t-2"><span class="num">5.662,38 €</span></td></tr>
+            <tr><td class="num t-2">11 feb.</td><td><span class="m-name">Spotify AB</span></td><td><span class="cat"><span class="dot" style="background: var(--cat-subscripcions)"></span>Subscripcions</span></td><td class="r"><span class="amt">−11,99 €</span></td><td class="r t-2"><span class="num">5.650,39 €</span></td></tr>
+            <tr><td class="num t-2">13 feb.</td><td><span class="m-name">Maria Garcia Lopez</span></td><td><span class="cat"><span class="dot" style="background: var(--cat-habitatge)"></span>Lloguer</span></td><td class="r"><span class="amt">−350,00 €</span></td><td class="r t-2"><span class="num">5.270,39 €</span></td></tr>
+          </tbody></table></div>
+        </section>
+
+        <aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+          <section class="card card-pad" style="display: flex; flex-direction: column; gap: 12px">
+            <h2 class="t-h3" style="font-size: 16px">Com es calcula</h2>
+            <div class="pv-calc"><span>Saldo d'avui</span><span class="amt">2.840,15 €</span></div>
+            <div class="pv-calc"><span>Rebuts i nòmines confirmats</span><span class="amt pos">+3.405,24 €</span></div>
+            <div class="pv-calc"><span>Despesa habitual, 90 dies</span><span class="amt">−1.350,00 €</span></div>
+            <hr class="divider">
+            <div class="pv-calc" style="color: var(--ink); font-weight: 600"><span>D'aquí a 90 dies</span><span class="amt">≈ 4.895 €</span></div>
+            <p class="t-caption">La despesa habitual és la mitjana diària dels moviments no recurrents dels últims 12 mesos. El rang va de no tenir cap despesa variable a tenir-ne 25 € al dia.</p>
+          </section>
+          <section class="card card-pad" style="display: flex; align-items: center; gap: 12px">
+            <span class="sev sev-neutral"><span class="ic ic-alert" aria-hidden="true"></span></span>
+            <div style="flex: 1; display: flex; flex-direction: column"><span class="t-small" style="font-weight: 500">Llindar de descobert: 0 €</span><span class="t-caption">T'avisem si la previsió hi baixa</span></div>
+            <a class="btn btn-sm" href="Configuracio.dc.html">Canvia</a>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1480}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

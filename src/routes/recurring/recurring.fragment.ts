@@ -8,8 +8,9 @@ import type { AmountMode, Cadence } from "../../db/schema/index.ts";
 import { Field, Checkbox, Select, type FieldErrors } from "../../components/form.ts";
 import { DataTable } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
-import { formatMoney, money } from "../../lib/money.ts";
-import { formatDate, todayLocal } from "../../lib/time.ts";
+import { money, shortDate } from "../../lib/format.ts";
+import { money as decimal } from "../../lib/money.ts";
+import { todayLocal } from "../../lib/time.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import type { OccurrenceView, SeriesView } from "../../services/recurring-list.ts";
 import type { CreateSeriesInput, RecurringFilters } from "./recurring.schema.ts";
@@ -29,8 +30,6 @@ const MODES: Record<AmountMode, string> = {
   exact: "import fix",
   average: "mitjana recent",
 };
-
-const dateShort = new Intl.DateTimeFormat("ca-ES", { day: "2-digit", month: "short" });
 
 const iconPencil = html`<svg
   xmlns="http://www.w3.org/2000/svg"
@@ -132,12 +131,12 @@ export function ProposalRow({
       <br /><small class="text-suau">${String(series.occurrencesCount)} aparicions</small>
     </td>
     <td>${CADENCES[series.cadence]}</td>
-    <td class="dreta">${formatMoney(series.expectedAmount)}</td>
+    <td class="dreta">${money(series.expectedAmount)}</td>
     <td>
       ${
         series.nextExpectedDate
           ? html`<time datetime="${series.nextExpectedDate}">
-            ${formatDate(series.nextExpectedDate)}
+            ${shortDate(series.nextExpectedDate)}
           </time>`
           : html`<span class="text-suau">—</span>`
       }
@@ -203,7 +202,7 @@ export function ActiveRow({
   occurrences?: OccurrenceView[] | null;
 }): Html {
   const base = `/e/${code}/recurrents/${series.id}`;
-  const absoluteAmount = money(series.expectedAmount).abs().toFixed(2);
+  const absoluteAmount = decimal(series.expectedAmount).abs().toFixed(2);
   const showing = occurrences !== null;
 
   return html`<tr id="serie-${series.id}" class="${series.status === "ended" ? "inactiva" : ""}">
@@ -230,10 +229,10 @@ export function ActiveRow({
                     (a) =>
                       html`<li>
                         <time datetime="${a.bookingDate}">
-                          ${dateShort.format(new Date(`${a.bookingDate}T00:00:00`))}
+                          ${shortDate(a.bookingDate)}
                         </time>
                         <span>${a.description}</span>
-                        <span class="dreta">${formatMoney(a.amount)}</span>
+                        <span class="dreta">${money(a.amount)}</span>
                       </li>`,
                   )
             }
@@ -263,15 +262,15 @@ export function ActiveRow({
             </label>
             <button type="submit" class="boto">Desa</button>
           </form>`
-          : formatMoney(series.expectedAmount)
+          : money(series.expectedAmount)
       }
     </td>
-    <td class="dreta">${formatMoney(series.monthlyCost)}</td>
+    <td class="dreta">${money(series.monthlyCost)}</td>
     <td>
       ${
         series.nextExpectedDate
           ? html`<time datetime="${series.nextExpectedDate}">
-            ${formatDate(series.nextExpectedDate)}
+            ${shortDate(series.nextExpectedDate)}
           </time>`
           : html`<span class="text-suau">—</span>`
       }

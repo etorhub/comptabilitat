@@ -10,6 +10,7 @@ import { asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { zodErrors } from "../../components/form.ts";
+import { espaiUi } from "../../lib/espai-color.ts";
 import { workspacePage } from "../../components/workspace-page.ts";
 import { db } from "../../db/client.ts";
 import { ledgers, roleAtLeast, userLedgerPermissions, users } from "../../db/schema/index.ts";
@@ -78,6 +79,7 @@ workspacesRoutes.post("/", requireWorkspaceAdmin, async (c) => {
       name: parsed.data.name,
       description: parsed.data.description,
       color: parsed.data.color,
+      colorUi: espaiUi(parsed.data.color),
       overdraftThreshold: parsed.data.overdraft_threshold,
       alertRecipients: parsed.data.alert_recipients,
     })

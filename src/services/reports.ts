@@ -15,10 +15,10 @@ import { and, count, eq, gte, inArray, isNull, lte, sql, sum, type SQL } from "d
 
 import { db } from "../db/client.ts";
 import { categories, merchants, transactions } from "../db/schema/index.ts";
+import { balance, money } from "../lib/format.ts";
 import {
   Decimal,
-  formatMoney,
-  money,
+  money as decimal,
   toMoneyString,
   ZERO,
   type MoneyString,
@@ -71,8 +71,8 @@ export async function incomeAndExpenses(
     .from(transactions)
     .where(baseFilter(ledgerIds, dateFrom, dateTo));
 
-  const income = money(row?.income ?? "0");
-  const expenses = money(row?.expenses ?? "0");
+  const income = decimal(row?.income ?? "0");
+  const expenses = decimal(row?.expenses ?? "0");
 
   return {
     income: toMoneyString(income),
@@ -125,14 +125,14 @@ export async function monthlySeries(
     .orderBy(periode);
 
   return rows.map((f) => {
-    const income = money(f.income);
-    const expenses = money(f.expenses);
+    const income = decimal(f.income);
+    const expenses = decimal(f.expenses);
     return {
       periode: f.periode,
       income: toMoneyString(income),
       expenses: toMoneyString(expenses),
-      fixedExpenses: toMoneyString(money(f.fixedExpenses)),
-      variableExpenses: toMoneyString(money(f.variableExpenses)),
+      fixedExpenses: toMoneyString(decimal(f.fixedExpenses)),
+      variableExpenses: toMoneyString(decimal(f.variableExpenses)),
       cleaned: toMoneyString(income.minus(expenses)),
     };
   });
@@ -184,7 +184,7 @@ export async function variableSpendRate(
     .where(baseFilter(ledgerIds, dateFrom, dateTo))
     .groupBy(periode);
 
-  const byMonth = new Map(rows.map((row) => [row.periode, money(row.total)]));
+  const byMonth = new Map(rows.map((row) => [row.periode, decimal(row.total)]));
   const monthly: Decimal[] = [];
   let days = 0;
   for (let month = startMonth; month <= endMonth; month = addMonths(month, 1)) {
@@ -257,14 +257,14 @@ export async function categoryBreakdown(
     .orderBy(sql`sum(abs(${transactions.amount})) desc`)
     .limit(limit);
 
-  const grandTotal = rows.reduce((acc, f) => acc.plus(money(f.amount)), new Decimal(0));
+  const grandTotal = rows.reduce((acc, f) => acc.plus(decimal(f.amount)), new Decimal(0));
 
   return rows.map((f) => ({
     categoryId: f.groupId,
     categoryName: f.groupName ?? "Sense classificar",
     color: f.color ?? "#94a3b8",
-    amount: toMoneyString(money(f.amount)),
-    share: grandTotal.isZero() ? 0 : money(f.amount).dividedBy(grandTotal).toNumber(),
+    amount: toMoneyString(decimal(f.amount)),
+    share: grandTotal.isZero() ? 0 : decimal(f.amount).dividedBy(grandTotal).toNumber(),
     transactions: f.transactionCount,
   }));
 }
@@ -316,7 +316,7 @@ export async function merchantBreakdown(
   return rows.map((f) => ({
     merchantId: f.merchantId,
     merchantName: f.merchantName ?? "—",
-    amount: toMoneyString(money(f.amount)),
+    amount: toMoneyString(decimal(f.amount)),
     transactions: f.transactionCount,
   }));
 }
@@ -380,23 +380,23 @@ export async function transferSummary(
     );
 
   return {
-    traspassos: toMoneyString(money(row?.traspassos ?? "0")),
-    incomeLeftOut: toMoneyString(money(row?.income ?? "0")),
-    expensesLeftOut: toMoneyString(money(row?.expenses ?? "0")),
+    traspassos: toMoneyString(decimal(row?.traspassos ?? "0")),
+    incomeLeftOut: toMoneyString(decimal(row?.income ?? "0")),
+    expensesLeftOut: toMoneyString(decimal(row?.expenses ?? "0")),
   };
 }
 
 /** The sentence Informes, the PDF and the spreadsheet use. Null when nothing was left out. */
 export function describeTransfers(summary: TransferSummary): string | null {
-  if (money(summary.incomeLeftOut).isZero() && money(summary.expensesLeftOut).isZero()) {
+  if (decimal(summary.incomeLeftOut).isZero() && decimal(summary.expensesLeftOut).isZero()) {
     return null;
   }
 
   let text =
-    `S'han deixat fora ${formatMoney(summary.expensesLeftOut)} de despeses ` +
-    `i ${formatMoney(summary.incomeLeftOut)} d'ingressos, perquè són traspassos entre comptes d'aquesta instal·lació.`;
-  if (!money(summary.traspassos).isZero()) {
-    text += ` Entre espais: ${formatMoney(summary.traspassos)}.`;
+    `S'han deixat fora ${balance(summary.expensesLeftOut)} de despeses ` +
+    `i ${balance(summary.incomeLeftOut)} d'ingressos, perquè són traspassos entre comptes d'aquesta instal·lació.`;
+  if (!decimal(summary.traspassos).isZero()) {
+    text += ` Entre espais: ${money(summary.traspassos)}.`;
   }
   return text;
 }

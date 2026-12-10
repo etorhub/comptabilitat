@@ -140,6 +140,7 @@ connectionsRoutes.get("/", async (c) => {
       csrfToken: c.get("csrfToken") ?? "",
       path: c.req.path,
       workspaces: mine,
+      admin: true,
       children: ConnectionsPage({ connections, workspaces, callbackResult }),
     }),
   );

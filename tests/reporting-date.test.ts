@@ -20,6 +20,7 @@ import { incomeAndExpenses } from "../src/services/reports.ts";
 import { setReportingDate } from "../src/services/reporting-date.ts";
 import { SLUG_SALARY } from "../src/services/slugs.ts";
 import { PASSWORD } from "./helpers.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 let ledgerId = 0;
 let accountId = 0;
@@ -71,6 +72,7 @@ beforeEach(async () => {
       description: "",
       currency: "EUR",
       color: "#2563eb",
+      colorUi: espaiUi("#2563eb"),
       overdraftThreshold: "0.00",
       position: 0,
       isActive: true,

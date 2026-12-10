@@ -12,7 +12,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const PUBLIC = join(import.meta.dir, "../../public");
+const ROOT = join(import.meta.dir, "../..");
 
 interface CacheEntry {
   mtimeMs: number;
@@ -26,10 +26,27 @@ const cache = new Map<string, CacheEntry>();
  * file server.
  */
 export type StaticFile =
-  "app.css" | "htmx.min.js" | "echarts.min.js" | "grafics.js" | "favicon.svg";
+  | "app.css"
+  | "htmx.min.js"
+  | "echarts.min.js"
+  | "grafics.js"
+  | "favicon.svg"
+  | "tokens.css"
+  | "components.css";
+
+/** Where each allowlisted file lives. The design CSS stays in `docs/design`. */
+const PATHS: Record<StaticFile, string> = {
+  "app.css": join(ROOT, "public/app.css"),
+  "htmx.min.js": join(ROOT, "public/htmx.min.js"),
+  "echarts.min.js": join(ROOT, "public/echarts.min.js"),
+  "grafics.js": join(ROOT, "public/grafics.js"),
+  "favicon.svg": join(ROOT, "public/favicon.svg"),
+  "tokens.css": join(ROOT, "docs/design/css/tokens.css"),
+  "components.css": join(ROOT, "docs/design/css/components.css"),
+};
 
 function digestOf(name: StaticFile): string {
-  const path = join(PUBLIC, name);
+  const path = PATHS[name];
   let mtimeMs = 0;
   try {
     mtimeMs = statSync(path).mtimeMs;

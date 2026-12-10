@@ -23,6 +23,7 @@ import { hashPassword } from "../src/lib/auth.ts";
 import { config } from "../src/lib/config.ts";
 import { app } from "../src/server.ts";
 import { PASSWORD, signIn } from "./helpers.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
 
 const Session = {
   session_id: "sessio-abc",
@@ -139,6 +140,7 @@ beforeEach(async () => {
         description: "",
         currency: "EUR",
         color: "#2563eb",
+        colorUi: espaiUi("#2563eb"),
         overdraftThreshold: "0.00",
         position: i,
         isActive: true,

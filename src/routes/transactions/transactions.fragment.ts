@@ -11,7 +11,7 @@ import { Checkbox, Select } from "../../components/form.ts";
 import type { CategorySource } from "../../db/schema/index.ts";
 import { Spinner, Pagination, DataTable } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
-import { formatMoney } from "../../lib/money.ts";
+import { money, shortDate } from "../../lib/format.ts";
 import { oobAttributes } from "../../lib/oob.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import type {
@@ -34,8 +34,6 @@ const Origin: Record<CategorySource, { text: string; title: string }> = {
   llm: { text: "model", title: "Ho proposa el model local; cal confirmar-ho" },
   user: { text: "tu", title: "Ho has decidit tu. No ho canviara res." },
 };
-
-const dateShort = new Intl.DateTimeFormat("ca-ES", { day: "2-digit", month: "short" });
 
 /** Mastercard chip with the last 4 digits. Outside the alias button. */
 function CardChip({ last4 }: { last4: string | null }): Html {
@@ -133,7 +131,7 @@ export function Table({
       footer: Pagination({
         page,
         steps: Steps({ code, filters, total: page.total }),
-        summary: html` · suma ${formatMoney(page.totalAmount)}` as Html,
+        summary: html` · suma ${money(page.totalAmount)}` as Html,
       }),
     })}
   </div>` as Html;
@@ -401,22 +399,20 @@ export function Row({
             hx-swap="outerHTML"
           >
             <time datetime="${transaction.bookingDate}">
-              ${dateShort.format(new Date(`${transaction.bookingDate}T00:00:00`))}
+              ${shortDate(transaction.bookingDate)}
             </time>
           </button>`
           : html`<time datetime="${transaction.bookingDate}">
-            ${dateShort.format(new Date(`${transaction.bookingDate}T00:00:00`))}
+            ${shortDate(transaction.bookingDate)}
           </time>`
       }
       ${
         transaction.reportingDate !== transaction.bookingDate
           ? html`<small
             class="text-suau"
-            title="Als informes compta el ${dateShort.format(
-              new Date(`${transaction.reportingDate}T00:00:00`),
-            )}"
+            title="Als informes compta el ${shortDate(transaction.reportingDate)}"
             >compta:
-            ${dateShort.format(new Date(`${transaction.reportingDate}T00:00:00`))}</small
+            ${shortDate(transaction.reportingDate)}</small
           >`
           : ""
       }
@@ -484,7 +480,7 @@ export function Row({
     </td>
 
     <td class="dreta ${negative ? "negatiu" : "positiu"}" data-etiqueta="Import">
-      ${formatMoney(transaction.amount)}
+      ${money(transaction.amount)}
     </td>
   </tr>` as Html;
 }
@@ -615,7 +611,7 @@ export function ReportingDateRow({
   code: string;
   transaction: TransactionView;
 }): Html {
-  const bank = dateShort.format(new Date(`${transaction.bookingDate}T00:00:00`));
+  const bank = shortDate(transaction.bookingDate);
   return html`<tr id="moviment-${transaction.id}" class="editant">
     <td colspan="7">
       <form
@@ -836,7 +832,7 @@ export function ReviewCard({
   return html`<li id="revisio-${transaction.id}" class="superficie targeta item-revisio">
     <div class="item-cap">
       <time datetime="${transaction.bookingDate}" class="text-suau">
-        ${dateShort.format(new Date(`${transaction.bookingDate}T00:00:00`))}
+        ${shortDate(transaction.bookingDate)}
       </time>
       <strong title="${transaction.descriptionHint ?? ""}">${transaction.description}</strong>
       ${CardChip({ last4: transaction.last4 })}
@@ -845,7 +841,7 @@ export function ReviewCard({
           ? html`<span class="etiqueta etiqueta-suau">transferència</span>`
           : ""
       }
-      <span class="${negative ? "negatiu" : "positiu"}">${formatMoney(transaction.amount)}</span>
+      <span class="${negative ? "negatiu" : "positiu"}">${money(transaction.amount)}</span>
     </div>
 
     ${transaction.merchantName ? html`<p class="text-suau">${transaction.merchantName}</p>` : ""}

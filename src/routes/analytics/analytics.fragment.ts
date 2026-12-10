@@ -13,8 +13,9 @@ import { html } from "hono/html";
 import { DataTable } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
 import { jsonScript } from "../../lib/http.ts";
-import { formatMoney, money, toChartNumber } from "../../lib/money.ts";
-import { formatDate, formatMonth } from "../../lib/time.ts";
+import { balance, money, shortDate } from "../../lib/format.ts";
+import { money as decimal, toChartNumber } from "../../lib/money.ts";
+import { formatMonth } from "../../lib/time.ts";
 import {
   AVERAGE_MONTHS,
   type BalancePoint,
@@ -68,10 +69,10 @@ function Chart({
  * Amounts are converted to `number` here, not in the services.
  *
  * `MonthlyPoint`, `CategoryPart`, `BalancePoint`, `MerchantPart` and
- * `ForecastPoint` are `MoneyString`: the same row serves both `formatMoney()`
- * in the tables (`CategoriesTable`, `EventsTable`, the forecast page) and the
+ * `ForecastPoint` are `MoneyString`: the same row serves both the tables
+ * (`CategoriesTable`, `EventsTable`, the forecast page) and the
  * chart. Changing the service's type to keep the chart happy would have
- * broken those tables —`formatMoney()` does not accept `number`. The chart is
+ * broken those tables — the formatters do not accept a chart `number`. The chart is
  * the only thing that needs `number`, so it is the one that asks for it, with
  * `toChartNumber()`.
  */
@@ -114,7 +115,7 @@ export function CategoryChart(data: CategoryPart[]): Html {
  * they always look at whole calendar months.
  */
 export function BalanceChart(data: BalancePoint[], changes: MonthlyBalanceChanges): Html {
-  const trend = leastSquaresLine(data.map((d) => money(d.balance)));
+  const trend = leastSquaresLine(data.map((d) => decimal(d.balance)));
   return Chart({
     type: "saldos",
     id: "grafic-saldos",
@@ -125,13 +126,13 @@ export function BalanceChart(data: BalancePoint[], changes: MonthlyBalanceChange
     data: data.map((d, i) => ({
       day: d.day,
       balance: toChartNumber(d.balance),
-      trend: toChartNumber(trend[i] ?? money(d.balance)),
+      trend: toChartNumber(trend[i] ?? decimal(d.balance)),
     })),
   });
 }
 
 function signed(amount: string): string {
-  return amount.startsWith("-") ? formatMoney(amount) : `+${formatMoney(amount)}`;
+  return money(amount);
 }
 
 function signOf(amount: string): "positiu" | "negatiu" {
@@ -250,7 +251,7 @@ export function CategoriesTable(data: CategoryPart[]): Html {
             <span class="punt" style="background:${part.color}" aria-hidden="true"></span>
             ${part.categoryName}
           </td>
-          <td class="dreta">${formatMoney(part.amount)}</td>
+          <td class="dreta">${balance(part.amount)}</td>
           <td class="dreta">${String(Math.round(part.share * 100))}%</td>
           <td class="dreta">${String(part.transactions)}</td>
         </tr>` as Html,
@@ -267,10 +268,10 @@ export function EventsTable(forecast: Forecast): Html {
     rows: forecast.events.map(
       (e) =>
         html`<tr>
-          <td><time datetime="${e.day}">${formatDate(e.day)}</time></td>
+          <td><time datetime="${e.day}">${shortDate(e.day)}</time></td>
           <td>${e.label}</td>
           <td class="dreta ${e.amount.startsWith("-") ? "negatiu" : "positiu"}">
-            ${formatMoney(e.amount)}
+            ${money(e.amount)}
           </td>
         </tr>` as Html,
     ),
@@ -290,7 +291,7 @@ export function EventsTable(forecast: Forecast): Html {
  * dashboard is loaded**.
  */
 export function HeaderBalance({
-  balance,
+  balance: amount,
   date,
 }: {
   balance: string;
@@ -298,9 +299,9 @@ export function HeaderBalance({
 }): Html {
   return html`<div id="saldo-capcalera" class="xifra">
     <span class="xifra-etiqueta">Saldo</span>
-    <strong class="xifra-valor">${formatMoney(balance)}</strong>
+    <strong class="xifra-valor">${balance(amount)}</strong>
     <small class="text-suau">
-      ${date ? html`a ${formatDate(date)}` : "encara no s'ha importat cap saldo"}
+      ${date ? html`a ${shortDate(date)}` : "encara no s'ha importat cap saldo"}
     </small>
   </div>` as Html;
 }
@@ -345,7 +346,7 @@ export function BriefCard({
               </ul>`
               : ""
           }
-          <p class="text-suau"><small>Resum del ${formatDate(brief.period)}.</small></p>`
+          <p class="text-suau"><small>Resum del ${shortDate(brief.period)}</small></p>`
         : html`<p class="text-suau">Encara no hi ha cap resum redactat.</p>`
     }
     <p><a href="/e/${code}/resums">Resum complet i informes mensuals →</a></p>

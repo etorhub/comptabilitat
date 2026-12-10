@@ -54,6 +54,18 @@ app.use(
 );
 app.use("/grafics.js", serveStatic({ path: "./public/grafics.js", onFound: staticCache }));
 app.use("/favicon.svg", serveStatic({ path: "./public/favicon.svg", onFound: staticCache }));
+// Design foundations. tokens.css is linked; components.css is served for the
+// next phase and not linked, because its `.app` rules would restyle every page.
+app.use(
+  "/tokens.css",
+  serveStatic({ path: "./docs/design/css/tokens.css", onFound: staticCache }),
+);
+app.use(
+  "/components.css",
+  serveStatic({ path: "./docs/design/css/components.css", onFound: staticCache }),
+);
+app.use("/icons/*", serveStatic({ root: "./docs/design", onFound: staticCache }));
+app.use("/fonts/*", serveStatic({ root: "./public", onFound: staticCache }));
 
 app.get("/salut", (c) => c.json({ status: "ok", environment: config.environment }));
 

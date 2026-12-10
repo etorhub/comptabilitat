@@ -12,6 +12,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../db/client.ts";
 import { categories, ledgers, type Ledger } from "../db/schema/index.ts";
 import type { CategoryKind } from "../db/schema/index.ts";
+import { espaiUi } from "../lib/espai-color.ts";
 import { slugify } from "./slugs.ts";
 
 /** [parent name, color, [children]] */
@@ -186,6 +187,7 @@ export async function seedLedgers(): Promise<Ledger[]> {
         description,
         currency: "EUR",
         color,
+        colorUi: espaiUi(color),
         overdraftThreshold: "0.00",
         position: position,
         isActive: true,

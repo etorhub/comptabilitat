@@ -21,6 +21,7 @@ import { db } from "../db/client.ts";
 import { alerts, ledgers, type Alert } from "../db/schema/index.ts";
 import { config } from "../lib/config.ts";
 import { sendMail, renderSummary, type SummaryEntry } from "../lib/email.ts";
+import { shortDate } from "../lib/format.ts";
 import { todayLocal } from "../lib/time.ts";
 
 /** Local date and time, as `strftime("%d/%m/%Y %H:%M")` wrote them. */
@@ -37,11 +38,6 @@ const localStamp = new Intl.DateTimeFormat("ca-ES", {
 function formatStamp(when: Date): string {
   // The Catalan `Intl` puts «, » between the date and the time; the Python does not.
   return localStamp.format(when).replace(", ", " ");
-}
-
-function dateShort(isoDate: string): string {
-  const [any, month, day] = isoDate.split("-");
-  return `${day}/${month}/${any}`;
 }
 
 /** Who this workspace's alerts go to. */
@@ -133,7 +129,7 @@ export async function notifyAlerts(
       options.subtitle ??
       (options.urgentOnly
         ? "Hi ha una cosa que necessita atencio ara."
-        : `Avisos nous del ${dateShort(todayLocal())}.`);
+        : `Avisos nous del ${shortDate(todayLocal())}`);
     if (workspace !== undefined) subtitle = `${workspace.name} · ${subtitle}`;
 
     const entries: SummaryEntry[] = workspaceAlerts.map((alert) => ({

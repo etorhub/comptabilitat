@@ -1,0 +1,106 @@
+/**
+ * Money and dates on screen, in Catalan.
+ *
+ * The rules are in `docs/design`. Amounts stay `Decimal` until this module,
+ * and `toNumber()` happens here, at the `Intl` boundary. Calendar dates are
+ * `YYYY-MM-DD` read at UTC midnight and formatted in Europe/Madrid, so the
+ * server's zone cannot move the day.
+ *
+ * Lists drop the "de": «10 des.», not «10 de des.».
+ */
+
+import { Decimal, money as decimal, type MoneyString } from "./money.ts";
+import { daysBetween, LOCAL_TZ, localDateOf } from "./time.ts";
+
+const MINUS = "−";
+
+type Amount = MoneyString | Decimal | number | null | undefined;
+
+function asNumber(value: Amount): number {
+  return decimal(value).toNumber();
+}
+
+const eurSigned = new Intl.NumberFormat("ca-ES", {
+  style: "currency",
+  currency: "EUR",
+  signDisplay: "exceptZero",
+  useGrouping: "always",
+});
+
+const eurPlain = new Intl.NumberFormat("ca-ES", {
+  style: "currency",
+  currency: "EUR",
+  useGrouping: "always",
+});
+
+const eurEstimate = new Intl.NumberFormat("ca-ES", {
+  maximumFractionDigits: 0,
+  useGrouping: "always",
+});
+
+const zone = { timeZone: LOCAL_TZ } as const;
+
+const dayShort = new Intl.DateTimeFormat("ca-ES", {
+  day: "numeric",
+  month: "short",
+  ...zone,
+});
+
+const dayLong = new Intl.DateTimeFormat("ca-ES", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  ...zone,
+});
+
+const monthTick = new Intl.DateTimeFormat("ca-ES", { month: "short", ...zone });
+
+/** −13,72 € · +2.150,00 € · 0,00 € (lists, rows, totals that carry a sign). */
+export function money(value: Amount): string {
+  return eurSigned.format(asNumber(value)).replace(/-/g, MINUS);
+}
+
+/** 2.840,15 € without a sign (balances and absolute totals). */
+export function balance(value: Amount): string {
+  return eurPlain.format(asNumber(value)).replace(/-/g, MINUS);
+}
+
+/** ≈ 2.390 € (forecast figures). */
+export function estimate(value: Amount): string {
+  return `≈ ${eurEstimate.format(asNumber(value)).replace(/-/g, MINUS)}\u00a0€`;
+}
+
+/** CSS class for an amount. Not applied yet: the classes live in components.css. */
+export function amountClass(value: number): string {
+  return value > 0 ? "amt pos" : value === 0 ? "amt zero" : "amt";
+}
+
+function asDate(value: Date | string): Date {
+  if (value instanceof Date) return value;
+  return new Date(`${value.slice(0, 10)}T00:00:00Z`);
+}
+
+/** 10 des. (lists and tables). */
+export function shortDate(value: Date | string): string {
+  return dayShort.format(asDate(value)).replace(/ de /, " ");
+}
+
+/** Dijous, 10 de desembre (day headers). */
+export function dayHeader(value: Date | string): string {
+  const text = dayLong.format(asDate(value));
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** des. (chart ticks). */
+export function tick(value: Date | string): string {
+  return monthTick.format(asDate(value));
+}
+
+/** avui · ahir · fa 3 dies (alerts and activity). */
+export function relative(value: Date, now = new Date()): string {
+  const days = daysBetween(localDateOf(value), localDateOf(now));
+  if (days <= 0) return "avui";
+  if (days === 1) return "ahir";
+  if (days < 7) return `fa ${days} dies`;
+  return shortDate(value);
+}

@@ -18,9 +18,10 @@ import { html } from "hono/html";
 import { DataTable, EmptyState, Spinner } from "../../components/views.ts";
 import type { AiReportKind } from "../../db/schema/index.ts";
 import type { Html } from "../../lib/html.ts";
-import { formatMoney, money } from "../../lib/money.ts";
+import { balance, estimate, money, shortDate } from "../../lib/format.ts";
+import { money as decimal } from "../../lib/money.ts";
 import { poll, pollExhausted } from "../../lib/polling.ts";
-import { formatDate } from "../../lib/time.ts";
+import { formatMonth } from "../../lib/time.ts";
 import type { ReportView } from "../../services/ai-reports.ts";
 import type {
   DailyFacts,
@@ -30,15 +31,9 @@ import type {
 } from "../../services/report-facts.ts";
 import { KIND_TO_WIRE, POLL_SECONDS, pollAttempts } from "./summaries.schema.ts";
 
-const monthFormatter = new Intl.DateTimeFormat("ca-ES", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
 /** «setembre de 2026» */
 export function monthName(month: string): string {
-  return monthFormatter.format(new Date(`${month}-01T00:00:00Z`));
+  return formatMonth(month);
 }
 
 const stampFormatter = new Intl.DateTimeFormat("ca-ES", {
@@ -53,7 +48,7 @@ export function reportId(kind: AiReportKind, period: string): string {
 }
 
 function tone(value: string): string {
-  return money(value).isNegative() ? "negatiu" : "positiu";
+  return decimal(value).isNegative() ? "negatiu" : "positiu";
 }
 
 function stat(tag: string, value: string, extra: { to?: string; detail?: string } = {}): Html {
@@ -66,17 +61,17 @@ function stat(tag: string, value: string, extra: { to?: string; detail?: string 
 
 function totalsStats(t: Totals, previous: Totals, previousLabel: string): Html {
   return html`<div class="xifres">
-    ${stat("Ingressos", formatMoney(t.income), {
+    ${stat("Ingressos", balance(t.income), {
       to: "positiu",
-      detail: `${previousLabel}: ${formatMoney(previous.income)}`,
+      detail: `${previousLabel}: ${balance(previous.income)}`,
     })}
-    ${stat("Despeses", formatMoney(t.expenses), {
+    ${stat("Despeses", balance(t.expenses), {
       to: "negatiu",
-      detail: `${previousLabel}: ${formatMoney(previous.expenses)}`,
+      detail: `${previousLabel}: ${balance(previous.expenses)}`,
     })}
-    ${stat("Resultat", formatMoney(t.result), {
+    ${stat("Resultat", money(t.result), {
       to: tone(t.result),
-      detail: `${previousLabel}: ${formatMoney(previous.result)}`,
+      detail: `${previousLabel}: ${money(previous.result)}`,
     })}
   </div>` as Html;
 }
@@ -104,10 +99,10 @@ function UnexpectedTables(u: Unexpected): Html {
             rows: u.outsideRecurring.map(
               (e) =>
                 html`<tr>
-                  <td><time datetime="${e.date}">${formatDate(e.date)}</time></td>
+                  <td><time datetime="${e.date}">${shortDate(e.date)}</time></td>
                   <td>${e.label}</td>
                   <td>${e.category ?? "Sense classificar"}</td>
-                  <td class="dreta negatiu">${formatMoney(e.amount)}</td>
+                  <td class="dreta negatiu">${balance(e.amount)}</td>
                 </tr>` as Html,
             ),
             empty: "",
@@ -125,8 +120,8 @@ function UnexpectedTables(u: Unexpected): Html {
               (s) =>
                 html`<tr>
                   <td>${s.category}</td>
-                  <td class="dreta negatiu">${formatMoney(s.amount)}</td>
-                  <td class="dreta">${formatMoney(s.usual)}</td>
+                  <td class="dreta negatiu">${balance(s.amount)}</td>
+                  <td class="dreta">${balance(s.usual)}</td>
                 </tr>` as Html,
             ),
             empty: "",
@@ -144,10 +139,10 @@ function UnexpectedTables(u: Unexpected): Html {
             rows: u.dearerBills.map(
               (b) =>
                 html`<tr>
-                  <td><time datetime="${b.date}">${formatDate(b.date)}</time></td>
+                  <td><time datetime="${b.date}">${shortDate(b.date)}</time></td>
                   <td>${b.label}</td>
-                  <td class="dreta negatiu">${formatMoney(b.amount)}</td>
-                  <td class="dreta">${formatMoney(b.expected)}</td>
+                  <td class="dreta negatiu">${balance(b.amount)}</td>
+                  <td class="dreta">${balance(b.expected)}</td>
                 </tr>` as Html,
             ),
             empty: "",
@@ -164,9 +159,9 @@ function UnexpectedTables(u: Unexpected): Html {
             rows: u.newMerchants.map(
               (m) =>
                 html`<tr>
-                  <td><time datetime="${m.date}">${formatDate(m.date)}</time></td>
+                  <td><time datetime="${m.date}">${shortDate(m.date)}</time></td>
                   <td>${m.label}</td>
-                  <td class="dreta negatiu">${formatMoney(m.amount)}</td>
+                  <td class="dreta negatiu">${money(m.amount)}</td>
                 </tr>` as Html,
             ),
             empty: "",
@@ -182,15 +177,15 @@ function DailyFigures(f: DailyFacts): Html {
   return html`
     ${totalsStats(f.totals, f.lastMonthToDate, "El mes passat, fins al mateix dia")}
     <div class="xifres">
-      ${stat("Saldo actual", f.balance === null ? "—" : formatMoney(f.balance), {
-        detail: f.balanceDate ? `a ${formatDate(f.balanceDate)}` : "sense saldo conegut",
+      ${stat("Saldo actual", f.balance === null ? "—" : balance(f.balance), {
+        detail: f.balanceDate ? `a ${shortDate(f.balanceDate)}` : "sense saldo conegut",
       })}
-      ${stat("Previst fins a final de mes", formatMoney(f.expectedTotal), {
+      ${stat("Previst fins a final de mes", estimate(f.expectedTotal), {
         to: tone(f.expectedTotal),
       })}
       ${stat(
         "Saldo previst a final de mes",
-        f.projectedBalance === null ? "—" : formatMoney(f.projectedBalance),
+        f.projectedBalance === null ? "—" : estimate(f.projectedBalance),
         { to: f.projectedBalance === null ? "" : tone(f.projectedBalance) },
       )}
     </div>
@@ -203,9 +198,9 @@ function DailyFigures(f: DailyFacts): Html {
       rows: f.expected.map(
         (e) =>
           html`<tr>
-            <td><time datetime="${e.date}">${formatDate(e.date)}</time></td>
+            <td><time datetime="${e.date}">${shortDate(e.date)}</time></td>
             <td>${e.label}</td>
-            <td class="dreta ${tone(e.amount)}">${formatMoney(e.amount)}</td>
+            <td class="dreta ${tone(e.amount)}">${money(e.amount)}</td>
           </tr>` as Html,
       ),
       empty: "No queda cap rebut previst aquest mes.",
@@ -220,8 +215,8 @@ function MonthlyFigures(f: MonthlyFacts): Html {
   return html`
     ${totalsStats(f.totals, f.previous, "El mes anterior")}
     <p class="text-suau">
-      De les despeses, ${formatMoney(f.fixedExpenses)} són rebuts recurrents i
-      ${formatMoney(f.variableExpenses)} la resta.
+      De les despeses, ${balance(f.fixedExpenses)} són rebuts recurrents i
+      ${balance(f.variableExpenses)} la resta.
     </p>
 
     <h3>On s'ha gastat més</h3>
@@ -233,7 +228,7 @@ function MonthlyFigures(f: MonthlyFacts): Html {
         (c) =>
           html`<tr>
             <td>${c.category}</td>
-            <td class="dreta">${formatMoney(c.amount)}</td>
+            <td class="dreta">${balance(c.amount)}</td>
             <td class="dreta">${String(c.percent)}%</td>
           </tr>` as Html,
       ),

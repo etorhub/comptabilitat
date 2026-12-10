@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Moviments</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mv-day{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;background:var(--surface-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);font:600 12px/16px var(--font-ui);color:var(--ink-2)}
+.mv-day .amt{font-weight:600;font-size:12px;color:var(--ink-2)}
+.mv-tbl td{padding:9px 12px}
+.mv-tbl td:first-child{padding-left:16px}
+.mv-tbl td:last-child{padding-right:16px}
+.mv-tbl tbody tr:last-child td{border-bottom:0}
+.mv-sec{display:flex;flex-direction:column;gap:8px;padding:16px 20px;border-top:1px solid var(--line)}
+.mv-kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center}
+.mv-act{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;font:500 14px/20px var(--font-ui);color:var(--ink-2);cursor:pointer;text-align:left}
+.mv-act:hover{background:var(--surface-3)}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #2563EB; min-height: 1320px">
+  <div class="shell-side">
+    <dc-import name="Sidebar" active="moviments" espai="Personal" espai-color="#2563EB" espai-meta="Compte Personal · 2.840 €" pending="" alerts="" hint-size="100%,960px"></dc-import>
+  </div>
+  <main class="main">
+    <div class="container" style="gap: 16px">
+
+      <div class="page-head">
+        <h1 class="page-title">Moviments</h1>
+        <div class="toolbar">
+          <div class="search" style="width: 320px; max-width: 100%"><span class="ic ic-sm ic-search" aria-hidden="true"></span><input aria-label="Cerca moviments" placeholder="Comerç, concepte o import"><span class="kbd">/</span></div>
+          <button type="button" class="btn"><span class="ic ic-sm ic-download" aria-hidden="true"></span>Exporta</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <a class="tab is-active" href="Moviments.dc.html">Tots <span class="count">13</span></a>
+        <a class="tab" href="Revisio.dc.html">Per revisar</a>
+        <a class="tab" href="#transferencies">Transferències <span class="count">1</span></a>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+        <div class="toolbar">
+          <button type="button" class="filter is-set"><span class="ic ic-calendar" aria-hidden="true"></span>Desembre 2026<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+          <button type="button" class="filter">Categoria<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+          <button type="button" class="filter">Comerç<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+          <button type="button" class="filter">Compte<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+          <button type="button" class="filter">Etiqueta<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+          <button type="button" class="filter">Import<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+        </div>
+        <span class="t-small t-muted"><span class="num">13</span> moviments · <span class="amt">−719,74 €</span></span>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <section class="card" style="flex: 1 1 520px; min-width: 0; overflow: hidden" aria-label="Llista de moviments">
+
+          <div class="mv-day" style="border-top: 0"><span>Dijous, 10 de desembre</span><span class="amt">−13,72 €</span></div>
+          <div class="tbl-wrap"><table class="tbl mv-tbl" style="width: 100%"><tbody>
+            <tr><td style="width: 5%"><input type="checkbox" aria-label="Selecciona Farmacia Central"></td><td style="width: 51%"><div class="m"><span class="av">F</span><div class="m-body"><span class="m-name">Farmacia Central</span><span class="m-meta">Compte Personal</span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-salut)"></span>Farmàcia</span></td><td class="r" style="width: 16%"><span class="amt">−13,72 €</span></td></tr>
+          </tbody></table></div>
+
+          <div class="mv-day"><span>Dimecres, 9 de desembre</span><span class="amt">−42,94 €</span></div>
+          <div class="tbl-wrap"><table class="tbl mv-tbl" style="width: 100%"><tbody>
+            <tr><td style="width: 5%"><input type="checkbox" aria-label="Selecciona Repsol"></td><td style="width: 51%"><div class="m"><span class="av">R</span><div class="m-body"><span class="m-name">Repsol</span><span class="m-meta"><span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-transport)"></span>Combustible</span></td><td class="r" style="width: 16%"><span class="amt">−42,94 €</span></td></tr>
+          </tbody></table></div>
+
+          <div class="mv-day"><span>Dimarts, 8 de desembre</span><span class="amt">−25,54 €</span></div>
+          <div class="tbl-wrap"><table class="tbl mv-tbl" style="width: 100%"><tbody>
+            <tr><td style="width: 5%"><input type="checkbox" aria-label="Selecciona Bar el Racó"></td><td style="width: 51%"><div class="m"><span class="av">B</span><div class="m-body"><span class="m-name">Bar el Racó</span><span class="m-meta">Compte Personal</span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-oci)"></span>Bars i cafeteries</span></td><td class="r" style="width: 16%"><span class="amt">−17,13 €</span></td></tr>
+            <tr><td><input type="checkbox" aria-label="Selecciona Bar el Racó"></td><td><div class="m"><span class="av">B</span><div class="m-body"><span class="m-name">Bar el Racó</span><span class="m-meta">Compte Personal</span></div></div></td><td><span class="cat"><span class="dot" style="background: var(--cat-oci)"></span>Bars i cafeteries</span></td><td class="r"><span class="amt">−8,41 €</span></td></tr>
+          </tbody></table></div>
+
+          <div class="mv-day"><span>Dilluns, 7 de desembre</span><span class="amt">−134,68 €</span></div>
+          <div class="tbl-wrap"><table class="tbl mv-tbl" style="width: 100%"><tbody>
+            <tr class="is-selected"><td style="width: 5%"><input type="checkbox" aria-label="Selecciona Amazon EU SARL"></td><td style="width: 51%"><div class="m"><span class="av">A</span><div class="m-body"><span class="m-name">Amazon EU SARL</span><span class="m-meta"><span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-compres)"></span>Electrònica</span></td><td class="r" style="width: 16%"><span class="amt">−46,91 €</span></td></tr>
+            <tr><td><input type="checkbox" aria-label="Selecciona Farmacia Central"></td><td><div class="m"><span class="av">F</span><div class="m-body"><span class="m-name">Farmacia Central</span><span class="m-meta">Compte Personal</span></div></div></td><td><span class="cat"><span class="dot" style="background: var(--cat-salut)"></span>Farmàcia</span></td><td class="r"><span class="amt">−21,68 €</span></td></tr>
+            <tr><td><input type="checkbox" aria-label="Selecciona Repsol"></td><td><div class="m"><span class="av">R</span><div class="m-body"><span class="m-name">Repsol</span><span class="m-meta"><span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div></div></td><td><span class="cat"><span class="dot" style="background: var(--cat-transport)"></span>Combustible</span></td><td class="r"><span class="amt">−66,09 €</span></td></tr>
+          </tbody></table></div>
+
+          <div class="mv-day"><span>Dissabte, 5 de desembre</span><span class="amt">−25,52 €</span></div>
+          <div class="tbl-wrap"><table class="tbl mv-tbl" style="width: 100%"><tbody>
+            <tr><td style="width: 5%"><input type="checkbox" aria-label="Selecciona Carrefour Express"></td><td style="width: 51%"><div class="m"><span class="av">C</span><div class="m-body"><span class="m-name">Carrefour Express</span><span class="m-meta"><span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-alimentacio)"></span>Supermercat</span></td><td class="r" style="width: 16%"><span class="amt">−25,52 €</span></td></tr>
+          </tbody></table></div>
+
+          <div class="mv-day"><span>Divendres, 4 de desembre</span><span class="amt">−54,94 €</span></div>
+          <div class="tbl-wrap"><table class="tbl mv-tbl" style="width: 100%"><tbody>
+            <tr><td style="width: 5%"><input type="checkbox" aria-label="Selecciona Carrefour Express"></td><td style="width: 51%"><div class="m"><span class="av">C</span><div class="m-body"><span class="m-name">Carrefour Express</span><span class="m-meta"><span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-alimentacio)"></span>Supermercat</span></td><td class="r" style="width: 16%"><span class="amt">−29,96 €</span></td></tr>
+            <tr><td><input type="checkbox" aria-label="Selecciona Netflix"></td><td><div class="m"><span class="av">N</span><div class="m-body"><span class="m-name">Netflix International B.V.</span><span class="m-meta"><span class="badge"><span class="ic ic-repeat" aria-hidden="true"></span>Recurrent</span></span></div></div></td><td><span class="cat"><span class="dot" style="background: var(--cat-subscripcions)"></span>Subscripcions</span></td><td class="r"><span class="amt">−12,99 €</span></td></tr>
+            <tr><td><input type="checkbox" aria-label="Selecciona Spotify"></td><td><div class="m"><span class="av">S</span><div class="m-body"><span class="m-name">Spotify AB</span><span class="m-meta"><span class="badge"><span class="ic ic-repeat" aria-hidden="true"></span>Recurrent</span></span></div></div></td><td><span class="cat"><span class="dot" style="background: var(--cat-subscripcions)"></span>Subscripcions</span></td><td class="r"><span class="amt">−11,99 €</span></td></tr>
+          </tbody></table></div>
+
+          <div class="mv-day"><span>Dijous, 3 de desembre</span><span class="amt">−72,40 €</span></div>
+          <div class="tbl-wrap"><table class="tbl mv-tbl" style="width: 100%"><tbody>
+            <tr><td style="width: 5%"><input type="checkbox" aria-label="Selecciona Endesa"></td><td style="width: 51%"><div class="m"><span class="av">E</span><div class="m-body"><span class="m-name">Endesa Energia XXI</span><span class="m-meta"><span class="badge"><span class="ic ic-repeat" aria-hidden="true"></span>Recurrent</span></span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-subministraments)"></span>Electricitat</span></td><td class="r" style="width: 16%"><span class="amt">−72,40 €</span></td></tr>
+          </tbody></table></div>
+
+          <div class="mv-day"><span>Dimarts, 1 de desembre</span><span class="amt">−350,00 €</span></div>
+          <div class="tbl-wrap"><table class="tbl mv-tbl" style="width: 100%"><tbody>
+            <tr><td style="width: 5%"><input type="checkbox" aria-label="Selecciona Maria Garcia Lopez"></td><td style="width: 51%"><div class="m"><span class="av">M</span><div class="m-body"><span class="m-name">Maria Garcia Lopez</span><span class="m-meta"><span class="badge"><span class="ic ic-transfer" aria-hidden="true"></span>Transferència</span><span class="badge"><span class="ic ic-repeat" aria-hidden="true"></span>Recurrent</span></span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-habitatge)"></span>Lloguer o hipoteca</span></td><td class="r" style="width: 16%"><span class="amt">−350,00 €</span></td></tr>
+          </tbody></table></div>
+
+          <div style="display: flex; justify-content: center; padding: 14px; border-top: 1px solid var(--line)"><button type="button" class="btn btn-ghost btn-sm">Mostra novembre<span class="ic ic-sm ic-chev-down" aria-hidden="true"></span></button></div>
+        </section>
+
+        <aside class="card" style="flex: 0 1 360px; min-width: 300px; overflow: hidden" aria-label="Detall del moviment">
+          <div style="display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 16px">
+            <span class="av av-lg">A</span>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span class="t-h3" style="font-size: 16px">Amazon EU SARL</span>
+              <span class="t-caption">Dilluns, 7 de desembre · ·1234</span>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Tanca el detall"><span class="ic ic-sm ic-x" aria-hidden="true"></span></button>
+          </div>
+          <div style="padding: 0 20px 18px"><span class="t-kpi">−46,91 €</span></div>
+          <div class="mv-sec">
+            <div class="mv-kv"><span class="label">Categoria</span><button type="button" class="cat" style="justify-self: start"><span class="dot" style="background: var(--cat-compres)"></span><span class="parent">Compres ›</span> Electrònica<span class="ic ic-xs ic-chev-down" aria-hidden="true"></span></button></div>
+            <div class="mv-kv"><span class="label">Etiquetes</span><button type="button" class="cat is-empty" style="justify-self: start"><span class="ic ic-xs ic-plus" aria-hidden="true"></span>Afegeix</button></div>
+            <div class="mv-kv" style="align-items: start"><label class="label" for="mv-nota" style="padding-top: 8px">Nota</label><textarea id="mv-nota" class="textarea" style="min-height: 60px" placeholder="Per a què era?"></textarea></div>
+          </div>
+          <div class="mv-sec">
+            <span class="t-overline">Regla</span>
+            <p class="t-small t-2">Tots els moviments d'<b>Amazon EU SARL</b> van a Electrònica, en aquest espai.</p>
+            <a class="t-small" href="Configuracio.dc.html">Canvia la regla</a>
+          </div>
+          <div class="mv-sec">
+            <span class="t-overline">Del banc</span>
+            <div class="mv-kv"><span class="t-caption">Concepte</span><span class="t-small">Amazon Eu SARL</span></div>
+            <div class="mv-kv"><span class="t-caption">Compte</span><span class="t-small">Compte Personal · ES91····1330</span></div>
+          </div>
+          <div class="mv-sec" style="gap: 2px; padding: 8px 10px 10px">
+            <button type="button" class="mv-act"><span class="ic ic-sm ic-split" aria-hidden="true"></span>Divideix en parts</button>
+            <button type="button" class="mv-act"><span class="ic ic-sm ic-transfer" aria-hidden="true"></span>És una transferència entre comptes</button>
+            <button type="button" class="mv-act"><span class="ic ic-sm ic-eye-off" aria-hidden="true"></span>Deixa'l fora dels informes</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

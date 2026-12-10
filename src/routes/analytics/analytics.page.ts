@@ -5,8 +5,9 @@
 import { html } from "hono/html";
 
 import type { Html } from "../../lib/html.ts";
-import { formatMoney, money } from "../../lib/money.ts";
-import { formatDate, formatMonth } from "../../lib/time.ts";
+import { balance, estimate, money, shortDate } from "../../lib/format.ts";
+import { money as decimal } from "../../lib/money.ts";
+import { formatMonth } from "../../lib/time.ts";
 import type { BalancePoint, MonthlyBalanceChanges } from "../../services/balances.ts";
 import type { Forecast } from "../../services/forecast.ts";
 import {
@@ -59,7 +60,7 @@ export function DashboardPage(props: DashboardPageProps): Html {
     code,
     workspaceName,
     workspaceColor,
-    balance,
+    balance: amount,
     balanceDate,
     currentMonth,
     toReview,
@@ -83,13 +84,13 @@ export function DashboardPage(props: DashboardPageProps): Html {
     </header>
 
     <div class="xifres">
-      ${HeaderBalance({ balance, date: balanceDate })}
+      ${HeaderBalance({ balance: amount, date: balanceDate })}
       ${Stat({
         tag: "Aquest mes",
-        value: formatMoney(currentMonth.cleaned),
+        value: money(currentMonth.cleaned),
         to: currentMonth.cleaned.startsWith("-") ? "negatiu" : "positiu",
-        detail: html`${formatMoney(currentMonth.income)} entren ·
-        ${formatMoney(currentMonth.expenses)} surten`,
+        detail: html`${balance(currentMonth.income)} entren ·
+        ${balance(currentMonth.expenses)} surten`,
       })}
       ${Stat({
         tag: "Per revisar",
@@ -248,11 +249,11 @@ export function ReportsContent(props: ReportsContentProps): Html {
     </p>
 
     <div class="xifres">
-      ${Stat({ tag: "Ingressos", value: formatMoney(totals.income), to: "positiu" })}
-      ${Stat({ tag: "Despeses", value: formatMoney(totals.expenses), to: "negatiu" })}
+      ${Stat({ tag: "Ingressos", value: balance(totals.income), to: "positiu" })}
+      ${Stat({ tag: "Despeses", value: balance(totals.expenses), to: "negatiu" })}
       ${Stat({
         tag: "Resultat",
-        value: formatMoney(totals.cleaned),
+        value: money(totals.cleaned),
         to: totals.cleaned.startsWith("-") ? "negatiu" : "positiu",
       })}
     </div>
@@ -291,16 +292,16 @@ export function ForecastPage({ code, forecast }: ForecastPageProps): Html {
 }
 
 function forecastOutlook(forecast: Forecast): string {
-  const rate = `La despesa variable mitjana és ${formatMoney(forecast.dailySpend)} al dia.`;
+  const rate = `La despesa variable mitjana és ${estimate(forecast.dailySpend)} al dia.`;
   if (forecast.nextIncome !== null && forecast.lowPoint !== null) {
     return (
-      `${rate} Abans de l'ingrés del ${formatDate(forecast.nextIncome.day)} ` +
-      `(${formatMoney(forecast.nextIncome.amount)}), el punt més baix previst és ` +
-      `${formatMoney(forecast.lowPoint.amount)} el ${formatDate(forecast.lowPoint.day)}.`
+      `${rate} Abans de l'ingrés del ${shortDate(forecast.nextIncome.day)} ` +
+      `(${money(forecast.nextIncome.amount)}), el punt més baix previst és ` +
+      `${estimate(forecast.lowPoint.amount)} el ${shortDate(forecast.lowPoint.day)}`
     );
   }
   if (forecast.lowPoint !== null) {
-    return `${rate} El punt més baix previst és ${formatMoney(forecast.lowPoint.amount)} el ${formatDate(forecast.lowPoint.day)}.`;
+    return `${rate} El punt més baix previst és ${estimate(forecast.lowPoint.amount)} el ${shortDate(forecast.lowPoint.day)}`;
   }
   return rate;
 }
@@ -314,8 +315,8 @@ export function ForecastContent({
 }): Html {
   const last = forecast.points[forecast.points.length - 1];
   const finalBalance = last?.expected ?? forecast.openingBalance;
-  const difference = money(finalBalance).minus(money(forecast.openingBalance));
-  const differenceText = `${difference.isPositive() ? "+" : ""}${formatMoney(difference)}`;
+  const difference = decimal(finalBalance).minus(decimal(forecast.openingBalance));
+  const differenceText = money(difference);
 
   return html`<div id="previsio-contingut">
     <div class="dues-columnes previsio-cap">
@@ -334,9 +335,9 @@ export function ForecastContent({
           forecast.firstOverdraft !== null
             ? html`<p class="avis-fort" role="alert">
               Amb aquest ritme, el saldo baixaria a
-              <strong>${formatMoney(forecast.firstOverdraftAmount)}</strong> el
-              <strong>${formatDate(forecast.firstOverdraft)}</strong>, per sota del
-              llindar de ${formatMoney(forecast.threshold)}.
+              <strong>${estimate(forecast.firstOverdraftAmount)}</strong> el
+              <strong>${shortDate(forecast.firstOverdraft)}</strong>, per sota del
+              llindar de ${balance(forecast.threshold)}.
             </p>`
             : ""
         }
@@ -363,11 +364,11 @@ export function ForecastContent({
       </div>
 
       <div class="xifres previsio-xifres">
-        ${Stat({ tag: "Saldo d'avui", value: formatMoney(forecast.openingBalance) })}
-        ${Stat({ tag: "Llindar de descobert", value: formatMoney(forecast.threshold) })}
+        ${Stat({ tag: "Saldo d'avui", value: balance(forecast.openingBalance) })}
+        ${Stat({ tag: "Llindar de descobert", value: balance(forecast.threshold) })}
         ${Stat({
           tag: `D'aquí a ${forecast.horizonDays} dies`,
-          value: formatMoney(finalBalance),
+          value: estimate(finalBalance),
           to: difference.isNegative() ? "negatiu" : difference.isPositive() ? "positiu" : "",
           detail: difference.isZero() ? "igual que avui" : `${differenceText} respecte d'avui`,
         })}

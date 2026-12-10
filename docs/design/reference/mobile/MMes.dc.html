@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Més</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mx-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font:500 15px/20px var(--font-ui)}
+.mx-row:last-child{border-bottom:0}
+.mx-row > .ic:first-child{color:var(--ink-3)}
+.mx-row .chev{margin-left:auto;color:var(--ink-4)}
+</style>
+</helmet>
+<div class="app phone" style="--espai: #2563EB">
+  <div class="m-top" style="padding-bottom: 8px"><h1 class="t-h1">Més</h1></div>
+
+  <div class="m-scroll" style="gap: 14px">
+    <section aria-label="Espais" style="display: flex; flex-direction: column; gap: 8px">
+      <span class="t-overline" style="padding: 0 4px">Espai</span>
+      <div class="card" style="overflow: hidden">
+        <a class="mx-row" href="MInici.dc.html" style="background: var(--primary-soft)"><span class="dot dot-lg" style="background: var(--espai-personal)"></span><span style="flex: 1">Personal</span><span class="amt t-small">2.840,15 €</span><span class="ic ic-check" aria-hidden="true" style="color: var(--primary)"></span></a>
+        <a class="mx-row" href="MRevisio.dc.html"><span class="dot dot-lg" style="background: var(--espai-pardals)"></span><span style="flex: 1">Pardals</span><span class="count">7</span><span class="amt t-small">1.275,00 €</span><span style="width: 18px"></span></a>
+        <a class="mx-row" href="#"><span class="dot dot-lg" style="background: var(--espai-calella)"></span><span style="flex: 1">Calella</span><span class="amt t-small">610,40 €</span><span style="width: 18px"></span></a>
+      </div>
+    </section>
+
+    <div class="card" style="overflow: hidden">
+      <a class="mx-row" href="#"><span class="ic ic-bars" aria-hidden="true"></span>Informes<span class="ic ic-sm ic-chev-right chev" aria-hidden="true"></span></a>
+      <a class="mx-row" href="#"><span class="ic ic-bell" aria-hidden="true"></span>Avisos<span class="ic ic-sm ic-chev-right chev" aria-hidden="true"></span></a>
+      <a class="mx-row" href="#"><span class="ic ic-chat" aria-hidden="true"></span>Xat<span class="ic ic-sm ic-chev-right chev" aria-hidden="true"></span></a>
+      <a class="mx-row" href="#"><span class="ic ic-sliders" aria-hidden="true"></span>Configuració de Personal<span class="ic ic-sm ic-chev-right chev" aria-hidden="true"></span></a>
+    </div>
+
+    <div class="card" style="overflow: hidden">
+      <a class="mx-row" href="#"><span class="ic ic-shield" aria-hidden="true"></span><span style="display: flex; flex-direction: column"><span>Administració</span><span class="t-caption" style="font-weight: 400">Bancs, accés i tasques</span></span><span class="ic ic-sm ic-chev-right chev" aria-hidden="true"></span></a>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 12px; padding: 4px 4px">
+      <span class="av av-round" style="background: var(--ink); color: #fff">E</span>
+      <span style="flex: 1; display: flex; flex-direction: column"><span style="font: 500 15px/20px var(--font-ui)">Etor</span><span class="t-caption">etor@exemple.cat</span></span>
+      <button type="button" class="btn btn-lg btn-ghost"><span class="ic ic-logout" aria-hidden="true"></span>Surt</button>
+    </div>
+  </div>
+
+  <dc-import name="MTabBar" active="mes" pending="7" hint-size="390px,84px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -21,6 +21,7 @@
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 
+import { espaiUi } from "../lib/espai-color.ts";
 import { db } from "./client.ts";
 
 /** Alembic's head at the time of the stack change. */
@@ -111,7 +112,48 @@ export async function applyMigrations(): Promise<void> {
   }
 
   await migrate(db, { migrationsFolder: "drizzle" });
+  await backfillColorUi();
   console.info("[migracions] al dia.");
+}
+
+const HEX = /^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$/;
+
+/**
+ * `color_ui` is the contrast-safe fill. The SQL migration only adds the
+ * nullable column: OKLab does not run in SQL, and `NOT NULL` would fail while
+ * rows exist. This fills every null and then sets the constraint, before any
+ * request is accepted.
+ */
+async function backfillColorUi(): Promise<void> {
+  if (!(await exists("ledgers"))) return;
+
+  const column = await db.execute<{ present: boolean }>(sql`
+    select exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'ledgers'
+        and column_name = 'color_ui'
+    ) as present
+  `);
+  if (!column[0]?.present) return;
+
+  const pending = await db.execute<{ id: number; color: string }>(sql`
+    select id, color from ledgers where color_ui is null
+  `);
+  for (const row of pending) {
+    const ui = HEX.test(row.color) ? espaiUi(row.color) : "#14161B";
+    await db.execute(sql`update ledgers set color_ui = ${ui} where id = ${row.id}`);
+  }
+
+  const nullable = await db.execute<{ is_nullable: string }>(sql`
+    select is_nullable from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'ledgers'
+      and column_name = 'color_ui'
+  `);
+  if (nullable[0]?.is_nullable === "YES") {
+    await db.execute(sql`alter table ledgers alter column color_ui set not null`);
+  }
 }
 
 // Runnable directly, for deployments and for CI: `bun run src/db/migrate.ts`.
