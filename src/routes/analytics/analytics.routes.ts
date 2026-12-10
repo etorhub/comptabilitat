@@ -30,6 +30,7 @@ import {
   categoryBreakdown,
   merchantBreakdown,
   monthlySeries,
+  transferSummary,
 } from "../../services/reports.ts";
 import {
   ReportsContent,
@@ -131,16 +132,25 @@ async function reportData(ledgerId: number, query: Record<string, string>) {
   const filters = reportFiltersSchema.parse(query);
   const [des, to] = reportRange(filters, todayLocal());
 
-  const [totals, monthly, expensesPerCategory, incomeByCategory, merchantList] =
+  const [totals, monthly, expensesPerCategory, incomeByCategory, merchantList, transfers] =
     await Promise.all([
       incomeAndExpenses([ledgerId], des, to),
       monthlySeries([ledgerId], des, to),
       categoryBreakdown([ledgerId], des, to, true),
       categoryBreakdown([ledgerId], des, to, false),
       merchantBreakdown([ledgerId], des, to, 10),
+      transferSummary([ledgerId], des, to),
     ]);
 
-  return { filters, totals, monthly, expensesPerCategory, incomeByCategory, merchantList };
+  return {
+    filters,
+    totals,
+    monthly,
+    expensesPerCategory,
+    incomeByCategory,
+    merchantList,
+    transfers,
+  };
 }
 
 analyticsRoutes.get("/informes", async (c) => {

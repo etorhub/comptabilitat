@@ -50,16 +50,15 @@ teu Personal, i el nom d'un comerç sovint és el nom d'una persona (transferèn
 
 ## Diners que passen d'un espai a l'altre
 
-Si mous 400 € de Personal a Calella, es veuen **dues vegades i per separat**: com una
-sortida de 400 € a Personal i com una entrada de 400 € a Calella. No s'aparellen ni
-desapareixen dels informes.
+Un traspàs entre dos comptes que aquesta instal·lació coneix no és ni un ingrés ni una
+despesa. El banc en diu «transferència» també d'un lloguer: això sí que és una despesa,
+perquè l'altre compte no és d'aquí.
 
-És el que toca amb comptabilitats separades: per a qui mira Calella, aquells diners han
-entrat de debò, i d'on venen no és cosa seva.
-
-Els traspassos **sí** que s'aparellen quan són entre dos comptes **del mateix espai**: si
-Personal té dos comptes i mous diners d'un a l'altre, això no és ni ingrés ni despesa i
-queda fora dels informes.
+Si els dos comptes són **del mateix espai**, el moviment desapareix dels informes. Si són
+de dos espais (400 € de Personal a Calella), també surt dels ingressos, de les despeses i
+dels desglossaments, i cada espai el veu a la seva línia de **Traspassos**: −400 € a
+Personal i +400 € a Calella. El resultat (ingressos menys despeses) no hi suma els
+traspassos. L'informe diu quant s'ha deixat fora.
 
 ## Moure un compte d'espai
 

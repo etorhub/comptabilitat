@@ -5,7 +5,7 @@
  * taken out of the route and put here.
  */
 
-import { and, count, eq, isNotNull, sum } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, sum } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import {
@@ -61,7 +61,15 @@ async function rollupStats(ledgerId: number): Promise<Map<number, [number, Money
       total: sum(transactions.amount),
     })
     .from(transactions)
-    .where(and(eq(transactions.ledgerId, ledgerId), isNotNull(transactions.categoryId)))
+    .where(
+      and(
+        eq(transactions.ledgerId, ledgerId),
+        isNotNull(transactions.categoryId),
+        // A paired transfer is not spending on this category, even when the
+        // row kept a category someone had already chosen.
+        isNull(transactions.transferGroupId),
+      ),
+    )
     .groupBy(transactions.categoryId);
 
   const ownOnes = new Map<number, [number, MoneyString]>();

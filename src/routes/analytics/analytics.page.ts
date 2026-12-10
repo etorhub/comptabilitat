@@ -9,11 +9,13 @@ import { formatMoney, money } from "../../lib/money.ts";
 import { formatDate } from "../../lib/time.ts";
 import type { BalancePoint, MonthlyBalanceChanges } from "../../services/balances.ts";
 import type { Forecast } from "../../services/forecast.ts";
-import type {
-  IncomeAndExpenses,
-  MonthlyPoint,
-  CategoryPart,
-  MerchantPart,
+import {
+  describeTransfers,
+  type IncomeAndExpenses,
+  type MonthlyPoint,
+  type CategoryPart,
+  type MerchantPart,
+  type TransferSummary,
 } from "../../services/reports.ts";
 import {
   CategoryChart,
@@ -123,6 +125,7 @@ export interface ReportsPageProps {
   expensesPerCategory: CategoryPart[];
   incomeByCategory: CategoryPart[];
   merchantList: MerchantPart[];
+  transfers: TransferSummary;
 }
 
 export function ReportsPage(props: ReportsPageProps): Html {
@@ -136,6 +139,7 @@ export function ReportsPage(props: ReportsPageProps): Html {
     expensesPerCategory,
     incomeByCategory,
     merchantList,
+    transfers,
   } = props;
 
   return html`
@@ -179,6 +183,7 @@ export function ReportsPage(props: ReportsPageProps): Html {
       expensesPerCategory,
       incomeByCategory,
       merchantList,
+      transfers,
     })}
   ` as Html;
 }
@@ -191,6 +196,7 @@ export interface ReportsContentProps {
   expensesPerCategory: CategoryPart[];
   incomeByCategory: CategoryPart[];
   merchantList: MerchantPart[];
+  transfers: TransferSummary;
 }
 
 export function ReportsContent(props: ReportsContentProps): Html {
@@ -202,7 +208,9 @@ export function ReportsContent(props: ReportsContentProps): Html {
     expensesPerCategory,
     incomeByCategory,
     merchantList,
+    transfers,
   } = props;
+  const transferNote = describeTransfers(transfers);
   // Inside the swapped piece, so they follow the filters: what you download is
   // what you are looking at.
   const query = reportFiltersToQuery(filters);
@@ -222,6 +230,8 @@ export function ReportsContent(props: ReportsContentProps): Html {
         to: totals.cleaned.startsWith("-") ? "negatiu" : "positiu",
       })}
     </div>
+
+    ${transferNote ? html`<p class="text-suau">${transferNote}</p>` : ""}
 
     ${MonthlyChart(monthly)} ${MerchantChart(merchantList)}
 

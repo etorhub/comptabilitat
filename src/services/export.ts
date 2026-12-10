@@ -15,7 +15,12 @@ import PDFDocument from "pdfkit";
 
 import { money, formatMoney } from "../lib/money.ts";
 import type { TransactionView } from "./transactions.ts";
-import type { MonthlyPoint, CategoryPart } from "./reports.ts";
+import {
+  describeTransfers,
+  type MonthlyPoint,
+  type CategoryPart,
+  type TransferSummary,
+} from "./reports.ts";
 
 const COLUMNS: [string, number][] = [
   ["Data", 12],
@@ -93,6 +98,7 @@ function header(full: ExcelJS.Worksheet, columns: [string, number][]): void {
 export async function summaryToXlsx(
   monthly: MonthlyPoint[],
   categories: CategoryPart[],
+  transfers?: TransferSummary,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Comptabilitat";
@@ -113,6 +119,9 @@ export async function summaryToXlsx(
     ]);
   }
   for (const col of [2, 3, 4]) months.getColumn(col).numFmt = '#,##0.00 "€"';
+
+  const note = transfers ? describeTransfers(transfers) : null;
+  if (note) months.addRow([note]);
 
   const cats = workbook.addWorksheet("Categories");
   header(cats, [
@@ -149,6 +158,8 @@ export interface ReportData {
   cleaned: string;
   monthly: MonthlyPoint[];
   categories: CategoryPart[];
+  /** What paired transfers took out of the totals. Omitted when there are none. */
+  transfersNote?: string | null;
 }
 
 export function reportToPdf(data: ReportData): Promise<Uint8Array<ArrayBuffer>> {
@@ -185,6 +196,10 @@ export function reportToPdf(data: ReportData): Promise<Uint8Array<ArrayBuffer>> 
     for (const [tag, value] of summary) {
       doc.font("Helvetica").fillColor("#64748b").text(tag, { continued: true });
       doc.font("Helvetica-Bold").fillColor("#0f172a").text(`   ${value}`, { align: "right" });
+    }
+    if (data.transfersNote) {
+      doc.moveDown(0.6);
+      doc.font("Helvetica").fontSize(10).fillColor("#64748b").text(data.transfersNote);
     }
     doc.moveDown(1.2);
 

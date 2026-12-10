@@ -215,7 +215,7 @@ export const transactions = pgTable(
     categoryConfidence: doublePrecision("category_confidence"),
     needsReview: boolean("needs_review").notNull(),
     appliedRuleId: integer("applied_rule_id"),
-    /** Pairs the two legs of a transfer within the same workspace. */
+    /** Pairs the two legs of a transfer between accounts this installation holds. */
     transferGroupId: varchar("transfer_group_id", { length: 64 }),
     notes: text().notNull(),
     tags: varchar({ length: 40 }).array().notNull(),

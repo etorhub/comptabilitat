@@ -11,11 +11,11 @@
  * which does the same over a `date` column and ties us less to the engine.
  */
 
-import { and, count, eq, inArray, isNull, sql, sum, type SQL } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNull, lte, sql, sum, type SQL } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import { categories, merchants, transactions } from "../db/schema/index.ts";
-import { Decimal, money, toMoneyString, type MoneyString } from "../lib/money.ts";
+import { Decimal, formatMoney, money, toMoneyString, type MoneyString } from "../lib/money.ts";
 import { todayLocal } from "../lib/time.ts";
 import { countableTransactions } from "./filters.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
@@ -243,6 +243,86 @@ export async function merchantBreakdown(
     amount: toMoneyString(money(f.amount)),
     transactions: f.transactionCount,
   }));
+}
+
+export interface TransferSummary {
+  /**
+   * Cross-workspace transfers only, signed. Positive means money arrived
+   * from another workspace. A pair inside one workspace stays at zero: it is
+   * not a line of its own.
+   */
+  traspassos: MoneyString;
+  /** Income removed from the totals because it was a transfer. */
+  incomeLeftOut: MoneyString;
+  /** Expenses removed from the totals because they were a transfer. Positive. */
+  expensesLeftOut: MoneyString;
+}
+
+const EMPTY_TRANSFERS: TransferSummary = {
+  traspassos: "0.00",
+  incomeLeftOut: "0.00",
+  expensesLeftOut: "0.00",
+};
+
+/**
+ * How much paired transfers took out of this report, and the cross-workspace
+ * part of that, which the page shows on its own line.
+ *
+ * Same-workspace and cross-workspace pairs both carry `transfer_group_id`,
+ * so `countableTransactions` has already dropped them from income, expenses
+ * and the breakdowns. This reads those rows back.
+ */
+export async function transferSummary(
+  ledgerIds: number[],
+  dateFrom: string | null,
+  dateTo: string | null,
+): Promise<TransferSummary> {
+  if (ledgerIds.length === 0) return EMPTY_TRANSFERS;
+
+  const otherWorkspace = sql`exists (
+    select 1 from transactions as altre
+    where altre.transfer_group_id = ${transactions.transferGroupId}
+      and altre.ledger_id <> ${transactions.ledgerId}
+  )`;
+
+  const [row] = await db
+    .select({
+      income: sql<string>`coalesce(sum(case when ${transactions.amount} > 0 then ${transactions.amount} else 0 end), 0)`,
+      expenses: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 then -${transactions.amount} else 0 end), 0)`,
+      traspassos: sql<string>`coalesce(sum(case when ${otherWorkspace} then ${transactions.amount} else 0 end), 0)`,
+    })
+    .from(transactions)
+    .where(
+      and(
+        inArray(transactions.ledgerId, ledgerIds),
+        eq(transactions.status, "booked"),
+        eq(transactions.isExcluded, false),
+        sql`${transactions.transferGroupId} is not null`,
+        dateFrom == null ? undefined : gte(effectiveReportingDate, dateFrom),
+        dateTo == null ? undefined : lte(effectiveReportingDate, dateTo),
+      ),
+    );
+
+  return {
+    traspassos: toMoneyString(money(row?.traspassos ?? "0")),
+    incomeLeftOut: toMoneyString(money(row?.income ?? "0")),
+    expensesLeftOut: toMoneyString(money(row?.expenses ?? "0")),
+  };
+}
+
+/** The sentence Informes, the PDF and the spreadsheet use. Null when nothing was left out. */
+export function describeTransfers(summary: TransferSummary): string | null {
+  if (money(summary.incomeLeftOut).isZero() && money(summary.expensesLeftOut).isZero()) {
+    return null;
+  }
+
+  let text =
+    `S'han deixat fora ${formatMoney(summary.expensesLeftOut)} de despeses ` +
+    `i ${formatMoney(summary.incomeLeftOut)} d'ingressos, perquè són traspassos entre comptes d'aquesta instal·lació.`;
+  if (!money(summary.traspassos).isZero()) {
+    text += ` Entre espais: ${formatMoney(summary.traspassos)}.`;
+  }
+  return text;
 }
 
 export async function countPendingReview(ledgerIds: number[]): Promise<number> {
