@@ -95,6 +95,49 @@
   --touch-min: 44px; /* cada objectiu de tacte a l'iOS/mobil */
 }
 
+/*
+ * The names above are the light paper palette. Pages that still use them
+ * (`superficie`, the rules, the secondary ink) sit inside the new shell, so
+ * in the dark they have to follow the tokens or a card stays a white island
+ * with light chart text on it. The light values above do not change: this
+ * only applies when the page is actually dark.
+ */
+[data-theme="dark"] {
+  --paper: var(--surface);
+  --paper-sunken: var(--bg);
+  --paper-raised: var(--surface-2);
+  --ink-70: var(--ink-2);
+  --ink-55: var(--ink-3);
+  --ink-40: var(--ink-4);
+  --rule-strong: var(--line-2);
+  --rule: var(--line);
+  --rule-soft: var(--line);
+  --rule-control: var(--line-2);
+  --shadow-raised: var(--shadow-1);
+  --accent-ink: var(--info-ink);
+  --accent-wash: var(--info-soft);
+  --accent-line: var(--info-line);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: var(--surface);
+    --paper-sunken: var(--bg);
+    --paper-raised: var(--surface-2);
+    --ink-70: var(--ink-2);
+    --ink-55: var(--ink-3);
+    --ink-40: var(--ink-4);
+    --rule-strong: var(--line-2);
+    --rule: var(--line);
+    --rule-soft: var(--line);
+    --rule-control: var(--line-2);
+    --shadow-raised: var(--shadow-1);
+    --accent-ink: var(--info-ink);
+    --accent-line: var(--info-line);
+    --accent-wash: var(--info-soft);
+  }
+}
+
 body {
   background: var(--paper);
   color: var(--ink);
