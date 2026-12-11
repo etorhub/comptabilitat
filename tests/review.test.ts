@@ -432,6 +432,59 @@ describe("accepting a comerç", () => {
   });
 });
 
+describe("the category menu", () => {
+  test("an unticked row changes only that moviment", async () => {
+    const shop = await merchant(personalId, "MERCADONA");
+    const supermercat = await category(personalId);
+    const restaurants = await category(personalId, "restauracio-restaurants");
+    const pending = await movement({ merchantId: shop.id });
+    const decided = await movement({
+      merchantId: shop.id,
+      day: "2026-11-18",
+      categoryId: restaurants.id,
+      categorySource: "user",
+      needsReview: false,
+    });
+
+    const res = await send(`/e/personal/moviments/${String(pending.id)}/categoria`, {
+      category_id: String(supermercat.id),
+      recorda_comerc: "0",
+    });
+    expect(res.status).toBe(200);
+
+    expect((await readTx(pending.id)).categoryId).toBe(supermercat.id);
+    expect((await readTx(decided.id)).categoryId).toBe(restaurants.id);
+    expect((await readMerchant(shop.id)).defaultCategoryId).toBeNull();
+  });
+
+  test("Crea i aplica inherits the parent's colour and kind", async () => {
+    const shop = await merchant(personalId, "MERCADONA");
+    const parent = await category(personalId, "alimentacio");
+    const pending = await movement({ merchantId: shop.id });
+
+    const res = await send("/e/personal/moviments/menu/crea", {
+      nom: "Formatge",
+      pare: String(parent.id),
+      origen: "moviment",
+      moviment: String(pending.id),
+      recorda_comerc: "0",
+    });
+    expect(res.status).toBe(200);
+
+    const [created] = await db
+      .select()
+      .from(categories)
+      .where(and(eq(categories.ledgerId, personalId), eq(categories.name, "Formatge")));
+    expect(created).toBeTruthy();
+    if (!created) return;
+    expect(created.kind).toBe(parent.kind);
+    expect(created.color).toBe(parent.color);
+    expect(created.parentId).toBe(parent.id);
+    expect((await readTx(pending.id)).categoryId).toBe(created.id);
+    expect((await readMerchant(shop.id)).isConfirmed).toBe(false);
+  });
+});
+
 describe("accepting every proposal", () => {
   test("skips rows with no proposal, and Desfés restores until it expires", async () => {
     const withProposal = await merchant(personalId, "MERCADONA");

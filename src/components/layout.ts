@@ -153,6 +153,7 @@ export function Layout(props: LayoutProps): Html {
         <script src="${staticHref("htmx.min.js")}" defer></script>
         <script src="${staticHref("echarts.min.js")}" defer></script>
         <script src="${staticHref("grafics.js")}" defer></script>
+        <script src="${staticHref("revisio.js")}" defer></script>
       </head>
       <body
         class="${admin ? "app is-admin" : "app"}"

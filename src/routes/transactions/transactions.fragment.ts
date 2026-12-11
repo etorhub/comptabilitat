@@ -26,11 +26,13 @@ import { oobAttributes, oobWrapper } from "../../lib/oob.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import {
   alsoLabel,
+  leavesOf,
   progressLabel,
   progressPercent,
   reviewAnswer,
   reviewDateSpan,
   willApply,
+  type CatalogCategory,
   type ReviewGroup,
 } from "../../services/review-group.ts";
 import type { TransactionView, TransactionsPage } from "../../services/transactions.ts";
@@ -295,105 +297,40 @@ export interface RowProps {
   transaction: TransactionView;
   groups: CategoryGroup[];
   canEdit: boolean;
-  /** Show the dropdown even when there is already a category (inline edit). */
-  editingCategory?: boolean;
   knownTags?: string[];
 }
 
-const iconPencil = html`<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="14"
-  height="14"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
-  aria-hidden="true"
->
-  <path d="M12 20h9" />
-  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-</svg>`;
-
-function CategoryCell({
-  code,
-  transaction,
-  groups,
-  canEdit,
-  editingCategory = false,
-}: RowProps): Html {
-  const base = `/e/${code}/moviments/${transaction.id}`;
+function CategoryCell({ code, transaction, canEdit }: Omit<RowProps, "groups">): Html {
   const origin = Origin[transaction.categorySource];
-  const showSelect = canEdit && (editingCategory || transaction.categoryId === null);
-
-  if (!canEdit) {
-    return html`
-      ${transaction.categoryName ?? html`<span class="text-suau">—</span>`}
-      <span class="origen etiqueta etiqueta-suau" title="${origin.title}">${origin.text}</span>
-      ${
-        transaction.needsReview
-          ? html`<span class="etiqueta" title="Cal que algu ho confirmi">per revisar</span>`
-          : ""
-      }
-    ` as Html;
-  }
-
-  if (showSelect) {
-    return html`
-      ${Select({
-        name: "category_id",
-        id: `categoria-${transaction.id}`,
-        tag: `Categoria de ${transaction.description}`,
-        value: transaction.categoryId,
-        groups,
-        empty: "— sense classificar —",
-        attributes: `hx-post="${base}/categoria" hx-target="#moviment-${transaction.id}" hx-swap="outerHTML" hx-trigger="change"`,
-      })}
-      ${
-        editingCategory
-          ? html`<button
-            type="button"
-            class="boto boto-discret"
-            hx-get="${base}/fragment/fila"
-            hx-target="#moviment-${transaction.id}"
-            hx-swap="outerHTML"
-          >
-            Cancel·la
-          </button>`
-          : ""
-      }
-      ${
-        transaction.needsReview
-          ? html`<span class="etiqueta" title="Cal que algu ho confirmi">per revisar</span>`
-          : ""
-      }
-    ` as Html;
-  }
+  const chip = transaction.categoryName
+    ? CategoryChip({
+        name: transaction.categoryName,
+        state: transaction.categorySource === "llm" ? "suggested" : "picked",
+        icon: transaction.categorySource === "llm" ? "bulb" : undefined,
+      })
+    : CategoryChip({ name: "Sense categoria", state: "empty" });
+  const comerç = transaction.merchantName ?? "";
 
   return html`
-    <span class="categoria-compacta">
-      ${
-        transaction.categoryName
-          ? CategoryChip({
-              name: transaction.categoryName,
-              state: transaction.categorySource === "llm" ? "suggested" : "picked",
-              icon: transaction.categorySource === "llm" ? "bulb" : undefined,
-            })
-          : CategoryChip({ name: "Sense categoria", state: "empty" })
-      }
-      <button
-        type="button"
-        class="boto-icona"
-        aria-label="Edita la categoria"
-        title="Edita la categoria"
-        hx-get="${base}/fragment/categoria"
-        hx-target="#moviment-${transaction.id}"
-        hx-swap="outerHTML"
-      >
-        ${iconPencil}
-      </button>
-    </span>
+    ${
+      canEdit
+        ? html`<button
+            type="button"
+            class="menu-obre"
+            data-obre-menu
+            data-origen="moviment"
+            data-codi="${code}"
+            data-moviment="${String(transaction.id)}"
+            data-comerc="${comerç}"
+            data-recorda="0"
+            data-nota-si="Es recordarà per a aquest comerç, dins d'aquest espai."
+            data-nota-no="Sense marcar, només canvia aquest moviment."
+          >
+            ${chip}
+          </button>`
+        : chip
+    }
+    <span class="origen etiqueta etiqueta-suau" title="${origin.title}">${origin.text}</span>
     ${
       transaction.needsReview
         ? html`<span class="etiqueta" title="Cal que algu ho confirmi">per revisar</span>`
@@ -402,20 +339,13 @@ function CategoryCell({
   ` as Html;
 }
 
-export function Row({
-  code,
-  transaction,
-  groups,
-  canEdit,
-  editingCategory = false,
-  knownTags = [],
-}: RowProps): Html {
+export function Row({ code, transaction, canEdit, knownTags = [] }: RowProps): Html {
   const base = `/e/${code}/moviments/${transaction.id}`;
   const negative = transaction.amount.startsWith("-");
 
   return html`<tr
     id="moviment-${transaction.id}"
-    class="${transaction.isExcluded ? "exclos" : ""}${editingCategory ? " editant-categoria" : ""}"
+    class="${transaction.isExcluded ? "exclos" : ""}"
   >
     ${
       canEdit
@@ -528,7 +458,7 @@ export function Row({
     </td>
 
     <td class="cel-categoria" data-etiqueta="Categoria">
-      ${CategoryCell({ code, transaction, groups, canEdit, editingCategory })}
+      ${CategoryCell({ code, transaction, canEdit })}
     </td>
 
     <td class="dreta ${negative ? "negatiu" : "positiu"}" data-etiqueta="Import">
@@ -868,10 +798,18 @@ export function ReviewRegion(props: ReviewRegionProps): Html {
   const proposals = groups.filter((group) => group.proposal !== null).length;
   const percent = progressPercent(fets, groups.length);
   const focused = groups[0];
+  const place = fets + 1;
+  const total = fets + groups.length;
 
-  return html`<div id="revisio">
+  return html`<div
+    id="revisio"
+    data-codi="${code}"
+    data-espai="${espai}"
+    data-fets="${String(fets)}"
+  >
     <div class="revisio-cap">
       <div>
+        <p class="revisio-index">${espai} · comerç ${String(place)} de ${String(total)}</p>
         <p class="revisio-resposta">${reviewAnswer(movements, groups.length)}</p>
         <p class="t-small t-muted">
           El model local proposa i tu decideixes. El que confirmis s'aplica a tot el comerç, dins
@@ -951,6 +889,7 @@ function ReviewMerchantRow(props: {
     data-pare="${parent}"
     data-n="${String(group.movements.length)}"
     data-frase="${phrase}"
+    data-pot-recordar="${group.canShare ? "1" : "0"}"
     tabindex="-1"
   >
     <span class="av">${initialOf(group.displayName)}</span>
@@ -998,7 +937,16 @@ function ReviewMerchantRow(props: {
               )}
               ${
                 canEdit
-                  ? html`<button type="button" class="alt" data-obre-menu>Una altra…</button>`
+                  ? html`<button
+                      type="button"
+                      class="alt"
+                      data-obre-menu
+                      data-origen="revisio"
+                      data-recorda="1"
+                    >
+                      <span class="revisio-altra-curt">Una altra…</span>
+                      <span class="revisio-altra-llarg">Una altra categoria</span>
+                    </button>`
                   : ""
               }
             </div>`
@@ -1007,7 +955,20 @@ function ReviewMerchantRow(props: {
               state: "empty",
               icon: "plus",
             })}
-            ${canEdit ? html`<button type="button" class="btn btn-sm" data-obre-menu>Tria…</button>` : ""}`
+            ${
+              canEdit
+                ? html`<button
+                    type="button"
+                    class="btn btn-sm"
+                    data-obre-menu
+                    data-origen="revisio"
+                    data-recorda="1"
+                  >
+                    <span class="revisio-altra-curt">Tria…</span>
+                    <span class="revisio-altra-llarg">Una altra categoria</span>
+                  </button>`
+                : ""
+            }`
       }
     </div>
     ${Amount(group.amount)}
@@ -1028,10 +989,17 @@ function ReviewMerchantRow(props: {
               name="category_id"
               value="${String(proposal.id)}"
             >
-              Accepta ${focus ? html`<span class="kbd">↵</span>` : ""}
+              <span class="revisio-accepta-curt">Accepta</span>
+              ${proposal ? html`<span class="revisio-accepta-nom">${proposal.name}</span>` : ""}
+              ${focus ? html`<span class="kbd">↵</span>` : ""}
             </button>
           </form>`
         : html`<span></span>`
+    }
+    ${
+      canEdit
+        ? html`<button type="button" class="btn btn-sm revisio-salta" data-salta>Salta</button>`
+        : ""
     }
   </article>` as Html;
 }
@@ -1082,7 +1050,7 @@ function ReviewPanel(props: { espai: string; group: ReviewGroup; others: string[
 }
 
 function ReviewShortcuts(): Html {
-  return html`<section class="card card-pad" aria-label="Dreceres de teclat">
+  return html`<section class="card card-pad revisio-dreceres" aria-label="Dreceres de teclat">
     <span class="t-overline">${Icon("keyboard", "sm")}Dreceres</span>
     <div class="revisio-tecla">
       <span><span class="kbd">J</span><span class="kbd">K</span></span>Següent · anterior
@@ -1118,6 +1086,121 @@ export function UndoToast(props: {
       </form>
     </div>
   </div>` as Html;
+}
+
+/**
+ * The category menu. One dialog for Per revisar and for every Moviments chip.
+ * Search, keys and the phone sheet are in `public/revisio.js`; this is the tree.
+ */
+export function CategoryMenu(props: {
+  catalog: CatalogCategory[];
+  recents: CatalogCategory[];
+  oob?: boolean;
+}): Html {
+  const top = props.catalog.filter(
+    (category) => category.parentId === null && category.kind !== "transfer",
+  );
+  const leaves = leavesOf(props.catalog).filter((category) => category.kind !== "transfer");
+  const childrenOf = new Map<number, CatalogCategory[]>();
+  for (const leaf of leaves) {
+    if (leaf.parentId === null) continue;
+    const list = childrenOf.get(leaf.parentId);
+    if (list) list.push(leaf);
+    else childrenOf.set(leaf.parentId, [leaf]);
+  }
+  const branches = top.filter((parent) => (childrenOf.get(parent.id) ?? []).length > 0);
+  const topLeaves = leaves.filter((leaf) => leaf.parentId === null);
+
+  return html`<dialog
+    ${oobAttributes("menu-categoria", props.oob ?? false)}
+    class="menu-categoria"
+    closedby="any"
+    aria-labelledby="menu-categoria-titol"
+  >
+    <p id="menu-categoria-titol" class="t-overline">Categoria</p>
+    <input
+      id="menu-categoria-cerca"
+      class="input"
+      type="search"
+      placeholder="Cerca una categoria"
+      autocomplete="off"
+      autofocus
+    />
+    <div class="menu-recents">
+      ${props.recents.slice(0, 6).map(
+        (category, index) => html`<button
+          type="button"
+          class="menu-fila"
+          data-fulla
+          data-recent
+          data-tecla="${String(index + 1)}"
+          data-categoria="${String(category.id)}"
+          data-nom="${category.name}"
+          data-pare="${category.parentName ?? ""}"
+        >
+          <span class="kbd">${String(index + 1)}</span>${
+            category.parentName
+              ? html`<span class="parent">${category.parentName} ›</span>`
+              : ""
+          }${category.name}
+        </button>`,
+      )}
+    </div>
+    <div class="menu-arbre">
+      ${branches.map((parent) => {
+        const children = childrenOf.get(parent.id) ?? [];
+        return html`<div class="menu-branca" data-branca data-nom="${parent.name}">
+          <p class="menu-pare">${parent.name}</p>
+          ${children.map(
+            (category) => html`<button
+              type="button"
+              class="menu-fila"
+              data-fulla
+              data-categoria="${String(category.id)}"
+              data-nom="${category.name}"
+              data-pare="${parent.name}"
+            >
+              ${category.name}
+            </button>`,
+          )}
+        </div>`;
+      })}
+      ${topLeaves.map(
+        (category) => html`<button
+          type="button"
+          class="menu-fila"
+          data-fulla
+          data-categoria="${String(category.id)}"
+          data-nom="${category.name}"
+          data-pare=""
+        >
+          ${category.name}
+        </button>`,
+      )}
+    </div>
+    <div class="menu-crea" data-crea hidden>
+      <p class="t-overline">Crea-la</p>
+      <label class="field">
+        <span class="label">Nom</span>
+        <input class="input" type="text" data-crea-nom maxlength="120" />
+      </label>
+      <label class="field">
+        <span class="label">Dins de</span>
+        <select class="input" data-crea-pare>
+          ${top.map(
+            (parent) => html`<option value="${String(parent.id)}">${parent.name}</option>`,
+          )}
+        </select>
+      </label>
+      <p class="help">Hereta el color i el tipus del pare.</p>
+      <button type="button" class="btn btn-sm btn-primary" data-crea-aplica>Crea i aplica</button>
+    </div>
+    <label class="check t-small" data-recorda-caixa>
+      <input type="checkbox" data-recorda-marca />Recorda-ho per a
+      <span data-recorda-nom></span>
+    </label>
+    <p class="t-small t-muted" data-recorda-nota></p>
+  </dialog>` as Html;
 }
 
 /** The side panel for one movement. Not a page. */

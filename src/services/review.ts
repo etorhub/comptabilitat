@@ -125,13 +125,32 @@ const pendingColumns = {
   displayDescription: transactions.displayDescription,
 };
 
-export async function loadReview(ledgerId: number): Promise<ReviewBoard> {
-  const [pending, catalog, recentIds, suggestions] = await Promise.all([
-    pendingForReview(ledgerId),
+/** The tree and the recent leaves the category menu draws. */
+export async function loadCategoryMenu(
+  ledgerId: number,
+): Promise<{ catalog: CatalogCategory[]; recents: CatalogCategory[] }> {
+  const [catalog, recentIds] = await Promise.all([
     catalogOf(ledgerId),
     recentCategoryIds(ledgerId),
+  ]);
+  return {
+    catalog,
+    recents: recentLeaves(
+      recentIds
+        .map((id) => catalog.find((category) => category.id === id))
+        .filter((category): category is CatalogCategory => category !== undefined),
+      catalog,
+    ),
+  };
+}
+
+export async function loadReview(ledgerId: number): Promise<ReviewBoard> {
+  const [pending, menu, suggestions] = await Promise.all([
+    pendingForReview(ledgerId),
+    loadCategoryMenu(ledgerId),
     suggestionMap(ledgerId),
   ]);
+  const catalog = menu.catalog;
 
   const rows: ReviewMovementInput[] = pending.map((row) => ({
     id: row.id,
@@ -149,14 +168,14 @@ export async function loadReview(ledgerId: number): Promise<ReviewBoard> {
   }));
 
   return {
-    groups: groupReview(rows, suggestions, catalog, recentIds),
-    catalog,
-    recents: recentLeaves(
-      recentIds
-        .map((id) => catalog.find((c) => c.id === id))
-        .filter((c): c is CatalogCategory => c !== undefined),
+    groups: groupReview(
+      rows,
+      suggestions,
       catalog,
+      menu.recents.map((category) => category.id),
     ),
+    catalog,
+    recents: menu.recents,
   };
 }
 

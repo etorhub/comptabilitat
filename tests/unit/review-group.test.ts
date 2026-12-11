@@ -230,5 +230,9 @@ describe("the review fragment", () => {
     expect(markup).toContain("16 nov.");
     expect(markup).toContain("Aplica-ho també a Calella");
     expect(markup).toContain("Accepta");
+    expect(markup).toContain('data-recorda="1"');
+    expect(markup).toContain("Una altra categoria");
+    expect(markup).toContain("Salta");
+    expect(markup).toContain("Pardals · comerç 1 de 1");
   });
 });

@@ -32,11 +32,16 @@ import {
   myWorkspaces,
   requireEditor,
 } from "../../middleware/workspace.ts";
-import { categoryOptions } from "../../services/categories.ts";
+import {
+  categoryInWorkspace,
+  categoryOptions,
+  createCategory,
+} from "../../services/categories.ts";
 import { categorizeBulk, categorizeTransaction } from "../../services/categorization.ts";
 import {
   acceptProposals,
   acceptReview,
+  loadCategoryMenu,
   loadReview,
   undoReview,
 } from "../../services/review.ts";
@@ -56,6 +61,7 @@ import {
   ConceptRow,
   ReportingDateRow,
   CardFilter,
+  CategoryMenu,
   ReviewRegion,
   UndoToast,
   Table,
@@ -64,6 +70,7 @@ import { ReviewPage, TransactionsPage, reviewUrl } from "./transactions.page.ts"
 import {
   acceptProposalsSchema,
   acceptReviewSchema,
+  createAndApplySchema,
   bulkCategorizeSchema,
   bulkTagSchema,
   categorizeSchema,
@@ -147,6 +154,7 @@ transactionsRoutes.get("/", async (c) => {
           canEdit: roleAtLeast(currentRole(c), "editor"),
           others: otherEspais(mine, workspace.id),
           toReview,
+          menu: { catalog: board.catalog, recents: board.recents },
         }),
         { legacy: false },
       ),
@@ -157,15 +165,12 @@ transactionsRoutes.get("/", async (c) => {
     query.type = ["transferencia"];
     query.traspassos = "1";
   }
-  const {
-    page: paged,
-    filters,
-    groups,
-    accountList,
-    knownTags,
-    knownCards,
-  } = await data(workspace.id, query);
-  const toReview = await countToReview(workspace.id);
+  const [{ page: paged, filters, groups, accountList, knownTags, knownCards }, toReview, menu] =
+    await Promise.all([
+      data(workspace.id, query),
+      countToReview(workspace.id),
+      loadCategoryMenu(workspace.id),
+    ]);
 
   return page(
     c,
@@ -184,6 +189,7 @@ transactionsRoutes.get("/", async (c) => {
         vista: vista === "transferencies" ? "transferencies" : "tots",
         toReview,
         openSearch: new URL(c.req.url).searchParams.has("cerca"),
+        menu,
       }),
       { legacy: false },
     ),
@@ -260,31 +266,6 @@ transactionsRoutes.get("/:id/fragment/detall", async (c) => {
   return fragment(c, Detail({ code: workspace.code, transaction }));
 });
 
-/** The row with the category dropdown open for editing. */
-transactionsRoutes.get("/:id/fragment/categoria", requireEditor, async (c) => {
-  const workspace = currentWorkspace(c);
-  const transaction = await transactionInWorkspace(
-    idFromRoute(c.req.param("id"), "Aquest moviment no existeix"),
-    workspace.id,
-  );
-  const [groups, knownTags] = await Promise.all([
-    categoryOptions(workspace.id),
-    workspaceTags(workspace.id),
-  ]);
-
-  return fragment(
-    c,
-    Row({
-      code: workspace.code,
-      transaction,
-      groups,
-      canEdit: true,
-      editingCategory: true,
-      knownTags,
-    }),
-  );
-});
-
 /** The row turned into the alias field. */
 transactionsRoutes.get("/:id/fragment/concepte", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
@@ -314,6 +295,7 @@ async function rowResponse(
   code: string,
   id: number,
   message?: { text: string; to: "success" | "info" },
+  extra?: Html,
 ) {
   const [transaction, groups, toReview, knownTags] = await Promise.all([
     transactionInWorkspace(id, workspaceId),
@@ -328,6 +310,7 @@ async function rowResponse(
       Row({ code, transaction, groups, canEdit: true, knownTags }),
       ReviewCounter(toReview, true),
       message ? toast(message.text, message.to) : clearToast(),
+      ...(extra ? [extra] : []),
     ),
   );
 }
@@ -670,7 +653,12 @@ function otherEspais(
 }
 
 /** The queue, the counter and a notice. The address bar keeps `?vista=revisar`. */
-async function reviewFragment(c: Parameters<typeof fragment>[0], fets: number, notice: Html) {
+async function reviewFragment(
+  c: Parameters<typeof fragment>[0],
+  fets: number,
+  notice: Html,
+  extra?: Html,
+) {
   const workspace = currentWorkspace(c);
   const [board, mine, toReview] = await Promise.all([
     loadReview(workspace.id),
@@ -691,6 +679,64 @@ async function reviewFragment(c: Parameters<typeof fragment>[0], fets: number, n
       }),
       ReviewCounter(toReview, true),
       notice,
+      ...(extra ? [extra] : []),
     ),
   );
 }
+
+/** Creates a leaf under a parent and applies it, in the menu's one step. */
+transactionsRoutes.post("/menu/crea", requireEditor, async (c) => {
+  const workspace = currentWorkspace(c);
+  const parsed = createAndApplySchema.safeParse(await c.req.parseBody());
+  if (!parsed.success) return toastOnly(c, "Cal un nom i un lloc on posar-la", 422);
+
+  const parent = await categoryInWorkspace(parsed.data.pare, workspace.id);
+  if (parent.parentId !== null) {
+    return toastOnly(c, "Només s'admeten dos nivells de categories", 422);
+  }
+  if (parent.kind === "transfer") {
+    return toastOnly(c, "No es pot crear dins dels traspassos", 422);
+  }
+
+  const created = await createCategory(workspace.id, {
+    name: parsed.data.nom,
+    kind: parent.kind,
+    parentId: parent.id,
+    color: parent.color,
+    icon: "",
+  });
+  const menu = CategoryMenu({ ...(await loadCategoryMenu(workspace.id)), oob: true });
+
+  if (parsed.data.origen === "revisio") {
+    const outcome = await acceptReview({
+      ledgerId: workspace.id,
+      userId: currentUser(c).id,
+      key: parsed.data.clau,
+      categoryId: created.id,
+      remember: parsed.data.recorda_comerc,
+      displayName: parsed.data.nom_comerc,
+      alsoOthers: parsed.data.tambe,
+    });
+    const note = skipSentence(outcome.skipped);
+    return reviewFragment(
+      c,
+      parsed.data.fets + outcome.groups,
+      toast(note === "" ? "Creat i aplicat" : `Creat i aplicat. ${note}`, "success"),
+      menu,
+    );
+  }
+
+  const id = parsed.data.moviment ?? 0;
+  const row = await transactionRow(id, workspace.id);
+  await categorizeTransaction(id, row, created.id, {
+    rememberMerchant: parsed.data.recorda_comerc,
+  });
+  return rowResponse(
+    c,
+    workspace.id,
+    workspace.code,
+    id,
+    { text: "Creat i aplicat", to: "success" },
+    menu,
+  );
+});

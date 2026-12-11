@@ -30,6 +30,7 @@ export type StaticFile =
   | "htmx.min.js"
   | "echarts.min.js"
   | "grafics.js"
+  | "revisio.js"
   | "favicon.svg"
   | "tokens.css"
   | "components.css";
@@ -40,6 +41,7 @@ const PATHS: Record<StaticFile, string> = {
   "htmx.min.js": join(ROOT, "public/htmx.min.js"),
   "echarts.min.js": join(ROOT, "public/echarts.min.js"),
   "grafics.js": join(ROOT, "public/grafics.js"),
+  "revisio.js": join(ROOT, "public/revisio.js"),
   "favicon.svg": join(ROOT, "public/favicon.svg"),
   "tokens.css": join(ROOT, "docs/design/css/tokens.css"),
   "components.css": join(ROOT, "docs/design/css/components.css"),

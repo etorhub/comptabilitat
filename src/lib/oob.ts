@@ -56,6 +56,11 @@ export const OOB_TARGETS = {
     when: "a transaction is categorised",
     mode: "outerHTML",
   },
+  "menu-categoria": {
+    owner: "routes/transactions",
+    when: "a category is created from the menu",
+    mode: "outerHTML",
+  },
   "comptador-avisos": {
     owner: "components/layout.ts",
     when: "an alert is read or dismissed",

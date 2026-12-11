@@ -2441,6 +2441,87 @@ a.cmdk .kbd {
   justify-self: end;
 }
 
+.revisio-index,
+.revisio-salta,
+.revisio-altra-llarg,
+.revisio-accepta-nom {
+  display: none;
+}
+
+.menu-obre {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+dialog.menu-categoria {
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(480px, calc(100vh - 32px));
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-overlay);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+}
+
+dialog.menu-categoria[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overscroll-behavior: contain;
+}
+
+dialog.menu-categoria::backdrop {
+  background: transparent;
+  overscroll-behavior: contain;
+}
+
+.menu-recents,
+.menu-arbre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+}
+
+.menu-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-fila.is-on,
+.alt.is-on {
+  background: var(--surface-2);
+}
+
+.menu-pare {
+  margin: 8px 0 0;
+  font: 600 12px/16px var(--font-ui);
+  color: var(--ink-3);
+}
+
+.menu-crea {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 @media (max-width: 800px) {
   .shell-side {
     display: none;
@@ -2457,5 +2538,83 @@ a.cmdk .kbd {
 
   .main {
     padding-bottom: 96px;
+  }
+
+  .revisio,
+  .revisio-cos,
+  .revisio-cua,
+  .review-row {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .revisio-index {
+    display: block;
+    margin: 0 0 4px;
+    font: 500 13px/18px var(--font-ui);
+    color: var(--ink-2);
+  }
+
+  .revisio-cua .review-row:not(.is-focus) {
+    display: none;
+  }
+
+  .review-row.is-focus {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+
+  .review-row.is-focus > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  .revisio-moviments {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .revisio-dreceres,
+  .revisio-altra-curt,
+  .revisio-accepta-curt {
+    display: none;
+  }
+
+  .revisio-altra-llarg,
+  .revisio-accepta-nom {
+    display: inline;
+  }
+
+  .revisio-salta {
+    display: inline-flex;
+    justify-content: center;
+  }
+
+  .review-row .btn,
+  .review-row .alt,
+  .revisio-salta,
+  .menu-fila,
+  .menu-obre {
+    min-height: 44px;
+  }
+
+  dialog.menu-categoria {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 85vh;
+    margin: 0;
+    border: none;
+    border-radius: 20px 20px 0 0;
+    box-shadow: var(--shadow-3);
+  }
+
+  dialog.menu-categoria::backdrop {
+    background: var(--scrim);
   }
 }

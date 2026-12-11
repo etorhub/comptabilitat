@@ -11,7 +11,7 @@ Boards are under `reference/`. Data on them is illustrative.
 | Screen | Light | Dark | Notes |
 | --- | --- | --- | --- |
 | [0. Shell and sidebar](#0-shell-and-sidebar) | ☐ | ☑ | Avisos and Configuració only for installation admins — confirm before opening them to every member. Xat was removed in #41. Search palette not built. |
-| [1. Per revisar](#1-per-revisar) | ☐ | ☐ | |
+| [1. Per revisar](#1-per-revisar) | ☑ | ☑ | |
 | [2. Moviments](#2-moviments) | ☐ | ☐ | Transferències view not designed |
 | [3. Previsió and Recurrents](#3-previsió-and-recurrents) | ☐ | ☐ | |
 | [4. Inici](#4-inici) | ☐ | ☐ | |
@@ -19,9 +19,9 @@ Boards are under `reference/`. Data on them is illustrative.
 | [6. Avisos](#6-avisos) | ☐ | ☐ | |
 | [7. Configuració](#7-configuració) | ☐ | ☐ | |
 | [8. Administració](#8-administració) | ☐ | ☐ | |
-| [9. Category menu](#9-category-menu) | ☐ | ☐ | |
+| [9. Category menu](#9-category-menu) | ☑ | ☑ | |
 | [10. Xat panel](#10-xat-panel) | — | — | Removed in #41. Do not build. |
-| [11. Phone](#11-phone) | ☐ | ☐ | |
+| [11. Phone](#11-phone) | ☐ | ☐ | Revisa shipped with screen 1. The other phone screens are still open. |
 
 ## Across the whole app
 
@@ -83,20 +83,20 @@ These hold on every screen; each section below assumes them.
 - Shortcuts, listed in the panel: J/K next and previous, ↵ accept, 1–2 alternative, E another category, S skip.
 
 **Done when**
-- [ ] No merchant appears twice in the queue.
-- [ ] Every row with a proposal shows it pre-selected; ↵ accepts the focused row.
-- [ ] J, K, ↵, 1, 2, E and S work, and focus is always visible.
-- [ ] Accepting saves one merchant → category rule for this espai and categorises its pending moviments. It never rewrites moviments that already had a category.
-- [ ] The "Si acceptes" text matches what actually happens (count and espai).
-- [ ] The rule reaches other espais only when "Aplica-ho també…" is ticked.
-- [ ] Renaming the merchant changes its name everywhere it's shown.
-- [ ] "Accepta les N propostes" accepts only rows that have a proposal, then shows a toast with "Desfés" for about six seconds.
-- [ ] An empty queue shows an empty state, not an empty table.
+- [x] No merchant appears twice in the queue.
+- [x] Every row with a proposal shows it pre-selected; ↵ accepts the focused row.
+- [x] J, K, ↵, 1, 2, E and S work, and focus is always visible.
+- [x] Accepting saves one merchant → category rule for this espai and categorises its pending moviments. It never rewrites moviments that already had a category.
+- [x] The "Si acceptes" text matches what actually happens (count and espai).
+- [x] The rule reaches other espais only when "Aplica-ho també…" is ticked.
+- [x] Renaming the merchant changes its name everywhere it's shown.
+- [x] "Accepta les N propostes" accepts only rows that have a proposal, then shows a toast with "Desfés" for about six seconds.
+- [x] An empty queue shows an empty state, not an empty table.
 
 **Dark**
-- [ ] The focused row's bar is `--primary-mark`.
-- [ ] Suggested chips stay readable; the ↵ key cap inside the filled button is visible.
-- [ ] The toast is the inverse of the page (near-white), its check in `--pos-on-ink`.
+- [x] The focused row's bar is `--primary-mark`.
+- [x] Suggested chips stay readable; the ↵ key cap inside the filled button is visible.
+- [x] The toast is the inverse of the page (near-white), its check in `--pos-on-ink`.
 
 ## 2. Moviments
 
@@ -303,14 +303,14 @@ These hold on every screen; each section below assumes them.
 `reference/shared/CategoryMenu.dc.html` · phone: `reference/mobile/MCategoria.dc.html` · rules in `HANDOFF.md`
 
 **Done when**
-- [ ] One component opens from every category chip and from "Una altra…"; on the phone it's a bottom sheet.
-- [ ] Focus starts in search; ↑↓ move, ↵ applies the highlighted item (the proposal first), 1–3 pick a recent one, Esc closes.
-- [ ] "Recorda-ho per a {comerç}" starts ticked in Per revisar and unticked from a single row in Moviments; its note states what it reaches.
-- [ ] Unticked changes only this moviment; a rule never rewrites moviments that already had a category.
-- [ ] With no match, "Crea-la" creates the category inside a parent, inheriting its colour and type; "Crea i aplica" does both in one step.
+- [x] One component opens from every category chip and from "Una altra…"; on the phone it's a bottom sheet.
+- [x] Focus starts in search; ↑↓ move, ↵ applies the highlighted item (the proposal first), 1–3 pick a recent one, Esc closes.
+- [x] "Recorda-ho per a {comerç}" starts ticked in Per revisar and unticked from a single row in Moviments; its note states what it reaches.
+- [x] Unticked changes only this moviment; a rule never rewrites moviments that already had a category.
+- [x] With no match, "Crea-la" creates the category inside a parent, inheriting its colour and type; "Crea i aplica" does both in one step.
 
 **Dark**
-- [ ] The menu floats on `--surface-overlay`; the phone sheet has `--scrim` behind it and `--shadow-3`.
+- [x] The menu floats on `--surface-overlay`; the phone sheet has `--scrim` behind it and `--shadow-3`.
 
 ## 10. Xat panel
 
@@ -326,7 +326,7 @@ Removed in #41. The panel, the page and the shortcut are gone. Do not build them
 - Tab bar: Inici, Moviments, Revisa (count), Previsió, Més.
 - Inici: the espai's balance, the answer sentence, a small forecast chart and "Veure la previsió", what's pending across espais, the month's spending.
 - Moviments: horizontally scrolling filter chips (period, Categoria, Compte, Etiqueta); day groups headed "Avui", "Ahir", then dates.
-- Revisa: one merchant at a time ("Pardals · comerç 1 de 6", "Salta"), its moviments, the proposal as the main button, two alternatives, "Una altra categoria", and the note of what it reaches.
+- Revisa: one merchant at a time ("Pardals · comerç 1 de 6", "Salta"), its moviments, the proposal as the main button, two alternatives, "Una altra categoria", and the note of what it reaches. Shipped with screen 1. The rest of this section is still open.
 - Previsió: 30 d / 90 d / 180 d, the answer, the chart, four figures, upcoming bills with the balance after each.
 - Més: espais with balance and pending count, then Informes, Avisos, "Configuració de {espai}", Administració (admins), the person, "Surt". Aparença lives here too. The xat was removed in #41.
 

@@ -10,9 +10,9 @@ import { html, raw } from "hono/html";
 import { PageHead, Tabs } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
-import type { ReviewGroup } from "../../services/review-group.ts";
+import type { CatalogCategory, ReviewGroup } from "../../services/review-group.ts";
 import type { TransactionsPage as Page } from "../../services/transactions.ts";
-import { FilterBar, ReviewRegion, Table } from "./transactions.fragment.ts";
+import { CategoryMenu, FilterBar, ReviewRegion, Table } from "./transactions.fragment.ts";
 import { hasActiveFilters, type TransactionFilters } from "./transactions.schema.ts";
 
 export type MovimentsVista = "tots" | "revisar" | "transferencies";
@@ -30,6 +30,7 @@ export interface TransactionsPageProps {
   toReview?: number;
   /** The sidebar's Cerca entry arrives as `?cerca=` with an empty value. */
   openSearch?: boolean;
+  menu?: { catalog: CatalogCategory[]; recents: CatalogCategory[] };
 }
 
 function movimentsTabs(code: string, vista: MovimentsVista, toReview: number) {
@@ -89,6 +90,7 @@ export function TransactionsPage(props: TransactionsPageProps): Html {
         <p class="page-sub">Tria un moviment per veure'n el detall.</p>
       </aside>
     </div>
+    ${props.menu ? CategoryMenu(props.menu) : ""}
   ` as Html;
 }
 
@@ -107,6 +109,7 @@ export interface ReviewPageProps {
   others: string[];
   /** Pending moviments, for the tab count. Not the number of comerços. */
   toReview: number;
+  menu: { catalog: CatalogCategory[]; recents: CatalogCategory[] };
 }
 
 export function ReviewPage(props: ReviewPageProps): Html {
@@ -114,5 +117,6 @@ export function ReviewPage(props: ReviewPageProps): Html {
     ${PageHead({ title: "Moviments" })}
     ${movimentsTabs(props.code, "revisar", props.toReview)}
     ${ReviewRegion(props)}
+    ${CategoryMenu(props.menu)}
   ` as Html;
 }
