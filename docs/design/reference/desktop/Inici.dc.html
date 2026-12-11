@@ -70,12 +70,12 @@ body{margin:0}
                 <span class="t-caption num" style="position: absolute; left: 0; top: 112px">2.000 €</span>
                 <span class="t-caption num" style="position: absolute; left: 0; top: 152px">0 €</span>
                 <svg viewBox="0 0 700 170" preserveAspectRatio="none" width="100%" height="170" style="display: block" role="img" aria-label="Saldo real des del 10 de novembre i saldo previst fins al 10 de març">
-                  <path d="M0 40H700M0 80H700M0 120H700" stroke="#EEF0F3" stroke-width="1" vector-effect="non-scaling-stroke"/>
-                  <path d="M175 103.2 L350 103.2 L355.8 60.2 L367.5 62.1 L379.2 69.1 L525 69.1 L530.8 26.1 L542.5 28.1 L554.2 35.1 L700 35.1 L700 80.1 L554.2 67.6 L530.8 56.6 L525 99.1 L379.2 86.6 L355.8 75.7 L350 118.2 Z" fill="#2B4FD8" fill-opacity="0.10"/>
-                  <path d="M0 160H700" stroke="#B42318" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
-                  <path d="M175 0V170" stroke="#9AA0AC" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
-                  <path d="M0 122 L5 122 L6 80 L17.5 84 L29 91 L46.7 99 L116.7 101 L175 103.2" fill="none" stroke="#14161B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-                  <path d="M175 103.2 L350 112.2 L355.8 69.5 L367.5 72 L379.2 79.6 L525 87.1 L530.8 44.4 L542.5 47 L554.2 54.6 L700 62.1" fill="none" stroke="#2B4FD8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                  <path d="M0 40H700M0 80H700M0 120H700" stroke-width="1" vector-effect="non-scaling-stroke" style="stroke: var(--chart-grid)"/>
+                  <path d="M175 103.2 L350 103.2 L355.8 60.2 L367.5 62.1 L379.2 69.1 L525 69.1 L530.8 26.1 L542.5 28.1 L554.2 35.1 L700 35.1 L700 80.1 L554.2 67.6 L530.8 56.6 L525 99.1 L379.2 86.6 L355.8 75.7 L350 118.2 Z" fill-opacity="0.10" style="fill: var(--chart-forecast)"/>
+                  <path d="M0 160H700" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" style="stroke: var(--neg)"/>
+                  <path d="M175 0V170" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" style="stroke: var(--ink-4)"/>
+                  <path d="M0 122 L5 122 L6 80 L17.5 84 L29 91 L46.7 99 L116.7 101 L175 103.2" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke: var(--ink)"/>
+                  <path d="M175 103.2 L350 112.2 L355.8 69.5 L367.5 72 L379.2 79.6 L525 87.1 L530.8 44.4 L542.5 47 L554.2 54.6 L700 62.1" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke: var(--chart-forecast)"/>
                 </svg>
               </div>
               <div style="position: relative; height: 16px; margin-left: 56px" class="t-caption">
@@ -89,7 +89,7 @@ body{margin:0}
               <div style="display: flex; gap: 18px; flex-wrap: wrap" class="t-caption">
                 <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: var(--ink)"></span>Real</span>
                 <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: var(--chart-forecast)"></span>Previst, amb la despesa habitual</span>
-                <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 10px; background: rgba(43,79,216,.14); border-radius: 2px"></span>Rang possible</span>
+                <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 10px; background: color-mix(in srgb, var(--chart-forecast) 14%, transparent); border-radius: 2px"></span>Rang possible</span>
                 <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; border-top: 2px dashed var(--neg)"></span>Llindar 0 €</span>
               </div>
             </div>
@@ -162,7 +162,7 @@ body{margin:0}
           </section>
 
           <section class="card card-pad" style="display: flex; flex-direction: column; gap: 12px">
-            <h2 class="t-h3" style="display: flex; align-items: center; gap: 8px"><span class="ic ic-chat" aria-hidden="true" style="color: var(--primary)"></span>Pregunta sobre Personal</h2>
+            <h2 class="t-h3" style="display: flex; align-items: center; gap: 8px"><span class="ic ic-chat" aria-hidden="true" style="color: var(--primary-mark)"></span>Pregunta sobre Personal</h2>
             <div class="search"><input aria-label="Pregunta" placeholder="Per exemple: quant gasto en benzina?"><span class="kbd">⌘J</span></div>
             <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start">
               <button type="button" class="in-q">Compara desembre amb novembre</button>

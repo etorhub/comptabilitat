@@ -12,22 +12,23 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<nav class="app tabbar" aria-label="Navegació" style="width: 390px; font-family: var(--font-ui)">
-  <a class="{{c.inici}}" href="MInici.dc.html"><span class="ic ic-home" aria-hidden="true"></span>Inici</a>
-  <a class="{{c.moviments}}" href="MMoviments.dc.html"><span class="ic ic-list" aria-hidden="true"></span>Moviments</a>
-  <a class="{{c.revisa}}" href="MRevisio.dc.html"><span class="ic ic-inbox" aria-hidden="true"></span>Revisa<sc-if value="{{showPending}}" hint-placeholder-val="{{ true }}"><span class="count is-primary">{{pending}}</span></sc-if></a>
-  <a class="{{c.previsio}}" href="MPrevisio.dc.html"><span class="ic ic-trend" aria-hidden="true"></span>Previsió</a>
-  <a class="{{c.mes}}" href="MMes.dc.html"><span class="ic ic-grid" aria-hidden="true"></span>Més</a>
+<nav class="app tabbar" data-theme="{{theme}}" aria-label="Navegació" style="width: 390px; font-family: var(--font-ui)">
+  <a class="{{c.inici}}" href="{{pre}}MInici.dc.html"><span class="ic ic-home" aria-hidden="true"></span>Inici</a>
+  <a class="{{c.moviments}}" href="{{pre}}MMoviments.dc.html"><span class="ic ic-list" aria-hidden="true"></span>Moviments</a>
+  <a class="{{c.revisa}}" href="{{pre}}MRevisio.dc.html"><span class="ic ic-inbox" aria-hidden="true"></span>Revisa<sc-if value="{{showPending}}" hint-placeholder-val="{{ true }}"><span class="count is-primary">{{pending}}</span></sc-if></a>
+  <a class="{{c.previsio}}" href="{{pre}}MPrevisio.dc.html"><span class="ic ic-trend" aria-hidden="true"></span>Previsió</a>
+  <a class="{{c.mes}}" href="{{pre}}MMes.dc.html"><span class="ic ic-grid" aria-hidden="true"></span>Més</a>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["inici","moviments","revisa","previsio","mes"],"default":"inici"},"pending":{"editor":"text","default":"7"},"$preview":{"width":390,"height":84}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"active":{"editor":"enum","options":["inici","moviments","revisa","previsio","mes"],"default":"inici"},"pending":{"editor":"text","default":"7"},"$preview":{"width":390,"height":84}}'>
 class Component extends DCLogic {
   renderVals() {
     const a = this.props.active ?? 'inici';
     const c = {};
     ['inici','moviments','revisa','previsio','mes'].forEach(k => { c[k] = k === a ? 'is-active' : ''; });
     const pending = this.props.pending ?? '7';
-    return { c, pending, showPending: String(pending).length > 0 };
+    const theme = this.props.theme ?? 'light';
+    return { c, pending, showPending: String(pending).length > 0, theme, pre: theme === 'dark' ? 'Dark' : '' };
   }
 }
 </script>
