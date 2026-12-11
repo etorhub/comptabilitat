@@ -20,7 +20,7 @@ import type { Html } from "../lib/html.ts";
 import type { Ledger, LedgerRole, User } from "../db/schema/index.ts";
 import { CSRF_HEADER } from "../lib/csrf.ts";
 import { staticHref } from "../lib/static-files.ts";
-import { espaiVars } from "../lib/theme.ts";
+import { espaiStyle } from "../lib/espai-color.ts";
 import { oobAttributes } from "../lib/oob.ts";
 import { copy } from "../copy.ts";
 import { Button, Icon, initialOf, type IconName } from "./ui.ts";
@@ -104,7 +104,7 @@ export function Layout(props: LayoutProps): Html {
     legacy = true,
   } = props;
 
-  const espai = workspace ? espaiVars(workspace.color, workspace.colorUi) : "";
+  const espai = workspace ? espaiStyle(workspace.color, workspace.colorUi) : "";
 
   return html`<!doctype html>
     <html lang="ca" data-theme="light">

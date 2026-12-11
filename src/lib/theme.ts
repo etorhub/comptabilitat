@@ -7,6 +7,8 @@
  * was picked (a pale yellow would otherwise make unreadable links).
  */
 
+import { espaiStyle } from "./espai-color.ts";
+
 const HEX = /^#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?$/;
 
 function toHsl(hex: string): [number, number, number] {
@@ -32,15 +34,14 @@ function hsl(h: number, s: number, l: number): string {
 }
 
 /**
- * `--espai` and `--espai-ui` for the page root. Empty when either value is not
- * a hex colour, so a bad row cannot inject CSS.
+ * `--espai`, `--espai-ui` and `--espai-ui-dark` for the page root. Empty when
+ * either value is not a hex colour, so a bad row cannot inject CSS.
  */
 export function espaiVars(
   color: string | null | undefined,
   colorUi: string | null | undefined,
 ): string {
-  if (!color || !HEX.test(color) || !colorUi || !HEX.test(colorUi)) return "";
-  return `--espai:${color};--espai-ui:${colorUi}`;
+  return espaiStyle(color, colorUi);
 }
 
 /** The CSS declarations that override the accent, or `""` for an invalid color. */
