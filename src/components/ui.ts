@@ -25,7 +25,6 @@ export const ICONS = [
   "bulb",
   "calendar",
   "card",
-  "chat",
   "check",
   "chev-down",
   "chev-left",

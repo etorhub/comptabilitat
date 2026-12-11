@@ -143,8 +143,8 @@ The list: [`docs/reference.md`](docs/reference.md).
 ## Polling
 
 The exception to the rule above: the state of a synchronization, the jobs in
-progress at `/administracio/tasques`, and a chat answer or a report the local model is still
-writing at `/e/:codi/xat` and `/e/:codi/resums`.
+progress at `/administracio/tasques`, and a report the local model is still
+writing at `/e/:codi/resums`.
 
 - **Every poll goes through `lib/polling.ts`.** None is written by hand: an
   `hx-trigger="every …"` with no declared limit fails the `unbounded-poll` rule.

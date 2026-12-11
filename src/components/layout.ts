@@ -64,8 +64,6 @@ export interface LayoutProps {
  *   be let through. No extensions.
  * - `afterSwap`: redraws any charts that came in with a fragment. It does
  *   nothing unless the page has charts.
- * - ⌘J / Ctrl+J toggles the xat panel. The panel itself is a checkbox, the
- *   same idiom as the old drawer: no client state.
  */
 const SCRIPT_BASE = raw(`
 document.body.addEventListener("htmx:beforeSwap", function (e) {
@@ -85,15 +83,6 @@ document.querySelectorAll("[data-aparença-ara]").forEach(function (el) {
   if (!window.matchMedia) return;
   var fosc = window.matchMedia("(prefers-color-scheme: dark)").matches;
   el.textContent = fosc ? "El dispositiu està en fosc" : "El dispositiu està en clar";
-});
-document.addEventListener("keydown", function (e) {
-  if ((e.metaKey || e.ctrlKey) && (e.key === "j" || e.key === "J")) {
-    var box = document.getElementById("xat-obert");
-    if (!box) return;
-    e.preventDefault();
-    box.checked = !box.checked;
-    box.dispatchEvent(new Event("change", { bubbles: true }));
-  }
 });
 `);
 
@@ -182,7 +171,6 @@ export function Layout(props: LayoutProps): Html {
         </div>
         ${workspace ? TabBar(workspace.code, path) : ""}
         ${workspace ? MorePanel(workspace.code, user.isAdmin, theme) : ""}
-        ${workspace ? ChatPanel(workspace.code) : ""}
         <div id="toast" aria-live="polite"></div>
         <script>
           ${SCRIPT_BASE}
@@ -269,20 +257,16 @@ function Sidebar({
       ]
     : [];
 
-  const espaiLinks: NavItem[] = code
-    ? [
-        { href: `/e/${code}/xat`, text: "Xat", icon: "chat" },
-        ...(user.isAdmin
-          ? [
-              {
-                href: `/e/${code}/configuracio`,
-                text: copy.configuracio,
-                icon: "sliders" as const,
-              },
-            ]
-          : []),
-      ]
-    : [];
+  const espaiLinks: NavItem[] =
+    code && user.isAdmin
+      ? [
+          {
+            href: `/e/${code}/configuracio`,
+            text: copy.configuracio,
+            icon: "sliders" as const,
+          },
+        ]
+      : [];
 
   const adminLinks: NavItem[] = [
     { href: "/administracio", text: copy.acces, icon: "users" },
@@ -420,28 +404,10 @@ function MorePanel(code: string, isAdmin: boolean, theme: ThemeChoice): Html {
     <nav class="mes-panel" aria-label="Més">
       <a href="/e/${code}/informes">Informes</a>
       ${isAdmin ? html`<a href="/e/${code}/avisos">Avisos</a>` : ""}
-      <label for="xat-obert">Xat</label>
       ${isAdmin ? html`<a href="/e/${code}/configuracio">Configuració</a>` : ""}
       ${isAdmin ? html`<a href="/administracio">Administració</a>` : ""}
       ${ThemeSwitch(theme, "aparença-mes")}
     </nav>` as Html;
-}
-
-/**
- * The xat dock. The checkbox is the open state; ⌘J flips it from the script
- * above. The conversation fragment loads the first time it opens.
- */
-function ChatPanel(code: string): Html {
-  return html`<input
-      type="checkbox"
-      id="xat-obert"
-      class="visualment-ocult"
-      hx-get="/e/${code}/xat/fragment/panell"
-      hx-trigger="change[this.checked] once"
-      hx-target="#panell-xat"
-      hx-swap="innerHTML"
-    />
-    <aside id="panell-xat" class="xat-panel" aria-label="Xat"></aside>` as Html;
 }
 
 /**

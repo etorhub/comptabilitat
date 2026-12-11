@@ -65,7 +65,7 @@ services:
       - app
     networks: [interna, externa]
 
-  # El model local: classificacio de comerços i xat. Sense perfil, perque
+  # El model local: classificacio de comerços i informes. Sense perfil, perque
   # Portainer no arrenca els serveis que en tenen; l'aplicacio no el fa servir
   # fins que OLLAMA_ENABLED=true.
   ollama:
