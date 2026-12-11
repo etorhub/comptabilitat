@@ -19,6 +19,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { timestamps, tz } from "./columns.ts";
+import type { ThemeChoice } from "./enums.ts";
 
 export const users = pgTable(
   "users",
@@ -31,6 +32,8 @@ export const users = pgTable(
     /** Administrator of the installation: manages banks and users. */
     isAdmin: boolean("is_admin").notNull(),
     isActive: boolean("is_active").notNull(),
+    /** `system` follows the device. `light` and `dark` are explicit. */
+    theme: varchar({ length: 32 }).$type<ThemeChoice>().notNull().default("system"),
     lastLoginAt: tz("last_login_at"),
     ...timestamps,
   },

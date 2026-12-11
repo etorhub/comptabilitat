@@ -64,6 +64,13 @@
       "when": 1793000000000,
       "tag": "0008_ledger_color_ui",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794000000000,
+      "tag": "0009_user_theme",
+      "breakpoints": true
     }
   ]
 }
