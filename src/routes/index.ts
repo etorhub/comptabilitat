@@ -11,9 +11,9 @@
  * URL gives a 404, which is the right answer.
  */
 
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 
-import { summariesRoutes } from "./summaries/summaries.routes.ts";
+import { moved } from "../lib/http.ts";
 import { alertsRoutes } from "./alerts/alerts.routes.ts";
 import { callbackRoute, connectionsRoutes } from "./connections/connections.routes.ts";
 import { analyticsRoutes } from "./analytics/analytics.routes.ts";
@@ -28,7 +28,12 @@ import { transactionsRoutes } from "./transactions/transactions.routes.ts";
 import { usersRoutes } from "./users/users.routes.ts";
 import { workspacesRoutes } from "./workspaces/workspaces.routes.ts";
 import { requireAdmin, requireUser } from "../middleware/session.ts";
-import { workspaceMiddleware } from "../middleware/workspace.ts";
+import { currentWorkspace, workspaceMiddleware } from "../middleware/workspace.ts";
+
+/** The written reports lived at `/resums`. They went with the local model. */
+function toInformes(c: Context) {
+  return moved(c, `/e/${currentWorkspace(c).code}/informes`);
+}
 
 /** Hangs some routes behind the installation-administrator guard. */
 function withAdmin(routes: Hono): Hono {
@@ -104,7 +109,9 @@ export function registerRoutes(app: Hono): void {
   workspace.route("/moviments", transactionsExportRoutes);
   workspace.route("/informes", reportsExportRoutes);
 
-  workspace.route("/resums", summariesRoutes);
+  workspace.get("/resums", toInformes);
+  workspace.get("/resums/fragment/:name", toInformes);
+  workspace.get("/resums/:periode", toInformes);
 
   // Analytics carries the workspace root, the reports and the forecast.
   workspace.route("/", analyticsRoutes);

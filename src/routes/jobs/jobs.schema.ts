@@ -8,12 +8,8 @@ import { JOB_STATUSES, JOB_TRIGGERS } from "../../db/schema/enums.ts";
 
 export const JOBS = [
   "passada-diaria",
-  "passada-nocturna",
   "sync",
   "classify",
-  "llm",
-  "resums-diaris",
-  "informes-mensuals",
   "analyze",
   "notify",
   "notify-urgents",
@@ -30,12 +26,8 @@ export const jobSchema = z.object({
 /** Short labels for the UI. */
 export const JOB_LABELS: Record<JobId, string> = {
   "passada-diaria": "Passada diaria",
-  "passada-nocturna": "Passada nocturna",
   sync: "Sincronitzacio",
   classify: "Classificacio",
-  llm: "Model local",
-  "resums-diaris": "Resums diaris",
-  "informes-mensuals": "Informes mensuals",
   analyze: "Analisi",
   notify: "Avisos",
   "notify-urgents": "Avisos urgents",
@@ -49,8 +41,7 @@ export const JOB_LABELS: Record<JobId, string> = {
  */
 export const PIPELINE_STEPS: Partial<Record<JobId, readonly JobId[]>> = {
   "passada-diaria": ["sync", "classify", "analyze"],
-  "passada-nocturna": ["llm", "classify"],
-  totes: ["passada-diaria", "passada-nocturna", "notify", "maintenance"],
+  totes: ["passada-diaria", "notify", "maintenance"],
 };
 
 export const TRIGGER_LABELS: Record<(typeof JOB_TRIGGERS)[number], string> = {
@@ -69,15 +60,11 @@ export const STATUS_LABELS: Record<(typeof JOB_STATUSES)[number], string> = {
 /** Passes that contain each individual job (to disable the button). */
 export const PASSES_CONTAINING: Partial<Record<JobId, readonly JobId[]>> = {
   sync: ["passada-diaria", "totes"],
-  classify: ["passada-diaria", "passada-nocturna", "totes"],
-  llm: ["passada-nocturna", "totes"],
-  "resums-diaris": ["totes"],
-  "informes-mensuals": ["totes"],
+  classify: ["passada-diaria", "totes"],
   analyze: ["passada-diaria", "totes"],
   notify: ["totes"],
   maintenance: ["totes"],
   "passada-diaria": ["totes"],
-  "passada-nocturna": ["totes"],
 };
 
 const emptyToUndef = <T extends z.ZodType>(schema: T) =>

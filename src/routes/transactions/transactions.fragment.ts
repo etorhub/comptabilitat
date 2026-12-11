@@ -885,24 +885,6 @@ export function ReviewCard({
 
     ${transaction.merchantName ? html`<p class="text-suau">${transaction.merchantName}</p>` : ""}
 
-    ${
-      item.suggestedCategoryName
-        ? html`<p class="proposta">
-          ${CategoryChip({
-            name: item.suggestedCategoryName,
-            state: "suggested",
-            icon: "bulb",
-          })}
-          ${
-            item.confidence !== null
-              ? html`<span class="text-suau">· ${String(Math.round(item.confidence * 100))}%</span>`
-              : ""
-          }
-          ${item.rationale ? html`<small class="text-suau">${item.rationale}</small>` : ""}
-        </p>`
-        : ""
-    }
-
     <form
       class="linia"
       hx-post="/e/${code}/moviments/${transaction.id}/revisa"
@@ -913,7 +895,7 @@ export function ReviewCard({
         name: "category_id",
         id: `revisio-categoria-${transaction.id}`,
         tag: "Categoria",
-        value: item.suggestedCategoryId ?? transaction.categoryId,
+        value: transaction.categoryId,
         groups,
         empty: "— tria una categoria —",
       })}

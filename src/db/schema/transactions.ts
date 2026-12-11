@@ -1,5 +1,5 @@
 /**
- * Categories, merchants, transactions, rules and the model's suggestions.
+ * Categories, merchants, transactions and rules.
  *
  * They live in one file because they reference each other in a cycle: a
  * transaction points at an account, a workspace, a merchant, a category and
@@ -28,7 +28,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { accounts } from "./banking.ts";
-import { domainEnum, money, timestamps, tz } from "./columns.ts";
+import { domainEnum, money, timestamps } from "./columns.ts";
 import type {
   CategoryKind,
   CategorySource,
@@ -279,47 +279,9 @@ export const transactions = pgTable(
   ],
 );
 
-/**
- * Every proposal from the local model is recorded, whether it is applied or
- * not. `accepted` has three states: `null` = nobody has reviewed it yet. No
- * `TimestampMixin`.
- */
-export const llmSuggestions = pgTable(
-  "llm_suggestions",
-  {
-    id: serial().notNull(),
-    merchantId: integer("merchant_id"),
-    model: varchar({ length: 80 }).notNull(),
-    promptVersion: varchar("prompt_version", { length: 20 }).notNull(),
-    inputText: text("input_text").notNull(),
-    suggestedCategoryId: integer("suggested_category_id"),
-    suggestedDisplayName: varchar("suggested_display_name", { length: 200 }).notNull(),
-    confidence: doublePrecision(),
-    rationale: text().notNull(),
-    accepted: boolean(),
-    reviewedAt: tz("reviewed_at"),
-    createdAt: tz("created_at").notNull(),
-  },
-  (t) => [
-    primaryKey({ name: "pk_llm_suggestions", columns: [t.id] }),
-    index("ix_llm_suggestions_merchant_id").on(t.merchantId),
-    foreignKey({
-      name: "fk_llm_suggestions_merchant_id_merchants",
-      columns: [t.merchantId],
-      foreignColumns: [merchants.id],
-    }).onDelete("cascade"),
-    foreignKey({
-      name: "fk_llm_suggestions_suggested_category_id_categories",
-      columns: [t.suggestedCategoryId],
-      foreignColumns: [categories.id],
-    }).onDelete("set null"),
-  ],
-);
-
 export type Category = typeof categories.$inferSelect;
 export type NewCategory = typeof categories.$inferInsert;
 export type Merchant = typeof merchants.$inferSelect;
 export type Rule = typeof rules.$inferSelect;
 export type NewRule = typeof rules.$inferInsert;
 export type Transaction = typeof transactions.$inferSelect;
-export type LlmSuggestion = typeof llmSuggestions.$inferSelect;

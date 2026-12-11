@@ -26,11 +26,9 @@ import {
   MonthlyChart,
   ForecastChart,
   BalanceChart,
-  BriefCard,
   CategoriesTable,
   EventsTable,
   Stat,
-  type Brief,
 } from "./analytics.fragment.ts";
 import { reportFiltersToQuery, type ReportFilters } from "./analytics.schema.ts";
 
@@ -50,10 +48,6 @@ export interface DashboardPageProps {
   categories: CategoryPart[];
   balances: BalancePoint[];
   balanceChanges: MonthlyBalanceChanges;
-  /** The latest written brief, when the local model has written one. */
-  brief: Brief | null;
-  /** Whether the local model is on: without it there are no written reports. */
-  briefsEnabled: boolean;
 }
 
 export function DashboardPage(props: DashboardPageProps): Html {
@@ -71,8 +65,6 @@ export function DashboardPage(props: DashboardPageProps): Html {
     categories,
     balances,
     balanceChanges,
-    brief,
-    briefsEnabled,
   } = props;
 
   return html`
@@ -105,7 +97,7 @@ export function DashboardPage(props: DashboardPageProps): Html {
       })}
     </div>
 
-    ${BriefCard({ code, brief, enabled: briefsEnabled })} ${MonthlyChart(monthly)}
+    ${MonthlyChart(monthly)}
 
     <div class="dues-columnes">
       ${CategoryChart(categories)}
@@ -116,10 +108,6 @@ export function DashboardPage(props: DashboardPageProps): Html {
 
 export interface ReportsPageProps {
   code: string;
-  /** The latest written brief, when the local model has written one. */
-  brief: Brief | null;
-  /** Whether the local model is on: without it there are no written reports. */
-  briefsEnabled: boolean;
   filters: ReportFilters;
   totals: IncomeAndExpenses;
   monthly: MonthlyPoint[];
@@ -136,8 +124,6 @@ export interface ReportsPageProps {
 export function ReportsPage(props: ReportsPageProps): Html {
   const {
     code,
-    brief,
-    briefsEnabled,
     filters,
     totals,
     monthly,
@@ -153,7 +139,6 @@ export function ReportsPage(props: ReportsPageProps): Html {
     ${PageHead({
       title: "Informes",
       sub: "El que s'ha gastat i el que ha entrat, sense els traspassos entre comptes propis.",
-      actions: html`<a class="btn" href="/e/${code}/resums">Resums</a>`,
     })}
     ${Tabs([
       { href: `/e/${code}/informes`, label: "Resum", active: tab === "resum" },
@@ -182,8 +167,6 @@ export function ReportsPage(props: ReportsPageProps): Html {
           </ul>`
         : ""
     }
-
-    ${BriefCard({ code, brief, enabled: briefsEnabled })}
 
     ${
       tab === "etiquetes"

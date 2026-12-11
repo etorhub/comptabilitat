@@ -235,8 +235,7 @@ function filterKeys(filters: HistoryFilters) {
  */
 export async function readHistory(filters: HistoryFilters): Promise<HistoryPage> {
   const onlyChildren =
-    filters.job !== undefined &&
-    !["passada-diaria", "passada-nocturna", "totes"].includes(filters.job);
+    filters.job !== undefined && !["passada-diaria", "totes"].includes(filters.job);
 
   const where = onlyChildren
     ? and(

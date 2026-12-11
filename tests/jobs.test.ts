@@ -328,13 +328,13 @@ describe("runJob", () => {
     expect(ok?.summary).toBe("3 classificats");
 
     await expect(
-      runJob("llm", "cli", async () => {
-        throw new Error("Ollama caigut");
+      runJob("fallada", "cli", async () => {
+        throw new Error("ha fallat");
       }),
-    ).rejects.toThrow("Ollama caigut");
+    ).rejects.toThrow("ha fallat");
 
-    const [ko] = await db.select().from(jobRuns).where(eq(jobRuns.jobName, "llm"));
+    const [ko] = await db.select().from(jobRuns).where(eq(jobRuns.jobName, "fallada"));
     expect(ko?.status).toBe("failed");
-    expect(ko?.error).toContain("Ollama caigut");
+    expect(ko?.error).toContain("ha fallat");
   });
 });

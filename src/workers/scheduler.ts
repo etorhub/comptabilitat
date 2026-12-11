@@ -6,9 +6,8 @@
  * installation.
  *
  * The schedules come from the same environment variables as before
- * (`SYNC_CRON_HOUR`, `CLASSIFY_CRON_HOUR`, `ANALYSIS_CRON_HOUR`,
- * `NOTIFY_CRON_HOUR`), so the existing `deploy/.env` keeps working
- * untouched.
+ * (`SYNC_CRON_HOUR`, `ANALYSIS_CRON_HOUR`, `NOTIFY_CRON_HOUR`), so the existing
+ * `deploy/.env` keeps working untouched.
  *
  *   bun run src/workers/scheduler.ts
  */
@@ -21,9 +20,7 @@ import { runJob } from "../services/job-runs.ts";
 import { analysisJob } from "./jobs/analyze.ts";
 import { maintenanceJob } from "./jobs/maintenance.ts";
 import { alertsJob, urgentAlertsJob } from "./jobs/notify.ts";
-import { dailyPass, nightlyPass } from "./jobs/pipelines.ts";
-import { dailyReportsJob, monthlyReportsJob } from "./jobs/reports.ts";
-import { createLane } from "./lane.ts";
+import { dailyPass } from "./jobs/pipelines.ts";
 
 validateConfig();
 
@@ -53,43 +50,19 @@ function main(): void {
 
   const options = { timezone: config.timezone, protect: true } as const;
   const jobs: Cron[] = [];
-  // Every job that talks to the local model queues here: never two at once.
-  const modelLane = createLane();
 
   // The daily pass. Only one: under PSD2 the bank limits queries made without
-  // the user present, and overusing them spends the allowance. The morning
-  // brief follows it, so it already counts yesterday's transactions.
+  // the user present, and overusing them spends the allowance.
   jobs.push(
-    new Cron(`${config.syncCronMinute} ${config.syncCronHour} * * *`, options, async () => {
-      await run("passada-diaria", dailyPass);
-      if (config.ollamaEnabled) {
-        await modelLane(() => run("resums-diaris", () => dailyReportsJob()));
-      }
-    }),
+    new Cron(`${config.syncCronMinute} ${config.syncCronHour} * * *`, options, () =>
+      run("passada-diaria", dailyPass),
+    ),
   );
 
   // A separate analysis, in case anything was categorised by hand during the day.
   jobs.push(
     new Cron(`45 ${config.analysisCronHour} * * *`, options, () => run("analyze", analysisJob)),
   );
-
-  // The local model, in the small hours: on a NAS without a graphics card
-  // each question takes seconds, and during the day it would get in the way.
-  if (config.ollamaEnabled) {
-    jobs.push(
-      new Cron(`15 ${config.classifyCronHour} * * *`, options, () =>
-        modelLane(() => run("passada-nocturna", nightlyPass)),
-      ),
-    );
-
-    // Last month's report, in the quiet hours and before the nightly pass. It
-    // fires every night and only writes what is due and missing.
-    jobs.push(
-      new Cron(`0 ${config.reportMonthlyHour} * * *`, options, () =>
-        modelLane(() => run("informes-mensuals", () => monthlyReportsJob())),
-      ),
-    );
-  }
 
   // The alert summary, once a day.
   jobs.push(

@@ -74,7 +74,7 @@ These hold on every screen; each section below assumes them.
 
 **Now.**
 - A view of Moviments (tab "Per revisar" with its count), not a page of its own.
-- The answer first: "7 moviments de 6 comerços esperen categoria", plus one line: the local model proposes, you decide, and what you confirm applies to the whole merchant within this espai.
+- The answer first: "7 moviments de 6 comerços esperen categoria", plus one line: what you confirm applies to the whole merchant within this espai. Nothing proposes a category.
 - One row per merchant (about 64 px): initial, clean name, count and date range ("2 moviments · 16–28 nov."), raw bank text as secondary metadata, the proposal pre-selected, two alternatives (1, 2), "Una altra…" (opens the category menu), the total, "Accepta".
 - Only the focused row's "Accepta ↵" is filled.
 - A merchant with no proposal says "Sense proposta: tria'n una" and offers "Tria…".

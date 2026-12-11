@@ -71,6 +71,13 @@
       "when": 1794000000000,
       "tag": "0009_user_theme",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795000000000,
+      "tag": "0010_drop_local_model",
+      "breakpoints": true
     }
   ]
 }

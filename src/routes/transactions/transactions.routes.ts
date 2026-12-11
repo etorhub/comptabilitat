@@ -26,11 +26,7 @@ import {
 } from "../../lib/http.ts";
 import { currentRole, currentWorkspace, requireEditor } from "../../middleware/workspace.ts";
 import { categoryOptions } from "../../services/categories.ts";
-import {
-  categorizeBulk,
-  categorizeTransaction,
-  confirmFromReview,
-} from "../../services/categorization.ts";
+import { categorizeBulk, categorizeTransaction } from "../../services/categorization.ts";
 import { countToReview } from "../../services/counters.ts";
 import { addTag, addTagBulk, workspaceTags, removeTag } from "../../services/tags.ts";
 import { setReportingDate } from "../../services/reporting-date.ts";
@@ -592,9 +588,7 @@ transactionsRoutes.post("/:id/revisa", requireEditor, async (c) => {
 
   const row = await transactionRow(id, workspace.id);
 
-  // The same as changing it from the list, and on top of that it closes the
-  // model's proposal saying whether it got it right.
-  await confirmFromReview(id, row, parsed.data.category_id, {
+  await categorizeTransaction(id, row, parsed.data.category_id, {
     rememberMerchant: parsed.data.recorda_comerc,
   });
 

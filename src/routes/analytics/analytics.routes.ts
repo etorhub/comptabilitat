@@ -10,7 +10,6 @@ import { Hono } from "hono";
 import { workspacePage } from "../../components/workspace-page.ts";
 import { db } from "../../db/client.ts";
 import { alerts } from "../../db/schema/index.ts";
-import { config } from "../../lib/config.ts";
 import { fragment, page, pushUrl } from "../../lib/http.ts";
 import { addDays, todayLocal } from "../../lib/time.ts";
 import { currentUser } from "../../middleware/session.ts";
@@ -20,7 +19,6 @@ import {
   balanceSeries,
   monthlyBalanceChanges,
 } from "../../services/balances.ts";
-import { latestDaily, type ReportView } from "../../services/ai-reports.ts";
 import { listTags } from "../../services/tags.ts";
 import { buildForecast } from "../../services/forecast.ts";
 import {
@@ -41,7 +39,6 @@ import {
   ForecastPage,
   ReportsPage,
 } from "./analytics.page.ts";
-import type { Brief } from "./analytics.fragment.ts";
 import {
   dashboardSchema,
   forecastSchema,
@@ -60,12 +57,6 @@ async function activeAlerts(ledgerId: number): Promise<number> {
     .from(alerts)
     .where(and(eq(alerts.ledgerId, ledgerId), inArray(alerts.status, ["new", "read"])));
   return row?.n ?? 0;
-}
-
-/** The latest brief as the cards draw it, only once the model has written it. */
-function briefOf(report: ReportView | null): Brief | null {
-  if (report?.text == null) return null;
-  return { period: report.period, resum: report.text.resum, punts: report.text.punts };
 }
 
 // --- Dashboard -------------------------------------------------------------
@@ -88,7 +79,6 @@ analyticsRoutes.get("/", async (c) => {
     categories,
     balances,
     balanceChanges,
-    latest,
   ] = await Promise.all([
     workspaceBalance(workspace.id),
     incomeAndExpenses([workspace.id], start, today),
@@ -99,7 +89,6 @@ analyticsRoutes.get("/", async (c) => {
     categoryBreakdown([workspace.id], null, null, true, 9),
     balanceSeries([workspace.id], addDays(today, -days), today),
     monthlyBalanceChanges([workspace.id], today),
-    latestDaily(workspace.id),
   ]);
 
   return page(
@@ -122,8 +111,6 @@ analyticsRoutes.get("/", async (c) => {
         categories,
         balances,
         balanceChanges,
-        brief: briefOf(latest),
-        briefsEnabled: config.ollamaEnabled,
       }),
       { legacy: false },
     ),
@@ -192,12 +179,10 @@ analyticsRoutes.get("/informes", async (c) => {
   const workspace = currentWorkspace(c);
   const tabQuery = c.req.query("tab");
   const tab = tabQuery === "categories" || tabQuery === "etiquetes" ? tabQuery : "resum";
-  const [data, latest, tags] = await Promise.all([
+  const [data, tags] = await Promise.all([
     reportData(workspace.id, c.req.query()),
-    latestDaily(workspace.id),
     tab === "etiquetes" ? listTags(workspace.id) : Promise.resolve([]),
   ]);
-  const brief = briefOf(latest);
 
   return page(
     c,
@@ -206,8 +191,6 @@ analyticsRoutes.get("/informes", async (c) => {
       "Informes",
       ReportsPage({
         code: workspace.code,
-        brief,
-        briefsEnabled: config.ollamaEnabled,
         tab,
         tags,
         ...data,

@@ -9,7 +9,6 @@
  */
 
 import { purgeExpiredSessions } from "../../lib/auth.ts";
-import { failStuckReports, pruneDailyReports } from "../../services/ai-reports.ts";
 import { closeStuckJobs } from "../../services/job-runs.ts";
 import { reassignNormalization } from "../../services/merchants.ts";
 import { closeStuckImports } from "../../services/sync.ts";
@@ -23,16 +22,12 @@ export async function maintenanceJob(): Promise<string> {
   // every two seconds for ever.
   const stuck = await closeStuckImports();
   const jobsStuck = await closeStuckJobs();
-  const reportsStuck = await failStuckReports();
-  const briefsDeleted = await pruneDailyReports();
   const reassignment = await reassignNormalization();
 
   return (
     `${deleted} sessions caducades esborrades; ` +
     `${stuck} importacions penjades tancades; ` +
     `${jobsStuck} feines penjades tancades; ` +
-    `${reportsStuck} informes penjats tancats; ` +
-    `${briefsDeleted} resums diaris antics esborrats; ` +
     `normalitzacio: ${reassignment.changed} de ${reassignment.reviewed} moviments reassignats`
   );
 }
