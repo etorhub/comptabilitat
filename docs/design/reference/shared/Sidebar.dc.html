@@ -77,7 +77,7 @@
   </sc-if>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"active":{"editor":"enum","options":["inici","moviments","previsio","informes","avisos","xat","config","acces","bancs","tasques"],"default":"inici"},"mode":{"editor":"enum","options":["espai","admin"],"default":"espai"},"espai":{"editor":"text","default":"Personal"},"espaiColor":{"editor":"color","default":"#2563EB","options":["#2563EB","#C2410C","#0E9384"]},"espaiMeta":{"editor":"text","default":"Compte Personal · 2.840 €"},"pending":{"editor":"text","default":""},"alerts":{"editor":"text","default":""},"$preview":{"width":248,"height":960}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"active":{"editor":"enum","options":["inici","moviments","previsio","informes","avisos","xat","config","acces","bancs","tasques"],"default":"inici"},"mode":{"editor":"enum","options":["espai","admin"],"default":"espai"},"espai":{"editor":"text","default":"Personal"},"espaiColor":{"editor":"color","default":"#2563EB","options":["#2563EB","#C2410C","#0E9384"]},"espaiMeta":{"editor":"text","default":"2.840 €"},"pending":{"editor":"text","default":""},"alerts":{"editor":"text","default":""},"$preview":{"width":248,"height":960}}'>
 class Component extends DCLogic {
   renderVals() {
     const a = this.props.active ?? 'inici';
@@ -96,7 +96,7 @@ class Component extends DCLogic {
       isAdmin: mode === 'admin',
       espai: this.props.espai ?? 'Personal',
       espaiColor: this.props.espaiColor ?? '#2563EB',
-      espaiMeta: this.props.espaiMeta ?? 'Compte Personal · 2.840 €',
+      espaiMeta: this.props.espaiMeta ?? '2.840 €',
       pending,
       alerts,
       showPending: String(pending).length > 0,

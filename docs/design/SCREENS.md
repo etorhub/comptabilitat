@@ -49,7 +49,7 @@ These hold on every screen; each section below assumes them.
 **Was.** The sidebar changed shape on Connexions bancàries, Tasques and Usuaris: the main navigation disappeared and only Administració was left, yet the espai selector stayed. Admin pages turned teal while the selector still said Personal. Espais looked alike: the selector was a plain select with no colour or balance.
 
 **Now.**
-- Espai mode: the mark and "Comptabilitat"; the espai switcher (colour dot, name, account and balance); "Cerca ⌘K"; Inici, Moviments (pending count), Previsió, Informes, Avisos (alert count); an "Espai" group with Configuració; Administració for admins; the person at the foot (name, role). The xat was removed in #41.
+- Espai mode: the mark and "Comptabilitat"; the espai switcher (colour dot, name and balance); "Cerca ⌘K"; Inici, Moviments (pending count), Previsió, Informes, Avisos (alert count); an "Espai" group with Configuració; Administració for admins; the person at the foot (name, role). The xat was removed in #41.
 - Admin mode: "Torna a {espai}" at the top, "Administració · Afecta tota la instal·lació, no un espai.", then Accés, Bancs, Tasques. Neutral ink accent, no espai switcher.
 - Old URLs redirect (301) to the routes in `HANDOFF.md`.
 

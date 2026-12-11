@@ -437,14 +437,10 @@ function Dot(color: string | undefined, large = false): Html {
   return html`<span class="dot${large ? " dot-lg" : ""}" style="${style}"></span>` as Html;
 }
 
+/** The second line: the espai's balance, with the same format as before. */
 function switcherMeta(facts: SwitcherFacts | undefined): Html {
-  if (!facts || facts.accountCount === 0) return html`` as Html;
-  const label =
-    facts.accountCount === 1
-      ? (facts.accountName ?? "Compte")
-      : `${facts.accountCount} comptes`;
-  if (facts.total === null) return html`<span class="meta">${label}</span>` as Html;
-  return html`<span class="meta">${label} · ${Amount(facts.total, "balance")}</span>` as Html;
+  if (!facts || facts.total === null) return html`` as Html;
+  return html`<span class="meta">${Amount(facts.total, "balance")}</span>` as Html;
 }
 
 /**

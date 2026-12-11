@@ -1,9 +1,10 @@
 /**
- * What the espai switcher says under the name: the account, and the balance.
+ * The balance under an espai's name in the switcher.
  *
- * One account is named. Several become a count, because the closed control
- * has room for one line. Amounts are summed as `Decimal`; a missing balance
- * is left out rather than treated as zero that was never reported.
+ * The switcher draws only the summed total. One account's name is still
+ * recorded; several leave it empty. Amounts are summed as `Decimal`. A
+ * missing balance is left out rather than treated as zero that was never
+ * reported.
  */
 
 import { money, toMoneyString, type MoneyString } from "./money.ts";

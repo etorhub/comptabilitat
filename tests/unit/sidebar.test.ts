@@ -199,11 +199,21 @@ describe("the sidebar", () => {
     expect(page).toContain("background:var(--espai)");
     expect(page).toContain("background:#2563EB");
     expect(page).toContain("background:#C2410C");
-    expect(page).toContain("Compte Personal");
-    expect(page).toContain(balance("2840.00"));
+    expect(page).not.toContain("Compte Personal");
+    expect(page).not.toContain("2 comptes");
     expect(page).toContain("Pardals");
-    expect(page).toContain("2 comptes");
-    expect(page).toContain(balance("120.50"));
+    const personalBalance = balance("2840.00");
+    const pardalsBalance = balance("120.50");
+    expect(page).toContain(
+      `<span class="meta"><span class="amt num">${personalBalance}</span></span>`,
+    );
+    expect(page).toContain(
+      `<span class="meta"><span class="amt num">${pardalsBalance}</span></span>`,
+    );
+    const summary = /<summary>([\s\S]*?)<\/summary>/.exec(page)?.[1] ?? "";
+    expect(summary).toContain("Personal");
+    expect(summary).toContain(personalBalance);
+    expect(summary).not.toContain("aria-label");
     expect(page).toContain('href="/e/personal/moviments?cerca="');
     expect(page).toContain(">Cerca<");
     expect(page).toContain("⌘K");
