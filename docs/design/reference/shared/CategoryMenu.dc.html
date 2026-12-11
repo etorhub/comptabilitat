@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Menú de categoria</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cm{width:360px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-2);overflow:hidden}
+.cm-search{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-bottom:1px solid var(--line);color:var(--ink-3)}
+.cm-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:400 14px/20px var(--font-ui);color:var(--ink)}
+.cm-sec{padding:6px}
+.cm-sec + .cm-sec{border-top:1px solid var(--line)}
+.cm-label{padding:6px 10px 4px;font:600 11px/16px var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.opt{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;font:400 14px/20px var(--font-ui);color:var(--ink);text-align:left;cursor:pointer}
+.opt .sub{color:var(--ink-3);font-size:12px}
+.opt .kbd{margin-left:auto}
+.opt .ic{color:var(--ink-3)}
+.opt.is-hover{background:var(--surface-3)}
+.opt.is-suggested{background:var(--primary-soft);color:var(--primary-ink);font-weight:500}
+.opt.is-suggested .ic,.opt.is-suggested .sub{color:var(--primary-ink)}
+.opt.child{padding-left:34px}
+.cm-foot{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border-top:1px solid var(--line);background:var(--surface-2)}
+.cm-hint{display:flex;gap:12px;padding:8px 14px;border-top:1px solid var(--line);font:400 12px/16px var(--font-ui);color:var(--ink-3)}
+.cm-hint span{display:inline-flex;align-items:center;gap:4px}
+.ctx{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;width:100%;box-sizing:border-box}
+</style>
+</helmet>
+<div class="app" style="--espai: #C2410C; width: 1280px; height: 960px; box-sizing: border-box; padding: 48px 56px; background: var(--bg); display: flex; flex-direction: column; gap: 28px">
+  <header style="display: flex; flex-direction: column; gap: 6px">
+    <span class="t-overline">Gap 1 · Category menu</span>
+    <h1 style="margin: 0; font: 600 32px/38px var(--font-display); letter-spacing: -0.02em">Triar una categoria</h1>
+    <p class="t-body t-2" style="max-width: 860px">Opens from any category chip and from "Una altra…" in Per revisar. Focus starts in the search field; the proposal is one Enter away, recent categories one digit away. Creating a category happens here, inline, instead of in a form at the top of Configuració.</p>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; align-items: start">
+
+    <section style="display: flex; flex-direction: column; gap: 10px" aria-label="Estat per defecte">
+      <span class="t-small t-muted">From a proposal, in Per revisar (Pardals)</span>
+      <div class="ctx">
+        <span class="av">C</span>
+        <div class="m-body" style="flex: 1"><span class="m-name">Condis 581</span><span class="m-meta">2 moviments · 16–28 nov.</span></div>
+        <span class="cat is-suggested"><span class="ic ic-xs ic-bulb" aria-hidden="true"></span>Supermercat</span>
+        <span class="rv-alt" style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--ink); background: var(--surface); font: 500 13px/18px var(--font-ui)">Una altra…</span>
+      </div>
+      <div class="cm" role="dialog" aria-label="Tria una categoria" style="margin-left: 150px">
+        <div class="cm-search"><span class="ic ic-sm ic-search" aria-hidden="true"></span><input aria-label="Cerca una categoria" placeholder="Cerca una categoria"></div>
+        <div class="cm-sec">
+          <div class="cm-label">Proposta</div>
+          <button type="button" class="opt is-suggested"><span class="ic ic-sm ic-bulb" aria-hidden="true"></span>Supermercat <span class="sub">Alimentació</span><span class="kbd">↵</span></button>
+        </div>
+        <div class="cm-sec">
+          <div class="cm-label">Recents</div>
+          <button type="button" class="opt"><span class="dot" style="background: var(--cat-alimentacio)"></span>Mercat i fruiteria<span class="kbd">1</span></button>
+          <button type="button" class="opt is-hover"><span class="dot" style="background: var(--cat-oci)"></span>Bars i cafeteries<span class="kbd">2</span></button>
+          <button type="button" class="opt"><span class="dot" style="background: var(--cat-oci)"></span>Restaurants<span class="kbd">3</span></button>
+        </div>
+        <div class="cm-sec" style="max-height: 222px; overflow: hidden">
+          <div class="cm-label">Totes</div>
+          <button type="button" class="opt"><span class="ic ic-sm ic-chev-right" aria-hidden="true"></span><span class="dot" style="background: var(--cat-habitatge)"></span>Habitatge</button>
+          <button type="button" class="opt"><span class="ic ic-sm ic-chev-right" aria-hidden="true"></span><span class="dot" style="background: var(--cat-subministraments)"></span>Subministraments</button>
+          <button type="button" class="opt" aria-expanded="true"><span class="ic ic-sm ic-chev-down" aria-hidden="true"></span><span class="dot" style="background: var(--cat-alimentacio)"></span>Alimentació</button>
+          <button type="button" class="opt child">Supermercat</button>
+          <button type="button" class="opt child">Mercat i fruiteria</button>
+        </div>
+        <div class="cm-foot">
+          <label class="check t-small" style="font-weight: 500"><input type="checkbox" checked>Recorda-ho per a Condis 581</label>
+          <span class="t-caption" style="padding-left: 24px">S'aplica als 2 pendents i als que arribin a Pardals.</span>
+        </div>
+        <div class="cm-hint"><span><span class="kbd">↑</span><span class="kbd">↓</span> mou</span><span><span class="kbd">↵</span> tria</span><span><span class="kbd">1</span>–<span class="kbd">3</span> recents</span><span><span class="kbd">Esc</span> tanca</span></div>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px" aria-label="Cercant sense resultat">
+      <span class="t-small t-muted">Searching with no match, from a row in Moviments</span>
+      <div class="ctx">
+        <span class="av">P</span>
+        <div class="m-body" style="flex: 1"><span class="m-name">Peixateria Laia</span><span class="m-meta">26 nov. · ·4017</span></div>
+        <span class="cat is-empty" style="border-color: var(--ink); border-style: solid; color: var(--ink)"><span class="ic ic-xs ic-plus" aria-hidden="true"></span>Sense categoria</span>
+        <span class="amt">−22,20 €</span>
+      </div>
+      <div class="cm" role="dialog" aria-label="Tria una categoria" style="margin-left: 120px">
+        <div class="cm-search" style="color: var(--ink)"><span class="ic ic-sm ic-search" aria-hidden="true"></span><input aria-label="Cerca una categoria" value="Peixa"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Esborra la cerca"><span class="ic ic-xs ic-x" aria-hidden="true"></span></button></div>
+        <div class="cm-sec">
+          <div class="cm-label">Coincidències</div>
+          <div style="padding: 6px 10px 10px" class="t-small t-muted">Cap categoria es diu així.</div>
+        </div>
+        <div class="cm-sec" style="display: flex; flex-direction: column; gap: 10px; padding: 10px 14px 14px">
+          <span class="cm-label" style="padding: 0">Crea-la</span>
+          <div class="field"><label class="label" for="cm-nom">Nom</label><input id="cm-nom" class="input" value="Peixateria"></div>
+          <div class="field"><label class="label" for="cm-pare">Dins de</label><select id="cm-pare" class="select"><option>Alimentació</option></select><span class="help">Hereta el color i el tipus (despesa) d'Alimentació.</span></div>
+          <button type="button" class="btn btn-primary btn-sm" style="align-self: flex-start">Crea i aplica <span class="kbd">↵</span></button>
+        </div>
+        <div class="cm-foot">
+          <label class="check t-small" style="font-weight: 500"><input type="checkbox">Recorda-ho per a Peixateria Laia</label>
+          <span class="t-caption" style="padding-left: 24px">Sense marcar, només canvia aquest moviment.</span>
+        </div>
+      </div>
+      <div class="notice" style="margin-top: 8px"><span class="ic ic-info" aria-hidden="true"></span><span>From a single row in Moviments, "Recorda-ho" starts unchecked: one correction shouldn't silently rewrite every past and future payment. In Per revisar it starts checked, because there the decision is per merchant.</span></div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

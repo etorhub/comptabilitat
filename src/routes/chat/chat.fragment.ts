@@ -494,7 +494,7 @@ function BreakdownChart(
       "Repartiment per categoria",
       parts.map((p) => ({
         categoryName: p.name,
-        color: p.color ?? "#94a3b8",
+        color: p.color,
         amount: toChartNumber(p.amount),
       })),
     );

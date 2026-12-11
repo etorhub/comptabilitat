@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>05 · Dark mode</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1014}
+.dm-sw{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dm-chip{border-radius:10px;border:1px solid var(--line)}
+.dm-name{font:600 12px/16px var(--font-ui);color:var(--ink)}
+.dm-hex{font:400 12px/16px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-3)}
+.dm-was{font:400 11px/16px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-3)}
+.dm-mini{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);display:inline-block}
+.dm-rule{display:flex;gap:12px;align-items:flex-start;font:400 14px/20px var(--font-ui);color:var(--ink-2)}
+.dm-rule .ic{color:var(--ink-3);margin-top:1px}
+.dm-rule b{color:var(--ink);font-weight:600}
+.dm-opt{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:8px;font:500 13px/18px var(--font-ui);color:var(--ink-2)}
+.dm-opt.is-on{background:var(--primary-soft);color:var(--primary-ink)}
+.dm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dm-row:last-child{border-bottom:0}
+.dm-cat{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dm-catbar{height:8px;border-radius:4px}
+.dm-list{display:flex;flex-direction:column;gap:8px;font:400 14px/20px var(--font-ui);color:var(--ink-2)}
+code{font:400 12.5px/18px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+</style>
+</helmet>
+<div class="app" data-theme="dark" style="background: var(--bg); min-height: 4200px; padding: 64px 40px 80px">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px">
+
+  <header style="display: flex; flex-direction: column; gap: 12px">
+    <span class="t-overline">05 · Dark mode</span>
+    <h1 style="margin: 0; font: 600 44px/50px var(--font-display); letter-spacing: -0.03em">The same ledger, after dark</h1>
+    <p style="margin: 0; font: 400 16px/24px var(--font-ui); color: var(--ink-2); max-width: 820px">A second set of values for the same tokens. Layout, type, copy and the meaning of every colour stay put; surfaces get lighter as they come forward instead of casting shadows. The person picks Sistema, Clar or Fosc, and Sistema follows the device.</p>
+  </header>
+
+  <section class="card card-pad" style="display: flex; flex-direction: column; gap: 24px">
+    <div class="doc-h"><span class="doc-num">5.1</span><h2 class="t-h2">Switching</h2></div>
+    <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+      <div class="card" style="flex: 0 0 300px; background: var(--surface-overlay); box-shadow: var(--shadow-2); overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line)">
+          <span class="av av-round" style="background: var(--ink); color: var(--on-ink)">E</span>
+          <span style="display: flex; flex-direction: column; min-width: 0"><span class="t-h3">Etor</span><span class="t-caption">Administrador</span></span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px">
+          <span class="label" id="dm-ap">Aparença</span>
+          <span class="seg" role="group" aria-labelledby="dm-ap" style="display: flex"><button type="button" aria-pressed="false" style="flex: 1; justify-content: center">Sistema</button><button type="button" aria-pressed="false" style="flex: 1; justify-content: center">Clar</button><button type="button" class="is-active" aria-pressed="true" style="flex: 1; justify-content: center">Fosc</button></span>
+          <span class="t-caption">S'aplica a tots els espais i dispositius.</span>
+        </div>
+        <div style="padding: 6px 8px 8px; border-top: 1px solid var(--line)"><button type="button" class="btn btn-ghost btn-block" style="justify-content: flex-start"><span class="ic ic-sm ic-logout" aria-hidden="true"></span>Tanca la sessió</button></div>
+      </div>
+      <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <div class="dm-rule"><span class="ic ic-users" aria-hidden="true"></span><div><b>It belongs to the person, not the espai.</b> One choice for every espai and device. Store it on the user and mirror it in a cookie, so the first paint is already right.</div></div>
+        <div class="dm-rule"><span class="ic ic-sliders" aria-hidden="true"></span><div><b>Three values, Sistema by default.</b> The server renders <code>&lt;html data-theme="dark"&gt;</code> for Fosc, <code>"light"</code> for Clar and nothing for Sistema, where the stylesheet's <code>prefers-color-scheme</code> block applies the dark values. No script, no flash of the wrong theme.</div></div>
+        <div class="dm-rule"><span class="ic ic-check" aria-hidden="true"></span><div><b>It applies at once.</b> No Desa button. Under Sistema the caption says which mode the device is using now.</div></div>
+        <div class="dm-rule"><span class="ic ic-grid" aria-hidden="true"></span><div><b>Where it lives.</b> The avatar menu at the foot of the sidebar; Més › Aparença on a phone.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card card-pad" style="display: flex; flex-direction: column; gap: 24px">
+    <div class="doc-h"><span class="doc-num">5.2</span><h2 class="t-h2">Neutrals and depth</h2></div>
+    <p class="t-body t-2" style="max-width: 820px">A cool near-black ladder, never pure black, with near-white text, never pure white. Each step forward is a little lighter. Ratios are against <code>--surface</code>.</p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 14px"><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--bg)"></div><span class="dm-name">--bg</span><span class="dm-hex">#0E1014 · frame, sidebar</span><span class="dm-was">light #F4F5F7</span></div><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--surface)"></div><span class="dm-name">--surface</span><span class="dm-hex">#15181D · pages, cards</span><span class="dm-was">light #FFFFFF</span></div><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--surface-2)"></div><span class="dm-name">--surface-2</span><span class="dm-hex">#1B1F25 · hover, day rows</span><span class="dm-was">light #F8F9FA</span></div><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--surface-3)"></div><span class="dm-name">--surface-3</span><span class="dm-hex">#252A31 · tracks</span><span class="dm-was">light #EEF0F3</span></div><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--surface-overlay)"></div><span class="dm-name">--surface-overlay</span><span class="dm-hex">#1C2026 · menus, sheets</span><span class="dm-was">light #FFFFFF</span></div><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--surface-raised)"></div><span class="dm-name">--surface-raised</span><span class="dm-hex">#2F343C · selected</span><span class="dm-was">light #FFFFFF</span></div><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--line)"></div><span class="dm-name">--line</span><span class="dm-hex">#2B3038 · dividers</span><span class="dm-was">light #E3E6EB</span></div><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--line-2)"></div><span class="dm-name">--line-2</span><span class="dm-hex">#434A55 · control borders</span><span class="dm-was">light #CFD4DC</span></div><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--ink-4)"></div><span class="dm-name">--ink-4</span><span class="dm-hex">#5E6672 · decor</span><span class="dm-was">light #9AA0AC · 3.1:1</span></div><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--ink-3)"></div><span class="dm-name">--ink-3</span><span class="dm-hex">#979EAB · labels</span><span class="dm-was">light #5F6675 · 6.6:1</span></div><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--ink-2)"></div><span class="dm-name">--ink-2</span><span class="dm-hex">#C3C8D1 · secondary</span><span class="dm-was">light #3B414D · 10.6:1</span></div><div class="dm-sw"><div class="dm-chip" style="height: 56px; background: var(--ink)"></div><span class="dm-name">--ink</span><span class="dm-hex">#ECEEF2 · text</span><span class="dm-was">light #14161B · 15.3:1</span></div></div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span class="t-overline">Depth comes from lightness</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden">
+        <div style="flex: 0 0 220px; background: var(--bg); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px">
+          <span class="dm-hex" style="padding: 0 10px 6px">bg · sidebar</span>
+          <a class="nav-item" href="#"><span class="ic ic-home" aria-hidden="true"></span>Inici</a>
+          <a class="nav-item is-active" href="#"><span class="ic ic-list" aria-hidden="true"></span>Moviments</a>
+          <a class="nav-item" href="#"><span class="ic ic-trend" aria-hidden="true"></span>Previsió</a>
+        </div>
+        <div style="flex: 1 1 420px; min-width: 0; background: var(--surface); padding: 20px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span class="dm-hex">surface · page</span>
+            <span class="seg" aria-label="Horitzó"><button type="button">30 dies</button><button type="button" class="is-active">90 dies</button><button type="button">180 dies</button></span>
+            <span class="dm-hex">surface-3 track, surface-raised selection</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span class="dm-hex">surface-overlay · menu</span>
+            <div style="width: 240px; background: var(--surface-overlay); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-2); padding: 6px">
+              <div class="dm-opt is-on"><span class="dot" style="background: var(--cat-alimentacio)"></span>Supermercat<span class="kbd" style="margin-left: auto">↵</span></div>
+              <div class="dm-opt"><span class="dot" style="background: var(--cat-oci)"></span>Restaurants<span class="kbd" style="margin-left: auto">2</span></div>
+              <div class="dm-opt"><span class="dot" style="background: var(--cat-transport)"></span>Combustible<span class="kbd" style="margin-left: auto">3</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card card-pad" style="display: flex; flex-direction: column; gap: 24px">
+    <div class="doc-h"><span class="doc-num">5.3</span><h2 class="t-h2">The espai colour after dark</h2></div>
+    <p class="t-body t-2" style="max-width: 860px">Fills keep white text, so the picked colour still reads as itself. Link and tinted text switch to the lighter <code>-ink</code>; thin marks (the active icon, the selection bar, a focused border) use <code>--primary-mark</code>, which is <code>-ink</code> in dark. Personal, Pardals and Calella need no change.</p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px">
+        <div class="app" data-theme="dark" style="--espai: #2563EB; display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0">
+          <div style="display: flex; align-items: center; gap: 8px"><span class="dot dot-lg" style="background: #2563EB"></span><b style="font-weight: 600">Personal</b><span class="dm-hex" style="margin-left: auto">picked #2563EB</span></div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary)"></div><span class="dm-name">fill</span><span class="dm-hex">#2563EB</span></div>
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary-ink)"></div><span class="dm-name">-ink</span><span class="dm-hex">#86ADF9</span></div>
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary-soft)"></div><span class="dm-name">-soft</span><span class="dm-hex">#19263D</span></div>
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary-line)"></div><span class="dm-name">-line</span><span class="dm-hex">45%</span></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><button type="button" class="btn btn-primary btn-sm">Accepta</button><span class="cat is-suggested"><span class="ic ic-xs ic-bulb" aria-hidden="true"></span>Supermercat</span><span class="count is-primary">7</span><a href="#" class="t-small">Mostra'ls</a></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 10px; background: var(--bg)"><a class="nav-item is-active" href="#"><span class="ic ic-list" aria-hidden="true"></span>Moviments</a><a class="nav-item" href="#"><span class="ic ic-trend" aria-hidden="true"></span>Previsió</a></div>
+          <span class="pill pill-ok" style="align-self: flex-start">Blanc 5,2:1 · sobre el fons 3,4:1</span>
+        </div>
+        <div class="app" data-theme="dark" style="--espai: #C2410C; display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0">
+          <div style="display: flex; align-items: center; gap: 8px"><span class="dot dot-lg" style="background: #C2410C"></span><b style="font-weight: 600">Pardals</b><span class="dm-hex" style="margin-left: auto">picked #C2410C</span></div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary)"></div><span class="dm-name">fill</span><span class="dm-hex">#C2410C</span></div>
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary-ink)"></div><span class="dm-name">-ink</span><span class="dm-hex">#E49A83</span></div>
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary-soft)"></div><span class="dm-name">-soft</span><span class="dm-hex">#322220</span></div>
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary-line)"></div><span class="dm-name">-line</span><span class="dm-hex">45%</span></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><button type="button" class="btn btn-primary btn-sm">Accepta</button><span class="cat is-suggested"><span class="ic ic-xs ic-bulb" aria-hidden="true"></span>Supermercat</span><span class="count is-primary">7</span><a href="#" class="t-small">Mostra'ls</a></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 10px; background: var(--bg)"><a class="nav-item is-active" href="#"><span class="ic ic-list" aria-hidden="true"></span>Moviments</a><a class="nav-item" href="#"><span class="ic ic-trend" aria-hidden="true"></span>Previsió</a></div>
+          <span class="pill pill-ok" style="align-self: flex-start">Blanc 5,2:1 · sobre el fons 3,4:1</span>
+        </div>
+        <div class="app" data-theme="dark" style="--espai: #0E9384; --espai-ui: #0C7C70; display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0">
+          <div style="display: flex; align-items: center; gap: 8px"><span class="dot dot-lg" style="background: #0E9384"></span><b style="font-weight: 600">Calella</b><span class="dm-hex" style="margin-left: auto">picked #0E9384</span></div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary)"></div><span class="dm-name">fill</span><span class="dm-hex">#0C7C70</span></div>
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary-ink)"></div><span class="dm-name">-ink</span><span class="dm-hex">#88B6AE</span></div>
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary-soft)"></div><span class="dm-name">-soft</span><span class="dm-hex">#1A282B</span></div>
+            <div class="dm-sw"><div class="dm-chip" style="height: 40px; background: var(--primary-line)"></div><span class="dm-name">-line</span><span class="dm-hex">45%</span></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><button type="button" class="btn btn-primary btn-sm">Accepta</button><span class="cat is-suggested"><span class="ic ic-xs ic-bulb" aria-hidden="true"></span>Supermercat</span><span class="count is-primary">7</span><a href="#" class="t-small">Mostra'ls</a></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 10px; background: var(--bg)"><a class="nav-item is-active" href="#"><span class="ic ic-list" aria-hidden="true"></span>Moviments</a><a class="nav-item" href="#"><span class="ic ic-trend" aria-hidden="true"></span>Previsió</a></div>
+          <span class="pill pill-ok" style="align-self: flex-start">Blanc 5,1:1 · sobre el fons 3,5:1</span>
+        </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px dashed var(--line-2); border-radius: 12px">
+      <span class="t-overline">The guard, second rule · a very dark pick is lifted until the fill reaches 3:1 on the page</span>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+            <span class="t-small" style="font-weight: 500">Navy</span>
+            <div style="display: flex; align-items: center; gap: 8px"><span class="dm-mini" style="background: #1E3A8A"></span><span class="ic ic-sm ic-arrow-right" aria-hidden="true" style="color: var(--ink-4)"></span><span class="dm-mini" style="background: #3F60B4"></span></div>
+            <span class="dm-hex">#1E3A8A → #3F60B4</span>
+            <span class="app" data-theme="dark" style="--espai: #1E3A8A; --espai-ui: #1E3A8A; --espai-ui-dark: #3F60B4; background: transparent"><button type="button" class="btn btn-primary btn-sm">Desa</button></span>
+          </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+            <span class="t-small" style="font-weight: 500">Black</span>
+            <div style="display: flex; align-items: center; gap: 8px"><span class="dm-mini" style="background: #000000"></span><span class="ic ic-sm ic-arrow-right" aria-hidden="true" style="color: var(--ink-4)"></span><span class="dm-mini" style="background: #656565"></span></div>
+            <span class="dm-hex">#000000 → #656565</span>
+            <span class="app" data-theme="dark" style="--espai: #000000; --espai-ui: #000000; --espai-ui-dark: #656565; background: transparent"><button type="button" class="btn btn-primary btn-sm">Desa</button></span>
+          </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+            <span class="t-small" style="font-weight: 500">Forest</span>
+            <div style="display: flex; align-items: center; gap: 8px"><span class="dm-mini" style="background: #14532D"></span><span class="ic ic-sm ic-arrow-right" aria-hidden="true" style="color: var(--ink-4)"></span><span class="dm-mini" style="background: #347048"></span></div>
+            <span class="dm-hex">#14532D → #347048</span>
+            <span class="app" data-theme="dark" style="--espai: #14532D; --espai-ui: #14532D; --espai-ui-dark: #347048; background: transparent"><button type="button" class="btn btn-primary btn-sm">Desa</button></span>
+          </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+            <span class="t-small" style="font-weight: 500">Wine</span>
+            <div style="display: flex; align-items: center; gap: 8px"><span class="dm-mini" style="background: #7F1D1D"></span><span class="ic ic-sm ic-arrow-right" aria-hidden="true" style="color: var(--ink-4)"></span><span class="dm-mini" style="background: #A8443F"></span></div>
+            <span class="dm-hex">#7F1D1D → #A8443F</span>
+            <span class="app" data-theme="dark" style="--espai: #7F1D1D; --espai-ui: #7F1D1D; --espai-ui-dark: #A8443F; background: transparent"><button type="button" class="btn btn-primary btn-sm">Desa</button></span>
+          </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+          <span class="t-small" style="font-weight: 500">Administració</span>
+          <div style="display: flex; align-items: center; gap: 8px"><span class="dm-mini" style="background: #14161B"></span><span class="ic ic-sm ic-arrow-right" aria-hidden="true" style="color: var(--ink-4)"></span><span class="dm-mini" style="background: #E4E7EC"></span></div>
+          <span class="dm-hex">ink → light ink, dark text</span>
+          <span class="app is-admin" data-theme="dark" style="background: transparent"><button type="button" class="btn btn-primary btn-sm">Desa</button></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card card-pad" style="display: flex; flex-direction: column; gap: 24px">
+    <div class="doc-h"><span class="doc-num">5.4</span><h2 class="t-h2">State and money</h2></div>
+    <p class="t-body t-2" style="max-width: 820px">Same hues, one step lighter, still paired with an icon or a sign. A filled <code>warn</code> count takes dark text.</p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px">
+      <div class="dm-sw" style="gap: 10px"><div style="display: flex; gap: 6px"><div class="dm-chip" style="flex: 2; height: 44px; background: var(--pos)"></div><div class="dm-chip" style="flex: 1; height: 44px; background: var(--pos-soft)"></div></div>
+          <span class="dm-name">--pos</span><span class="dm-hex">#3DBE82 · 7.5:1 on surface</span><span class="dm-was">light #0D7A4F</span>
+          <span class="pill pill-ok" style="align-self: flex-start">Sincronitzat</span></div>
+      <div class="dm-sw" style="gap: 10px"><div style="display: flex; gap: 6px"><div class="dm-chip" style="flex: 2; height: 44px; background: var(--warn)"></div><div class="dm-chip" style="flex: 1; height: 44px; background: var(--warn-soft)"></div></div>
+          <span class="dm-name">--warn</span><span class="dm-hex">#E0A93E · 8.4:1 on surface</span><span class="dm-was">light #946200</span>
+          <span class="pill pill-warn" style="align-self: flex-start">Caduca en 12 dies</span></div>
+      <div class="dm-sw" style="gap: 10px"><div style="display: flex; gap: 6px"><div class="dm-chip" style="flex: 2; height: 44px; background: var(--neg)"></div><div class="dm-chip" style="flex: 1; height: 44px; background: var(--neg-soft)"></div></div>
+          <span class="dm-name">--neg</span><span class="dm-hex">#F47A6F · 6.7:1 on surface</span><span class="dm-was">light #B42318</span>
+          <span class="pill pill-neg" style="align-self: flex-start">Sota el llindar</span></div>
+      <div class="dm-sw" style="gap: 10px"><div style="display: flex; gap: 6px"><div class="dm-chip" style="flex: 2; height: 44px; background: var(--info)"></div><div class="dm-chip" style="flex: 1; height: 44px; background: var(--info-soft)"></div></div>
+          <span class="dm-name">--info</span><span class="dm-hex">#7196F7 · 6.3:1 on surface</span><span class="dm-was">light #2B4FD8</span>
+          <span class="pill pill-info" style="align-self: flex-start">Per revisar</span></div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <div class="card" style="flex: 1 1 360px; min-width: 0; overflow: hidden">
+        <div class="dm-row"><span class="m-name">Nòmina</span><span class="amt pos">+2.150,00 €</span></div>
+        <div class="dm-row"><span class="m-name">Condis 581</span><span class="amt">−13,72 €</span></div>
+        <div class="dm-row"><span class="m-name">Traspàs a Pardals</span><span class="amt zero">0,00 €</span></div>
+        <div class="dm-row"><span class="m-name">Saldo previst el 9 de gener</span><span class="amt">≈ 2.390 €</span></div>
+      </div>
+      <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <div class="notice is-info"><span class="ic ic-sm ic-info" aria-hidden="true"></span><span>Els recurrents confirmats entren a la previsió amb la seva data.</span></div>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><span class="count">3</span><span class="count is-primary">7</span><span class="count is-warn">7</span><span class="badge">·4017</span><span class="tag"><span class="ic ic-xs ic-tag" aria-hidden="true"></span>Obres cuina</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card card-pad" style="display: flex; flex-direction: column; gap: 24px">
+    <div class="doc-h"><span class="doc-num">5.5</span><h2 class="t-h2">Categories and charts</h2></div>
+    <p class="t-body t-2" style="max-width: 860px">The same eight hues in the same order, stepped for the dark page. Checked again on <code>#15181D</code>: every mark clears 3:1 and the closest neighbours (Oci and Subministraments) are ΔE 8.8 apart for deuteranopia. Charts paint through the tokens, so the light SVGs turn dark with no second drawing.</p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 12px 20px"><div class="dm-cat"><span class="dm-catbar" style="background: var(--cat-habitatge)"></span><span class="cat"><span class="dot" style="background: var(--cat-habitatge)"></span>Habitatge</span><span class="dm-hex">#4694F0 · light #2E7DD7</span></div><div class="dm-cat"><span class="dm-catbar" style="background: var(--cat-transport)"></span><span class="cat"><span class="dot" style="background: var(--cat-transport)"></span>Transport</span><span class="dm-hex">#E47B2B · light #D9711C</span></div><div class="dm-cat"><span class="dm-catbar" style="background: var(--cat-salut)"></span><span class="cat"><span class="dot" style="background: var(--cat-salut)"></span>Salut</span><span class="dm-hex">#A174FF · light #8B5CF6</span></div><div class="dm-cat"><span class="dm-catbar" style="background: var(--cat-alimentacio)"></span><span class="cat"><span class="dot" style="background: var(--cat-alimentacio)"></span>Alimentació</span><span class="dm-hex">#45B16C · light #2F9E5B</span></div><div class="dm-cat"><span class="dm-catbar" style="background: var(--cat-subscripcions)"></span><span class="cat"><span class="dot" style="background: var(--cat-subscripcions)"></span>Subscripcions</span><span class="dm-hex">#747EFF · light #5B5FEF</span></div><div class="dm-cat"><span class="dm-catbar" style="background: var(--cat-compres)"></span><span class="cat"><span class="dot" style="background: var(--cat-compres)"></span>Compres</span><span class="dm-hex">#C19625 · light #B08600</span></div><div class="dm-cat"><span class="dm-catbar" style="background: var(--cat-oci)"></span><span class="cat"><span class="dot" style="background: var(--cat-oci)"></span>Oci</span><span class="dm-hex">#EF5D8F · light #D6457A</span></div><div class="dm-cat"><span class="dm-catbar" style="background: var(--cat-subministraments)"></span><span class="cat"><span class="dot" style="background: var(--cat-subministraments)"></span>Subministraments</span><span class="dm-hex">#30AFC4 · light #139FB4</span></div><div class="dm-cat"><span class="dm-catbar" style="background: var(--cat-altres)"></span><span class="cat"><span class="dot" style="background: var(--cat-altres)"></span>Altres</span><span class="dm-hex">#9199A6 · light #8A919E</span></div></div>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px">
+      <div class="card card-pad" style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <span class="t-h3">Previsió</span>
+        <svg viewBox="0 0 520 190" width="100%" role="img" aria-label="Previsió de saldo en mode fosc: saldo real, previsió amb marge i llindar" style="display: block">
+            <line x1="40" y1="20" x2="510" y2="20" style="stroke: var(--chart-grid)" stroke-width="1"/>
+            <line x1="40" y1="70" x2="510" y2="70" style="stroke: var(--chart-grid)" stroke-width="1"/>
+            <line x1="40" y1="120" x2="510" y2="120" style="stroke: var(--chart-grid)" stroke-width="1"/>
+            <line x1="40" y1="160" x2="510" y2="160" style="stroke: var(--neg)" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <text x="44" y="154" font-size="11" font-family="Inter, sans-serif" style="fill: var(--neg)">Llindar 0 €</text>
+            <path d="M200 62 L260 70 L320 92 L380 104 L420 60 L510 52 L510 92 L420 100 L380 136 L320 124 L260 98 L200 62 Z" style="fill: var(--chart-forecast)" fill-opacity="0.14"/>
+            <path d="M40 54 L80 50 L120 58 L160 56 L200 62" fill="none" style="stroke: var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M200 62 L260 84 L320 108 L380 120 L420 80 L510 72" fill="none" style="stroke: var(--chart-forecast)" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="200" y1="14" x2="200" y2="168" style="stroke: var(--ink-4)" stroke-width="1"/>
+            <text x="204" y="12" font-size="11" font-family="Inter, sans-serif" style="fill: var(--ink-3)">Avui</text>
+            <circle cx="380" cy="120" r="4.5" stroke-width="2" style="fill: var(--chart-forecast); stroke: var(--surface)"/>
+            <circle cx="200" cy="62" r="4.5" stroke-width="2" style="fill: var(--ink); stroke: var(--surface)"/>
+            <text x="40" y="184" font-size="11" font-family="Inter, sans-serif" style="fill: var(--ink-3)">nov.</text>
+            <text x="200" y="184" font-size="11" font-family="Inter, sans-serif" style="fill: var(--ink-3)">des.</text>
+            <text x="370" y="184" font-size="11" font-family="Inter, sans-serif" style="fill: var(--ink-3)">gen.</text>
+          </svg>
+        <div style="display: flex; gap: 16px; flex-wrap: wrap" class="t-caption"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: var(--ink)"></span>Saldo real</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: var(--chart-forecast)"></span>Previsió</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--chart-forecast) 14%, transparent)"></span>Marge</span></div>
+      </div>
+      <div class="card card-pad" style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <span class="t-h3">Ingressos i despesa</span>
+        <svg viewBox="0 0 500 176" width="100%" role="img" aria-label="Ingressos i despesa fixa i variable per mes, en mode fosc" style="display: block"><line x1="20" y1="150" x2="490" y2="150" style="stroke: var(--line-2)" stroke-width="1"/><rect x="30" y="21.0" width="30" height="129.0" rx="4" style="fill: var(--chart-income)"/><rect x="64" y="121.8" width="30" height="28.2" rx="2" style="fill: var(--chart-fixed)"/><rect x="64" y="101.8" width="30" height="18.0" rx="2" style="fill: var(--chart-variable)"/><text x="44" y="168" font-size="11" font-family="Inter, sans-serif" style="fill: var(--ink-3)">set.</text><rect x="148" y="21.0" width="30" height="129.0" rx="4" style="fill: var(--chart-income)"/><rect x="182" y="122.7" width="30" height="27.3" rx="2" style="fill: var(--chart-fixed)"/><rect x="182" y="99.1" width="30" height="21.6" rx="2" style="fill: var(--chart-variable)"/><text x="162" y="168" font-size="11" font-family="Inter, sans-serif" style="fill: var(--ink-3)">oct.</text><rect x="266" y="21.0" width="30" height="129.0" rx="4" style="fill: var(--chart-income)"/><rect x="300" y="121.2" width="30" height="28.8" rx="2" style="fill: var(--chart-fixed)"/><rect x="300" y="104.2" width="30" height="15.0" rx="2" style="fill: var(--chart-variable)"/><text x="280" y="168" font-size="11" font-family="Inter, sans-serif" style="fill: var(--ink-3)">nov.</text><rect x="384" y="21.0" width="30" height="129.0" rx="4" style="fill: var(--chart-income)"/><rect x="418" y="123.2" width="30" height="26.8" rx="2" style="fill: var(--chart-fixed)"/><rect x="418" y="104.9" width="30" height="16.3" rx="2" style="fill: var(--chart-variable)"/><text x="398" y="168" font-size="11" font-family="Inter, sans-serif" style="fill: var(--ink-3)">des.</text></svg>
+        <div style="display: flex; gap: 16px; flex-wrap: wrap" class="t-caption"><span style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: var(--chart-income)"></span>Ingressos</span><span style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: var(--chart-fixed)"></span>Fixa</span><span style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: var(--chart-variable)"></span>Variable</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card card-pad" style="display: flex; flex-direction: column; gap: 24px">
+    <div class="doc-h"><span class="doc-num">5.6</span><h2 class="t-h2">Components</h2></div>
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center"><button type="button" class="btn btn-primary">Accepta <span class="kbd">↵</span></button><button type="button" class="btn"><span class="ic ic-sm ic-download" aria-hidden="true"></span>Exporta</button><button type="button" class="btn btn-ghost">Cancel·la</button><button type="button" class="btn btn-danger">Desactiva</button><button type="button" class="btn btn-sm btn-icon" aria-label="Més accions"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px">
+        <div class="field"><label class="label" for="dm-i1">Comerç</label><input class="input" id="dm-i1" value="Condis 581"></div>
+        <div class="field"><label class="label" for="dm-i2">Cerca</label><input class="input" id="dm-i2" value="benzina" style="border-color: var(--primary-mark); box-shadow: var(--focus)"></div>
+        <div class="field"><label class="label" for="dm-s1">Període</label><select class="select" id="dm-s1"><option>Últims 12 mesos</option></select></div>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center"><span class="cat"><span class="dot" style="background: var(--cat-alimentacio)"></span>Supermercat</span><span class="cat is-suggested"><span class="ic ic-xs ic-bulb" aria-hidden="true"></span>Restaurants</span><span class="cat is-picked"><span class="dot" style="background: var(--cat-transport)"></span>Combustible</span><span class="cat is-empty">Sense categoria</span><span class="pill pill-neutral">Pendent</span><span class="pill pill-ok">Conciliat</span></div>
+      <div style="display: flex; gap: 20px; flex-wrap: wrap; align-items: center">
+        <div class="toast" style="max-width: 420px"><span class="ic ic-check" aria-hidden="true" style="color: var(--pos-on-ink)"></span><span style="flex: 1">5 propostes acceptades</span><button type="button" class="btn btn-sm">Desfés</button></div>
+        <div class="bulkbar" style="background: var(--surface-overlay)"><span class="t-h3">3 seleccionats</span><span class="amt t-small">−140,10 €</span><button type="button" class="btn btn-sm">Categoria</button><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Tanca la selecció"><span class="ic ic-sm ic-x" aria-hidden="true"></span></button></div>
+      </div>
+      <p class="t-caption" style="max-width: 820px">The toast, the picked chip and avatars stay the inverse of the page: <code>--ink</code> with <code>--on-ink</code>, so near-white here. Colour dots carry a faint <code>--dot-ring</code>. The mark in the sidebar inverts the same way.</p>
+    </div>
+  </section>
+
+  <section class="card card-pad" style="display: flex; flex-direction: column; gap: 20px">
+    <div class="doc-h"><span class="doc-num">5.7</span><h2 class="t-h2">Rules</h2></div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+      <div class="dm-list"><span class="t-overline">Changes</span><span>Every neutral, one ladder.</span><span>The espai fill, through the guard's second rule.</span><span><code>-ink</code> gets lighter; thin marks use <code>--primary-mark</code>.</span><span>State, category and chart colours: same hue, one step lighter.</span><span>Elevation: lighter surfaces, darker shadows with a hairline.</span><span>Inverse pieces flip; the mark inverts; dots get a ring.</span></div>
+      <div class="dm-list"><span class="t-overline">Stays</span><span>Layout, type, spacing and copy.</span><span>The espai identity colour on dots.</span><span>Signs on money: −, +, ≈.</span><span>One filled button per view.</span><span>Category order and chart encodings.</span><span>Contrast floors: 4.5:1 text, 3:1 marks.</span></div>
+      <div class="dm-list"><span class="t-overline">Never</span><span>A dark value picked by hand inside a screen.</span><span>Pure black <code>#000</code> or pure white <code>#FFF</code>.</span><span>A shadow alone to lift something.</span><span><code>fill="#hex"</code> in an SVG: use <code>style="fill: var(--…)"</code>.</span><span>Dimming a chart or a picture with an overlay.</span></div>
+    </div>
+  </section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

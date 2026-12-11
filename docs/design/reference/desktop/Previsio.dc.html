@@ -58,38 +58,38 @@ body{margin:0}
           <div style="display: flex; gap: 16px; flex-wrap: wrap" class="t-caption">
             <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: var(--ink)"></span>Real</span>
             <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: var(--chart-forecast)"></span>Previst</span>
-            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 10px; background: rgba(43,79,216,.14); border-radius: 2px"></span>Rang: només rebuts ↔ despesa alta</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; height: 10px; background: color-mix(in srgb, var(--chart-forecast) 14%, transparent); border-radius: 2px"></span>Rang: només rebuts ↔ despesa alta</span>
             <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--chart-forecast)"></span>Rebut</span>
             <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 16px; border-top: 2px dashed var(--neg)"></span>Llindar</span>
           </div>
         </div>
         <div style="padding: 16px 20px 18px">
           <svg viewBox="0 0 1060 330" width="100%" style="display: block; height: auto" role="img" aria-label="Saldo real de l'11 de setembre al 10 de desembre i saldo previst fins al 10 de març. El punt més baix previst és d'uns 2.390 euros el 9 de gener.">
-            <g font-family="Inter, system-ui, sans-serif" font-size="12" fill="#5F6675">
-              <path d="M60 50H1050M60 130H1050M60 210H1050" stroke="#EEF0F3" stroke-width="1"/>
+            <g font-family="Inter, system-ui, sans-serif" font-size="12" style="fill: var(--ink-3)">
+              <path d="M60 50H1050M60 130H1050M60 210H1050" stroke-width="1" style="stroke: var(--chart-grid)"/>
               <text x="50" y="54" text-anchor="end">6.000 €</text>
               <text x="50" y="134" text-anchor="end">4.000 €</text>
               <text x="50" y="214" text-anchor="end">2.000 €</text>
               <text x="50" y="294" text-anchor="end">0 €</text>
-              <path d="M555 176.4 L720 176.4 L725.5 90.4 L736.5 94.3 L747.5 108.3 L885 108.3 L890.5 22.3 L901.5 26.2 L912.5 40.2 L1050 40.2 L1050 130.2 L912.5 105.2 L890.5 83.3 L885 168.3 L747.5 143.3 L725.5 121.4 L720 206.4 Z" fill="#2B4FD8" fill-opacity="0.10" stroke="none"/>
-              <path d="M60 290H1050" stroke="#B42318" stroke-width="1.5" stroke-dasharray="6 5" fill="none"/>
-              <text x="1050" y="282" text-anchor="end" fill="#3B414D">Llindar 0 €</text>
-              <path d="M555 18V290" stroke="#9AA0AC" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
-              <text x="560" y="14" fill="#14161B" font-weight="600">Avui</text>
-              <path d="M60 226 L82 226 L93 228.8 L104 244 L148 248 L170 249.2 L192 252 L219.5 254 L225 170 L236 172 L247 192 L313 193.2 L324 198 L346 208 L368 214 L390 214 L395.5 130 L406.5 138 L417.5 152 L434 168 L456 169.2 L500 172 L555 176.4" fill="none" stroke="#14161B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-              <path d="M555 176.4 L720 194.4 L725.5 109 L736.5 114.1 L747.5 129.3 L885 144.3 L890.5 58.9 L901.5 64 L912.5 79.2 L1050 94.2" fill="none" stroke="#2B4FD8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-              <circle cx="725.5" cy="109" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
-              <circle cx="736.5" cy="114.1" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
-              <circle cx="747.5" cy="129.3" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
-              <circle cx="890.5" cy="58.9" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
-              <circle cx="901.5" cy="64" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
-              <circle cx="912.5" cy="79.2" r="4" fill="#2B4FD8" stroke="#fff" stroke-width="2"/>
-              <circle cx="555" cy="176.4" r="4.5" fill="#14161B" stroke="#fff" stroke-width="2"/>
-              <circle cx="720" cy="194.4" r="4.5" fill="#fff" stroke="#2B4FD8" stroke-width="2"/>
-              <text x="712" y="222" text-anchor="end" fill="#14161B" font-weight="600">≈ 2.390 €</text>
+              <path d="M555 176.4 L720 176.4 L725.5 90.4 L736.5 94.3 L747.5 108.3 L885 108.3 L890.5 22.3 L901.5 26.2 L912.5 40.2 L1050 40.2 L1050 130.2 L912.5 105.2 L890.5 83.3 L885 168.3 L747.5 143.3 L725.5 121.4 L720 206.4 Z" fill-opacity="0.10" stroke="none" style="fill: var(--chart-forecast)"/>
+              <path d="M60 290H1050" stroke-width="1.5" stroke-dasharray="6 5" fill="none" style="stroke: var(--neg)"/>
+              <text x="1050" y="282" text-anchor="end" style="fill: var(--ink-2)">Llindar 0 €</text>
+              <path d="M555 18V290" stroke-width="1" stroke-dasharray="3 3" fill="none" style="stroke: var(--ink-4)"/>
+              <text x="560" y="14" font-weight="600" style="fill: var(--ink)">Avui</text>
+              <path d="M60 226 L82 226 L93 228.8 L104 244 L148 248 L170 249.2 L192 252 L219.5 254 L225 170 L236 172 L247 192 L313 193.2 L324 198 L346 208 L368 214 L390 214 L395.5 130 L406.5 138 L417.5 152 L434 168 L456 169.2 L500 172 L555 176.4" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="stroke: var(--ink)"/>
+              <path d="M555 176.4 L720 194.4 L725.5 109 L736.5 114.1 L747.5 129.3 L885 144.3 L890.5 58.9 L901.5 64 L912.5 79.2 L1050 94.2" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="stroke: var(--chart-forecast)"/>
+              <circle cx="725.5" cy="109" r="4" stroke-width="2" style="fill: var(--chart-forecast); stroke: var(--surface)"/>
+              <circle cx="736.5" cy="114.1" r="4" stroke-width="2" style="fill: var(--chart-forecast); stroke: var(--surface)"/>
+              <circle cx="747.5" cy="129.3" r="4" stroke-width="2" style="fill: var(--chart-forecast); stroke: var(--surface)"/>
+              <circle cx="890.5" cy="58.9" r="4" stroke-width="2" style="fill: var(--chart-forecast); stroke: var(--surface)"/>
+              <circle cx="901.5" cy="64" r="4" stroke-width="2" style="fill: var(--chart-forecast); stroke: var(--surface)"/>
+              <circle cx="912.5" cy="79.2" r="4" stroke-width="2" style="fill: var(--chart-forecast); stroke: var(--surface)"/>
+              <circle cx="555" cy="176.4" r="4.5" stroke-width="2" style="fill: var(--ink); stroke: var(--surface)"/>
+              <circle cx="720" cy="194.4" r="4.5" stroke-width="2" style="fill: var(--surface); stroke: var(--chart-forecast)"/>
+              <text x="712" y="222" text-anchor="end" font-weight="600" style="fill: var(--ink)">≈ 2.390 €</text>
               <text x="712" y="238" text-anchor="end">punt més baix, 9 gen.</text>
-              <text x="1050" y="114" text-anchor="end" fill="#14161B" font-weight="600">≈ 4.895 €</text>
-              <path d="M60 290.5V296M170 290.5V296M340.5 290.5V296M505.5 290.5V296M676 290.5V296M846.5 290.5V296M1000.5 290.5V296" stroke="#CFD4DC" stroke-width="1" fill="none"/>
+              <text x="1050" y="114" text-anchor="end" font-weight="600" style="fill: var(--ink)">≈ 4.895 €</text>
+              <path d="M60 290.5V296M170 290.5V296M340.5 290.5V296M505.5 290.5V296M676 290.5V296M846.5 290.5V296M1000.5 290.5V296" stroke-width="1" fill="none" style="stroke: var(--line-2)"/>
               <text x="60" y="314">set.</text>
               <text x="170" y="314">oct.</text>
               <text x="340.5" y="314">nov.</text>

@@ -17,6 +17,11 @@ import { z } from "zod/v4";
 /** Helper: a non-empty tuple of literals, to build a `z.enum` and a type from. */
 const values = <const T extends readonly [string, ...string[]]>(...v: T): T => v;
 
+/** Appearance. Belongs to the person, not the espai. `system` follows the device. */
+export const THEMES = values("system", "light", "dark");
+export type ThemeChoice = (typeof THEMES)[number];
+export const themeSchema = z.enum(THEMES);
+
 // --- Workspaces ------------------------------------------------------------
 
 export const LEDGER_ROLES = values("viewer", "editor", "admin");

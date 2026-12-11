@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Moviments amb el xat obert</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.xp-month{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;background:var(--surface-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);font:600 12px/16px var(--font-ui);color:var(--ink-2)}
+.xp-row{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.xp-row:last-child{border-bottom:0}
+.me{align-self:flex-end;max-width:85%;padding:10px 12px;border-radius:12px 12px 4px 12px;background:var(--surface-3);font:400 14px/20px var(--font-ui);color:var(--ink)}
+.ai{display:flex;flex-direction:column;gap:10px;font:400 14px/21px var(--font-ui);color:var(--ink)}
+.ai-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.ai-done{display:flex;align-items:center;gap:8px;font:400 13px/18px var(--font-ui);color:var(--ink-2)}
+.sugg{display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:400 13px/18px var(--font-ui);color:var(--ink-2);cursor:pointer;white-space:nowrap}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #2563EB; min-height: 1000px">
+  <div class="shell-side">
+    <dc-import name="Sidebar" active="moviments" espai="Personal" espai-color="#2563EB" espai-meta="Compte Personal · 2.840 €" pending="" alerts="" hint-size="100%,960px"></dc-import>
+  </div>
+  <main class="main">
+    <div class="container" style="gap: 16px">
+
+      <div class="page-head">
+        <h1 class="page-title">Moviments</h1>
+        <div class="toolbar">
+          <div class="search" style="width: 280px; max-width: 100%"><span class="ic ic-sm ic-search" aria-hidden="true"></span><input aria-label="Cerca moviments" placeholder="Comerç, concepte o import"><span class="kbd">/</span></div>
+          <button type="button" class="btn"><span class="ic ic-sm ic-download" aria-hidden="true"></span>Exporta</button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+            <div class="toolbar">
+              <button type="button" class="filter is-set"><span class="ic ic-calendar" aria-hidden="true"></span>Últims 12 mesos<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+              <button type="button" class="filter is-set">Comerç: Repsol<span class="ic ic-x" aria-hidden="true"></span></button>
+              <button type="button" class="filter">Categoria<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+              <button type="button" class="filter">Compte<span class="ic ic-chev-down" aria-hidden="true"></span></button>
+            </div>
+            <span class="t-small t-muted"><span class="num">26</span> moviments · <span class="amt">−1.418,75 €</span></span>
+          </div>
+
+          <section class="card" style="overflow: hidden" aria-label="Moviments filtrats">
+            <div class="xp-month" style="border-top: 0"><span>Desembre 2026</span><span class="amt" style="font-size: 12px; color: var(--ink-2)">−109,03 €</span></div>
+            <div class="xp-row"><span class="av">R</span><div class="m-body" style="flex: 1"><span class="m-name">Repsol</span><span class="m-meta">9 des. · <span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div><span class="cat"><span class="dot" style="background: var(--cat-transport)"></span>Combustible</span><span class="amt" style="width: 88px; text-align: right">−42,94 €</span></div>
+            <div class="xp-row"><span class="av">R</span><div class="m-body" style="flex: 1"><span class="m-name">Repsol</span><span class="m-meta">7 des. · <span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div><span class="cat"><span class="dot" style="background: var(--cat-transport)"></span>Combustible</span><span class="amt" style="width: 88px; text-align: right">−66,09 €</span></div>
+            <div class="xp-month"><span>Novembre 2026</span><span class="amt" style="font-size: 12px; color: var(--ink-2)">−176,20 €</span></div>
+            <div class="xp-row"><span class="av">R</span><div class="m-body" style="flex: 1"><span class="m-name">Repsol</span><span class="m-meta">27 nov. · <span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div><span class="cat"><span class="dot" style="background: var(--cat-transport)"></span>Combustible</span><span class="amt" style="width: 88px; text-align: right">−61,30 €</span></div>
+            <div class="xp-row"><span class="av">R</span><div class="m-body" style="flex: 1"><span class="m-name">Repsol</span><span class="m-meta">18 nov. · <span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div><span class="cat"><span class="dot" style="background: var(--cat-transport)"></span>Combustible</span><span class="amt" style="width: 88px; text-align: right">−58,98 €</span></div>
+            <div class="xp-row"><span class="av">R</span><div class="m-body" style="flex: 1"><span class="m-name">Repsol</span><span class="m-meta">6 nov. · <span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div><span class="cat"><span class="dot" style="background: var(--cat-transport)"></span>Combustible</span><span class="amt" style="width: 88px; text-align: right">−55,92 €</span></div>
+            <div class="xp-month"><span>Octubre 2026</span><span class="amt" style="font-size: 12px; color: var(--ink-2)">−112,45 €</span></div>
+            <div class="xp-row"><span class="av">R</span><div class="m-body" style="flex: 1"><span class="m-name">Repsol</span><span class="m-meta">24 oct. · <span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div><span class="cat"><span class="dot" style="background: var(--cat-transport)"></span>Combustible</span><span class="amt" style="width: 88px; text-align: right">−57,15 €</span></div>
+            <div class="xp-row"><span class="av">R</span><div class="m-body" style="flex: 1"><span class="m-name">Repsol</span><span class="m-meta">9 oct. · <span class="acct"><span class="ic ic-card" aria-hidden="true"></span>·1234</span></span></div><span class="cat"><span class="dot" style="background: var(--cat-transport)"></span>Combustible</span><span class="amt" style="width: 88px; text-align: right">−55,30 €</span></div>
+            <div style="display: flex; justify-content: center; padding: 12px; border-top: 1px solid var(--line)"><button type="button" class="btn btn-ghost btn-sm">Mostra'n 19 més<span class="ic ic-sm ic-chev-down" aria-hidden="true"></span></button></div>
+          </section>
+        </div>
+
+        <aside class="card" style="flex: 0 1 400px; min-width: 320px; display: flex; flex-direction: column; min-height: 800px; overflow: hidden" aria-label="Xat">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 14px 12px 14px 18px; border-bottom: 1px solid var(--line)">
+            <span class="ic ic-chat" aria-hidden="true" style="color: var(--primary-mark)"></span>
+            <h2 class="t-h3" style="font-size: 16px; flex: 1">Xat</h2>
+            <span class="kbd">⌘J</span>
+            <button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Tanca el xat"><span class="ic ic-sm ic-x" aria-hidden="true"></span></button>
+          </div>
+          <div class="t-caption" style="display: flex; align-items: center; gap: 6px; padding: 8px 18px; background: var(--surface-2); border-bottom: 1px solid var(--line)"><span class="ic ic-xs ic-eye-off" aria-hidden="true"></span>Veu el mateix que tu: Moviments de Personal</div>
+
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 18px">
+            <div class="me">Quant he gastat en benzina els últims 12 mesos?</div>
+            <div class="ai">
+              <p style="margin: 0"><b class="num">1.418,75 €</b> en 26 càrregues, totes a Repsol: uns 118 € al mes.</p>
+              <div class="ai-card">
+                <div class="kpi"><span class="kpi-label">Per càrrega</span><span class="amt" style="font-size: 16px">54,57 €</span></div>
+                <div class="kpi"><span class="kpi-label">La més cara</span><span class="amt" style="font-size: 16px">66,09 €</span><span class="kpi-sub">7 des.</span></div>
+              </div>
+              <div class="ai-done"><span class="ic ic-sm ic-check" aria-hidden="true" style="color: var(--pos)"></span><span style="flex: 1">He filtrat la llista per Repsol.</span><button type="button" class="btn btn-ghost btn-sm">Desfés</button></div>
+            </div>
+            <div class="me">I si hi gasto 30 € més cada setmana?</div>
+            <div class="ai">
+              <p style="margin: 0">Arribaries a la nòmina del 10 de gener amb uns <b class="num">2.260 €</b> en lloc de 2.390 €. Seguiries lluny del llindar de 0 €.</p>
+              <a class="btn btn-sm" href="Previsio.dc.html" style="align-self: flex-start"><span class="ic ic-sm ic-trend" aria-hidden="true"></span>Obre-ho a Previsió</a>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; padding: 0 18px 12px">
+            <button type="button" class="sugg">Quins comerços han pujat?</button>
+            <button type="button" class="sugg">Avisa'm si passo de 150 € al mes</button>
+          </div>
+          <div style="padding: 12px 14px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 12px; border: 1px solid var(--line-2); border-radius: 12px">
+              <textarea aria-label="Pregunta" placeholder="Pregunta sobre Personal…" style="flex: 1; min-width: 0; border: 0; outline: 0; resize: none; height: 40px; font: 400 14px/20px var(--font-ui); color: var(--ink); background: transparent"></textarea>
+              <button type="button" class="btn btn-primary btn-sm btn-icon" aria-label="Envia"><span class="ic ic-sm ic-arrow-right" aria-hidden="true"></span></button>
+            </div>
+            <span class="t-caption">Model local: les dades no surten de casa.</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

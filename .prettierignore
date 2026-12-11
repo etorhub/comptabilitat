@@ -7,3 +7,12 @@ bun.lock
 # The redesign kit is a handoff, not application source. Prettier rewrites its
 # generated CSS (it lowercases the hex tokens) and explodes the canvas HTML.
 docs/design
+# A loose copy of the same kit, unpacked beside docs/design. Not source.
+docs/css
+docs/icons
+docs/logo
+docs/reference
+docs/src
+docs/tokens.json
+docs/HANDOFF.md
+docs/DESIGN-SYSTEM.md

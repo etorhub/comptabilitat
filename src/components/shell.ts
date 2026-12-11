@@ -6,22 +6,26 @@
  * only form in the application that does.
  */
 
-import { html } from "hono/html";
+import { html, raw } from "hono/html";
+import { themeAttribute, themeHead, type ThemeChoice } from "../lib/appearance.ts";
 import { staticHref } from "../lib/static-files.ts";
 import type { Html } from "../lib/html.ts";
 
 export interface ShellProps {
   title: string;
   children: unknown;
+  /** Logged-out pages follow the cookie. Sistema leaves the attribute off. */
+  theme?: ThemeChoice;
 }
 
 export function Shell(props: ShellProps): Html {
+  const theme = props.theme ?? "system";
   return html`<!doctype html>
-    <html lang="ca" data-theme="light">
+    <html lang="ca" ${raw(themeAttribute(theme, false))}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="color-scheme" content="light" />
+        ${raw(themeHead(theme, false))}
         <title>${props.title} · Comptabilitat</title>
         <link rel="icon" href="${staticHref("favicon.svg")}" />
         <link rel="stylesheet" href="${staticHref("tokens.css")}" />
@@ -50,8 +54,9 @@ export function Shell(props: ShellProps): Html {
 }
 
 /** The 404 page. The same one whether it does not exist or you have no access. */
-export function NotFoundPage(): Html {
+export function NotFoundPage(theme: ThemeChoice = "system"): Html {
   return Shell({
+    theme,
     title: "No s'ha trobat",
     children: html`
       <h1 class="page-title">No s'ha trobat</h1>
@@ -64,8 +69,9 @@ export function NotFoundPage(): Html {
   });
 }
 
-export function ErrorPage(message: string): Html {
+export function ErrorPage(message: string, theme: ThemeChoice = "system"): Html {
   return Shell({
+    theme,
     title: "Error",
     children: html`
       <h1 class="page-title">Hi ha hagut un error</h1>

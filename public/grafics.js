@@ -18,11 +18,8 @@
   var instancies = new WeakMap();
 
   /**
-   * Els colors surten dels mateixos testimonis CSS que la resta de la
-   * pàgina. Només tinta i l'accent cian: cap sèrie no fa servir
-   * vermell/verd/taronja. Al «Mes a mes», els ingressos van d'accent,
-   * les fixes de tinta i les variables d'accent clar —mateixa família
-   * que `--amount-positive`, sense semàfor.
+   * Colours come from the design tokens on the page, read when the chart is
+   * drawn, so a theme change is a redraw and not a baked-in hex.
    */
   function colors() {
     var estil = getComputedStyle(document.documentElement);
@@ -30,16 +27,18 @@
       return (estil.getPropertyValue(nom) || defecte).trim();
     }
     return {
-      text: token("--ink", "#201e1d"),
-      fort: token("--ink-70", "#444141"),
-      suau: token("--ink-55", "#605d5d"),
-      fluix: token("--ink-40", "#7d7979"),
-      vora: token("--rule", "rgba(32,30,29,0.16)"),
-      accent: token("--accent", "#0088b0"),
-      accentInk: token("--accent-ink", "#006786"),
-      accentBright: token("--accent-bright", "#62c5ee"),
-      alerta: token("--alert", "#d6006c"),
-      paper: token("--paper", "#f3f2f2"),
+      text: token("--ink", "#14161B"),
+      suau: token("--ink-3", "#5F6675"),
+      fluix: token("--ink-4", "#9AA0AC"),
+      vora: token("--chart-grid", "#EEF0F3"),
+      income: token("--chart-income", "#2B4FD8"),
+      forecast: token("--chart-forecast", "#2B4FD8"),
+      fixed: token("--chart-fixed", "#B8580F"),
+      variable: token("--chart-variable", "#E8873A"),
+      altres: token("--cat-altres", "#8A919E"),
+      alerta: token("--neg", "#B42318"),
+      paper: token("--surface", "#FFFFFF"),
+      onInk: token("--on-ink", "#FFFFFF"),
     };
   }
 
@@ -71,7 +70,7 @@
       tooltip: {
         backgroundColor: c.text,
         borderColor: c.text,
-        textStyle: { color: c.paper },
+        textStyle: { color: c.onInk },
       },
       legend: { textStyle: { color: c.suau }, top: 0 },
     };
@@ -99,7 +98,7 @@
         {
           name: "Ingressos",
           type: "bar",
-          itemStyle: { color: c.accent, borderRadius: [2, 2, 0, 0] },
+          itemStyle: { color: c.income, borderRadius: [2, 2, 0, 0] },
           data: dades.map(function (d) {
             return d.income;
           }),
@@ -108,7 +107,7 @@
           name: "Fixes",
           type: "bar",
           stack: "despeses",
-          itemStyle: { color: c.fort },
+          itemStyle: { color: c.fixed, borderColor: c.paper, borderWidth: 2 },
           data: dades.map(function (d) {
             return d.fixedExpenses;
           }),
@@ -117,7 +116,12 @@
           name: "Variables",
           type: "bar",
           stack: "despeses",
-          itemStyle: { color: c.accentBright, borderRadius: [2, 2, 0, 0] },
+          itemStyle: {
+            color: c.variable,
+            borderColor: c.paper,
+            borderWidth: 2,
+            borderRadius: [2, 2, 0, 0],
+          },
           data: dades.map(function (d) {
             return d.variableExpenses;
           }),
@@ -128,8 +132,8 @@
           smooth: true,
           symbol: "circle",
           symbolSize: 6,
-          lineStyle: { color: c.accentInk, width: 2 },
-          itemStyle: { color: c.accentInk },
+          lineStyle: { color: c.text, width: 2 },
+          itemStyle: { color: c.text },
           data: dades.map(function (d) {
             // An open month is not a finished result, so the line stops before it.
             return d.inProgress ? null : d.cleaned;
@@ -162,7 +166,7 @@
             return {
               name: d.categoryName,
               value: d.amount,
-              itemStyle: { color: d.color },
+              itemStyle: { color: d.color || c.altres },
             };
           }),
         },
@@ -194,8 +198,8 @@
           type: "line",
           smooth: true,
           showSymbol: false,
-          lineStyle: { color: c.accent, width: 2 },
-          itemStyle: { color: c.accent },
+          lineStyle: { color: c.text, width: 2 },
+          itemStyle: { color: c.text },
           data: dades.map(function (d) {
             return d.balance;
           }),
@@ -272,7 +276,7 @@
             symbol: "pin",
             symbolSize: 42,
             itemStyle: { color: c.alerta },
-            label: { formatter: "Descobert", color: c.paper, fontSize: 10 },
+            label: { formatter: "Descobert", color: c.onInk, fontSize: 10 },
             data: [
               {
                 name: "Descobert",
@@ -306,8 +310,8 @@
         type: "line",
         smooth: true,
         showSymbol: false,
-        lineStyle: { color: c.accent, width: 2 },
-        itemStyle: { color: c.accent },
+        lineStyle: { color: c.forecast, width: 2 },
+        itemStyle: { color: c.forecast },
         data: eixX.map(function (dia) {
           return valorPrevis(dia, "expected");
         }),
@@ -372,7 +376,7 @@
           name: "Rebuts",
           type: "scatter",
           symbolSize: 9,
-          itemStyle: { color: c.accent, borderColor: c.paper, borderWidth: 1 },
+          itemStyle: { color: c.forecast, borderColor: c.paper, borderWidth: 2 },
           data: puntsRebut,
           z: 5,
         });
@@ -402,7 +406,7 @@
       opcions.series = [
         {
           type: "bar",
-          itemStyle: { color: c.accent, borderRadius: [2, 2, 0, 0] },
+          itemStyle: { color: c.income, borderRadius: [2, 2, 0, 0] },
           data: dades.map(function (d) {
             return d.amount;
           }),
@@ -434,7 +438,7 @@
       opcions.series = [
         {
           type: "bar",
-          itemStyle: { color: c.accent },
+          itemStyle: { color: c.income },
           data: dades.map(function (d) {
             return d.amount;
           }),
@@ -488,4 +492,7 @@
 
   document.addEventListener("DOMContentLoaded", dibuixaTots);
   window.addEventListener("resize", dibuixaTots);
+  var esquema = window.matchMedia("(prefers-color-scheme: dark)");
+  if (esquema.addEventListener) esquema.addEventListener("change", dibuixaTots);
+  else if (esquema.addListener) esquema.addListener(dibuixaTots);
 })();

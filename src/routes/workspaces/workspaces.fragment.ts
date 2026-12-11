@@ -5,8 +5,8 @@
 import { html, raw } from "hono/html";
 
 import { Field, FormError, type FieldErrors } from "../../components/form.ts";
-import { Notice } from "../../components/ui.ts";
-import { colorNearState } from "../../lib/espai-color.ts";
+import { Button, Notice } from "../../components/ui.ts";
+import { colorNearState, espaiStyle } from "../../lib/espai-color.ts";
 import { LEDGER_ROLES, type Ledger, type LedgerRole } from "../../db/schema/index.ts";
 import { DataTable } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
@@ -31,6 +31,7 @@ export interface WorkspaceFormProps {
 }
 
 export function WorkspaceForm({ workspace, errors, done = false }: WorkspaceFormProps): Html {
+  const preview = espaiStyle(workspace.color, workspace.colorUi);
   return html`<form
     id="form-espai"
     class="superficie targeta"
@@ -44,6 +45,28 @@ export function WorkspaceForm({ workspace, errors, done = false }: WorkspaceForm
     <div class="form-linia">
       ${Field({ name: "name", tag: "Nom", value: workspace.name, errors, required: true })}
       ${Field({ name: "color", tag: "Color", type: "color", value: workspace.color, errors })}
+    </div>
+    <div class="form-linia">
+      <span class="app" data-theme="light" style="${preview}">
+        ${Button({
+          label: "Desa",
+          variant: "primary",
+          size: "sm",
+          ariaLabel: "Vista clara",
+        })}
+      </span>
+      <span
+        class="app"
+        data-theme="dark"
+        style="${preview};background:var(--surface);padding:8px;border-radius:8px"
+      >
+        ${Button({
+          label: "Desa",
+          variant: "primary",
+          size: "sm",
+          ariaLabel: "Vista fosca",
+        })}
+      </span>
     </div>
     ${
       colorNearState(workspace.color) !== null

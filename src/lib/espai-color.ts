@@ -1,11 +1,12 @@
-// Contrast guard for the espai colour.
+// Contrast guard for the espai colour, light and dark.
 // Store both values when an espai's colour is saved:
 //   espai.color   = what the person picked (identity: dots, chips)
-//   espai.colorUi = espaiUi(espai.color)  (fills under white text)
-// and render them on the page root:
-//   <body class="app" style={`--espai:${color};--espai-ui:${colorUi}`}>
-// No dependencies. Darkens in OKLab (same hue and chroma, lower lightness)
-// until white text reaches the target contrast.
+//   espai.colorUi = espaiUi(espai.color)  (fills under white text, light mode)
+// The dark-mode fill is computed when the page renders, so it needs no column:
+//   <body class="app" style={espaiStyle(espai.color, espai.colorUi)}>
+// No dependencies. Moves lightness in OKLab (same hue and chroma) until white
+// text reaches the target contrast and, in dark mode, until the fill shows
+// on the dark page.
 
 type RGB = [number, number, number];
 
@@ -88,11 +89,56 @@ export function espaiUi(picked: string, min = 4.6): string {
   return "#14161B";
 }
 
+/** The dark page surface (tokens.json `surface` in dark). */
+export const DARK_SURFACE = "#15181D";
+
+const HEX = /^#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?$/;
+
+/**
+ * The fill for dark mode. Same rule as espaiUi (white text at `min` or more), plus a second one:
+ * a very dark pick is lifted until the fill reaches `minSurface` against the dark surface,
+ * so a navy or black espai still has visible buttons. If both can't hold, white-text contrast wins.
+ */
+export function espaiUiDark(
+  picked: string,
+  min = 4.6,
+  surface = DARK_SURFACE,
+  minSurface = 3,
+): string {
+  const base = espaiUi(picked, min);
+  if (contrast(base, surface) >= minSurface) return base;
+  const [L, a, b] = toOklab(hexToRgb(base));
+  let out = base;
+  for (let l = L + 0.005; l < 1; l += 0.005) {
+    const candidate = rgbToHex(fromOklab([l, a, b]));
+    if (contrast(candidate, "#FFFFFF") < min) break;
+    out = candidate;
+    if (contrast(candidate, surface) >= minSurface) break;
+  }
+  return out;
+}
+
+/**
+ * The style attribute for the page root, or any `.app` wrapper.
+ * Empty when a value is not a hex colour, so a bad row cannot inject CSS.
+ */
+export function espaiStyle(color: string | null | undefined, colorUi?: string | null): string {
+  if (!color || !HEX.test(color)) return "";
+  const ui = colorUi == null || colorUi === "" ? espaiUi(color) : colorUi;
+  if (!HEX.test(ui)) return "";
+  return `--espai:${color};--espai-ui:${ui};--espai-ui-dark:${espaiUiDark(ui)}`;
+}
+
 // Expected results (same algorithm, run in Python; good unit-test cases):
 //   espaiUi('#2563EB') === '#2563EB'   5.2:1, unchanged (Personal)
 //   espaiUi('#C2410C') === '#C2410C'   5.2:1, unchanged (Pardals)
 //   espaiUi('#0E9384') === '#008475'   raw is 3.8:1 (Calella; the mockups used a hand-picked #0C7C70)
 //   espaiUi('#EAB308') === '#9E6A00'   a light yellow becomes a dark gold
+//   espaiUiDark('#2563EB') === '#2563EB'   5.2:1 with white, 3.4:1 on the dark surface: unchanged
+//   espaiUiDark('#0C7C70') === '#0C7C70'   Calella's stored fill: 5.1:1 and 3.5:1, unchanged
+//   espaiUiDark('#1E3A8A') === '#3F60B4'   navy is 1.7:1 on the dark page, lifted to 3.0:1
+//   espaiUiDark('#000000') === '#656565'   black is lifted to a mid grey
+//   espaiUiDark('#7F1D1D') === '#A8443F'   wine
 // Floating-point details can move a result by one step; test with contrast() >= 4.6 rather than exact hex if that bites.
 
 /** Fixed state colours from tokens.css. A picked espai colour should not sit on top of these. */

@@ -4,12 +4,14 @@
 
 import { html } from "hono/html";
 import type { Html } from "../../lib/html.ts";
+import type { ThemeChoice } from "../../db/schema/enums.ts";
 
 import { Shell } from "../../components/shell.ts";
 import { LoginForm, type LoginFormProps } from "./auth.fragment.ts";
 
-export function LoginPage(props: LoginFormProps): Html {
+export function LoginPage(props: LoginFormProps & { theme?: ThemeChoice }): Html {
   return Shell({
+    theme: props.theme ?? "system",
     title: "Entra",
     children: html`
       <h1 class="page-title">Comptabilitat</h1>
