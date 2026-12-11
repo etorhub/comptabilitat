@@ -122,10 +122,7 @@ export function espaiUiDark(
  * The style attribute for the page root, or any `.app` wrapper.
  * Empty when a value is not a hex colour, so a bad row cannot inject CSS.
  */
-export function espaiStyle(
-  color: string | null | undefined,
-  colorUi?: string | null,
-): string {
+export function espaiStyle(color: string | null | undefined, colorUi?: string | null): string {
   if (!color || !HEX.test(color)) return "";
   const ui = colorUi == null || colorUi === "" ? espaiUi(color) : colorUi;
   if (!HEX.test(ui)) return "";

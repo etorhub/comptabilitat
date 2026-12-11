@@ -248,7 +248,11 @@ export function CategoriesTable(data: CategoryPart[]): Html {
       (part) =>
         html`<tr>
           <td>
-            <span class="punt" style="background:${part.color}" aria-hidden="true"></span>
+            <span
+              class="punt"
+              style="background:${part.color ?? "var(--cat-altres)"}"
+              aria-hidden="true"
+            ></span>
             ${part.categoryName}
           </td>
           <td class="dreta">${balance(part.amount)}</td>

@@ -5,7 +5,13 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { contrast, DARK_SURFACE, espaiStyle, espaiUi, espaiUiDark } from "../../src/lib/espai-color.ts";
+import {
+  contrast,
+  DARK_SURFACE,
+  espaiStyle,
+  espaiUi,
+  espaiUiDark,
+} from "../../src/lib/espai-color.ts";
 
 describe("espaiUi", () => {
   test("keeps a colour that already clears white text", () => {

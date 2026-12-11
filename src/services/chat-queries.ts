@@ -529,7 +529,7 @@ export async function answerBreakdown(
       .limit(limit);
     parts = rows.map((r) => ({
       name: r.name ?? "Sense classificar",
-      color: r.color ?? "#94a3b8",
+      color: r.color,
       amount: toMoneyString(decimal(r.amount)),
       count: r.n,
     }));

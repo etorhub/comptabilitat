@@ -208,7 +208,7 @@ export async function variableSpendRate(
 export interface CategoryPart {
   categoryId: number | null;
   categoryName: string;
-  color: string;
+  color: string | null;
   amount: MoneyString;
   /** Share of the total, from 0 to 1. */
   share: number;
@@ -262,7 +262,7 @@ export async function categoryBreakdown(
   return rows.map((f) => ({
     categoryId: f.groupId,
     categoryName: f.groupName ?? "Sense classificar",
-    color: f.color ?? "#94a3b8",
+    color: f.color,
     amount: toMoneyString(decimal(f.amount)),
     share: grandTotal.isZero() ? 0 : decimal(f.amount).dividedBy(grandTotal).toNumber(),
     transactions: f.transactionCount,

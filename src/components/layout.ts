@@ -87,7 +87,7 @@ document.addEventListener("keydown", function (e) {
 `);
 
 const MARK = raw(
-  `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`,
+  `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h4" stroke-width="2" stroke-linecap="round" fill="none" style="stroke: var(--surface)"/></svg>`,
 );
 
 export function Layout(props: LayoutProps): Html {
