@@ -2346,6 +2346,101 @@ a.cmdk .kbd {
   display: block;
 }
 
+/* Per revisar: one row per comerç, the answer, and what accepting will do. */
+.revisio-cap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.revisio-resposta {
+  margin: 0;
+  font: 500 20px/28px var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.revisio-progres {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.revisio-progres .bar {
+  flex: 1;
+}
+
+.revisio-cos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+  margin-top: 16px;
+}
+
+.revisio-cua {
+  flex: 1 1 560px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.revisio-costat {
+  flex: 0 1 340px;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.revisio-tries {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.revisio-alts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.revisio-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.revisio-decidir {
+  margin: 0;
+  font: 500 15px/22px var(--font-ui);
+}
+
+.revisio-tecla {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  font: 400 13px/18px var(--font-ui);
+  color: var(--ink-2);
+}
+
+.revisio-moviments {
+  display: none;
+}
+
+.toast-check {
+  color: var(--pos-on-ink);
+}
+
+.review-row > form {
+  justify-self: end;
+}
+
 @media (max-width: 800px) {
   .shell-side {
     display: none;

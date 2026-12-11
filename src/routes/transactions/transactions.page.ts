@@ -10,8 +10,9 @@ import { html, raw } from "hono/html";
 import { PageHead, Tabs } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
-import type { ReviewItem, TransactionsPage as Page } from "../../services/transactions.ts";
-import { FilterBar, ReviewQueue, Table } from "./transactions.fragment.ts";
+import type { ReviewGroup } from "../../services/review-group.ts";
+import type { TransactionsPage as Page } from "../../services/transactions.ts";
+import { FilterBar, ReviewRegion, Table } from "./transactions.fragment.ts";
 import { hasActiveFilters, type TransactionFilters } from "./transactions.schema.ts";
 
 export type MovimentsVista = "tots" | "revisar" | "transferencies";
@@ -91,27 +92,27 @@ export function TransactionsPage(props: TransactionsPageProps): Html {
   ` as Html;
 }
 
-export interface ReviewPageProps {
-  code: string;
-  items: ReviewItem[];
-  groups: CategoryGroup[];
-  total: number;
+export function reviewUrl(code: string, fets: number): string {
+  const query = new URLSearchParams({ vista: "revisar" });
+  if (fets > 0) query.set("fets", String(fets));
+  return `/e/${code}/moviments?${query.toString()}`;
 }
 
-export function ReviewPage({ code, items, groups, total }: ReviewPageProps): Html {
-  const merchants = new Set(
-    items.map((item) => item.transaction.merchantName ?? item.transaction.description),
-  ).size;
+export interface ReviewPageProps {
+  code: string;
+  espai: string;
+  groups: ReviewGroup[];
+  fets: number;
+  canEdit: boolean;
+  others: string[];
+  /** Pending moviments, for the tab count. Not the number of comerços. */
+  toReview: number;
+}
+
+export function ReviewPage(props: ReviewPageProps): Html {
   return html`
-    ${PageHead({
-      title: "Moviments",
-      sub: "El model local proposa i tu decideixes. El que confirmis s'aplica a tot el comerç d'aquest espai.",
-    })}
-    ${movimentsTabs(code, "revisar", total)}
-    <p class="t-h2">
-      ${String(total)} ${total === 1 ? "moviment" : "moviments"} de ${String(merchants)}
-      ${merchants === 1 ? "comerç espera" : "comerços esperen"} categoria.
-    </p>
-    ${ReviewQueue({ code, items, groups, total })}
+    ${PageHead({ title: "Moviments" })}
+    ${movimentsTabs(props.code, "revisar", props.toReview)}
+    ${ReviewRegion(props)}
   ` as Html;
 }

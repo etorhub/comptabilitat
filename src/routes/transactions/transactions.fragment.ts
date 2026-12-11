@@ -8,19 +8,32 @@
 import { html, raw } from "hono/html";
 
 import { Checkbox, Select } from "../../components/form.ts";
-import { Amount, CategoryChip, DayHead, Merchant } from "../../components/ui.ts";
+import {
+  Amount,
+  CategoryChip,
+  DayHead,
+  EmptyState,
+  Icon,
+  Merchant,
+  initialOf,
+} from "../../components/ui.ts";
 import { dayHeader } from "../../lib/format.ts";
 import type { CategorySource } from "../../db/schema/index.ts";
 import { Spinner, Pagination, DataTable } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
 import { money, shortDate } from "../../lib/format.ts";
-import { oobAttributes } from "../../lib/oob.ts";
+import { oobAttributes, oobWrapper } from "../../lib/oob.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
-import type {
-  ReviewItem,
-  TransactionView,
-  TransactionsPage,
-} from "../../services/transactions.ts";
+import {
+  alsoLabel,
+  progressLabel,
+  progressPercent,
+  reviewAnswer,
+  reviewDateSpan,
+  willApply,
+  type ReviewGroup,
+} from "../../services/review-group.ts";
+import type { TransactionView, TransactionsPage } from "../../services/transactions.ts";
 import {
   OPERATION_TYPE_LABELS,
   PER_PAGE,
@@ -829,102 +842,282 @@ export function FilterBar({
 
 // --- Review tray -------------------------------------------------------------
 
-export interface ReviewQueueProps {
+export interface ReviewRegionProps {
   code: string;
-  items: ReviewItem[];
-  groups: CategoryGroup[];
-  total: number;
+  espai: string;
+  groups: ReviewGroup[];
+  /** Comerços already accepted in this visit. Lives in the page URL. */
+  fets: number;
+  canEdit: boolean;
+  /** Other espais this person can edit, by name. */
+  others: string[];
 }
 
-export function ReviewQueue({ code, items, groups, total }: ReviewQueueProps): Html {
-  return html`<div id="cua-revisio">
-    ${
-      items.length === 0
-        ? html`<p class="buit text-suau">
-          No hi ha res per revisar. Tot té categoria.
-        </p>`
-        : html`
-          <p class="text-suau">
-            ${String(total)} ${total === 1 ? "moviment espera" : "moviments esperen"} que algu
-            en confirmi la categoria.
-          </p>
-          <ul class="revisio">
-            ${items.map((item) => ReviewCard({ code, item, groups }))}
-          </ul>
-        `
-    }
+export function ReviewRegion(props: ReviewRegionProps): Html {
+  const { code, espai, groups, fets, canEdit, others } = props;
+  if (groups.length === 0) {
+    return html`<div id="revisio">
+      ${EmptyState({
+        title: "No hi ha res per revisar",
+        body: "Tot té categoria.",
+      })}
+    </div>` as Html;
+  }
+
+  const movements = groups.reduce((n, group) => n + group.movements.length, 0);
+  const proposals = groups.filter((group) => group.proposal !== null).length;
+  const percent = progressPercent(fets, groups.length);
+  const focused = groups[0];
+
+  return html`<div id="revisio">
+    <div class="revisio-cap">
+      <div>
+        <p class="revisio-resposta">${reviewAnswer(movements, groups.length)}</p>
+        <p class="t-small t-muted">
+          El model local proposa i tu decideixes. El que confirmis s'aplica a tot el comerç, dins
+          de ${espai}.
+        </p>
+      </div>
+      ${
+        canEdit && proposals > 0
+          ? html`<form
+              hx-post="/e/${code}/moviments/revisio/accepta-propostes"
+              hx-target="#revisio"
+              hx-swap="outerHTML"
+            >
+              <input type="hidden" name="fets" value="${String(fets)}" />
+              <button type="submit" class="btn">
+                ${Icon("check", "sm")}Accepta les ${String(proposals)}
+                ${proposals === 1 ? "proposta" : "propostes"}
+              </button>
+            </form>`
+          : ""
+      }
+    </div>
+    <div class="revisio-progres">
+      <div class="bar" aria-hidden="true">
+        <span style="width: ${String(percent)}%; background: var(--primary)"></span>
+      </div>
+      <span class="t-caption num">${progressLabel(fets, groups.length)}</span>
+    </div>
+    <div class="revisio-cos">
+      <section class="card revisio-cua" aria-label="Cua de revisió">
+        ${groups.map((group, index) =>
+          ReviewMerchantRow({
+            code,
+            espai,
+            group,
+            fets,
+            canEdit,
+            focus: index === 0,
+          }),
+        )}
+      </section>
+      ${
+        focused
+          ? html`<aside class="revisio-costat">
+              ${ReviewPanel({ espai, group: focused, others })}
+              ${ReviewShortcuts()}
+            </aside>`
+          : ""
+      }
+    </div>
   </div>` as Html;
 }
 
-export function ReviewCard({
-  code,
-  item,
-  groups,
-}: {
+function ReviewMerchantRow(props: {
   code: string;
-  item: ReviewItem;
-  groups: CategoryGroup[];
+  espai: string;
+  group: ReviewGroup;
+  fets: number;
+  canEdit: boolean;
+  focus: boolean;
 }): Html {
-  const { transaction } = item;
-  const negative = transaction.amount.startsWith("-");
+  const { code, espai, group, fets, canEdit, focus } = props;
+  const proposal = group.proposal;
+  const dates = reviewDateSpan(group.movements.map((m) => m.bookingDate));
+  const one = group.movements.length === 1 ? group.movements[0] : undefined;
+  const phrase = proposal ? willApply(group.movements.length, espai) : "";
+  const parent = proposal?.parentName ?? "";
+  const categoryName = proposal?.name ?? "";
 
-  return html`<li id="revisio-${transaction.id}" class="superficie targeta item-revisio">
-    <div class="item-cap">
-      <time datetime="${transaction.bookingDate}" class="text-suau">
-        ${shortDate(transaction.bookingDate)}
-      </time>
-      <strong title="${transaction.descriptionHint ?? ""}">${transaction.description}</strong>
-      ${CardChip({ last4: transaction.last4 })}
-      ${
-        !transaction.transferGroupId && transaction.operationType === "transferencia"
-          ? html`<span class="etiqueta etiqueta-suau">transferència</span>`
-          : ""
-      }
-      <span class="${negative ? "negatiu" : "positiu"}">${money(transaction.amount)}</span>
+  return html`<article
+    class="review-row${focus ? " is-focus" : ""}"
+    id="revisio-${group.key}"
+    data-clau="${group.key}"
+    data-nom="${group.displayName}"
+    data-categoria="${proposal ? String(proposal.id) : ""}"
+    data-nom-categoria="${categoryName}"
+    data-pare="${parent}"
+    data-n="${String(group.movements.length)}"
+    data-frase="${phrase}"
+    tabindex="-1"
+  >
+    <span class="av">${initialOf(group.displayName)}</span>
+    <div class="m-body">
+      <span class="m-name">${group.displayName}</span>
+      <span class="m-meta">
+        <span class="num">
+          ${one ? dates : `${String(group.movements.length)} moviments · ${dates}`}
+        </span>
+        ${one?.last4 ? html`<span class="acct">${Icon("card")}·${one.last4}</span>` : ""}
+      </span>
+      ${group.caption ? html`<span class="t-caption">${group.caption}</span>` : ""}
+      <ul class="revisio-moviments">
+        ${group.movements.map(
+          (movement) => html`<li>
+            <span class="num">
+              ${shortDate(movement.bookingDate)}${movement.last4 ? ` · ·${movement.last4}` : ""}
+            </span>
+            ${Amount(movement.amount)}
+          </li>`,
+        )}
+      </ul>
     </div>
-
-    ${transaction.merchantName ? html`<p class="text-suau">${transaction.merchantName}</p>` : ""}
-
+    <div class="revisio-tries">
+      ${
+        proposal
+          ? html`${CategoryChip({
+              name: proposal.name,
+              parent: proposal.parentName ?? undefined,
+              state: "suggested",
+              icon: "bulb",
+            })}
+            <div class="revisio-alts">
+              ${group.alternatives.map(
+                (alt, index) => html`<button
+                  type="button"
+                  class="alt"
+                  data-alternativa
+                  data-categoria="${String(alt.id)}"
+                  data-nom-categoria="${alt.name}"
+                  data-pare="${alt.parentName ?? ""}"
+                >
+                  <span class="kbd">${String(index + 1)}</span>${alt.name}
+                </button>`,
+              )}
+              ${
+                canEdit
+                  ? html`<button type="button" class="alt" data-obre-menu>Una altra…</button>`
+                  : ""
+              }
+            </div>`
+          : html`${CategoryChip({
+              name: "Sense proposta: tria'n una",
+              state: "empty",
+              icon: "plus",
+            })}
+            ${canEdit ? html`<button type="button" class="btn btn-sm" data-obre-menu>Tria…</button>` : ""}`
+      }
+    </div>
+    ${Amount(group.amount)}
     ${
-      item.suggestedCategoryName
-        ? html`<p class="proposta">
-          ${CategoryChip({
-            name: item.suggestedCategoryName,
-            state: "suggested",
-            icon: "bulb",
-          })}
-          ${
-            item.confidence !== null
-              ? html`<span class="text-suau">· ${String(Math.round(item.confidence * 100))}%</span>`
-              : ""
-          }
-          ${item.rationale ? html`<small class="text-suau">${item.rationale}</small>` : ""}
-        </p>`
-        : ""
+      canEdit && proposal
+        ? html`<form
+            hx-post="/e/${code}/moviments/revisio/accepta"
+            hx-target="#revisio"
+            hx-swap="outerHTML"
+            ${focus ? raw('hx-include="#si-acceptes"') : ""}
+          >
+            <input type="hidden" name="clau" value="${group.key}" />
+            <input type="hidden" name="fets" value="${String(fets)}" />
+            ${focus ? "" : html`<input type="hidden" name="nom_comerc" value="${group.displayName}" />`}
+            <button
+              type="submit"
+              class="btn btn-sm${focus ? " btn-primary" : ""}"
+              name="category_id"
+              value="${String(proposal.id)}"
+            >
+              Accepta ${focus ? html`<span class="kbd">↵</span>` : ""}
+            </button>
+          </form>`
+        : html`<span></span>`
     }
-
-    <form
-      class="linia"
-      hx-post="/e/${code}/moviments/${transaction.id}/revisa"
-      hx-target="#revisio-${transaction.id}"
-      hx-swap="outerHTML"
-    >
-      ${Select({
-        name: "category_id",
-        id: `revisio-categoria-${transaction.id}`,
-        tag: "Categoria",
-        value: item.suggestedCategoryId ?? transaction.categoryId,
-        groups,
-        empty: "— tria una categoria —",
-      })}
-      <button type="submit" class="btn btn-primary">Accepta</button>
-    </form>
-  </li>` as Html;
+  </article>` as Html;
 }
 
-/** Once confirmed, the item leaves the queue. */
-export function ReviewDone(id: number): Html {
-  return html`<li id="revisio-${id}" hidden></li>` as Html;
+function ReviewPanel(props: { espai: string; group: ReviewGroup; others: string[] }): Html {
+  const { espai, group, others } = props;
+  const proposal = group.proposal;
+  const category = proposal
+    ? `${proposal.parentName ? `${proposal.parentName} › ` : ""}${proposal.name}`
+    : "";
+  const label = alsoLabel(others);
+
+  return html`<section class="card card-pad revisio-panel" aria-label="Què passarà">
+    <span class="t-overline">Si acceptes</span>
+    <p class="revisio-decidir" id="si-acceptes-titol">
+      ${group.displayName}
+      ${proposal ? html`<span class="t-muted"> → </span>${category}` : html`<span class="t-muted"> · tria una categoria</span>`}
+    </p>
+    <p class="t-small t-2" id="si-acceptes-nota">
+      ${proposal ? willApply(group.movements.length, espai) : "Cal una categoria per confirmar-lo."}
+    </p>
+    <div id="si-acceptes">
+      ${
+        group.canRename
+          ? html`<div class="field">
+              <label class="label" for="rv-nom">Nom del comerç</label>
+              <input
+                id="rv-nom"
+                class="input"
+                name="nom_comerc"
+                value="${group.displayName}"
+                maxlength="200"
+                autocomplete="off"
+              />
+              <span class="help">Es mostrarà així a tot arreu.</span>
+            </div>`
+          : ""
+      }
+      ${
+        group.canShare && label !== ""
+          ? html`<label class="check t-small">
+              <input type="checkbox" name="tambe" value="1" />${label}
+            </label>`
+          : ""
+      }
+    </div>
+  </section>` as Html;
+}
+
+function ReviewShortcuts(): Html {
+  return html`<section class="card card-pad" aria-label="Dreceres de teclat">
+    <span class="t-overline">${Icon("keyboard", "sm")}Dreceres</span>
+    <div class="revisio-tecla">
+      <span><span class="kbd">J</span><span class="kbd">K</span></span>Següent · anterior
+    </div>
+    <div class="revisio-tecla"><span><span class="kbd">↵</span></span>Accepta la proposta</div>
+    <div class="revisio-tecla">
+      <span><span class="kbd">1</span><span class="kbd">2</span></span>Tria una alternativa
+    </div>
+    <div class="revisio-tecla"><span><span class="kbd">E</span></span>Una altra categoria</div>
+    <div class="revisio-tecla"><span><span class="kbd">S</span></span>Salta per ara</div>
+  </section>` as Html;
+}
+
+/** Bulk accept. The button lives about six seconds; the script clears it. */
+export function UndoToast(props: {
+  code: string;
+  message: string;
+  token: string;
+  fets: number;
+}): Html {
+  return html`<div ${oobWrapper("toast")}>
+    <div class="toast" role="status" data-desfes-ms="6000">
+      <span class="toast-check">${Icon("check", "sm")}</span>
+      <span>${props.message}</span>
+      <form
+        hx-post="/e/${props.code}/moviments/revisio/desfes"
+        hx-target="#revisio"
+        hx-swap="outerHTML"
+      >
+        <input type="hidden" name="testimoni" value="${props.token}" />
+        <input type="hidden" name="fets" value="${String(props.fets)}" />
+        <button type="submit" class="btn btn-sm">Desfés</button>
+      </form>
+    </div>
+  </div>` as Html;
 }
 
 /** The side panel for one movement. Not a page. */

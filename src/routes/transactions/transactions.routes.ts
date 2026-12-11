@@ -24,13 +24,23 @@ import {
   toastOnly,
   withOob,
 } from "../../lib/http.ts";
-import { currentRole, currentWorkspace, requireEditor } from "../../middleware/workspace.ts";
-import { categoryOptions } from "../../services/categories.ts";
+import type { Html } from "../../lib/html.ts";
+import { currentUser } from "../../middleware/session.ts";
 import {
-  categorizeBulk,
-  categorizeTransaction,
-  confirmFromReview,
-} from "../../services/categorization.ts";
+  currentRole,
+  currentWorkspace,
+  myWorkspaces,
+  requireEditor,
+} from "../../middleware/workspace.ts";
+import { categoryOptions } from "../../services/categories.ts";
+import { categorizeBulk, categorizeTransaction } from "../../services/categorization.ts";
+import {
+  acceptProposals,
+  acceptReview,
+  loadReview,
+  undoReview,
+} from "../../services/review.ts";
+import { skipSentence } from "../../services/review-group.ts";
 import { countToReview } from "../../services/counters.ts";
 import { addTag, addTagBulk, workspaceTags, removeTag } from "../../services/tags.ts";
 import { setReportingDate } from "../../services/reporting-date.ts";
@@ -38,7 +48,6 @@ import {
   transactionRow,
   listTransactions,
   transactionInWorkspace,
-  reviewQueue,
   cardsAvailable,
 } from "../../services/transactions.ts";
 import {
@@ -47,14 +56,18 @@ import {
   ConceptRow,
   ReportingDateRow,
   CardFilter,
-  ReviewDone,
+  ReviewRegion,
+  UndoToast,
   Table,
 } from "./transactions.fragment.ts";
-import { ReviewPage, TransactionsPage } from "./transactions.page.ts";
+import { ReviewPage, TransactionsPage, reviewUrl } from "./transactions.page.ts";
 import {
+  acceptProposalsSchema,
+  acceptReviewSchema,
   bulkCategorizeSchema,
   bulkTagSchema,
   categorizeSchema,
+  undoReviewSchema,
   maskSchema,
   reportingDateSchema,
   PER_PAGE,
@@ -115,16 +128,26 @@ transactionsRoutes.get("/", async (c) => {
   const workspace = currentWorkspace(c);
   const vista = c.req.query("vista");
   if (vista === "revisar") {
-    const [{ items, total }, groups] = await Promise.all([
-      reviewQueue(workspace.id),
-      categoryOptions(workspace.id),
+    const fets = readFets(c.req.query("fets"));
+    const [board, mine, toReview] = await Promise.all([
+      loadReview(workspace.id),
+      myWorkspaces(currentUser(c).id),
+      countToReview(workspace.id),
     ]);
     return page(
       c,
       await workspacePage(
         c,
-        "Per revisar",
-        ReviewPage({ code: workspace.code, items, groups, total }),
+        "Moviments",
+        ReviewPage({
+          code: workspace.code,
+          espai: workspace.name,
+          groups: board.groups,
+          fets,
+          canEdit: roleAtLeast(currentRole(c), "editor"),
+          others: otherEspais(mine, workspace.id),
+          toReview,
+        }),
         { legacy: false },
       ),
     );
@@ -571,37 +594,103 @@ transactionsRoutes.get("/revisio", async (c) => {
   return moved(c, `/e/${workspace.code}/moviments?vista=revisar`);
 });
 
-/**
- * Confirm the category of a transaction in the queue.
- *
- * Exactly the same as changing it from the list —it is stored as a person's
- * decision and remembered for the merchant— but the response removes the
- * item from the queue instead of redrawing its row.
- */
-transactionsRoutes.post("/:id/revisa", requireEditor, async (c) => {
+/** Accept one comerç: the rule, its pending moviments, and maybe other espais. */
+transactionsRoutes.post("/revisio/accepta", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
-  const id = idFromRoute(c.req.param("id"), "Aquest moviment no existeix");
-  const parsed = categorizeSchema.safeParse(await c.req.parseBody());
+  const parsed = acceptReviewSchema.safeParse(await c.req.parseBody());
+  if (!parsed.success) return toastOnly(c, "Tria una categoria per confirmar-lo", 422);
 
-  if (!parsed.success || parsed.data.category_id === null) {
-    return toastOnly(c, "Tria una categoria per confirmar-lo", 422);
-  }
-  if (!(await validCategory(parsed.data.category_id, workspace.id))) {
-    return toastOnly(c, "La categoria no es d'aquest espai", 422);
-  }
-
-  const row = await transactionRow(id, workspace.id);
-
-  // The same as changing it from the list, and on top of that it closes the
-  // model's proposal saying whether it got it right.
-  await confirmFromReview(id, row, parsed.data.category_id, {
-    rememberMerchant: parsed.data.recorda_comerc,
+  const outcome = await acceptReview({
+    ledgerId: workspace.id,
+    userId: currentUser(c).id,
+    key: parsed.data.clau,
+    categoryId: parsed.data.category_id,
+    remember: parsed.data.recorda_comerc,
+    displayName: parsed.data.nom_comerc,
+    alsoOthers: parsed.data.tambe,
   });
-
-  const toReview = await countToReview(workspace.id);
-
-  return fragment(
+  const note = skipSentence(outcome.skipped);
+  return reviewFragment(
     c,
-    await withOob(ReviewDone(id), ReviewCounter(toReview, true), toast("Confirmat", "success")),
+    parsed.data.fets + outcome.groups,
+    toast(note === "" ? "Acceptat" : `Acceptat. ${note}`, "success"),
   );
 });
+
+/** Accept every proposal. Rows without one stay. Desfés lasts about six seconds. */
+transactionsRoutes.post("/revisio/accepta-propostes", requireEditor, async (c) => {
+  const workspace = currentWorkspace(c);
+  const parsed = acceptProposalsSchema.safeParse(await c.req.parseBody());
+  if (!parsed.success) return toastOnly(c, "No s'ha pogut acceptar", 422);
+
+  const outcome = await acceptProposals(workspace.id, currentUser(c).id);
+  if (outcome.groups === 0 || outcome.undoToken === null) {
+    return reviewFragment(
+      c,
+      parsed.data.fets,
+      toast("No hi ha cap proposta per acceptar", "info"),
+    );
+  }
+  const n = outcome.groups;
+  const message =
+    n === 1 ? "S'ha acceptat 1 proposta" : `S'han acceptat ${String(n)} propostes`;
+  return reviewFragment(
+    c,
+    parsed.data.fets + n,
+    UndoToast({
+      code: workspace.code,
+      message,
+      token: outcome.undoToken,
+      fets: parsed.data.fets + n,
+    }),
+  );
+});
+
+transactionsRoutes.post("/revisio/desfes", requireEditor, async (c) => {
+  const parsed = undoReviewSchema.safeParse(await c.req.parseBody());
+  if (!parsed.success) return toastOnly(c, "No es pot desfer aquesta acció", 422);
+  const outcome = await undoReview(parsed.data.testimoni);
+  const fets = Math.max(0, parsed.data.fets - outcome.groups);
+  return reviewFragment(c, fets, toast("S'ha desfet", "success"));
+});
+
+function readFets(raw: string | undefined): number {
+  if (raw === undefined || !/^\d+$/.test(raw)) return 0;
+  const n = Number.parseInt(raw, 10);
+  return Number.isSafeInteger(n) ? n : 0;
+}
+
+function otherEspais(
+  mine: Awaited<ReturnType<typeof myWorkspaces>>,
+  ledgerId: number,
+): string[] {
+  return mine
+    .filter((workspace) => workspace.id !== ledgerId && roleAtLeast(workspace.role, "editor"))
+    .map((workspace) => workspace.name);
+}
+
+/** The queue, the counter and a notice. The address bar keeps `?vista=revisar`. */
+async function reviewFragment(c: Parameters<typeof fragment>[0], fets: number, notice: Html) {
+  const workspace = currentWorkspace(c);
+  const [board, mine, toReview] = await Promise.all([
+    loadReview(workspace.id),
+    myWorkspaces(currentUser(c).id),
+    countToReview(workspace.id),
+  ]);
+  pushUrl(c, reviewUrl(workspace.code, fets));
+  return fragment(
+    c,
+    await withOob(
+      ReviewRegion({
+        code: workspace.code,
+        espai: workspace.name,
+        groups: board.groups,
+        fets,
+        canEdit: true,
+        others: otherEspais(mine, workspace.id),
+      }),
+      ReviewCounter(toReview, true),
+      notice,
+    ),
+  );
+}

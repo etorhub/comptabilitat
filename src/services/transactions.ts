@@ -525,102 +525,31 @@ export async function transactionRow(id: number, ledgerId: number) {
 
 // --- Review tray -------------------------------------------------------------
 
-/** A transaction to review, with the local model's proposal if there is one. */
-export interface ReviewItem {
-  transaction: TransactionView;
-  suggestedCategoryId: number | null;
-  suggestedCategoryName: string | null;
-  confidence: number | null;
-  rationale: string;
+/** A pending moviment, masked, plus the comerç key the queue groups on. */
+export interface PendingReviewRow extends TransactionView {
+  normalizedName: string | null;
 }
 
 /**
- * The review queue.
+ * Every moviment still waiting for a person.
  *
- * The local model **confirms nothing on its own**: when it proposes a
- * category, the transaction is marked for review with its confidence and its
- * justification, and a person is the one who decides.
+ * The whole queue, not a page: Per revisar is a decision list, and grouping
+ * by comerç happens afterwards. Masking stays in `transactionView`.
  */
-export async function reviewQueue(
-  ledgerId: number,
-  limit = 50,
-  offset = 0,
-): Promise<{ items: ReviewItem[]; total: number }> {
-  const on = and(eq(transactions.ledgerId, ledgerId), eq(transactions.needsReview, true));
-
-  const [summary] = await db.select({ n: count() }).from(transactions).where(on);
-
+export async function pendingForReview(ledgerId: number): Promise<PendingReviewRow[]> {
   const rows = await db
-    .select(Fields)
+    .select({ ...Fields, normalizedName: merchants.normalizedName })
     .from(transactions)
     .leftJoin(accounts, eq(accounts.id, transactions.accountId))
     .leftJoin(merchants, eq(merchants.id, transactions.merchantId))
     .leftJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(recurringOccurrences, eq(recurringOccurrences.transactionId, transactions.id))
     .leftJoin(recurringSeries, eq(recurringSeries.id, recurringOccurrences.seriesId))
-    .where(on)
-    .orderBy(desc(transactions.bookingDate), desc(transactions.id))
-    .limit(limit)
-    .offset(offset);
+    .where(and(eq(transactions.ledgerId, ledgerId), eq(transactions.needsReview, true)))
+    .orderBy(desc(transactions.bookingDate), desc(transactions.id));
 
-  const merchantIds = [
-    ...new Set(rows.map((f) => f.merchantId).filter((x): x is number => x !== null)),
-  ];
-
-  // The most recent proposal of each merchant.
-  const proposals = new Map<
-    number,
-    {
-      categoryId: number | null;
-      categoryName: string | null;
-      confidence: number | null;
-      rationale: string;
-    }
-  >();
-  if (merchantIds.length > 0) {
-    const { llmSuggestions } = await import("../db/schema/index.ts");
-    const suggestions = await db
-      .select({
-        merchantId: llmSuggestions.merchantId,
-        categoryId: llmSuggestions.suggestedCategoryId,
-        categoryName: categories.name,
-        confidence: llmSuggestions.confidence,
-        rationale: llmSuggestions.rationale,
-      })
-      .from(llmSuggestions)
-      .leftJoin(categories, eq(categories.id, llmSuggestions.suggestedCategoryId))
-      .where(inArray(llmSuggestions.merchantId, merchantIds))
-      .orderBy(llmSuggestions.createdAt);
-
-    for (const s of suggestions) {
-      if (s.merchantId === null) continue;
-      proposals.set(s.merchantId, {
-        categoryId: s.categoryId,
-        categoryName: s.categoryName,
-        confidence: s.confidence,
-        rationale: s.rationale,
-      });
-    }
-  }
-
-  const items = rows.map((row) => {
-    const transaction = transactionView(row);
-    // If the transaction is masked, the proposal is hidden too: it talks about
-    // the merchant, which is exactly what must not be seen.
-    const proposal = transaction.isMasked
-      ? undefined
-      : row.merchantId !== null
-        ? proposals.get(row.merchantId)
-        : undefined;
-
-    return {
-      transaction,
-      suggestedCategoryId: proposal?.categoryId ?? null,
-      suggestedCategoryName: proposal?.categoryName ?? null,
-      confidence: proposal?.confidence ?? null,
-      rationale: proposal?.rationale ?? "",
-    };
+  return rows.map((row) => {
+    const view = transactionView(row);
+    return Object.assign(view, { normalizedName: view.isMasked ? null : row.normalizedName });
   });
-
-  return { items, total: summary?.n ?? 0 };
 }

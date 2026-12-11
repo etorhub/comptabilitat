@@ -138,6 +138,40 @@ export function transactionFiltersToQuery(f: TransactionFilters): string {
   return q ? `?${q}` : "";
 }
 
+/** How many comerços this visit has already accepted. Absent means zero. */
+const fets = z.coerce.number().int().min(0).default(0);
+
+/** Accept one comerç from Per revisar. */
+export const acceptReviewSchema = z.object({
+  clau: z.string().regex(/^[mt]-\d+$/),
+  category_id: z.coerce.number().int().positive(),
+  /** Absent means the rule is saved. "0" categorises the pending rows only. */
+  recorda_comerc: z
+    .union([z.literal("0"), z.literal("false")])
+    .optional()
+    .transform((v) => v === undefined),
+  nom_comerc: z
+    .string()
+    .trim()
+    .max(200, "Com a molt 200 caràcters")
+    .optional()
+    .or(z.literal(""))
+    .transform((v) => v ?? ""),
+  tambe: checkbox,
+  fets,
+});
+
+/** Accept every row that already has a proposal. */
+export const acceptProposalsSchema = z.object({
+  fets,
+});
+
+/** The signed snapshot from the bulk-accept toast. */
+export const undoReviewSchema = z.object({
+  testimoni: z.string().min(1),
+  fets,
+});
+
 /** Category change of a transaction from the row. */
 export const categorizeSchema = z.object({
   category_id: z
