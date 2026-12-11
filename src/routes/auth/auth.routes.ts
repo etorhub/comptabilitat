@@ -12,7 +12,8 @@ import { loginSchema, passwordChangeSchema } from "./auth.schema.ts";
 import { Layout } from "../../components/layout.ts";
 import { zodErrors } from "../../components/form.ts";
 import { db } from "../../db/client.ts";
-import { users } from "../../db/schema/index.ts";
+import { themeSchema, users } from "../../db/schema/index.ts";
+import { parseTheme, setThemeCookie, themeFromRequest } from "../../lib/appearance.ts";
 import {
   burnPasswordTime,
   clearFailedLogins,
@@ -26,7 +27,7 @@ import {
 } from "../../lib/auth.ts";
 import { config } from "../../lib/config.ts";
 import { CSRF_SEED_COOKIE, csrfTokenFor, newCsrfSeed } from "../../lib/csrf.ts";
-import { fragment, page, redirect } from "../../lib/http.ts";
+import { fragment, page, redirect, toastOnly } from "../../lib/http.ts";
 import { currentUser, requireUser } from "../../middleware/session.ts";
 import { myWorkspaces } from "../../middleware/workspace.ts";
 
@@ -68,6 +69,7 @@ authRoutes.get("/entrada", async (c) => {
     LoginPage({
       csrfToken: await csrfTokenFor(seed),
       target: target && target.startsWith("/") && !target.startsWith("//") ? target : "/",
+      theme: themeFromRequest(c),
     }),
   );
 });
@@ -87,6 +89,7 @@ authRoutes.post("/entrada", async (c) => {
         errors: zodErrors(parsed.error),
         email: typeof body.email === "string" ? body.email : "",
         target: typeof body.desti === "string" ? body.desti : "/",
+        theme: themeFromRequest(c),
       }),
       422,
     );
@@ -106,6 +109,7 @@ authRoutes.post("/entrada", async (c) => {
         csrfToken,
         email,
         target,
+        theme: themeFromRequest(c),
         errors: { _: ["Massa intents. Espera un quart d'hora i torna-ho a provar."] },
       }),
       429,
@@ -130,6 +134,7 @@ authRoutes.post("/entrada", async (c) => {
         csrfToken,
         email,
         target,
+        theme: themeFromRequest(c),
         errors: { _: ["El correu o la contrasenya no son correctes"] },
       }),
       401,
@@ -147,6 +152,7 @@ authRoutes.post("/entrada", async (c) => {
     maxAge: config.sessionMaxAgeDays * 86_400,
   });
   deleteCookie(c, CSRF_SEED_COOKIE, { path: "/" });
+  setThemeCookie(c, parseTheme(user.theme));
 
   return c.redirect(target !== "/" ? target : await firstPage(user.id), 303);
 });
@@ -213,4 +219,18 @@ authRoutes.post("/contrasenya", requireUser, async (c) => {
   }
 
   return fragment(c, PasswordForm({ done: true }));
+});
+
+/** Appearance. Saves the column, mirrors it in the cookie, reloads the page. */
+authRoutes.post("/aparença", requireUser, async (c) => {
+  const user = currentUser(c);
+  const body = await c.req.parseBody();
+  const parsed = themeSchema.safeParse(typeof body.tema === "string" ? body.tema : "");
+  if (!parsed.success) return toastOnly(c, "Tria Sistema, Clar o Fosc", 422);
+
+  await db.update(users).set({ theme: parsed.data }).where(eq(users.id, user.id));
+  setThemeCookie(c, parsed.data);
+  c.header("HX-Refresh", "true");
+  c.header("HX-Reswap", "none");
+  return c.body(null);
 });

@@ -18,7 +18,7 @@ export async function workspacePage(
   c: Context,
   title: string,
   children: unknown,
-  options?: { legacy?: boolean },
+  options?: { legacy?: boolean; forceLight?: boolean },
 ): Promise<Html> {
   const user = currentUser(c);
   const workspace = currentWorkspace(c);
@@ -38,6 +38,7 @@ export async function workspacePage(
     toReview,
     newAlerts,
     legacy: options?.legacy ?? true,
+    forceLight: options?.forceLight ?? options?.legacy ?? true,
     children,
   });
 }

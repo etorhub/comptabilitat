@@ -11,6 +11,7 @@ import { serveStatic } from "hono/bun";
 import { logger } from "hono/logger";
 
 import { ErrorPage, NotFoundPage } from "./components/shell.ts";
+import { themeFromRequest } from "./lib/appearance.ts";
 import { config, validateConfig } from "./lib/config.ts";
 import { describeError, toastOnly } from "./lib/http.ts";
 import { csrfMiddleware } from "./middleware/csrf.ts";
@@ -83,7 +84,7 @@ app.notFound((c) => {
     return toastOnly(c, "No s'ha trobat", 404);
   }
   c.status(404);
-  return c.html(NotFoundPage());
+  return c.html(NotFoundPage(themeFromRequest(c)));
 });
 
 /**
@@ -96,7 +97,7 @@ app.onError((err, c) => {
     return toastOnly(c, message, status, "error", detail);
   }
   c.status(status as 400);
-  return c.html(ErrorPage(message));
+  return c.html(ErrorPage(message, themeFromRequest(c)));
 });
 
 /**

@@ -20,6 +20,7 @@ import type { Html } from "../lib/html.ts";
 import type { Ledger, LedgerRole, User } from "../db/schema/index.ts";
 import { CSRF_HEADER } from "../lib/csrf.ts";
 import { staticHref } from "../lib/static-files.ts";
+import { parseTheme, themeAttribute, themeHead, type ThemeChoice } from "../lib/appearance.ts";
 import { espaiStyle } from "../lib/espai-color.ts";
 import { oobAttributes } from "../lib/oob.ts";
 import { copy } from "../copy.ts";
@@ -44,6 +45,11 @@ export interface LayoutProps {
    * restyles every link; `.legacy` puts the old ones back.
    */
   legacy?: boolean;
+  /**
+   * Pages still drawn with the old palette stay light, whatever was chosen.
+   * Defaults to `legacy`.
+   */
+  forceLight?: boolean;
   /** The sidebar counters. They are out-of-band targets. */
   toReview?: number;
   newAlerts?: number;
@@ -75,6 +81,11 @@ document.body.addEventListener("htmx:afterSwap", function () {
 document.body.addEventListener("htmx:afterSettle", function () {
   if (window.Grafics) window.Grafics.dibuixaTots();
 });
+document.querySelectorAll("[data-aparença-ara]").forEach(function (el) {
+  if (!window.matchMedia) return;
+  var fosc = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  el.textContent = fosc ? "El dispositiu està en fosc" : "El dispositiu està en clar";
+});
 document.addEventListener("keydown", function (e) {
   if ((e.metaKey || e.ctrlKey) && (e.key === "j" || e.key === "J")) {
     var box = document.getElementById("xat-obert");
@@ -85,6 +96,36 @@ document.addEventListener("keydown", function (e) {
   }
 });
 `);
+
+function themeButton(theme: ThemeChoice, value: ThemeChoice, label: string): Html {
+  const on = theme === value;
+  return html`<button
+    type="button"
+    class="${on ? "is-active" : ""}"
+    aria-pressed="${on ? "true" : "false"}"
+    hx-post="/aparença"
+    hx-vals='{"tema":"${value}"}'
+    hx-swap="none"
+  >
+    ${label}
+  </button>`;
+}
+
+/** Sistema / Clar / Fosc. Each button saves and reloads the page. */
+function ThemeSwitch(theme: ThemeChoice, id: string): Html {
+  return html`<div class="aparença">
+    <span class="t-caption" id="${id}">Aparença</span>
+    <div class="seg" role="group" aria-labelledby="${id}">
+      ${themeButton(theme, "system", "Sistema")} ${themeButton(theme, "light", "Clar")}
+      ${themeButton(theme, "dark", "Fosc")}
+    </div>
+    ${
+      theme === "system"
+        ? html`<span class="t-caption" data-aparença-ara>Segueix el mode del dispositiu</span>`
+        : html`<span class="t-caption">S'aplica a tots els espais i dispositius.</span>`
+    }
+  </div>`;
+}
 
 const MARK = raw(
   `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h4" stroke-width="2" stroke-linecap="round" fill="none" style="stroke: var(--surface)"/></svg>`,
@@ -102,16 +143,18 @@ export function Layout(props: LayoutProps): Html {
     path = "",
     admin = false,
     legacy = true,
+    forceLight = legacy,
   } = props;
 
   const espai = workspace ? espaiStyle(workspace.color, workspace.colorUi) : "";
+  const theme = parseTheme(user.theme);
 
   return html`<!doctype html>
-    <html lang="ca" data-theme="light">
+    <html lang="ca" ${raw(themeAttribute(theme, forceLight))}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="color-scheme" content="light" />
+        ${raw(themeHead(theme, forceLight))}
         <title>${title} · Comptabilitat</title>
         <link rel="icon" href="${staticHref("favicon.svg")}" />
         <link rel="stylesheet" href="${staticHref("tokens.css")}" />
@@ -129,7 +172,7 @@ export function Layout(props: LayoutProps): Html {
         <a class="salta" href="#contingut">Ves al contingut</a>
         <div class="shell">
           <div class="shell-side">
-            ${Sidebar({ user, workspaces, workspace, toReview, newAlerts, path, admin })}
+            ${Sidebar({ user, workspaces, workspace, toReview, newAlerts, path, admin, theme })}
           </div>
           <main id="contingut" class="main">
             <div class="container">
@@ -138,7 +181,7 @@ export function Layout(props: LayoutProps): Html {
           </main>
         </div>
         ${workspace ? TabBar(workspace.code, path) : ""}
-        ${workspace ? MorePanel(workspace.code, user.isAdmin) : ""}
+        ${workspace ? MorePanel(workspace.code, user.isAdmin, theme) : ""}
         ${workspace ? ChatPanel(workspace.code) : ""}
         <div id="toast" aria-live="polite"></div>
         <script>
@@ -156,6 +199,7 @@ interface SidebarProps {
   newAlerts: number;
   path: string;
   admin: boolean;
+  theme: ThemeChoice;
 }
 
 /**
@@ -196,6 +240,7 @@ function Sidebar({
   newAlerts,
   path,
   admin,
+  theme,
 }: SidebarProps) {
   const code = workspace?.code;
   const back = workspaces[0];
@@ -319,13 +364,16 @@ function Sidebar({
     }
 
     <div class="side-foot">
-      <span class="av av-sm av-round">${initial}</span>
-      <span class="side-who">
-        <span class="side-name">${name}</span>
-        <span class="t-caption">${user.isAdmin ? "Administrador" : "Membre"}</span>
-      </span>
+      <div class="side-who">
+        <span class="av av-sm av-round">${initial}</span>
+        <span class="side-id">
+          <span class="side-name">${name}</span>
+          <span class="t-caption">${user.isAdmin ? "Administrador" : "Membre"}</span>
+        </span>
+      </div>
+      ${ThemeSwitch(theme, "aparença-menu")}
       <form hx-post="/sortida" hx-swap="none" hx-disabled-elt="find button">
-        ${Button({ icon: "logout", ariaLabel: copy.surt, variant: "ghost", size: "sm" })}
+        ${Button({ variant: "ghost", size: "sm", block: true, label: "Tanca la sessió" })}
       </form>
     </div>
   </nav>` as Html;
@@ -367,7 +415,7 @@ function TabBar(code: string, path: string): Html {
   </nav>` as Html;
 }
 
-function MorePanel(code: string, isAdmin: boolean): Html {
+function MorePanel(code: string, isAdmin: boolean, theme: ThemeChoice): Html {
   return html`<input type="checkbox" id="mes-obert" class="visualment-ocult" />
     <nav class="mes-panel" aria-label="Més">
       <a href="/e/${code}/informes">Informes</a>
@@ -375,6 +423,7 @@ function MorePanel(code: string, isAdmin: boolean): Html {
       <label for="xat-obert">Xat</label>
       ${isAdmin ? html`<a href="/e/${code}/configuracio">Configuració</a>` : ""}
       ${isAdmin ? html`<a href="/administracio">Administració</a>` : ""}
+      ${ThemeSwitch(theme, "aparença-mes")}
     </nav>` as Html;
 }
 

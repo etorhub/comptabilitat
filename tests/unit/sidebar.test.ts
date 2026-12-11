@@ -112,7 +112,29 @@ describe("the sidebar", () => {
     const page = await bar("/e/personal");
 
     expect(page).toContain('id="xat-obert"');
-    expect(page).toContain('aria-label="Surt"');
+    expect(page).toContain("Tanca la sessió");
+    expect(page).toContain('hx-post="/aparença"');
+    expect(page).toContain("Sistema");
+  });
+
+  test("Sistema sets no theme, and Fosc pins the page", async () => {
+    const open = async (theme: User["theme"] | undefined) =>
+      String(
+        await Layout({
+          title: "Prova",
+          user: { ...user, theme } as User,
+          csrfToken: "x",
+          workspaces,
+          workspace,
+          path: "/e/personal",
+          legacy: false,
+          children: "",
+        }),
+      );
+
+    expect(await open(undefined)).not.toMatch(/<html[^>]*data-theme/);
+    expect(await open("dark")).toContain('<html lang="ca" data-theme="dark">');
+    expect(await open("light")).toContain('data-theme="light"');
   });
 
   test("the counters are not duplicated", async () => {
