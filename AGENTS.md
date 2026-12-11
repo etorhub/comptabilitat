@@ -77,8 +77,25 @@ A change to `package.json`, `bun.lock`, the `Dockerfile` or
 `docker-entrypoint.sh` needs `make up` again, so dependencies are reinstalled.
 Every other save is already running.
 
-Checks stay `bun run ok` and `bun run test:db`. The test database is
-`comptabilitat_test`, not this one.
+Checks stay `bun run ok` and `bun run test:db`.
+
+## The three databases
+
+A command aimed at the wrong one looks like a failure of the code.
+
+- **Demo.** The Docker stack's `db`. Inside the container the URL is
+  `postgresql://comptabilitat:comptabilitat@db:5432/comptabilitat`. On the host
+  it is published at `127.0.0.1:5432`, or at `5433` when something else already
+  holds 5432. `make dev` and `make demo` use this one.
+- **Tests.** `bun run test:db` uses `comptabilitat_test` on the host URL in the
+  README (`127.0.0.1:5432`). That server can be a different Postgres from the
+  one the demo container publishes. A refused connection means nothing is
+  listening there: create the database and point `DATABASE_URL` at it.
+  `test:db` never reads the demo volume.
+- **Production.** The database in Portainer. The running app applies migrations
+  in filename order when it starts. Leave it alone unless the person asks for
+  that database by name. Applying a later SQL file by hand and recording it in
+  the journal skips the files in between.
 
 ## To start a resource
 
@@ -109,6 +126,23 @@ is safer than remembering the convention.
   between tables that the interface treats as different resources.
 
 Which resources exist right now: [`docs/reference.md`](docs/reference.md).
+
+## Where the redesign stands
+
+Foundations, the shell, the Catalan routes and dark mode are in the code. What
+a screen still owes is the status table in
+[`docs/design/SCREENS.md`](docs/design/SCREENS.md). Tick that row in the same
+commit that closes the screen.
+
+[`docs/design/HANDOFF.md`](docs/design/HANDOFF.md) holds the tokens, the copy and
+the behaviour the boards decided (the category menu, recurrents, informes per
+etiqueta). Its phase list is the original plan; the status note at the top is
+what has shipped. The xat panel was removed and is not to be built.
+
+`docs/design/css` and `docs/design/icons` are served as static files. The layout
+links `tokens.css` and `components.css`. A page that still uses the old classes
+keeps `legacy` (the default), which wraps the body in `.legacy` and forces
+light. Do not unpack a second copy of the kit next to `docs/design/`.
 
 ## Page or fragment
 
@@ -220,8 +254,9 @@ Two product guarantees, not implementation details:
 
 `numeric(14,2)` arrives from Drizzle as a **`string`**.
 
-- At the database edge, `string`; in the services, `Decimal`; at the template
-  edge, an already-formatted `string`. Use `lib/money.ts`.
+- At the database edge, `string`; in the services, `Decimal` from
+  `lib/money.ts`; at the template edge, an already-formatted `string` from
+  `lib/format.ts`. Lists drop the "de" (`10 des.`).
 - **Never `parseFloat` an amount to calculate with it.** In accounting that is a
   correctness bug, not a style preference.
 - `number` only for the charts (`toChartNumber()`), and the conversion happens in
@@ -240,18 +275,35 @@ There is very little and it has to stay that way.
 - HTMX and ECharts are served from `public/`, not from a CDN: this has to work
   on a NAS.
 
+## Local model and alerts
+
+Classification uses `OLLAMA_MODEL`. Written reports use `OLLAMA_REPORT_MODEL`,
+then `OLLAMA_CHAT_MODEL`, then `OLLAMA_MODEL`. The chat is gone;
+`OLLAMA_CHAT_MODEL` remains so a deploy that set it keeps its report model.
+With `OLLAMA_ENABLED` off, rules and merchant memory still classify.
+
+The schedule, the dedup of a descobert (`overdraft:${ledgerId}`) and when mail
+goes out are in [`docs/operacio.md`](docs/operacio.md). The model variables are
+in [`docs/desplegament.md`](docs/desplegament.md). Ask before changing how or
+when alerts are sent.
+
 ## Database
 
 - **The schema in `src/db/schema/` describes the database that already exists.**
   The constraint names are Alembic's; **do not change them**.
 - The enumerations are `varchar(32)` with no CHECK: what guarantees the value is
   `db/schema/enums.ts` and the Zod.
+- Migrations run at startup, in filename order, from `src/db/migrate.ts`. The
+  next unapplied file is the next one. Recording a later migration by hand
+  skips the ones in between.
 
 ## Tests
 
 - **`tests/unit/` does not touch the database.** A new test that needs none goes
   here; if it needs one, it stays in `tests/`. In CI the first round runs with
   no PostgreSQL service at all, and that is what keeps this honest.
+- `test:db` uses `comptabilitat_test` on the host URL in the README. The demo
+  container's published port is a different database. See "The three databases".
 - **`tests/contract.test.ts` requests every page** and puts it through the HTMX
   contract. Its table has to cover all of `src/routes/`, and there is a test
   that checks it.
@@ -264,8 +316,12 @@ There is very little and it has to stay that way.
 
 ## When you are done
 
+New work starts on a branch from current `master`. One concern per commit.
+
 1. `bun run ok` clean.
 2. `bun run test:db` green if you touched routes or the database.
 3. Check that every out-of-band target the resource touches really updates, by
    mutating from a page that does not contain it.
-4. Only then, the commit.
+4. If you close a screen, tick its row in `docs/design/SCREENS.md` in that same
+   commit.
+5. Only then, the commit.

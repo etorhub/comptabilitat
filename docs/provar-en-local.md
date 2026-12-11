@@ -86,9 +86,11 @@ Val la pena provar el cicle que faràs de debò: ves a **Moviments**, canvia la 
 d'un moviment i comprova que la resta de moviments del mateix comerç **no** canvien (la
 decisió només val per als que arribin després), ni tampoc en un altre espai.
 
-També hi ha un moviment de 400 € que va de Personal a Calella: el veuràs com una sortida a
-Personal i com una entrada a Calella, sense aparellar-se. És el que toca amb comptabilitats
-separades.
+També hi ha un moviment de 400 € que va de Personal a Calella, el mateix dia. El detector
+l'aparella: import igual, comptes diferents, dins de tres dies. Cada espai el veu a la
+línia de Traspassos, fora dels ingressos i de les despeses. Un ingrés que s'ha de quedar
+ingrés porta un import diferent: l'aportació de Pardals és de 275,50 € perquè 350 € és el
+lloguer que Personal paga a Maria, i dins de tres dies el detector els aparellaria.
 
 ## Altres ordres
 

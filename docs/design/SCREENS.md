@@ -2,7 +2,7 @@
 
 An addition to `HANDOFF.md`. One section per screen: what was wrong (from the canvas's Audit board), what the redesign does instead (from the Architecture board and the screen's board), a **Done when** checklist to review the running app against, and the **Dark** spots that break first.
 
-Light is built, so use this to review it now and to check dark mode after phase 5b. It's meant to grow: tick the status table as each screen passes, and when a decision changes, edit its line here in the same PR, so this file stays true.
+Light is built. Dark mode is on; pages that still use the old classes stay light via `legacy`. Tick the status table in the same commit that closes a screen, and when a decision changes, edit its line here in that same commit, so this file stays true. A row stays open until its Done when boxes are checked.
 
 Boards are under `reference/`. Data on them is illustrative.
 
@@ -20,7 +20,7 @@ Boards are under `reference/`. Data on them is illustrative.
 | [7. Configuració](#7-configuració) | ☐ | ☐ | |
 | [8. Administració](#8-administració) | ☐ | ☐ | |
 | [9. Category menu](#9-category-menu) | ☐ | ☐ | |
-| [10. Xat panel](#10-xat-panel) | ☐ | ☐ | |
+| [10. Xat panel](#10-xat-panel) | — | — | Removed in #41. Do not build. |
 | [11. Phone](#11-phone) | ☐ | ☐ | |
 
 ## Across the whole app
@@ -49,7 +49,7 @@ These hold on every screen; each section below assumes them.
 **Was.** The sidebar changed shape on Connexions bancàries, Tasques and Usuaris: the main navigation disappeared and only Administració was left, yet the espai selector stayed. Admin pages turned teal while the selector still said Personal. Espais looked alike: the selector was a plain select with no colour or balance.
 
 **Now.**
-- Espai mode: the mark and "Comptabilitat"; the espai switcher (colour dot, name, account and balance); "Cerca ⌘K"; Inici, Moviments (pending count), Previsió, Informes, Avisos (alert count); an "Espai" group with Xat (⌘J) and Configuració; Administració for admins; the person at the foot (name, role).
+- Espai mode: the mark and "Comptabilitat"; the espai switcher (colour dot, name, account and balance); "Cerca ⌘K"; Inici, Moviments (pending count), Previsió, Informes, Avisos (alert count); an "Espai" group with Configuració; Administració for admins; the person at the foot (name, role). The xat was removed in #41.
 - Admin mode: "Torna a {espai}" at the top, "Administració · Afecta tota la instal·lació, no un espai.", then Accés, Bancs, Tasques. Neutral ink accent, no espai switcher.
 - Old URLs redirect (301) to the routes in `HANDOFF.md`.
 
@@ -179,7 +179,6 @@ These hold on every screen; each section below assumes them.
 - "Últims moviments" (three) and "Tots".
 - "Pendent a tots els espais": each item names its espai and has one action ("Revisa", "Mira").
 - "Propers rebuts".
-- A Xat prompt, "Pregunta sobre {espai} ⌘J", with two suggested questions.
 
 **Done when**
 - [ ] The espai cards show only espais the person can access, with correct balances and statuses.
@@ -189,7 +188,7 @@ These hold on every screen; each section below assumes them.
 
 **Dark**
 - [ ] Same chart checks as Previsió.
-- [ ] The Xat prompt's icon is `--primary-mark`; espai dots show their ring.
+- [ ] Espai dots show their ring.
 
 ## 5. Informes and Etiquetes
 
@@ -315,17 +314,7 @@ These hold on every screen; each section below assumes them.
 
 ## 10. Xat panel
 
-Any screen, ⌘J · `reference/desktop/XatPanel.dc.html` · rules in `HANDOFF.md`
-
-**Done when**
-- [ ] It opens beside the current screen, not on its own page, and its header says what it sees ("Veu el mateix que tu: Moviments de Personal").
-- [ ] It runs on the local model only and says so in its footer ("Model local: les dades no surten de casa.").
-- [ ] Its queries go through the same espai permission checks as the page.
-- [ ] When it acts on the screen (filtering the list), it says so and offers "Desfés"; "Obre-ho a Previsió" hands the question to that screen.
-- [ ] Setting up an alert from the chat ("Avisa'm si passo de 150 € al mes") is shown only as a suggestion: the confirmation step isn't designed, so ask before building it.
-
-**Dark**
-- [ ] The panel and its bubbles stay readable; its icon is `--primary-mark`.
+Removed in #41. The panel, the page and the shortcut are gone. Do not build them. Classification and the written reports stay; they are not the chat. `reference/desktop/XatPanel.dc.html` is the old drawing.
 
 ## 11. Phone
 
@@ -339,7 +328,7 @@ Any screen, ⌘J · `reference/desktop/XatPanel.dc.html` · rules in `HANDOFF.md
 - Moviments: horizontally scrolling filter chips (period, Categoria, Compte, Etiqueta); day groups headed "Avui", "Ahir", then dates.
 - Revisa: one merchant at a time ("Pardals · comerç 1 de 6", "Salta"), its moviments, the proposal as the main button, two alternatives, "Una altra categoria", and the note of what it reaches.
 - Previsió: 30 d / 90 d / 180 d, the answer, the chart, four figures, upcoming bills with the balance after each.
-- Més: espais with balance and pending count, then Informes, Avisos, Xat, "Configuració de {espai}", Administració (admins), the person, "Surt". After phase 5b, Aparença lives here too.
+- Més: espais with balance and pending count, then Informes, Avisos, "Configuració de {espai}", Administració (admins), the person, "Surt". Aparença lives here too. The xat was removed in #41.
 
 **Done when**
 - [ ] Every screen works at 390 px with no horizontal scroll except the filter chips.

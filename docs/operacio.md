@@ -24,7 +24,7 @@ perquè el NAS respiri. L'informe mensual
 es prova cada nit a partir del dia 3: si Ollama no hi era, es torna a provar l'endemà,
 fins a 3 vegades; després només es fa a mà.
 
-Per llançar-les a mà, des de **Administracio → Feines** (`/feines`) o per CLI:
+Per llançar-les a mà, des de **Administració → Tasques** (`/administracio/tasques`) o per CLI:
 
 ```bash
 docker compose exec worker bun run jobs sync        # sincronitza ara
@@ -39,12 +39,12 @@ docker compose exec worker bun run jobs maintenance # esborra les sessions caduc
 
 `sync` accepta `--connexio 1` i `--dies 30`; `notify`, `--urgents`.
 
-La pagina `/feines` ja no es nomes un panell de botons: hi ha l'agenda del
+La pàgina `/administracio/tasques` ja no és només un panell de botons: hi ha l'agenda del
 cron, les feines en curs (amb sondeig mentre n'hi ha), i l'historial de cada
 execució (origen, durada, resum i errors), tant si ve del planificador, de la
 UI o del CLI. Els registres del contenidor (`docker compose logs -f worker`)
-continuen sent utils per al detall brut, pero el monitoratge del dia a dia es
-fa des de la pagina.
+continuen sent útils per al detall brut, però el monitoratge del dia a dia es
+fa des de la pàgina.
 
 ## Com es classifiquen els moviments
 
@@ -70,12 +70,14 @@ queda marcat per revisar amb la seva confiança i la seva justificació.
 
 ## Traspassos
 
-Quan surten diners d'un compte i n'entren els mateixos a un altre **del mateix espai**
-dins de tres dies, s'aparellen automàticament i deixen de comptar com a ingrés i com a
-despesa.
+Quan surten diners d'un compte i, dins de tres dies, n'entren els mateixos a un altre
+compte d'aquesta instal·lació, s'aparellen. El crèdit pot ser d'un altre espai: la feina
+de classificació ho troba des del costat d'on han sortit els diners.
 
-Entre espais diferents no s'aparella res: cada espai és una comptabilitat pròpia i uns
-diners que hi arriben són una entrada de debò. Vegeu [`espais.md`](espais.md).
+Si els dos comptes són del mateix espai, el parell desapareix dels informes. Si són de
+dos espais, cada costat també surt dels ingressos i de les despeses, i es veu a la línia
+de **Traspassos** d'aquell espai. Un pagament a una altra persona no té la segona cama
+aquí, i continua sent una despesa. El detall és a [`espais.md`](espais.md).
 
 Es veuen a **Moviments** marcant «Inclou traspassos».
 

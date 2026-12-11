@@ -165,6 +165,11 @@ OLLAMA_ENABLED=true
 OLLAMA_MODEL=qwen3:4b
 ```
 
+La classificació fa servir `OLLAMA_MODEL`. Els informes escrits fan servir
+`OLLAMA_REPORT_MODEL`; si no hi és, `OLLAMA_CHAT_MODEL`; si tampoc, `OLLAMA_MODEL`. El xat
+ja no existeix: `OLLAMA_CHAT_MODEL` només es conserva perquè un desplegament que l'havia
+posat no canviï de model.
+
 Recorda que **es classifica per comerç, no per moviment**: un cop un comerç està resolt,
 no es torna a preguntar mai més. En règim normal són pocs comerços nous cada nit, i per
 això la lentitud del processador no molesta.
