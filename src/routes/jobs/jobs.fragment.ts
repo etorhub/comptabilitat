@@ -90,13 +90,8 @@ function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-/** Steps shown on a pass card; skips the nightly pass when Ollama is off. */
 function staticSteps(id: JobId): JobId[] {
-  const steps = PIPELINE_STEPS[id] ?? [];
-  if (id === "totes" && !config.ollamaEnabled) {
-    return steps.filter((s) => s !== "passada-nocturna");
-  }
-  return [...steps];
+  return [...(PIPELINE_STEPS[id] ?? [])];
 }
 
 /**
@@ -217,18 +212,8 @@ function buttonBlocked(id: JobId, running: Set<string>): boolean {
       if (running.has(step)) return true;
     }
   }
-  if (id === "passada-nocturna" || id === "totes") {
-    for (const step of ["llm", "classify"] as const) {
-      if (running.has(step)) return true;
-    }
-  }
   if (id === "totes") {
-    for (const step of [
-      "notify",
-      "maintenance",
-      "passada-diaria",
-      "passada-nocturna",
-    ] as const) {
+    for (const step of ["notify", "maintenance", "passada-diaria"] as const) {
       if (running.has(step)) return true;
     }
   }
@@ -627,30 +612,6 @@ export function scheduleEntries(latest: Map<string, JobRun>): ScheduleEntry[] {
       time: `${pad2(config.analysisCronHour)}:45`,
       last: latest.get("analyze") ?? null,
     },
-  ];
-  if (config.ollamaEnabled) {
-    items.push({
-      id: "passada-nocturna",
-      title: "Passada nocturna",
-      time: `${pad2(config.classifyCronHour)}:15`,
-      last: latest.get("passada-nocturna") ?? null,
-    });
-    items.push(
-      {
-        id: "resums-diaris",
-        title: "Resums diaris",
-        time: "despres de la passada diaria",
-        last: latest.get("resums-diaris") ?? null,
-      },
-      {
-        id: "informes-mensuals",
-        title: "Informes mensuals",
-        time: `${pad2(config.reportMonthlyHour)}:00, a partir del dia ${config.reportMonthlyDay}`,
-        last: latest.get("informes-mensuals") ?? null,
-      },
-    );
-  }
-  items.push(
     {
       id: "notify",
       title: "Avisos",
@@ -669,6 +630,6 @@ export function scheduleEntries(latest: Map<string, JobRun>): ScheduleEntry[] {
       time: "04:30",
       last: latest.get("maintenance") ?? null,
     },
-  );
+  ];
   return items;
 }

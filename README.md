@@ -2,7 +2,7 @@
 
 Self-hosted personal and family accounting. It imports the transactions of your
 bank accounts through the [Enable Banking](https://enablebanking.com) API,
-classifies them (with the help of a local model via Ollama), and shows balances,
+classifies them, and shows balances,
 charts, recurring transactions, overdraft forecasts and exportable reports.
 
 Three **watertight workspaces** live in it — **Personal**, **Calella** and
@@ -47,18 +47,12 @@ is spent or who is on the other side. It serves the category memory when
 importing; it is not an interface resource. The same name is a different merchant
 in each workspace.
 
-**Classification.** Within each workspace the order is always the same, from the
-cheapest and most explicit to the most expensive: what you decided (which is never
-touched), the rules by priority, the merchant memory and, only for the merchants
-that fitted nowhere, the local model. The rest goes to the review tray. When you
-correct a category, the decision is remembered for that merchant **in that
-workspace** and applies to the transactions that arrive from then on: a transaction
-that already has a category is never edited retroactively. Your mother-in-law
-classifying in Calella touches nothing in your Personal.
-
-**The local model classifies by merchant, not by transaction.** That is what makes
-a NAS with no graphics card viable: in normal running, few new merchants appear
-each night, and once resolved they are never asked about again.
+**Classification.** Within each workspace the order is always the same: what you
+decided (which is never touched), then the merchant memory. The rest goes to the
+review tray. When you correct a category, the decision is remembered for that
+merchant **in that workspace** and applies to the transactions that arrive from
+then on: a transaction that already has a category is never edited retroactively.
+Your mother-in-law classifying in Calella touches nothing in your Personal.
 
 **Forecast.** The detector looks at the categorized history and **only proposes**
 series (`suggested`). The person confirms them (`active`) or dismisses them under
@@ -124,8 +118,8 @@ with a dozen failures that have nothing to do with your change. `test:db` does w
 CI does — apply the migrations first and then `SKIP_MIGRATIONS=true` — and then it
 comes out green. With the database already migrated, `bun test` works too.
 
-No test touches anything outside: the bank, the mail server and the local model
-are local servers the test itself starts.
+No test touches anything outside: the bank and the mail server are local
+servers the test itself starts.
 
 The ones worth the most are those pinning behavior that would be expensive to
 rediscover: the normalization of the concepts and the deduplication keys are

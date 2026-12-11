@@ -19,15 +19,16 @@ fragment testable without a browser and without a DOM.
 
 **Language:** the code is **English** — identifiers, comments, test names, this
 file and `docs/why.md` and `docs/reference.md`. Everything that reaches a
-screen stays **Catalan**: template text, toast messages, seeded category names,
-the local model's prompt, the alert emails. So do the **URL segments**
+screen stays **Catalan**: template text, toast messages, seeded category names
+and the alert emails. So do the **URL segments**
 (`/e/:codi/moviments`, `/e/:codi/configuracio`, `/administracio`,
 `/administracio/bancs`, `/administracio/tasques`) and the **query-string and
 form field names** (`cerca`, `pagina`, `compte`, `vista`, `seccio`, `tab`,
 `nova_etiqueta`, …): they are the wire format, and renaming one breaks links
 and bookmarks that already exist. The previous paths (`/usuaris`, `/connexions`,
 `/feines`, `/e/:codi/recurrents`, `/e/:codi/moviments/revisio`,
-`/e/:codi/categories`, `/e/:codi/etiquetes`) answer 301 to the new ones. Posts
+`/e/:codi/categories`, `/e/:codi/etiquetes`, `/e/:codi/resums`) answer 301 to
+the new ones. `/e/:codi/resums` goes to Informes. Posts
 and fragments stay on the paths the forms already use.
 
 The same goes for what is **typed by hand on the machine**: the `make` targets
@@ -202,9 +203,8 @@ The list: [`docs/reference.md`](docs/reference.md).
 
 ## Polling
 
-The exception to the rule above: the state of a synchronization, the jobs in
-progress at `/administracio/tasques`, and a report the local model is still
-writing at `/e/:codi/resums`.
+The exception to the rule above: the state of a synchronization, and the jobs
+in progress at `/administracio/tasques`.
 
 - **Every poll goes through `lib/polling.ts`.** None is written by hand: an
   `hx-trigger="every …"` with no declared limit fails the `unbounded-poll` rule.
@@ -275,17 +275,11 @@ There is very little and it has to stay that way.
 - HTMX and ECharts are served from `public/`, not from a CDN: this has to work
   on a NAS.
 
-## Local model and alerts
-
-Classification uses `OLLAMA_MODEL`. Written reports use `OLLAMA_REPORT_MODEL`,
-then `OLLAMA_CHAT_MODEL`, then `OLLAMA_MODEL`. The chat is gone;
-`OLLAMA_CHAT_MODEL` remains so a deploy that set it keeps its report model.
-With `OLLAMA_ENABLED` off, rules and merchant memory still classify.
+## Alerts
 
 The schedule, the dedup of a descobert (`overdraft:${ledgerId}`) and when mail
-goes out are in [`docs/operacio.md`](docs/operacio.md). The model variables are
-in [`docs/desplegament.md`](docs/desplegament.md). Ask before changing how or
-when alerts are sent.
+goes out are in [`docs/operacio.md`](docs/operacio.md). Ask before changing how
+or when alerts are sent.
 
 ## Database
 
@@ -309,8 +303,8 @@ when alerts are sent.
   that checks it.
 - **`tests/workspaces.test.ts` is the most important one**: it checks the two
   watertight-workspace guarantees. **Do not touch it to make anything pass.**
-- No test touches anything outside: the bank, the mail and the local model are
-  local servers the test itself starts.
+- No test touches anything outside: the bank and the mail are local servers
+  the test itself starts.
 - If you change `dedupKey()`, the next import will silently duplicate the whole
   history. There is a test that stops it, and it is not there to be removed.
 

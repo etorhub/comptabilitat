@@ -110,9 +110,8 @@ app.onError((err, c) => {
  * state is terminal: it keeps polling every two seconds, for everyone looking
  * at it.
  *
- * Here the pool is closed and any open imports are marked, and so are the
- * reports still in their queue, which live in this process too. Whatever
- * escapes — a sudden death, an OOM — is picked up by the maintenance job with
+ * Here the pool is closed and any open imports are marked. Whatever escapes
+ * — a sudden death, an OOM — is picked up by the maintenance job with
  * `closeStuckImports()`.
  */
 function shutdownGracefully(signal: string): void {
@@ -121,10 +120,6 @@ function shutdownGracefully(signal: string): void {
     try {
       const { closeOpenImports } = await import("./services/sync.ts");
       await closeOpenImports();
-      // The same for reports being regenerated from the page. One the worker
-      // is writing gets its text anyway: finishing overwrites the status.
-      const { failStuckReports } = await import("./services/ai-reports.ts");
-      await failStuckReports(0);
     } catch (error) {
       console.error("[servidor] no s'han pogut tancar les importacions:", error);
     } finally {

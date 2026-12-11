@@ -26,8 +26,8 @@ export const domainEnum = <T extends string>(name?: string) =>
 /**
  * `created_at` / `updated_at` with `DEFAULT now()` in the database. Only the
  * tables Python marked with `TimestampMixin` carry it; `user_sessions`,
- * `balances`, `sync_runs`, `llm_suggestions` and `recurring_occurrences` do
- * **not**, which is why they do not use this.
+ * `balances`, `sync_runs` and `recurring_occurrences` do **not**, which is
+ * why they do not use this.
  */
 export const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })

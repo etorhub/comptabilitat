@@ -13,7 +13,6 @@ export const copy = {
   recurrents: "Recurrents",
   informes: "Informes",
   analisi: "Anàlisi",
-  resums: "Resums",
   avisos: "Avisos",
   configuracio: "Configuració",
   administracio: "Administració",

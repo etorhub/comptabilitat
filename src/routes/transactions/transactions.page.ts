@@ -105,7 +105,7 @@ export function ReviewPage({ code, items, groups, total }: ReviewPageProps): Htm
   return html`
     ${PageHead({
       title: "Moviments",
-      sub: "El model local proposa i tu decideixes. El que confirmis s'aplica a tot el comerç d'aquest espai.",
+      sub: "El que confirmis s'aplica a tot el comerç d'aquest espai.",
     })}
     ${movimentsTabs(code, "revisar", total)}
     <p class="t-h2">

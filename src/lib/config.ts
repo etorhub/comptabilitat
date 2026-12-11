@@ -29,11 +29,6 @@ const int = (value: string | undefined, fallback: number): number => {
   return Number.isNaN(parsed) ? fallback : parsed;
 };
 
-const num = (value: string | undefined, fallback: number): number => {
-  const parsed = Number.parseFloat(value ?? "");
-  return Number.isNaN(parsed) ? fallback : parsed;
-};
-
 const env = process.env;
 
 /**
@@ -78,21 +73,6 @@ const rawConfig = {
   ebInitialHistoryMonths: int(env.EB_INITIAL_HISTORY_MONTHS, 24),
   ebResyncOverlapDays: int(env.EB_RESYNC_OVERLAP_DAYS, 7),
 
-  // --- Ollama ---
-  ollamaEnabled: bool(env.OLLAMA_ENABLED, false),
-  ollamaBaseUrl: env.OLLAMA_BASE_URL ?? "http://ollama:11434",
-  ollamaModel: env.OLLAMA_MODEL ?? "qwen3:4b",
-  ollamaTimeoutSeconds: int(env.OLLAMA_TIMEOUT_SECONDS, 180),
-  ollamaMinConfidence: num(env.OLLAMA_MIN_CONFIDENCE, 0.55),
-  /**
-   * The written reports' model. `OLLAMA_CHAT_MODEL` stays in the chain so a
-   * deployment that set only that variable does not switch models.
-   */
-  ollamaReportModel:
-    env.OLLAMA_REPORT_MODEL || env.OLLAMA_CHAT_MODEL || env.OLLAMA_MODEL || "qwen3:4b",
-  /** A report is a few hundred words: on a CPU that is minutes, not seconds. */
-  ollamaReportTimeoutSeconds: int(env.OLLAMA_REPORT_TIMEOUT_SECONDS, 600),
-
   // --- Mail ---
   smtpHost: env.SMTP_HOST ?? "",
   smtpPort: int(env.SMTP_PORT, 587),
@@ -106,15 +86,8 @@ const rawConfig = {
   schedulerEnabled: bool(env.SCHEDULER_ENABLED, true),
   syncCronHour: int(env.SYNC_CRON_HOUR, 6),
   syncCronMinute: int(env.SYNC_CRON_MINUTE, 30),
-  classifyCronHour: int(env.CLASSIFY_CRON_HOUR, 3),
   analysisCronHour: int(env.ANALYSIS_CRON_HOUR, 4),
   notifyCronHour: int(env.NOTIFY_CRON_HOUR, 8),
-  /** The monthly report is written from this day of the next month on (late bookings). */
-  reportMonthlyDay: int(env.REPORT_MONTHLY_DAY, 3),
-  /** At this hour, in the quiet of the night, before the nightly pass. */
-  reportMonthlyHour: int(env.REPORT_MONTHLY_HOUR, 2),
-  /** Rest between one workspace's report and the next, so the NAS breathes. */
-  reportPauseSeconds: int(env.REPORT_PAUSE_SECONDS, 20),
 
   // --- Forecast ---
   forecastHorizonDays: int(env.FORECAST_HORIZON_DAYS, 90),
