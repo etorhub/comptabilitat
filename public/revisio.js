@@ -47,10 +47,22 @@
   function paintPanel(row) {
     var title = document.getElementById("si-acceptes-titol");
     var note = document.getElementById("si-acceptes-nota");
+    var rename = row.getAttribute("data-pot-renombrar") === "1";
+    var share = row.getAttribute("data-pot-recordar") === "1";
     var name = document.getElementById("rv-nom");
-    if (name) name.value = row.getAttribute("data-nom") || "";
+    var nameField = name && name.closest(".field");
+    if (nameField) nameField.hidden = !rename;
+    if (name) {
+      name.disabled = !rename;
+      name.value = row.getAttribute("data-nom") || "";
+    }
     var box = document.querySelector("#si-acceptes input[name='tambe']");
-    if (box) box.checked = false;
+    var boxLabel = box && box.closest("label");
+    if (boxLabel) boxLabel.hidden = !share;
+    if (box) {
+      box.checked = false;
+      box.disabled = !share;
+    }
     if (!title) return;
     var cat = row.getAttribute("data-nom-categoria") || "";
     var parent = row.getAttribute("data-pare") || "";
@@ -129,6 +141,8 @@
       other.querySelectorAll("[data-alternativa]").forEach(function (alt) {
         alt.classList.remove("is-on");
       });
+      var shown = other.querySelector(".revisio-accepta-nom");
+      if (shown) shown.textContent = other.getAttribute("data-nom-categoria") || "";
     });
     paintPanel(row);
     paintIndex(row);
@@ -283,7 +297,10 @@
     );
     dialog.setAttribute("data-moviment", opener.getAttribute("data-moviment") || "");
     dialog.setAttribute("data-clau", row ? row.getAttribute("data-clau") || "" : "");
-    dialog.setAttribute("data-proposta", row ? row.getAttribute("data-categoria") || "" : "");
+    dialog.setAttribute(
+      "data-proposta",
+      (row ? row.getAttribute("data-categoria") : opener.getAttribute("data-categoria")) || "",
+    );
     dialog.setAttribute(
       "data-nota-si",
       opener.getAttribute("data-nota-si") || (row && row.getAttribute("data-frase")) || "",

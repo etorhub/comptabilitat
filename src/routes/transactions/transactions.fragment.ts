@@ -322,6 +322,7 @@ function CategoryCell({ code, transaction, canEdit }: Omit<RowProps, "groups">):
             data-codi="${code}"
             data-moviment="${String(transaction.id)}"
             data-comerc="${comerç}"
+            data-categoria="${transaction.categoryId == null ? "" : String(transaction.categoryId)}"
             data-recorda="0"
             data-nota-si="Es recordarà per a aquest comerç, dins d'aquest espai."
             data-nota-no="Sense marcar, només canvia aquest moviment."
@@ -890,6 +891,7 @@ function ReviewMerchantRow(props: {
     data-n="${String(group.movements.length)}"
     data-frase="${phrase}"
     data-pot-recordar="${group.canShare ? "1" : "0"}"
+    data-pot-renombrar="${group.canRename ? "1" : "0"}"
     tabindex="-1"
   >
     <span class="av">${initialOf(group.displayName)}</span>
@@ -1022,26 +1024,23 @@ function ReviewPanel(props: { espai: string; group: ReviewGroup; others: string[
       ${proposal ? willApply(group.movements.length, espai) : "Cal una categoria per confirmar-lo."}
     </p>
     <div id="si-acceptes">
+      <div class="field"${group.canRename ? "" : " hidden"}>
+        <label class="label" for="rv-nom">Nom del comerç</label>
+        <input
+          id="rv-nom"
+          class="input"
+          name="nom_comerc"
+          value="${group.displayName}"
+          maxlength="200"
+          autocomplete="off"
+          ${group.canRename ? "" : "disabled"}
+        />
+        <span class="help">Es mostrarà així a tot arreu.</span>
+      </div>
       ${
-        group.canRename
-          ? html`<div class="field">
-              <label class="label" for="rv-nom">Nom del comerç</label>
-              <input
-                id="rv-nom"
-                class="input"
-                name="nom_comerc"
-                value="${group.displayName}"
-                maxlength="200"
-                autocomplete="off"
-              />
-              <span class="help">Es mostrarà així a tot arreu.</span>
-            </div>`
-          : ""
-      }
-      ${
-        group.canShare && label !== ""
-          ? html`<label class="check t-small">
-              <input type="checkbox" name="tambe" value="1" />${label}
+        label !== ""
+          ? html`<label class="check t-small"${group.canShare ? "" : " hidden"}>
+              <input type="checkbox" name="tambe" value="1" ${group.canShare ? "" : "disabled"} />${label}
             </label>`
           : ""
       }
