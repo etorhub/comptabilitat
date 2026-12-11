@@ -27,6 +27,8 @@ export interface TransactionsPageProps {
   knownCards?: string[];
   vista?: MovimentsVista;
   toReview?: number;
+  /** The sidebar's Cerca entry arrives as `?cerca=` with an empty value. */
+  openSearch?: boolean;
 }
 
 function movimentsTabs(code: string, vista: MovimentsVista, toReview: number) {
@@ -58,8 +60,9 @@ export function TransactionsPage(props: TransactionsPageProps): Html {
     knownCards = [],
     vista = "tots",
     toReview = 0,
+    openSearch = false,
   } = props;
-  const searchOpen = hasActiveFilters(filters);
+  const searchOpen = hasActiveFilters(filters) || openSearch;
 
   return html`
     ${PageHead({

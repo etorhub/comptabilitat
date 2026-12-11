@@ -24,14 +24,15 @@ import { parseTheme, themeAttribute, themeHead, type ThemeChoice } from "../lib/
 import { espaiStyle } from "../lib/espai-color.ts";
 import { oobAttributes } from "../lib/oob.ts";
 import { copy } from "../copy.ts";
-import { Button, Icon, initialOf, type IconName } from "./ui.ts";
+import type { SwitcherFacts } from "../lib/switcher.ts";
+import { Amount, Button, Icon, initialOf, safeColor, type IconName } from "./ui.ts";
 
 export interface LayoutProps {
   title: string;
   user: User;
   csrfToken: string;
   /** The workspaces the user can reach, for the picker. */
-  workspaces: (Ledger & { role: LedgerRole })[];
+  workspaces: SidebarEspai[];
   /** The active workspace, when the page is inside one. */
   workspace?: Ledger | undefined;
   /**
@@ -179,9 +180,11 @@ export function Layout(props: LayoutProps): Html {
     </html>` as Html;
 }
 
+export type SidebarEspai = Ledger & { role: LedgerRole; switcher?: SwitcherFacts };
+
 interface SidebarProps {
   user: User;
-  workspaces: (Ledger & { role: LedgerRole })[];
+  workspaces: SidebarEspai[];
   workspace?: Ledger | undefined;
   toReview: number;
   newAlerts: number;
@@ -304,26 +307,7 @@ function Sidebar({
             <p class="t-caption">Afecta tota la instal·lació, no un espai.</p>
             ${adminLinks.map((item) => NavLink(item, item.href === active))}
           </div>`
-        : html`${
-            workspaces.length > 0
-              ? html`<label class="espai-switch">
-                  <span class="dot dot-lg" style="background:var(--espai)"></span>
-                  <select
-                    aria-label="Canvia d'espai"
-                    onchange="window.location.href = '/e/' + this.value"
-                  >
-                    ${code ? "" : html`<option value="" selected>Tria un espai</option>`}
-                    ${workspaces.map(
-                      (e) =>
-                        html`<option value="${e.code}" ${e.code === code ? raw("selected") : ""}>
-                          ${e.name}
-                        </option>`,
-                    )}
-                  </select>
-                  ${Icon("chev-down", "sm")}
-                </label>`
-              : ""
-          }
+        : html`${code ? EspaiTools(workspaces, workspace) : ""}
           <div class="nav">
             ${links.map((item) => NavLink(item, item.href === active))}
           </div>
@@ -423,7 +407,8 @@ function MorePanel(code: string, isAdmin: boolean, theme: ThemeChoice): Html {
 export function ReviewCounter(n: number, oob = false) {
   return html`<span
     ${oobAttributes("comptador-revisio", oob)}
-    class="count${n > 0 ? " is-primary" : ""}"
+    class="count"
+    ${n > 0 ? raw(`aria-label="${reviewLabel(n)}"`) : ""}
     >${n > 0 ? String(n) : ""}</span
   >`;
 }
@@ -432,6 +417,76 @@ export function AlertCounter(n: number, oob = false) {
   return html`<span
     ${oobAttributes("comptador-avisos", oob)}
     class="count${n > 0 ? " is-warn" : ""}"
+    ${n > 0 ? raw(`aria-label="${alertLabel(n)}"`) : ""}
     >${n > 0 ? String(n) : ""}</span
   >`;
+}
+
+function reviewLabel(n: number): string {
+  return n === 1 ? "1 per revisar" : `${n} per revisar`;
+}
+
+function alertLabel(n: number): string {
+  return n === 1 ? "1 avís pendent" : `${n} avisos pendents`;
+}
+
+/** Colour dot. Only a token or a hex we already stored is written into `style`. */
+function Dot(color: string | undefined, large = false): Html {
+  const safe = safeColor(color);
+  const style = safe ? `background:${safe}` : "";
+  return html`<span class="dot${large ? " dot-lg" : ""}" style="${style}"></span>` as Html;
+}
+
+function switcherMeta(facts: SwitcherFacts | undefined): Html {
+  if (!facts || facts.accountCount === 0) return html`` as Html;
+  const label =
+    facts.accountCount === 1
+      ? (facts.accountName ?? "Compte")
+      : `${facts.accountCount} comptes`;
+  if (facts.total === null) return html`<span class="meta">${label}</span>` as Html;
+  return html`<span class="meta">${label} · ${Amount(facts.total, "balance")}</span>` as Html;
+}
+
+/**
+ * The closed control shows the current espai. The list shows every espai the
+ * person can open, each with its own dot, name and balance.
+ */
+function EspaiTools(workspaces: SidebarEspai[], workspace: Ledger | undefined): Html {
+  const code = workspace?.code;
+  return html`<div class="side-tools">
+    ${
+      workspaces.length > 0
+        ? html`<details class="espai-switch">
+            <summary>
+              ${Dot("var(--espai)", true)}
+              <span class="espai-id">
+                ${workspace ? workspace.name : "Tria un espai"}
+                ${workspace ? switcherMeta(workspaces.find((e) => e.code === workspace.code)?.switcher) : ""}
+              </span>
+              ${Icon("chev-down", "sm")}
+            </summary>
+            <div class="espai-menu">
+              ${workspaces.map(
+                (e) => html`<a href="/e/${e.code}">
+                  ${Dot(e.color)}
+                  <span class="espai-id">
+                    ${e.name}
+                    ${switcherMeta(e.switcher)}
+                  </span>
+                </a>`,
+              )}
+            </div>
+          </details>`
+        : ""
+    }
+    ${
+      code
+        ? html`<a class="cmdk" href="/e/${code}/moviments?cerca=">
+            ${Icon("search", "sm")}
+            <span>Cerca</span>
+            <span class="kbd">⌘K</span>
+          </a>`
+        : ""
+    }
+  </div>` as Html;
 }

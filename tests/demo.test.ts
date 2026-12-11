@@ -4,7 +4,7 @@
  */
 
 import { beforeAll, describe, expect, test } from "bun:test";
-import { count, eq, isNull, and } from "drizzle-orm";
+import { and, count, eq, gt, isNull } from "drizzle-orm";
 
 import { db } from "../src/db/client.ts";
 import {
@@ -89,7 +89,7 @@ describe("the users", () => {
     const body = await page.text();
     expect(page.status).toBe(200);
     for (const code of ["personal", "calella", "pardals"]) {
-      expect(body).toContain(`<option value="${code}"`);
+      expect(body).toContain(`href="/e/${code}"`);
     }
   });
 });
@@ -122,6 +122,52 @@ describe("the data", () => {
       .where(and(isNull(transactions.categoryId), isNull(transactions.transferGroupId)));
 
     expect(without?.n).toBe(0);
+  });
+
+  test("each workspace has income and a tag, and Personal has a review queue", async () => {
+    const income = await db
+      .select({ code: ledgers.code })
+      .from(transactions)
+      .innerJoin(ledgers, eq(ledgers.id, transactions.ledgerId))
+      .innerJoin(categories, eq(categories.id, transactions.categoryId))
+      .where(and(gt(transactions.amount, "0"), eq(categories.kind, "income")));
+    expect(new Set(income.map((row) => row.code))).toEqual(
+      new Set(["calella", "pardals", "personal"]),
+    );
+
+    const tagged = await db
+      .select({ code: ledgers.code, tags: transactions.tags })
+      .from(transactions)
+      .innerJoin(ledgers, eq(ledgers.id, transactions.ledgerId));
+    const tagsByCode = new Map<string, Set<string>>();
+    for (const row of tagged) {
+      for (const tag of row.tags) {
+        const set = tagsByCode.get(row.code) ?? new Set<string>();
+        set.add(tag);
+        tagsByCode.set(row.code, set);
+      }
+    }
+    expect(tagsByCode.get("personal")?.has("vacances")).toBe(true);
+    expect(tagsByCode.get("calella")?.has("casa")).toBe(true);
+    expect(tagsByCode.get("pardals")?.has("casament")).toBe(true);
+
+    const [pendingReview] = await db
+      .select({ n: count() })
+      .from(transactions)
+      .innerJoin(ledgers, eq(ledgers.id, transactions.ledgerId))
+      .where(and(eq(ledgers.code, "personal"), eq(transactions.needsReview, true)));
+    expect(pendingReview?.n ?? 0).toBeGreaterThan(0);
+  });
+
+  test("the detectors leave the alerts the pages show", async () => {
+    const rows = await db
+      .select({ type: alerts.type, code: ledgers.code })
+      .from(alerts)
+      .innerJoin(ledgers, eq(ledgers.id, alerts.ledgerId));
+
+    expect(rows).toContainEqual({ type: "recurring_missing", code: "personal" });
+    expect(rows).toContainEqual({ type: "recurring_amount_change", code: "calella" });
+    expect(rows).toContainEqual({ type: "projected_overdraft", code: "calella" });
   });
 });
 

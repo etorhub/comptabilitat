@@ -15,7 +15,11 @@
 import { describe, expect, test } from "bun:test";
 
 import { Layout } from "../../src/components/layout.ts";
+import { TransactionsPage } from "../../src/routes/transactions/transactions.page.ts";
+import { transactionFiltersSchema } from "../../src/routes/transactions/transactions.schema.ts";
 import { clearToast, toast } from "../../src/lib/http.ts";
+import { balance } from "../../src/lib/format.ts";
+import type { SwitcherFacts } from "../../src/lib/switcher.ts";
 import type { Ledger, LedgerRole, User } from "../../src/db/schema/index.ts";
 
 const user = {
@@ -150,6 +154,119 @@ describe("the sidebar", () => {
 
   test("the switcher names the workspace", async () => {
     expect(await bar("/e/personal")).toContain("Personal");
+  });
+
+  test("each espai shows its dot, name and balance, and Cerca opens the search", async () => {
+    const personal: SwitcherFacts = {
+      accountName: "Compte Personal",
+      accountCount: 1,
+      total: "2840.00",
+    };
+    const pardals: SwitcherFacts = {
+      accountName: null,
+      accountCount: 2,
+      total: "120.50",
+    };
+    const page = String(
+      await Layout({
+        title: "Prova",
+        user,
+        csrfToken: "x",
+        workspace: { ...workspace, color: "#2563EB" } as Ledger,
+        workspaces: [
+          {
+            ...workspace,
+            color: "#2563EB",
+            role: "owner" as LedgerRole,
+            switcher: personal,
+          },
+          {
+            id: 8,
+            code: "pardals",
+            name: "Pardals",
+            color: "#C2410C",
+            role: "viewer" as LedgerRole,
+            switcher: pardals,
+          } as Ledger & { role: LedgerRole; switcher: SwitcherFacts },
+        ],
+        path: "/e/personal",
+        toReview: 7,
+        newAlerts: 2,
+        children: "",
+      }),
+    );
+
+    expect(page).toContain("background:var(--espai)");
+    expect(page).toContain("background:#2563EB");
+    expect(page).toContain("background:#C2410C");
+    expect(page).toContain("Compte Personal");
+    expect(page).toContain(balance("2840.00"));
+    expect(page).toContain("Pardals");
+    expect(page).toContain("2 comptes");
+    expect(page).toContain(balance("120.50"));
+    expect(page).toContain('href="/e/personal/moviments?cerca="');
+    expect(page).toContain(">Cerca<");
+    expect(page).toContain("⌘K");
+    expect(page).toContain('class="count"');
+    expect(page).not.toContain("is-primary");
+    expect(page).toContain('class="count is-warn"');
+    expect(page).toContain('aria-label="7 per revisar"');
+    expect(page).toContain('aria-label="2 avisos pendents"');
+  });
+
+  test("administration drops the switcher and the search entry", async () => {
+    const admin = String(
+      await Layout({
+        title: "Prova",
+        user,
+        csrfToken: "x",
+        workspaces,
+        path: "/administracio",
+        admin: true,
+        children: "",
+      }),
+    );
+    expect(admin).not.toContain("espai-switch");
+    expect(admin).not.toContain("cmdk");
+    expect(admin).toContain('class="app is-admin"');
+    expect(admin).toContain("Torna a Personal");
+  });
+});
+
+describe("Cerca opens the existing search", () => {
+  test("an empty cerca query shows the filter bar", async () => {
+    const filters = transactionFiltersSchema.parse({});
+    const page = {
+      items: [],
+      total: 0,
+      totalAmount: "0.00",
+      limit: 50,
+      offset: 0,
+    };
+    const open = String(
+      await TransactionsPage({
+        code: "personal",
+        page,
+        groups: [],
+        accountList: [],
+        filters,
+        canEdit: false,
+        openSearch: true,
+      }),
+    );
+    const closed = String(
+      await TransactionsPage({
+        code: "personal",
+        page,
+        groups: [],
+        accountList: [],
+        filters,
+        canEdit: false,
+      }),
+    );
+    expect(open).toContain('id="cerca-oberta"');
+    expect(open).toContain("checked");
+    expect(closed).not.toContain("checked");
   });
 });
 

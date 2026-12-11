@@ -13,6 +13,7 @@ import { and, asc, eq, gt, gte, inArray, lt, lte, max, min, sql, sum } from "dri
 import { db } from "../db/client.ts";
 import { accounts, balances, transactions } from "../db/schema/index.ts";
 import { Decimal, money, toMoneyString, type MoneyString } from "../lib/money.ts";
+import { summariseSwitcher, type SwitcherFacts } from "../lib/switcher.ts";
 import { addDays, addMonths } from "../lib/time.ts";
 
 /** Order of preference: closing booked, available, and then any. */
@@ -79,6 +80,46 @@ export async function workspaceBalance(ledgerId: number): Promise<WorkspaceBalan
   }
 
   return { total: toMoneyString(total), date };
+}
+
+/**
+ * Dot, name and balance for each espai in the sidebar switcher.
+ *
+ * One query for the accounts, then each account's last balance. A family
+ * installation has a handful of espais, so the extra reads stay small.
+ */
+export async function switcherFacts(ledgerIds: number[]): Promise<Map<number, SwitcherFacts>> {
+  const result = new Map<number, SwitcherFacts>();
+  for (const id of ledgerIds) result.set(id, summariseSwitcher([]));
+  if (ledgerIds.length === 0) return result;
+
+  const rows = await db
+    .select({
+      id: accounts.id,
+      ledgerId: accounts.ledgerId,
+      name: accounts.name,
+      product: accounts.product,
+    })
+    .from(accounts)
+    .where(and(inArray(accounts.ledgerId, ledgerIds), eq(accounts.isActive, true)))
+    .orderBy(asc(accounts.name));
+
+  const grouped = new Map<number, { name: string; amount: MoneyString | null }[]>();
+  for (const row of rows) {
+    if (row.ledgerId === null) continue;
+    const known = await lastBalance(row.id);
+    const list = grouped.get(row.ledgerId) ?? [];
+    list.push({
+      name: row.name.trim() || row.product.trim(),
+      amount: known?.amount ?? null,
+    });
+    grouped.set(row.ledgerId, list);
+  }
+
+  for (const [ledgerId, list] of grouped) {
+    result.set(ledgerId, summariseSwitcher(list));
+  }
+  return result;
 }
 
 /**

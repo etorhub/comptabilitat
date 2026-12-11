@@ -75,6 +75,11 @@ describe("Amount", () => {
     const zero = await text(Amount(0));
     expect(zero).toContain('class="amt zero num"');
     expect(zero).toContain("0,00");
+
+    const balanceZero = await text(Amount(0, "balance"));
+    expect(balanceZero).toContain('class="amt zero num"');
+    expect(balanceZero).not.toContain("+");
+    expect(balanceZero).not.toContain(MINUS);
   });
 
   test("an estimate drops the cents and keeps the mark", async () => {

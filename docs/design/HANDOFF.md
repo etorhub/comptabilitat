@@ -18,6 +18,7 @@ Everything the codebase needs from the redesign, so the work doesn't depend on t
 | `reference/mobile/*.dc.html` | The five phone screens, plus `MCategoria` (the category menu as a bottom sheet). |
 | `reference/shared/` | The sidebar, the phone tab bar and `CategoryMenu` (the category picker used on every screen with a category chip). The sidebar and tab bar take a `theme` prop. |
 | `reference/dark/DarkMode.dc.html` | The dark-mode spec: switching, neutrals and depth, the espai colour in dark, state, categories and charts, components, rules. The canvas also has every screen in dark (`Dark*.dc.html`): the same markup with `data-theme="dark"` on the root, so they aren't repeated here. |
+| `SCREENS.md` | Per screen: what was wrong, what the redesign does instead, a Done-when checklist and the dark-mode checks. A status table to tick as screens pass. |
 
 The `.dc.html` files are design-canvas artboards. Read the markup inside `<x-dc>…</x-dc>`: it uses the classes in `css/components.css` directly, so it is the best guide to the intended HTML. Ignore `<helmet>`, `<dc-import>` (it mounts `reference/shared/Sidebar.dc.html` or `MTabBar.dc.html`), `{{…}}` holes and the `<script type="text/x-dc">` block. Data in them is illustrative.
 

@@ -56,10 +56,16 @@ MERCADONA, BARCELONA` i companyia), repartides pels tres espais:
   d'un sol espai, mai barrejat.
 - **Panell**: saldo, ingressos i despeses del mes, evolució i repartiment per categoria.
 - **Moviments**: uns 300 apunts per espai amb filtres, edició de categoria i exportació a
-  CSV i Excel.
+  CSV i Excel. El comptador de revisió no és zero: queden uns quants moviments d'un comerç
+  que encara no s'ha confirmat. També n'hi ha de pendents de liquidar al banc.
+- **Etiquetes**: unes quantes a cada espai (`vacances` a Personal, `casa` a Calella,
+  `casament` a Pardals). Informes → Etiquetes les ensenya.
 - **Recurrents**: propostes del detector per confirmar (import fix o mitjana).
 - **Previsió**: projecció a 90 dies amb els rebuts previstos confirmats.
-- **Informes**: comparativa mes a mes i exportació a Excel i PDF.
+- **Avisos**: un rebut que no ha arribat (Personal), un import que ha canviat (Calella) i un
+  possible descobert a Calella.
+- **Informes**: comparativa mes a mes i exportació a Excel i PDF. Calella i Pardals també
+  tenen ingressos, no només despeses.
 - **Configuració**: el nom i el color de l'espai, el llindar de descobert, qui rep els
   avisos i qui hi té accés.
 
