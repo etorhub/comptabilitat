@@ -66,7 +66,7 @@ export type IconSize = "xs" | "sm" | "lg" | "xl";
 type AmountValue = MoneyString | Decimal | number | null | undefined;
 
 /** A CSS colour we are willing to put in a `style` attribute. */
-function safeColor(value: string | undefined): string | undefined {
+export function safeColor(value: string | undefined): string | undefined {
   if (!value) return undefined;
   if (/^var\(--[a-z0-9-]+\)$/.test(value)) return value;
   if (/^#[0-9a-fA-F]{3}$/.test(value) || /^#[0-9a-fA-F]{6}$/.test(value)) return value;
@@ -290,7 +290,8 @@ export function Amount(
   const n = decimal(value).toNumber();
   const text =
     kind === "estimate" ? estimate(value) : kind === "balance" ? balance(value) : money(value);
-  const cls = kind === "signed" ? amountClass(n) : "amt";
+  const cls =
+    kind === "signed" ? amountClass(n) : kind === "balance" && n === 0 ? "amt zero" : "amt";
   return html`<span class="${cls} num">${text}</span>` as Html;
 }
 

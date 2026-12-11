@@ -160,6 +160,7 @@ transactionsRoutes.get("/", async (c) => {
         knownCards,
         vista: vista === "transferencies" ? "transferencies" : "tots",
         toReview,
+        openSearch: new URL(c.req.url).searchParams.has("cerca"),
       }),
       { legacy: false },
     ),

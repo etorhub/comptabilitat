@@ -10,6 +10,7 @@ import type { Context } from "hono";
 
 import { Layout } from "./layout.ts";
 import type { Html } from "../lib/html.ts";
+import { switcherFacts } from "../services/balances.ts";
 import { counters } from "../services/counters.ts";
 import { currentUser } from "../middleware/session.ts";
 import { currentWorkspace, myWorkspaces } from "../middleware/workspace.ts";
@@ -27,13 +28,14 @@ export async function workspacePage(
     myWorkspaces(user.id),
     counters(workspace.id),
   ]);
+  const facts = await switcherFacts(workspaces.map((e) => e.id));
 
   return Layout({
     title,
     user,
     csrfToken: c.get("csrfToken") ?? "",
     path: c.req.path + new URL(c.req.url).search,
-    workspaces,
+    workspaces: workspaces.map((e) => ({ ...e, switcher: facts.get(e.id) })),
     workspace,
     toReview,
     newAlerts,
