@@ -148,6 +148,20 @@
     paintIndex(row);
   }
 
+  function nextKey(currentKey) {
+    var list = rows();
+    var index = -1;
+    list.forEach(function (row, at) {
+      if (row.getAttribute("data-clau") === currentKey) index = at;
+    });
+    if (index < 0 || list.length < 2) return "";
+    for (var step = 1; step < list.length; step += 1) {
+      var key = list[(index + step) % list.length].getAttribute("data-clau") || "";
+      if (key !== "" && key !== currentKey) return key;
+    }
+    return "";
+  }
+
   function move(delta) {
     var list = rows();
     if (list.length === 0) return;
@@ -272,7 +286,7 @@
         var cap = button.querySelector(".kbd");
         if (cap) cap.textContent = String(kept);
         button.setAttribute("data-tecla", String(kept));
-      }
+      } else button.removeAttribute("data-tecla");
     });
   }
 
@@ -366,6 +380,7 @@
       fields.fets = (root() && root().getAttribute("data-fets")) || "0";
       fields.nom_comerc = dialog.getAttribute("data-nom-comerc") || "";
       if (dialog.getAttribute("data-tambe") === "1") fields.tambe = "1";
+      fields.seguent = nextKey(fields.clau);
     } else {
       fields.moviment = dialog.getAttribute("data-moviment") || "";
     }
@@ -437,7 +452,9 @@
       return;
     }
     if (key === "1" || key === "2" || key === "3") {
-      var recent = dialog.querySelector("[data-recent][data-tecla='" + key + "']");
+      var recent = dialog.querySelector(
+        "[data-recent][data-tecla='" + key + "']:not([hidden])",
+      );
       if (recent && !recent.hidden) {
         event.preventDefault();
         applyCategory(dialog, recent.getAttribute("data-categoria"));
@@ -462,6 +479,7 @@
       event.preventDefault();
       move(1);
     } else if (key === "Enter") {
+      if (tag === "BUTTON" || tag === "A") return;
       event.preventDefault();
       acceptFocused();
     } else if (key === "e" || key === "E") {
@@ -555,9 +573,11 @@
     var action = form.getAttribute("hx-post") || "";
     if (action.indexOf("/revisio/accepta") === -1 || action.indexOf("accepta-propostes") !== -1)
       return;
+    var params = parameters(event.detail);
+    var clau = form.querySelector("input[name='clau']");
+    if (clau) setParam(params, "seguent", nextKey(clau.value));
     var row = form.closest(".review-row");
     if (row && row.classList.contains("is-focus")) return;
-    var params = parameters(event.detail);
     dropParam(params, "tambe");
     if (row) setParam(params, "nom_comerc", row.getAttribute("data-nom") || "");
   });

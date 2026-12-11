@@ -782,6 +782,8 @@ export interface ReviewRegionProps {
   canEdit: boolean;
   /** Other espais this person can edit, by name. */
   others: string[];
+  /** The comerç to land on. Absent means the first one left. */
+  focusKey?: string;
 }
 
 export function ReviewRegion(props: ReviewRegionProps): Html {
@@ -798,8 +800,10 @@ export function ReviewRegion(props: ReviewRegionProps): Html {
   const movements = groups.reduce((n, group) => n + group.movements.length, 0);
   const proposals = groups.filter((group) => group.proposal !== null).length;
   const percent = progressPercent(fets, groups.length);
-  const focused = groups[0];
-  const place = fets + 1;
+  const asked = groups.findIndex((group) => group.key === props.focusKey);
+  const focusAt = asked < 0 ? 0 : asked;
+  const focused = groups[focusAt];
+  const place = fets + focusAt + 1;
   const total = fets + groups.length;
 
   return html`<div
@@ -848,7 +852,7 @@ export function ReviewRegion(props: ReviewRegionProps): Html {
             group,
             fets,
             canEdit,
-            focus: index === 0,
+            focus: index === focusAt,
           }),
         )}
       </section>

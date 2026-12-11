@@ -235,4 +235,42 @@ describe("the review fragment", () => {
     expect(markup).toContain("Salta");
     expect(markup).toContain("Pardals · comerç 1 de 1");
   });
+
+  test("the queue lands on the comerç that was next, not the first one left", async () => {
+    const groups = groupReview(
+      [
+        movement({ id: 1, merchantId: 7, merchantName: "Mercadona" }),
+        movement({
+          id: 2,
+          merchantId: 8,
+          merchantName: "Farmacia",
+          normalizedName: "farmacia",
+          description: "Farmacia",
+        }),
+      ],
+      new Map([
+        [7, 2],
+        [8, 2],
+      ]),
+      catalog,
+      [],
+    );
+    const second = groups[1];
+    if (!second) throw new Error("falta el segon");
+    const markup = String(
+      await ReviewRegion({
+        code: "personal",
+        espai: "Pardals",
+        groups,
+        fets: 0,
+        canEdit: true,
+        others: [],
+        focusKey: second.key,
+      }),
+    );
+    expect(markup).toMatch(
+      new RegExp(`class="review-row is-focus"\\s+id="revisio-${second.key}"`),
+    );
+    expect(markup).toContain("Pardals · comerç 2 de 2");
+  });
 });

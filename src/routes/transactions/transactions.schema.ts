@@ -141,6 +141,12 @@ export function transactionFiltersToQuery(f: TransactionFilters): string {
 /** How many comerços this visit has already accepted. Absent means zero. */
 const fets = z.coerce.number().int().min(0).default(0);
 
+/** The comerç that should be focused after this one leaves. Absent means the first. */
+const seguent = z
+  .string()
+  .optional()
+  .transform((value) => (value !== undefined && /^[mt]-\d+$/.test(value) ? value : ""));
+
 /** Accept one comerç from Per revisar. */
 export const acceptReviewSchema = z.object({
   clau: z.string().regex(/^[mt]-\d+$/),
@@ -159,6 +165,7 @@ export const acceptReviewSchema = z.object({
     .transform((v) => v ?? ""),
   tambe: checkbox,
   fets,
+  seguent,
 });
 
 /** Accept every row that already has a proposal. */
@@ -205,6 +212,7 @@ export const createAndApplySchema = z
       .transform((value) => value ?? ""),
     tambe: checkbox,
     fets,
+    seguent,
   })
   .superRefine((data, ctx) => {
     if (data.origen === "revisio" && !/^[mt]-\d+$/.test(data.clau)) {

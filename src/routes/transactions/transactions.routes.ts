@@ -597,6 +597,8 @@ transactionsRoutes.post("/revisio/accepta", requireEditor, async (c) => {
     c,
     parsed.data.fets + outcome.groups,
     toast(note === "" ? "Acceptat" : `Acceptat. ${note}`, "success"),
+    undefined,
+    parsed.data.seguent,
   );
 });
 
@@ -658,6 +660,7 @@ async function reviewFragment(
   fets: number,
   notice: Html,
   extra?: Html,
+  focusKey = "",
 ) {
   const workspace = currentWorkspace(c);
   const [board, mine, toReview] = await Promise.all([
@@ -676,6 +679,7 @@ async function reviewFragment(
         fets,
         canEdit: true,
         others: otherEspais(mine, workspace.id),
+        focusKey,
       }),
       ReviewCounter(toReview, true),
       notice,
@@ -723,6 +727,7 @@ transactionsRoutes.post("/menu/crea", requireEditor, async (c) => {
       parsed.data.fets + outcome.groups,
       toast(note === "" ? "Creat i aplicat" : `Creat i aplicat. ${note}`, "success"),
       menu,
+      parsed.data.seguent,
     );
   }
 
