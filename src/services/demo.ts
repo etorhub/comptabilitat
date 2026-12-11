@@ -12,7 +12,7 @@
  * loaded over by mistake.
  */
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import {
@@ -36,7 +36,8 @@ import { resolveCounterparty } from "./contraparts.ts";
 import { checkOverdrafts } from "./forecast.ts";
 import { rememberMerchantChoice } from "./merchants.ts";
 import { normalizeDescription } from "./normalization.ts";
-import { confirmSeries, detectRecurring } from "./recurring.ts";
+import { checkMissingBills, confirmSeries, detectRecurring } from "./recurring.ts";
+import { addTag } from "./tags.ts";
 import { seedLedgers } from "./seed.ts";
 import { detectTransfers } from "./transfers.ts";
 
@@ -64,6 +65,23 @@ const Expenses: readonly (readonly [string, number, number, string])[] = [
     -15,
     "oci-i-cultura-esport-i-gimnas",
   ],
+  [
+    "COMPRA TARJ. 5402XXXXXXXX1234 EN RESTAURANT CAN SOLER, BARCELONA",
+    -55,
+    -18,
+    "restauracio-restaurants",
+  ],
+  ["COMPRA TARJ. 5402XXXXXXXX5678 EN ZARA, BARCELONA", -70, -15, "compres-roba-i-calcat"],
+  [
+    "COMPRA TARJ. 5402XXXXXXXX1234 EN CINESA DIAGONAL, BARCELONA",
+    -28,
+    -8,
+    "oci-i-cultura-cinema-i-espectacles",
+  ],
+  ["COMPRA TARJ. 5402XXXXXXXX1234 EN TMB, BARCELONA", -12, -2, "transport-transport-public"],
+  ["COMPRA TARJ. 5402XXXXXXXX5678 EN IKEA, HOSPITALET", -90, -20, "compres-llar-i-bricolatge"],
+  ["COMPRA TARJ. 5402XXXXXXXX1234 EN FNAC, BARCELONA", -40, -10, "compres-regals"],
+  ["PEAJE AP-7 PEATGE", -15, -4, "transport-peatges-i-parquing"],
 ];
 
 /** [concept, amount, every how many days, workspace, category slug] */
@@ -140,9 +158,128 @@ const PERSONAL_TRANSFERS: readonly (readonly [
 ];
 
 const PAYROLL = "NOMINA MES EMPRESA EXEMPLE SL";
+
+/** [concept, amount, workspace, category slug]. Monthly, like the payroll. */
+const Income: readonly (readonly [string, string, string, string])[] = [
+  [
+    "TRANSFERENCIA RECIBIDA LLOGUER PIS CARRER MAJOR",
+    "420.00",
+    "calella",
+    "rendes-lloguers-cobrats",
+  ],
+  [
+    "TRANSFERENCIA RECIBIDA APORTACIO MENSUAL",
+    // Not 350: that is the rent paid to Maria, and within three days the
+    // transfer detector would pair the two and drop this income from the reports.
+    "275.50",
+    "pardals",
+    "altres-ingressos-ingressos-diversos",
+  ],
+];
+
+/**
+ * Fixed purchases, outside the random pool, so the tag list is the same
+ * every time. [concept, amount, workspace, category slug, tag, days ago]
+ */
+const Tagged: readonly (readonly [string, string, string, string, string, number])[] = [
+  [
+    "COMPRA TARJ. 5402XXXXXXXX1234 EN VUELING AIRLINES, BARCELONA",
+    "-86.40",
+    "personal",
+    "oci-i-cultura-viatges-i-vacances",
+    "vacances",
+    40,
+  ],
+  [
+    "COMPRA TARJ. 5402XXXXXXXX1234 EN VUELING AIRLINES, BARCELONA",
+    "-124.00",
+    "personal",
+    "oci-i-cultura-viatges-i-vacances",
+    "vacances",
+    120,
+  ],
+  [
+    "COMPRA TARJ. 5402XXXXXXXX1234 EN HOTEL CALA SANT FRANCESC, BLANES",
+    "-210.00",
+    "personal",
+    "oci-i-cultura-viatges-i-vacances",
+    "vacances",
+    38,
+  ],
+  [
+    "COMPRA TARJ. 5402XXXXXXXX5678 EN LEROY MERLIN, CALELLA",
+    "-64.30",
+    "calella",
+    "compres-llar-i-bricolatge",
+    "casa",
+    15,
+  ],
+  [
+    "COMPRA TARJ. 5402XXXXXXXX5678 EN LEROY MERLIN, CALELLA",
+    "-38.90",
+    "calella",
+    "compres-llar-i-bricolatge",
+    "casa",
+    55,
+  ],
+  [
+    "COMPRA TARJ. 5402XXXXXXXX5678 EN LEROY MERLIN, CALELLA",
+    "-112.00",
+    "calella",
+    "compres-llar-i-bricolatge",
+    "casa",
+    90,
+  ],
+  [
+    "COMPRA TARJ. 5402XXXXXXXX1234 EN FLORISTERIA LA ROSA, BARCELONA",
+    "-75.00",
+    "pardals",
+    "compres-regals",
+    "casament",
+    12,
+  ],
+  [
+    "COMPRA TARJ. 5402XXXXXXXX1234 EN FLORISTERIA LA ROSA, BARCELONA",
+    "-140.00",
+    "pardals",
+    "compres-regals",
+    "casament",
+    48,
+  ],
+  [
+    "COMPRA TARJ. 5402XXXXXXXX1234 EN JOIERIA ROCA, BARCELONA",
+    "-890.00",
+    "pardals",
+    "compres-regals",
+    "casament",
+    70,
+  ],
+];
+
+/**
+ * A merchant that is remembered but not confirmed, so the review tray has a
+ * short queue. Not part of `Expenses`: those merchants are confirmed.
+ */
+const REVIEW_DESCRIPTION = "COMPRA TARJ. 5402XXXXXXXX1234 EN BONPREU ESCLAT, CALELLA";
+const REVIEW_SLUG = "alimentacio-supermercat";
+
+/** Card purchases still pending at the bank, one per workspace. */
+const Pending: readonly (readonly [string, string, string])[] = [
+  ["personal", "COMPRA TARJ. 5402XXXXXXXX1234 EN MERCADONA, BARCELONA", "-23.40"],
+  ["calella", "COMPRA TARJ. 5402XXXXXXXX5678 EN ZARA, BARCELONA", "-41.00"],
+  ["pardals", "COMPRA TARJ. 5402XXXXXXXX1234 EN FARMACIA CENTRAL", "-9.15"],
+];
+
+const SPOTIFY = "RECIBO SPOTIFY AB";
+const COMUNITAT = "ADEUDO POR DOMICILIACION DE COMUNITAT DE PROPIETARIS";
+/** Far enough from the confirmed −45.00 that the 10 % tolerance does not cover it. */
+const COMUNITAT_CHANGED = "-120.00";
+
 const Balances: Record<string, string> = {
   personal: "2840.15",
-  calella: "610.40",
+  // Low on purpose: the rent series refills it, but not before variable
+  // spending takes the forecast under the 0 € threshold.
+  calella: "40.00",
   pardals: "1275.00",
 };
 const Months = 18;
@@ -271,7 +408,9 @@ export async function fillForTests(
     day: string,
     amount: Decimal,
     description: string,
+    options?: { notes?: string; status?: "booked" | "pending" },
   ) => {
+    const status = options?.status ?? "booked";
     const counterparty = await resolveCounterparty(account.ledgerId, {
       description: description,
       counterparty: "",
@@ -284,7 +423,7 @@ export async function fillForTests(
       entryReference: null,
       transactionId: null,
       dedupKey:
-        `demo-${account.id}-${day}-${toMoneyString(amount)}-${description.slice(0, 14)}`.slice(
+        `demo-${account.id}-${day}-${toMoneyString(amount)}-${status}-${description.slice(0, 12)}`.slice(
           0,
           64,
         ),
@@ -293,7 +432,7 @@ export async function fillForTests(
       valueDate: day,
       amount: toMoneyString(amount),
       currency: "EUR",
-      status: "booked",
+      status,
       description: description,
       normalizedDescription: counterparty.normalizedKey.slice(0, 200),
       counterparty: "",
@@ -305,7 +444,7 @@ export async function fillForTests(
       needsReview: false,
       appliedRuleId: null,
       transferGroupId: null,
-      notes: "",
+      notes: options?.notes ?? "",
       tags: [],
       isExcluded: false,
       raw: {},
@@ -318,9 +457,14 @@ export async function fillForTests(
   for (let month = Months; month >= 0; month -= 1) {
     const base = addDays(today, -month * 30);
 
-    // The salary, every month.
+    // The salary, every month, and the other workspaces' income.
     if (personal) {
       await add(personal, addDays(base, 1), new Decimal("2150.00"), PAYROLL);
+    }
+    for (const [description, amount, workspaceCode] of Income) {
+      const account = accountList.get(workspaceCode);
+      if (!account) continue;
+      await add(account, addDays(base, 2), new Decimal(amount), description);
     }
 
     // Day-to-day expenses.
@@ -335,10 +479,12 @@ export async function fillForTests(
       }
     }
 
-    // Recurring direct debits.
+    // Recurring direct debits. Spotify stops two month-buckets ago, so the
+    // confirmed series is late enough to warn and not so late that it ends.
     for (const [description, amount, days, workspaceCode] of Recurring) {
       const account = accountList.get(workspaceCode);
       if (!account) continue;
+      if (description === SPOTIFY && month < 2) continue;
       if (month % Math.max(1, Math.round(days / 30)) !== 0) continue;
       await add(account, addDays(base, 3), new Decimal(amount), description);
     }
@@ -359,7 +505,32 @@ export async function fillForTests(
     if (days !== null) continue;
     const account = accountList.get(workspaceCode);
     if (!account) continue;
-    await add(account, addDays(today, -10), new Decimal(amount), description);
+    await add(account, addDays(today, -10), new Decimal(amount), description, {
+      notes: "Sopar de dissabte amb la Maria",
+    });
+  }
+
+  for (const [description, amount, workspaceCode, , , daysAgo] of Tagged) {
+    const account = accountList.get(workspaceCode);
+    if (!account) continue;
+    await add(account, addDays(today, -daysAgo), new Decimal(amount), description);
+  }
+
+  for (const [workspaceCode, description, amount] of Pending) {
+    const account = accountList.get(workspaceCode);
+    if (!account) continue;
+    await add(account, today, new Decimal(amount), description, { status: "pending" });
+  }
+
+  for (const account of accountList.values()) {
+    for (const daysAgo of [1, 4, 9]) {
+      await add(
+        account,
+        addDays(today, -daysAgo),
+        new Decimal(-12 - daysAgo),
+        REVIEW_DESCRIPTION,
+      );
+    }
   }
 
   const calella = accountList.get("calella");
@@ -408,6 +579,8 @@ export async function fillForTests(
   const assignments: [string, string][] = [
     ...Expenses.map(([description, , , slug]) => [description, slug] as [string, string]),
     ...Recurring.map(([description, , , , slug]) => [description, slug] as [string, string]),
+    ...Income.map(([description, , , slug]) => [description, slug] as [string, string]),
+    ...Tagged.map(([description, , , slug]) => [description, slug] as [string, string]),
     [PAYROLL, "ingressos-del-treball-nomina"],
   ];
 
@@ -433,6 +606,35 @@ export async function fillForTests(
 
       await rememberMerchantChoice(merchant, categoryId);
     }
+  }
+
+  // The review merchant keeps a default category but is not confirmed, so
+  // `classifyPending` files those rows in the tray instead of trusting them.
+  for (const account of accountList.values()) {
+    const categoryId = perSlug.get(`${account.ledgerId}:${REVIEW_SLUG}`);
+    const [normalized] = normalizeDescription(REVIEW_DESCRIPTION, "");
+    if (categoryId === undefined || !normalized) continue;
+    await db
+      .update(merchants)
+      .set({ defaultCategoryId: categoryId, categorySource: "user", isConfirmed: false })
+      .where(
+        and(eq(merchants.ledgerId, account.ledgerId), eq(merchants.normalizedName, normalized)),
+      );
+  }
+
+  const tagFor = new Map(Tagged.map(([description, , , , tag]) => [description, tag]));
+  const taggedRows = await db
+    .select({
+      id: transactions.id,
+      ledgerId: transactions.ledgerId,
+      description: transactions.description,
+    })
+    .from(transactions)
+    .where(inArray(transactions.description, [...tagFor.keys()]));
+  for (const row of taggedRows) {
+    const tag = tagFor.get(row.description);
+    if (!tag || row.ledgerId === null) continue;
+    await addTag(row.id, row.ledgerId, tag);
   }
 
   // Transfers to a person have no merchant with a default category: as
@@ -501,6 +703,19 @@ export async function fillForTests(
         amountMode: average ? "average" : "exact",
       });
     }
+    await checkMissingBills(workspace.id);
+
+    // Comunitat is already confirmed at −45.00. One later debit, well outside
+    // the tolerance, is what makes the detector warn that the amount changed.
+    if (workspace.code === "calella") {
+      const account = accountList.get("calella");
+      if (account) {
+        await add(account, addDays(today, 4), new Decimal(COMUNITAT_CHANGED), COMUNITAT);
+        await classifyPending(workspace.id);
+        await detectRecurring(workspace.id);
+      }
+    }
+
     await checkOverdrafts(workspace);
   }
 
