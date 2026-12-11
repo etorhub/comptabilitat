@@ -50,7 +50,8 @@
   /* ---- Avis: magenta. Reservat. Comptadors i accions destructives. ------- */
   --alert: #d6006c;
   --on-accent: #ffffff;
-  --on-ink: #ffffff;
+  /* --on-ink comes from tokens.css. Setting it here overrode the dark value,
+     because this file loads second. Unmigrated pages set it on .legacy. */
 
   /* Els imports son tinta, no vermell/verd: el signe menys ja ho diu.
      Els ingressos poden fer servir --amount-positive. Mai els dos colors
@@ -2368,6 +2369,10 @@ textarea:focus {
 
 .app .tab.is-active {
   color: var(--ink);
+}
+
+.legacy {
+  --on-ink: #ffffff;
 }
 
 .legacy h1,
