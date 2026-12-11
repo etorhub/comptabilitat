@@ -17,7 +17,7 @@ docker compose version
 ```bash
 git clone https://github.com/etorhub/comptabilitat.git
 cd comptabilitat
-make up      # construeix i arrenca (la primera vegada triga uns minuts)
+make dev     # arrenca (la primera vegada construeix); si ja és en marxa, el fa servir
 make demo    # omple la base de dades amb 18 mesos de moviments d'exemple
 ```
 
@@ -39,6 +39,19 @@ estancs. Tots tres tenen la contrasenya `comptabilitat`:
 
 Val la pena entrar amb la sogra i comprovar que no veu ni el selector d'altres espais ni
 res del teu Personal.
+
+## Mentre hi treballes
+
+El codi es munta dins del contenidor. En desar un fitxer de `src/`, el servidor es torna a
+engegar. El full d'estil es recompila sol, i un refresc de la pàgina el recull. No cal
+reconstruir la imatge per cada canvi.
+
+`make dev` és l'ordre per assegurar aquest entorn. Si http://localhost:8080 ja respon, el fa
+servir. Si no hi ha res al port, l'arrenca. Si el port ja està ocupat, també el fa servir i
+no n'engega un altre.
+
+Torna a fer `make up` quan canviï `package.json`, `bun.lock`, el `Dockerfile` o
+`docker-entrypoint.sh`: això torna a instal·lar les dependències.
 
 Si prefereixes no fer servir `make`:
 
@@ -80,6 +93,7 @@ separades.
 ## Altres ordres
 
 ```bash
+make dev     # assegura http://localhost:8080 (l'engega només si el port és lliure)
 make logs    # segueix els registres de l'aplicació
 make shell   # consola de PostgreSQL
 make down    # atura, conservant les dades
@@ -122,6 +136,9 @@ l'autorització, el retorn i la importació sense tocar dades reals.
 
 ## Sense Docker
 
+Això és l'alternativa, per quan el contenidor de l'aplicació no està en marxa. Si `make dev` ja
+respon a http://localhost:8080, fes servir aquell.
+
 Si prefereixes executar-ho directament:
 
 Només cal [Bun](https://bun.sh) i un PostgreSQL:
@@ -149,10 +166,10 @@ full d'estil, `bun run css:watch` en un altre terminal.
 
 ## Si alguna cosa no va
 
-| Símptoma                               | Causa i solució                                                                                       |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `port is already allocated`            | Ja tens alguna cosa al 8080 o al 5432. Atura-ho, o canvia el port a `deploy/docker-compose.local.yml` |
-| La pàgina carrega però no entra        | Mira `make logs`; si encara s'apliquen migracions, espera uns segons                                  |
-| Es veu sense estils                    | Falta `public/app.css`. Amb Docker es compila a la imatge; sense Docker, `bun run css`                |
-| `ja hi havia dades` en fer `make demo` | Ja n'hi ha; per començar de zero, `make clean && make up && make demo`                                |
-| Vols un usuari propi                   | `make usuari EMAIL=tu@example.com PASSWORD=unacontrasenyallarga`                                      |
+| Símptoma                               | Causa i solució                                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `port is already allocated`            | El 8080 ja està ocupat: obre'l, `make dev` fa el mateix. Si és el 5432, la base de dades queda al 5433  |
+| La pàgina carrega però no entra        | Mira `make logs`; si encara s'apliquen migracions, espera uns segons                                    |
+| Es veu sense estils                    | Falta `public/app.css`. El contenidor el compila en arrencar (`make logs`); sense Docker, `bun run css` |
+| `ja hi havia dades` en fer `make demo` | Ja n'hi ha; per començar de zero, `make clean && make up && make demo`                                  |
+| Vols un usuari propi                   | `make usuari EMAIL=tu@example.com PASSWORD=unacontrasenyallarga`                                        |

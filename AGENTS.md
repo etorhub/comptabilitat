@@ -54,6 +54,32 @@ step failed and what to do. Do not push and wait for CI to tell you.
 Plain `bun test`, against a freshly created database, gives a dozen failures
 that are not yours: use `test:db`.
 
+## The local instance
+
+There is one development instance: the Docker stack at **http://127.0.0.1:8080**.
+The repository is mounted into it. Saving a file under `src/` restarts the
+server, and a stylesheet change is recompiled in place. Looking at the
+application means this instance.
+
+`make dev` is how you get there.
+
+- If http://127.0.0.1:8080/salut answers from this stack, it is up. Use it.
+- If nothing is listening, `make dev` starts it.
+- If port 8080 is already taken, that is the instance. Use it. `make dev` leaves
+  it on that port.
+
+Sign in as `demo@exemple.cat` with password `comptabilitat`. The same password
+works for `parella@exemple.cat` (Pardals only) and `sogra@exemple.cat` (Calella
+only). When the account does not exist yet, run `make demo` once. It does
+nothing when the database already has accounts.
+
+A change to `package.json`, `bun.lock`, the `Dockerfile` or
+`docker-entrypoint.sh` needs `make up` again, so dependencies are reinstalled.
+Every other save is already running.
+
+Checks stay `bun run ok` and `bun run test:db`. The test database is
+`comptabilitat_test`, not this one.
+
 ## To start a resource
 
 ```bash

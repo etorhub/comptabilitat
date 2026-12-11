@@ -188,6 +188,11 @@ d'assignar cada compte al seu espai.
 
 ## 7. Desenvolupament en local
 
+La via habitual és el Docker de [`provar-en-local.md`](provar-en-local.md):
+`make dev`, a **http://localhost:8080**, amb `demo@exemple.cat` /
+`comptabilitat`. El que segueix és executar-ho directament, sense el contenidor
+de l'aplicació.
+
 ```bash
 docker run -d --name comptabilitat-db -e POSTGRES_USER=comptabilitat \
   -e POSTGRES_PASSWORD=comptabilitat -e POSTGRES_DB=comptabilitat \

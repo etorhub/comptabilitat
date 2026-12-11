@@ -228,6 +228,18 @@ ECharts islands, nor any divergence between the model and the real algorithm.
 `MODELLED`, exported from `htmx-contract/swap`, is the list, and it is what has
 to be re-read whenever `public/htmx.min.js` is bumped.
 
+## Why there is one local instance
+
+The Docker stack and `bun run dev` both ran the application, on two ports, and
+the stack only contained the code from the last image build. A save was
+invisible at http://localhost:8080 until someone rebuilt, and starting a second
+server to see it meant a second database. The browser that was already open
+kept looking at the stale one.
+
+The local stack now mounts the tree and restarts on save, on the same port,
+with the same data. That address is the environment. If it is down, start it.
+If the port is taken, it is already running.
+
 ## No retroactive recategorization
 
 A transaction that already has a category is never edited again by anything

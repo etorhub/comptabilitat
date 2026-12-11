@@ -1,4 +1,33 @@
-# Imatge unica per al servidor web i per al planificador: canvia l'ordre.
+# Dev target for `deploy/docker-compose.local.yml`.
+#
+# The repository is bind-mounted at runtime, so this stage only installs
+# dependencies (Tailwind included). A build without `--target` still produces
+# the production image, which is the last stage.
+FROM oven/bun:1.3-alpine AS dev
+
+RUN apk add --no-cache su-exec
+
+WORKDIR /app
+
+ENV NODE_ENV=development
+
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+
+COPY docker-entrypoint.sh ./
+RUN chmod +x docker-entrypoint.sh
+
+EXPOSE 8000
+
+# First boot may chown node_modules and reinstall before the server listens.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:8000/salut || exit 1
+
+ENTRYPOINT ["./docker-entrypoint.sh"]
+CMD ["dev"]
+
+# Imatge de produccio, per al servidor web i per al planificador: canvia l'ordre.
+# Es l'ultim estadi: un `docker build` sense `--target` construeix aquesta.
 FROM oven/bun:1.3-alpine
 
 WORKDIR /app

@@ -1,0 +1,6 @@
+# Sent to the daemon on every build. The local stack bind-mounts the tree,
+# and the production image copies only what the Dockerfile names.
+node_modules
+.git
+.introspect
+deploy/backups

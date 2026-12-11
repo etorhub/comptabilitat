@@ -80,7 +80,9 @@ make demo    # 18 months of sample transactions
 ```
 
 Open **http://localhost:8080** and sign in with `demo@exemple.cat` /
-`comptabilitat`. The details, and how to do it without Docker, are in
+`comptabilitat`. Saving a file refreshes that same instance (`make dev` starts
+it, or uses it when the port is already taken). The details, and how to do it
+without Docker, are in
 [`docs/provar-en-local.md`](docs/provar-en-local.md) (in Catalan, like the rest of
 the operational guides).
 
