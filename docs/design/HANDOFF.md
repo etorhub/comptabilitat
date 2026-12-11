@@ -2,6 +2,14 @@
 
 Everything the codebase needs from the redesign, so the work doesn't depend on the design canvas. Put this folder in the repo at `docs/design/` and treat it as reference: the code becomes the source of truth from the first PR.
 
+## Status
+
+This file is the spec for tokens, copy and the behaviour boards below. What has already shipped is in the code, and the screen checklists are in [`SCREENS.md`](SCREENS.md).
+
+Shipped: foundations (tokens, self-hosted fonts, `colorUi`, `src/lib/format.ts`), the shell and the Catalan routes, and dark mode (the `theme` column, the cookie and the switch). Components are `hono/html` in `src/components/`, and the layout already links `tokens.css` and `components.css`. The xat panel was removed; do not build it.
+
+Still open: the screen rows in `SCREENS.md`. Not designed yet: Informes › Categories, Moviments › Transferències, the split dialog, the search palette.
+
 ## What's in here
 
 | Path | What it is |
@@ -41,9 +49,9 @@ Designed: the tokens, the components and every screen exist in dark. In code it 
 
 Exports (CSV, PDF, emails) stay light.
 
-**Rollout.** Don't let dark mode reach anyone while some pages still have their old, hard-coded colours: a person whose device is dark would get half-dark pages. Until the last screen is migrated (end of phase 5), render `<html data-theme="light">` on every page and hide the switch. Turning dark mode on is then a separate, small step (phase 5b below).
+**Rollout.** Dark mode is on (phase 5b). Pages that still use the old classes keep `legacy`, which forces light, so a dark choice does not restyle them. A screen leaves `legacy` when it is drawn with the tokens.
 
-## Screens and routes (proposal; keep the existing `/e/:espai/…` pattern)
+## Screens and routes
 
 | Screen | Route | Replaces |
 | --- | --- | --- |
@@ -53,19 +61,19 @@ Exports (CSV, PDF, emails) stay light.
 | Informes | `/e/:espai/informes` (`?tab=categories`, `?tab=etiquetes`) | Informes, Etiquetes (report) |
 | Avisos | `/e/:espai/avisos` | Avisos (moves out of Configuració) |
 | Configuració | `/e/:espai/configuracio` (sections: general, avisos, comptes, membres, categories, etiquetes) | Espai, Categories, Etiquetes (manage) |
-| Administració | `/admin`, `/admin/bancs`, `/admin/tasques` | Usuaris, Connexions bancàries, Tasques |
+| Administració | `/administracio`, `/administracio/bancs`, `/administracio/tasques` | Usuaris, Connexions bancàries, Tasques |
 
-Old URLs redirect (301) to their new homes. Xat becomes a side panel available from any screen (⌘J, see `XatPanel`); keep its current page until the panel exists.
+Old URLs redirect (301) to their new homes. The xat panel was removed; do not build it.
 
 ## Phases
 
 1. **Logic fixes.** Done: transfers, forecast, alert dedup, report periods.
-2. **Foundations.** Add `css/tokens.css`, `css/components.css` and the icons to the static assets (dark values included, but every page renders `data-theme="light"` for now). Self-host Inter and Space Grotesk as woff2 (no Google Fonts requests). Add the `colorUi` column and the guard. Add `src/format.ts` and replace every ad-hoc money and date formatting with it. Nothing should look redesigned yet; old pages keep working.
-3. **Components.** Server-rendered (hono/jsx) components with the design system's names: `Button`, `Field`, `Tabs`, `Segmented`, `CategoryChip`, `Badge`, `StatusPill`, `Filter`, `Amount`, `TransactionRow`, `ReviewRow`, `Kpi`, `Alert`, `Notice`, `Toast`, `BulkBar`, `EmptyState`, `Icon`, `Sidebar`, `TabBar`. Full pages and HTMX fragments render the same components.
-4. **Shell and navigation.** New sidebar, Administració as its own mode, routes and redirects as above. Old pages render inside the new shell until migrated.
-5. **Screens**, in this order: Per revisar, Moviments (detail side panel via `hx-get`), Previsió, Inici, Informes, Avisos, Configuració, Administració; phone layouts last.
-5b. **Dark mode on.** The `theme` column and cookie, `ThemeSwitch`, the `theme-color` metas; stop forcing `data-theme="light"`. Check each screen in both themes, charts first.
-6. **Copy pass.** One string catalogue; every Catalan accent restored; a test that fails on known accent-less words (Previsio, Configuracio, Analisi, Nomina, Acces, bancaries…).
+2. **Foundations.** Done. `css/tokens.css`, `css/components.css` and the icons are served. Inter and Space Grotesk are self-hosted. `colorUi` is stored when a colour is saved. On-screen money and dates go through `src/lib/format.ts`.
+3. **Components.** In the code, as `hono/html` in `src/components/`: `Button`, `Field`, `Amount`, `Icon`, `Sidebar` and the rest the shell uses. A page that still uses the old classes keeps `legacy`.
+4. **Shell and navigation.** Done. The sidebar, Administració as its own mode, and the Catalan routes above. Old pages render inside the new shell until migrated.
+5. **Screens.** Open. Progress is the status table in `SCREENS.md`.
+5b. **Dark mode on.** Done. The `theme` column and cookie, `ThemeSwitch`, the `theme-color` metas. Pages with `legacy` stay light.
+6. **Copy pass.** Open. One string catalogue; every Catalan accent restored; a test that fails on known accent-less words (Previsio, Configuracio, Analisi, Nomina, Acces, bancaries…).
 
 ## Behaviour decided in the later boards
 
@@ -88,9 +96,7 @@ These boards settle behaviour as well as layout, so treat the rules below as par
 - A tag is a project: it counts moviments from any category. Tags are added from Moviments, not here.
 - Following a single merchant doesn't need a tag: the Comerç filter does it.
 
-**Xat panel** (`reference/desktop/XatPanel.dc.html`)
-- A side panel from any screen (⌘J). It sees what the person sees: the current espai and screen, shown at the top ("Veu el mateix que tu: Moviments de Personal").
-- It runs on the local model only, and says so in its footer. Enforce the scope on the server (the panel's queries go through the same espai permission checks as the page) rather than trusting the prompt.
+**Xat panel.** Withdrawn. The panel, the page and the shortcut were removed. Do not build them. Classification and the written reports stay; they are not the chat. The board `reference/desktop/XatPanel.dc.html` is the old drawing.
 
 ## Not designed yet (build from the system, then review)
 

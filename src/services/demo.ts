@@ -535,19 +535,20 @@ export async function fillForTests(
 
   const calella = accountList.get("calella");
 
-  // Money moving from one workspace to another. **They must not be paired**:
-  // to whoever looks at Calella, that money really did come in, and where it
-  // comes from is not their business. They are seen twice and separately, as
-  // `docs/espais.md` says.
+  // Money moving from one workspace to another, same amount, same day.
+  // `detectTransfers` pairs those: opposite amounts, different accounts,
+  // within three days, and the credit may sit in another workspace. Each
+  // side then shows on that workspace's Traspassos line. A row that has to
+  // stay income uses a different amount (the 275.50 € transfer above).
   if (personal && calella) {
     const day = addDays(today, -20);
     await add(personal, day, new Decimal("-400.00"), "TRASPASO A CALELLA");
     await add(calella, day, new Decimal("400.00"), "TRANSFERENCIA RECIBIDA DE TU");
   }
 
-  // The two transactions above are not paired, but they do have a category:
-  // they are a transfer between the owner's own accounts on either side. They
-  // are classified directly, as whoever reviews the tray would do.
+  // The pair above is classified directly, as whoever reviews the tray would
+  // do. Pairing still happens: a category does not stop `detectTransfers`
+  // from writing the group.
   const TRANSFERS_BETWEEN_WORKSPACES: [string, string, string][] = [
     ["personal", "TRASPASO A CALELLA", "traspassos-traspas-entre-comptes-propis"],
     ["calella", "TRANSFERENCIA RECIBIDA DE TU", "traspassos-traspas-entre-comptes-propis"],

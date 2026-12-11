@@ -240,6 +240,31 @@ The local stack now mounts the tree and restarts on save, on the same port,
 with the same data. That address is the environment. If it is down, start it.
 If the port is taken, it is already running.
 
+## Why the handoff is not the status
+
+The handoff was written before the shell, the routes and dark mode, and it
+still described them as future work. Agents treated that list as the task and
+started rebuilding what was already on master, including the chat the product
+had just removed. The status note at the top of `docs/design/HANDOFF.md` says
+what has shipped. `docs/design/SCREENS.md` is the list of screens still open,
+and its table moves in the same commit as the screen.
+
+## Why the test database is a different one
+
+`bun run test:db` was pointed at whatever Postgres answered, including the
+demo container and, once, the production database in Portainer. A migration
+recorded by hand on production skipped the file before it. The demo stack,
+`comptabilitat_test` and Portainer are three databases. Tests use the host URL
+in the README. Production is touched only when someone names it.
+
+## Why a branch starts from master
+
+Feature work was committed on whatever branch was checked out. A mail change
+went out on the branch that had already merged the dependency switch, and the
+pull request would have replayed those deletions. A demo-data fill landed in
+the shell's pull request. New work starts from current master, and a commit
+holds one concern.
+
 ## No retroactive recategorization
 
 A transaction that already has a category is never edited again by anything
