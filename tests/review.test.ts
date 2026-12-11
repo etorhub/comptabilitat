@@ -336,6 +336,28 @@ describe("accepting a comerç", () => {
     expect((await readTx(pending.id)).needsReview).toBe(false);
   });
 
+  test("an unticked recorda does not copy the rule to another espai", async () => {
+    const shop = await merchant(personalId, "MERCADONA");
+    const supermercat = await category(personalId);
+    await category(calellaId);
+    await movement({ merchantId: shop.id });
+
+    const res = await send("/e/personal/moviments/revisio/accepta", {
+      clau: `m-${String(shop.id)}`,
+      category_id: String(supermercat.id),
+      recorda_comerc: "0",
+      tambe: "1",
+      fets: "0",
+    });
+    expect(res.status).toBe(200);
+
+    const elsewhere = await db
+      .select()
+      .from(merchants)
+      .where(eq(merchants.ledgerId, calellaId));
+    expect(elsewhere).toHaveLength(0);
+  });
+
   test("a rename changes the display name only", async () => {
     const shop = await merchant(personalId, "MERCADONA");
     const supermercat = await category(personalId);

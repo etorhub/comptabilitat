@@ -300,9 +300,16 @@
     if (box) box.hidden = !canRemember;
     if (mark) mark.checked = recorda;
     paintRemember(dialog);
+    var focusedRow = row && row.classList.contains("is-focus");
+    var nameField = document.getElementById("rv-nom");
+    var also = document.querySelector("#si-acceptes input[name='tambe']");
+    dialog.setAttribute(
+      "data-nom-comerc",
+      focusedRow && nameField ? nameField.value : row ? row.getAttribute("data-nom") || "" : "",
+    );
+    dialog.setAttribute("data-tambe", focusedRow && also && also.checked ? "1" : "0");
     var search = dialog.querySelector("#menu-categoria-cerca");
     if (search) search.value = "";
-    filterTree(dialog);
     if (window.matchMedia("(max-width: 800px)").matches) {
       dialog.style.top = "";
       dialog.style.left = "";
@@ -315,6 +322,7 @@
       dialog.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 380)) + "px";
     }
     if (!dialog.open) dialog.showModal();
+    filterTree(dialog);
     if (search) search.focus();
   }
 
@@ -339,10 +347,8 @@
     if (dialog.getAttribute("data-origen") === "revisio") {
       fields.clau = dialog.getAttribute("data-clau") || "";
       fields.fets = (root() && root().getAttribute("data-fets")) || "0";
-      var name = document.getElementById("rv-nom");
-      if (name) fields.nom_comerc = name.value;
-      var also = document.querySelector("#si-acceptes input[name='tambe']");
-      if (also && also.checked) fields.tambe = "1";
+      fields.nom_comerc = dialog.getAttribute("data-nom-comerc") || "";
+      if (dialog.getAttribute("data-tambe") === "1") fields.tambe = "1";
     } else {
       fields.moviment = dialog.getAttribute("data-moviment") || "";
     }

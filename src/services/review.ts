@@ -268,7 +268,7 @@ async function applyGroup(
     if (closed) state.suggestions.push(closed);
   }
 
-  if (!input.alsoOthers || !merchant) return [];
+  if (!input.alsoOthers || !merchant || !input.remember) return [];
   return shareRule(tx, input.userId, input.ledgerId, merchant, name, category, state);
 }
 
