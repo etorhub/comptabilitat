@@ -84,10 +84,10 @@ const rawConfig = {
   ollamaModel: env.OLLAMA_MODEL ?? "qwen3:4b",
   ollamaTimeoutSeconds: int(env.OLLAMA_TIMEOUT_SECONDS, 180),
   ollamaMinConfidence: num(env.OLLAMA_MIN_CONFIDENCE, 0.55),
-  /** The chat's model. The classifier's by default; a bigger one reads questions better. */
-  ollamaChatModel: env.OLLAMA_CHAT_MODEL || env.OLLAMA_MODEL || "qwen3:4b",
-  ollamaChatTimeoutSeconds: int(env.OLLAMA_CHAT_TIMEOUT_SECONDS, 300),
-  /** The written reports' model. The chat's by default: it is prose, not a category. */
+  /**
+   * The written reports' model. `OLLAMA_CHAT_MODEL` stays in the chain so a
+   * deployment that set only that variable does not switch models.
+   */
   ollamaReportModel:
     env.OLLAMA_REPORT_MODEL || env.OLLAMA_CHAT_MODEL || env.OLLAMA_MODEL || "qwen3:4b",
   /** A report is a few hundred words: on a CPU that is minutes, not seconds. */

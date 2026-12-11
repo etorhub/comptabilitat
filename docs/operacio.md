@@ -20,7 +20,7 @@ Les feines que fan servir el model local (passada nocturna, resums diaris i info
 mensuals) **no s'encavalquen mai**: el planificador les posa en una sola cua i les fa
 d'una en una, encara que una s'allargui. Dins de cada feina els espais van un darrere
 l'altre, amb una pausa de `REPORT_PAUSE_SECONDS` (20 s per defecte) entre espai i espai
-perquè el NAS respiri i una pregunta del xat pugui passar al davant. L'informe mensual
+perquè el NAS respiri. L'informe mensual
 es prova cada nit a partir del dia 3: si Ollama no hi era, es torna a provar l'endemà,
 fins a 3 vegades; després només es fa a mà.
 
@@ -62,8 +62,8 @@ L'ordre és sempre el mateix, del més barat i explícit al més car:
 Quan corregeixes la categoria d'un moviment, per defecte la decisió es recorda per al
 **comerç d'aquell espai**, però només s'aplica als moviments que arribin **a partir d'ara**.
 **Mai es recategoritza res de l'historial**: un moviment que ja té categoria no es torna a
-editar, ni per la memòria de comerços, ni pel model local, ni per cap feina programada ni
-per cap acció del xat. Només els moviments nous, sense categoria, reben un suggeriment.
+editar, ni per la memòria de comerços, ni pel model local, ni per cap feina programada.
+Només els moviments nous, sense categoria, reben un suggeriment.
 
 El model local mai confirma res pel seu compte: quan proposa una categoria, el moviment
 queda marcat per revisar amb la seva confiança i la seva justificació.

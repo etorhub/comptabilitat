@@ -1,5 +1,6 @@
 /**
- * The chat at `/e/:codi/xat`.
+ * The chat tables. The feature is gone from the application; the rows stay,
+ * and this description stays so a later migration does not drop them.
  *
  * Conversations are private to one user inside one workspace. Nothing here
  * stores `transactions.raw`: a message's `payload` is what the templates draw,

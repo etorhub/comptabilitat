@@ -13,7 +13,6 @@
 
 import { Hono } from "hono";
 
-import { chatRoutes } from "./chat/chat.routes.ts";
 import { summariesRoutes } from "./summaries/summaries.routes.ts";
 import { alertsRoutes } from "./alerts/alerts.routes.ts";
 import { callbackRoute, connectionsRoutes } from "./connections/connections.routes.ts";
@@ -104,8 +103,6 @@ export function registerRoutes(app: Hono): void {
   // and once at a junk one (`/moviments/informe.xlsx`).
   workspace.route("/moviments", transactionsExportRoutes);
   workspace.route("/informes", reportsExportRoutes);
-
-  workspace.route("/xat", chatRoutes);
 
   workspace.route("/resums", summariesRoutes);
 

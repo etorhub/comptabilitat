@@ -108,10 +108,11 @@ describe("aria-current in the sidebar", () => {
  * pointing nowhere—, so what is checked here is that both sides say the same.
  */
 describe("the sidebar", () => {
-  test("the xat panel is a checkbox, and the leave button has a name", async () => {
+  test("the leave button has a name", async () => {
     const page = await bar("/e/personal");
 
-    expect(page).toContain('id="xat-obert"');
+    expect(page).not.toContain('id="xat-obert"');
+    expect(page).not.toContain(">Xat<");
     expect(page).toContain("Tanca la sessió");
     expect(page).toContain('hx-post="/aparença"');
     expect(page).toContain("Sistema");

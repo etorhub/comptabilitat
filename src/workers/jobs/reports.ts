@@ -9,8 +9,7 @@
  *   the next one, up to `MAX_ATTEMPTS` times.
  *
  * Workspaces go one after another with a pause in between
- * (`REPORT_PAUSE_SECONDS`): the NAS cools down, and a chat question asked
- * meanwhile gets the model before the next report does.
+ * (`REPORT_PAUSE_SECONDS`): the NAS cools down before the next report.
  */
 
 import { asc, eq } from "drizzle-orm";

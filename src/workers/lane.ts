@@ -3,8 +3,8 @@
  *
  * On a NAS without a graphics card one model call keeps the CPU busy for
  * minutes, and Ollama answers one request at a time (`OLLAMA_NUM_PARALLEL=1`).
- * Two model jobs overlapping would not go faster: they would both go slower,
- * and a chat question in between would wait behind both. So every job that
+ * Two model jobs overlapping would not go faster: they would both go slower.
+ * So every job that
  * talks to the model goes through here and they run one after another, even
  * when one of them runs long and the next one's cron fires.
  *
