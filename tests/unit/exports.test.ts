@@ -15,6 +15,7 @@ const normal: TransactionView = {
   id: 1,
   accountId: 1,
   accountName: "Compte corrent",
+  ibanMasked: "ES91····1330",
   bookingDate: "2026-03-01",
   valueDate: null,
   reportingDate: "2026-03-01",

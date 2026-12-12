@@ -21,6 +21,7 @@ import {
   userLedgerPermissions,
   users,
 } from "../../db/schema/index.ts";
+import { maskIban } from "../../lib/format.ts";
 import { fragment, page, toast, withOob } from "../../lib/http.ts";
 import {
   currentRole,
@@ -50,11 +51,6 @@ async function members(ledgerId: number): Promise<MemberView[]> {
     .where(eq(userLedgerPermissions.ledgerId, ledgerId))
     .orderBy(asc(users.email));
   return rows;
-}
-
-function maskedIban(iban: string): string {
-  const compact = iban.replace(/\s/g, "");
-  return `···· ${compact.slice(-4)}`;
 }
 
 workspacesRoutes.get("/", async (c) => {
@@ -97,7 +93,7 @@ workspacesRoutes.get("/", async (c) => {
                 (row) =>
                   html`<li>
                     ${row.name || row.product}
-                    <small>${maskedIban(row.iban)} · ${row.currency}</small>
+                    <small>${maskIban(row.iban)} · ${row.currency}</small>
                   </li>`,
               )
         }

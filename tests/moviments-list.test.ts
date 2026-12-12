@@ -4,6 +4,7 @@
  */
 
 import { beforeEach, describe, expect, test } from "bun:test";
+import { eq, sum } from "drizzle-orm";
 
 import { db } from "../src/db/client.ts";
 import {
@@ -20,6 +21,7 @@ import {
 import { hashPassword } from "../src/lib/auth.ts";
 import { espaiUi } from "../src/lib/espai-color.ts";
 import { addMonths, todayLocal } from "../src/lib/time.ts";
+import { countableTransactions } from "../src/services/filters.ts";
 import {
   listTransactions,
   merchantOptions,
@@ -125,7 +127,7 @@ beforeEach(async () => {
         ebAccountUid: `uid-${ledgerId}`,
         name: "Compte",
         product: "",
-        iban: `ES00${ledgerId}`,
+        iban: ledgerId === ownId ? "ES000000111111222222" : "ES999999333333444444",
         currency: "EUR",
         cashAccountType: "CACC",
         usage: "PRIV",
@@ -337,3 +339,92 @@ describe("the period and its filters", () => {
     expect(html).toContain("moviments.csv?des=2026-07-01&amp;fins=2026-07-31");
   });
 });
+
+describe("the detail panel's actions", () => {
+  const panel = async (id: number) =>
+    (await requestAs(session, `/e/personal/moviments/${id}/fragment/detall`)).text();
+
+  test("a note is saved and comes back in the panel", async () => {
+    const res = await post(`/e/personal/moviments/${ownRows[0]}/nota`, { nota: "Per al pis" });
+    expect(res.status).toBe(200);
+    expect(await panel(ownRows[0] ?? 0)).toContain(">Per al pis</textarea>");
+  });
+
+  test("leaving a movement out of the reports, and putting it back", async () => {
+    const base = `/e/personal/moviments/${ownRows[0]}/informes`;
+    expect(await (await post(base, { exclou: "1" })).text()).toContain(
+      "Torna&#39;l als informes",
+    );
+    expect((await monthly())[0]).toBe("-20.20");
+    expect(await (await post(base, { exclou: "0" })).text()).toContain(
+      "Deixa&#39;l fora dels informes",
+    );
+    expect((await monthly())[0]).toBe("-30.30");
+  });
+
+  test("another workspace's movement cannot be noted or excluded", async () => {
+    expect((await post(`/e/personal/moviments/${foreignRow}/nota`, { nota: "x" })).status).toBe(
+      404,
+    );
+    expect(
+      (await post(`/e/personal/moviments/${foreignRow}/informes`, { exclou: "1" })).status,
+    ).toBe(404);
+  });
+
+  test("the IBAN is masked and a masked movement shows no bank concept", async () => {
+    await post(`/e/personal/moviments/${ownRows[0]}/concepte`, {
+      display_description: "Regal",
+    });
+    const html = await panel(ownRows[0] ?? 0);
+    expect(html).toContain("Amagat");
+    expect(html).not.toContain("Floristeria");
+    expect(html).not.toContain("ES000000111111222222");
+  });
+
+  test("the rule sentence says what is stored", async () => {
+    const [category] = await db
+      .insert(categories)
+      .values({
+        ledgerId: ownId,
+        slug: "flors",
+        name: "Flors",
+        color: "#112233",
+        icon: "",
+        kind: "expense",
+        position: 0,
+        isSystem: false,
+      })
+      .returning();
+    const [merchant] = await db
+      .insert(merchants)
+      .values({
+        ledgerId: ownId,
+        normalizedName: "floristeria",
+        displayName: "Alfons",
+        categorySource: "user",
+        defaultCategoryId: category?.id ?? 0,
+        isConfirmed: true,
+        transactionCount: 1,
+      })
+      .returning();
+    await db
+      .update(transactions)
+      .set({ merchantId: merchant?.id ?? 0 })
+      .where(eq(transactions.id, ownRows[0] ?? 0));
+
+    const html = (await panel(ownRows[0] ?? 0)).replace(/\s+/g, " ");
+    expect(html).toContain(
+      "Tots els moviments d&#39;<b>Alfons</b> van a Flors, en aquest espai.",
+    );
+    expect(html).toContain('data-recorda="1"');
+  });
+});
+
+/** What the reports count for this workspace in February 2026, per day listed. */
+async function monthly(): Promise<string[]> {
+  const rows = await db
+    .select({ total: sum(transactions.amount) })
+    .from(transactions)
+    .where(countableTransactions({ workspaces: ownId, des: "2026-02-10", to: "2026-02-10" }));
+  return rows.map((r) => r.total ?? "0.00");
+}

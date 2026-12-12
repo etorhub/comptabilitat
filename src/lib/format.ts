@@ -98,6 +98,13 @@ export function monthName(value: Date | string): string {
   return monthLong.format(asDate(value));
 }
 
+/** ES91····1330. The only form of an IBAN that ever reaches a template. */
+export function maskIban(iban: string): string {
+  const compact = iban.replace(/\s/g, "");
+  if (compact.length <= 8) return compact ? "····" : "";
+  return `${compact.slice(0, 4)}····${compact.slice(-4)}`;
+}
+
 /** des. (chart ticks). */
 export function tick(value: Date | string): string {
   return monthTick.format(asDate(value));

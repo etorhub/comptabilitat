@@ -58,6 +58,7 @@ import {
   selectionTotal,
   tabCounts,
   merchantOptions,
+  merchantRule,
   transactionInWorkspace,
   cardsAvailable,
 } from "../../services/transactions.ts";
@@ -85,6 +86,8 @@ import {
   categorizeSchema,
   undoReviewSchema,
   maskSchema,
+  noteSchema,
+  excludeSchema,
   reportingDateSchema,
   PER_PAGE,
   PERIOD_LIMIT,
@@ -265,15 +268,14 @@ transactionsRoutes.get("/fragment/seleccio", async (c) => {
 
 transactionsRoutes.get("/:id/fragment/detall", async (c) => {
   const workspace = currentWorkspace(c);
-  const transaction = await transactionInWorkspace(
-    idFromRoute(c.req.param("id"), "Aquest moviment no existeix"),
-    workspace.id,
-  );
+  const id = idFromRoute(c.req.param("id"), "Aquest moviment no existeix");
+  const transaction = await transactionInWorkspace(id, workspace.id);
   return fragment(
     c,
     Detail({
       code: workspace.code,
       transaction,
+      rule: await merchantRule(id, workspace.id),
       canEdit: roleAtLeast(currentRole(c), "editor"),
     }),
   );
@@ -289,9 +291,10 @@ async function rowResponse(
   id: number,
   { message, panel = false, extra }: { message?: string; panel?: boolean; extra?: Html } = {},
 ) {
-  const [transaction, toReview] = await Promise.all([
+  const [transaction, toReview, rule] = await Promise.all([
     transactionInWorkspace(id, workspaceId),
     countToReview(workspaceId),
+    panel ? merchantRule(id, workspaceId) : null,
   ]);
 
   return fragment(
@@ -307,7 +310,7 @@ async function rowResponse(
             // `<form>` is closed the moment it opens and its fields fall out.
             html`<template>
               <div ${oobWrapper("detall")}>
-                ${Detail({ code, transaction, canEdit: true })}
+                ${Detail({ code, transaction, rule, canEdit: true })}
               </div>
             </template>` as Html,
           ]
@@ -325,10 +328,13 @@ async function detailRefused(
   id: number,
   errors: DetailErrors,
 ) {
-  const transaction = await transactionInWorkspace(id, workspaceId);
+  const [transaction, rule] = await Promise.all([
+    transactionInWorkspace(id, workspaceId),
+    merchantRule(id, workspaceId),
+  ]);
   c.header("HX-Retarget", "#detall");
   c.header("HX-Reswap", "innerHTML");
-  return fragment(c, Detail({ code, transaction, canEdit: true, errors }), 422);
+  return fragment(c, Detail({ code, transaction, rule, canEdit: true, errors }), 422);
 }
 
 /** True when the form that posted lives in the panel. */
@@ -351,7 +357,8 @@ function typed(body: Record<string, unknown>, name: string): string {
 transactionsRoutes.post("/:id/categoria", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
   const id = idFromRoute(c.req.param("id"), "Aquest moviment no existeix");
-  const parsed = categorizeSchema.safeParse(await c.req.parseBody());
+  const body = await c.req.parseBody();
+  const parsed = categorizeSchema.safeParse(body);
 
   if (!parsed.success) return toastOnly(c, "La categoria no es valida", 422);
   if (!(await validCategory(parsed.data.category_id, workspace.id))) {
@@ -366,7 +373,7 @@ transactionsRoutes.post("/:id/categoria", requireEditor, async (c) => {
   // Other rows changed too, and only a reload knows the filters they sit under.
   if (alsoApplied > 0) c.header("HX-Refresh", "true");
 
-  return rowResponse(c, workspace.id, workspace.code, id);
+  return rowResponse(c, workspace.id, workspace.code, id, { panel: fromPanel(body) });
 });
 
 /**
@@ -545,6 +552,48 @@ transactionsRoutes.post("/bloc/etiquetes", requireEditor, async (c) => {
   );
 });
 
+/** The person's own note on a movement. */
+transactionsRoutes.post("/:id/nota", requireEditor, async (c) => {
+  const workspace = currentWorkspace(c);
+  const id = idFromRoute(c.req.param("id"), "Aquest moviment no existeix");
+  await transactionInWorkspace(id, workspace.id);
+  const body = await c.req.parseBody();
+  const parsed = noteSchema.safeParse(body);
+
+  if (!parsed.success) {
+    return detailRefused(c, workspace.id, workspace.code, id, {
+      note: {
+        value: typed(body, "nota"),
+        message: parsed.error.issues[0]?.message ?? "La nota no és vàlida",
+      },
+    });
+  }
+
+  await db.update(transactions).set({ notes: parsed.data.nota }).where(eq(transactions.id, id));
+  return rowResponse(c, workspace.id, workspace.code, id, {
+    message: "Nota desada",
+    panel: true,
+  });
+});
+
+/** Leaves a movement out of the reports, or puts it back. */
+transactionsRoutes.post("/:id/informes", requireEditor, async (c) => {
+  const workspace = currentWorkspace(c);
+  const id = idFromRoute(c.req.param("id"), "Aquest moviment no existeix");
+  await transactionInWorkspace(id, workspace.id);
+  const parsed = excludeSchema.safeParse(await c.req.parseBody());
+  if (!parsed.success) return toastOnly(c, "No s'ha pogut desar", 422);
+
+  await db
+    .update(transactions)
+    .set({ isExcluded: parsed.data.exclou })
+    .where(eq(transactions.id, id));
+  return rowResponse(c, workspace.id, workspace.code, id, {
+    message: parsed.data.exclou ? "Fora dels informes" : "Torna a comptar als informes",
+    panel: true,
+  });
+});
+
 /** Adds a tag to a transaction from the row. */
 transactionsRoutes.post("/:id/etiquetes", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
@@ -707,7 +756,8 @@ async function reviewFragment(
 /** Creates a leaf under a parent and applies it, in the menu's one step. */
 transactionsRoutes.post("/menu/crea", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
-  const parsed = createAndApplySchema.safeParse(await c.req.parseBody());
+  const body = await c.req.parseBody();
+  const parsed = createAndApplySchema.safeParse(body);
   if (!parsed.success) return toastOnly(c, "Cal un nom i un lloc on posar-la", 422);
 
   const parent = await categoryInWorkspace(parsed.data.pare, workspace.id);
@@ -755,6 +805,7 @@ transactionsRoutes.post("/menu/crea", requireEditor, async (c) => {
   if (alsoApplied > 0) c.header("HX-Refresh", "true");
   return rowResponse(c, workspace.id, workspace.code, id, {
     message: "Creat i aplicat",
+    panel: fromPanel(body),
     extra: menu,
   });
 });

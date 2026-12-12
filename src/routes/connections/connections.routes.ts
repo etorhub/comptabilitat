@@ -43,6 +43,7 @@ import {
   toastOnly,
   withOob,
 } from "../../lib/http.ts";
+import { maskIban } from "../../lib/format.ts";
 import { daysBetween, todayLocal } from "../../lib/time.ts";
 import { currentUser } from "../../middleware/session.ts";
 import { myWorkspaces } from "../../middleware/workspace.ts";
@@ -62,12 +63,6 @@ import {
 } from "./connections.schema.ts";
 
 export const connectionsRoutes = new Hono();
-
-/** The IBAN is only ever shown masked. */
-function maskedIban(iban: string): string {
-  if (iban.length <= 8) return iban ? "····" : "";
-  return `${iban.slice(0, 4)}····${iban.slice(-4)}`;
-}
 
 async function listConnections(): Promise<ConnectionView[]> {
   const connections = await db
@@ -100,8 +95,8 @@ async function listConnections(): Promise<ConnectionView[]> {
       accountList: await Promise.all(
         accountList.map(async (account) => ({
           id: account.id,
-          name: account.name || account.product || maskedIban(account.iban),
-          ibanMasked: maskedIban(account.iban),
+          name: account.name || account.product || maskIban(account.iban),
+          ibanMasked: maskIban(account.iban),
           currency: account.currency,
           ledgerId: account.ledgerId,
           balance: (await lastBalance(account.id))?.amount ?? null,

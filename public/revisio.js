@@ -387,6 +387,9 @@
       fields.seguent = nextKey(fields.clau);
     } else {
       fields.moviment = dialog.getAttribute("data-moviment") || "";
+      // The panel is showing this movement: ask for it back, or it goes stale.
+      if (document.querySelector('#detall [data-obert="' + fields.moviment + '"]'))
+        fields.detall = "1";
     }
     return fields;
   }

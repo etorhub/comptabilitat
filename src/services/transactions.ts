@@ -32,6 +32,7 @@ import {
   sum,
 } from "drizzle-orm";
 
+import { maskIban } from "../lib/format.ts";
 import { parseDescription, type OperationType } from "./concept.ts";
 import { hasTag } from "./tags.ts";
 
@@ -105,6 +106,8 @@ export interface TransactionView {
   /** Recurring series linked via `recurring_occurrences`, if any. */
   seriesId: number | null;
   seriesLabel: string | null;
+  /** The account's IBAN, already masked. */
+  ibanMasked: string;
 }
 
 /**
@@ -115,6 +118,7 @@ const Fields = {
   id: transactions.id,
   accountId: transactions.accountId,
   accountName: accounts.name,
+  accountIban: accounts.iban,
   bookingDate: transactions.bookingDate,
   valueDate: transactions.valueDate,
   reportingDate: transactions.reportingDate,
@@ -150,6 +154,8 @@ interface RawRow {
   id: number;
   accountId: number;
   accountName: string | null;
+  /** Unmasked: read here, masked by `transactionView()`, never passed on. */
+  accountIban: string | null;
   bookingDate: string;
   valueDate: string | null;
   reportingDate: string | null;
@@ -219,6 +225,7 @@ export function transactionView(row: RawRow): TransactionView {
       isMasked: true,
       seriesId: row.seriesId,
       seriesLabel: row.seriesLabel,
+      ibanMasked: maskIban(row.accountIban ?? ""),
     };
   }
 
@@ -255,6 +262,7 @@ export function transactionView(row: RawRow): TransactionView {
     isMasked: false,
     seriesId: row.seriesId,
     seriesLabel: row.seriesLabel,
+    ibanMasked: maskIban(row.accountIban ?? ""),
   };
 }
 
@@ -583,6 +591,34 @@ export async function transactionViewsWhere(
     )
     .limit(limit);
   return rows.map(transactionView);
+}
+
+/** What the workspace remembers for a movement's merchant. */
+export interface MerchantRule {
+  merchant: string;
+  /** Null when nothing is remembered. */
+  category: string | null;
+  /** False for a guess nobody has accepted yet. */
+  confirmed: boolean;
+}
+
+/**
+ * The rule behind a movement, or null when it has no merchant to speak of. A
+ * masked movement hides its merchant, so it has none here either.
+ */
+export async function merchantRule(id: number, ledgerId: number): Promise<MerchantRule | null> {
+  const [row] = await db
+    .select({
+      merchant: merchants.displayName,
+      category: categories.name,
+      confirmed: merchants.isConfirmed,
+    })
+    .from(transactions)
+    .innerJoin(merchants, eq(merchants.id, transactions.merchantId))
+    .leftJoin(categories, eq(categories.id, merchants.defaultCategoryId))
+    .where(and(eq(transactions.id, id), eq(transactions.ledgerId, ledgerId), unmasked()))
+    .limit(1);
+  return row ?? null;
 }
 
 /** A transaction of this workspace, ready to show, or 404. */

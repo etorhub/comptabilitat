@@ -1,6 +1,6 @@
 # 11. The movement detail panel
 
-Status: ready
+Status: done
 Depends: 09
 Touches: src/routes/transactions/
 Screen: Moviments
