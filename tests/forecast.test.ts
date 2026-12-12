@@ -1,9 +1,9 @@
 /**
  * Balance forecast and overdraft alert.
  *
- * Confirmed schedules move the optimistic line. The expected line also
+ * Confirmed schedules move the top of the range. The expected line also
  * subtracts the average daily variable spending of the last twelve complete
- * months, and the pessimistic line uses a higher rate. The overdraft alert
+ * months, and the bottom of the range uses a higher rate. The overdraft alert
  * follows the expected line.
  */
 
@@ -237,7 +237,7 @@ describe("the projection", () => {
     const forecast = await buildForecast(workspace, 30);
     const last = forecast.points[30];
 
-    expect(last?.optimista).toBe(last?.expected);
+    expect(last?.high).toBe(last?.expected);
     expect(forecast.range.low).toBe("250.00");
     expect(forecast.range.high).toBe("1000.00");
   });
@@ -333,8 +333,20 @@ describe("the projection", () => {
   });
 });
 
+describe("the real line", () => {
+  test("starts on the day before the first movement, at the opening balance", async () => {
+    const today = todayLocal();
+    await transaction("first", addDays(today, -5), "200.00");
+
+    const { history } = await buildForecast(workspace, 30);
+
+    expect(history[0]).toEqual({ day: addDays(today, -6), balance: "800.00" });
+    expect(history.at(-1)).toEqual({ day: today, balance: "1000.00" });
+  });
+});
+
 describe("variable spending", () => {
-  test("slopes the expected line, leaves the optimistic one flat, and slopes the pessimistic one more", async () => {
+  test("slopes the expected line, leaves the top of the range flat, and slopes the bottom more", async () => {
     const today = todayLocal();
     const current = today.slice(0, 7);
     const amounts = [100, 100, 100, 100, 100, 100, 100, 100, 400, 400, 400, 400];
@@ -371,10 +383,10 @@ describe("variable spending", () => {
 
     expect(money(forecast.dailySpend).gt(0)).toBe(true);
     expect(money(forecast.highDailySpend).gt(money(forecast.dailySpend))).toBe(true);
-    expect(day0?.optimista).toBe("1000.00");
-    expect(beforeBill?.optimista).toBe(day0?.optimista);
+    expect(day0?.high).toBe("1000.00");
+    expect(beforeBill?.high).toBe(day0?.high);
     expect(money(beforeBill?.expected).lt(money(day0?.expected ?? "0"))).toBe(true);
-    expect(money(beforeBill?.pessimistic).lt(money(beforeBill?.expected ?? "0"))).toBe(true);
+    expect(money(beforeBill?.low).lt(money(beforeBill?.expected ?? "0"))).toBe(true);
     expect(forecast.nextIncome?.day).toBe(addDays(today, 20));
     expect(forecast.nextIncome?.amount).toBe("800.00");
     expect(forecast.lowPoint).not.toBeNull();
@@ -434,7 +446,7 @@ describe("variable spending", () => {
     expect(forecast.range.low).toBe(forecast.finalBalance);
   });
 
-  test("the overdraft follows the expected line, not the optimistic one", async () => {
+  test("the overdraft follows the expected line, not the top of the range", async () => {
     const today = todayLocal();
     const current = today.slice(0, 7);
     for (let i = 0; i < 12; i += 1) {
@@ -443,7 +455,7 @@ describe("variable spending", () => {
     }
 
     const forecast = await buildForecast(workspace, 30);
-    expect(forecast.points.every((point) => money(point.optimista).gte(1000))).toBe(true);
+    expect(forecast.points.every((point) => money(point.high).gte(1000))).toBe(true);
     expect(forecast.firstOverdraft).not.toBeNull();
     expect(await checkOverdrafts(workspace, 30)).toBe(1);
   });

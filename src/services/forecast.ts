@@ -7,10 +7,10 @@
  * high daily rate. The real line stays anchored on the bank balance.
  */
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, min } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
-import { categories, recurringSeries, type Ledger } from "../db/schema/index.ts";
+import { categories, recurringSeries, transactions, type Ledger } from "../db/schema/index.ts";
 import { config } from "../lib/config.ts";
 import { Decimal, money, toMoneyString, ZERO, type MoneyString } from "../lib/money.ts";
 import { addDays, daysBetween, todayLocal } from "../lib/time.ts";
@@ -47,10 +47,10 @@ export interface ForecastEvent extends EventExpected {
 export interface ForecastPoint {
   day: string;
   expected: MoneyString;
-  optimista: MoneyString;
-  pessimistic: MoneyString;
-  /** Least-squares line over the expected series. */
-  trend: MoneyString;
+  /** The bottom of the range: the schedules and the high daily rate. */
+  low: MoneyString;
+  /** The top of the range: the schedules alone. */
+  high: MoneyString;
 }
 
 export interface ForecastMark {
@@ -147,6 +147,25 @@ export async function eventsExpected(
   return events;
 }
 
+/**
+ * The real line: as far back as the horizon reaches forward, but never before
+ * the history does. The day before the first movement is the opening balance;
+ * anything earlier would be a flat line nobody measured.
+ */
+async function pastBalances(
+  ledgerId: number,
+  start: string,
+  days: number,
+): Promise<BalancePoint[]> {
+  const [first] = await db
+    .select({ day: min(transactions.bookingDate) })
+    .from(transactions)
+    .where(eq(transactions.ledgerId, ledgerId));
+  let from = addDays(start, -days);
+  if (first?.day && addDays(first.day, -1) > from) from = addDays(first.day, -1);
+  return balanceSeries([ledgerId], from, start);
+}
+
 export async function buildForecast(
   workspace: Ledger,
   horizonDays?: number,
@@ -159,8 +178,7 @@ export async function buildForecast(
   const [{ total: balance }, events, history, spend, opening] = await Promise.all([
     workspaceBalance(workspace.id),
     eventsExpected(workspace.id, horitzo, start),
-    // Same width to the left and to the right of the chart.
-    balanceSeries([workspace.id], addDays(start, -days), start),
+    pastBalances(workspace.id, start, days),
     variableSpendRate([workspace.id], start),
     impliedOpening(workspace.id),
   ]);
@@ -172,10 +190,10 @@ export async function buildForecast(
   const daily = money(spend.daily);
   const highDaily = Decimal.max(money(HIGH_DAILY_SPEND), daily);
 
-  const pointsWithoutTrend: Omit<ForecastPoint, "trend">[] = [];
+  const points: ForecastPoint[] = [];
   let expectedRunning = money(balance);
-  let optimisticRunning = money(balance);
-  let pessimisticRunning = money(balance);
+  let billsOnly = money(balance);
+  let highSpend = money(balance);
   let firstOverdraft: string | null = null;
   let firstOverdraftAmount: MoneyString | null = null;
   const dated: ForecastEvent[] = [];
@@ -187,21 +205,21 @@ export async function buildForecast(
     // tomorrow, so the line leaves today's balance and then slopes.
     const variable = offset === 0 ? new Decimal(0) : daily;
     expectedRunning = expectedRunning.minus(variable);
-    pessimisticRunning = pessimisticRunning.minus(offset === 0 ? new Decimal(0) : highDaily);
+    highSpend = highSpend.minus(offset === 0 ? new Decimal(0) : highDaily);
     for (const event of due) {
       const amount = money(event.amount);
       expectedRunning = expectedRunning.plus(amount);
-      optimisticRunning = optimisticRunning.plus(amount);
-      pessimisticRunning = pessimisticRunning.plus(amount);
+      billsOnly = billsOnly.plus(amount);
+      highSpend = highSpend.plus(amount);
       dated.push({ ...event, balanceAfter: toMoneyString(expectedRunning) });
     }
 
     const expected = expectedRunning.toDecimalPlaces(2);
-    pointsWithoutTrend.push({
+    points.push({
       day,
       expected: toMoneyString(expected),
-      optimista: toMoneyString(optimisticRunning.toDecimalPlaces(2)),
-      pessimistic: toMoneyString(pessimisticRunning.toDecimalPlaces(2)),
+      low: toMoneyString(highSpend.toDecimalPlaces(2)),
+      high: toMoneyString(billsOnly.toDecimalPlaces(2)),
     });
 
     if (firstOverdraft === null && expected.lt(threshold)) {
@@ -209,12 +227,6 @@ export async function buildForecast(
       firstOverdraftAmount = toMoneyString(expected);
     }
   }
-
-  const trendLine = leastSquaresLine(pointsWithoutTrend.map((p) => money(p.expected)));
-  const points: ForecastPoint[] = pointsWithoutTrend.map((p, i) => ({
-    ...p,
-    trend: toMoneyString(trendLine[i] ?? ZERO),
-  }));
 
   // One due today is already behind the answer to «will I make it to payday».
   const nextIncomeEvent = events.find(
@@ -244,8 +256,8 @@ export async function buildForecast(
     habitualSpend: toMoneyString(daily.times(days)),
     finalBalance: toMoneyString(expectedRunning),
     range: {
-      low: toMoneyString(pessimisticRunning),
-      high: toMoneyString(optimisticRunning),
+      low: toMoneyString(highSpend),
+      high: toMoneyString(billsOnly),
     },
     history,
     points,

@@ -76,6 +76,24 @@
     };
   }
 
+  function dataCurta(dia, opcionsData) {
+    return new Intl.DateTimeFormat("ca-ES", opcionsData).format(new Date(dia + "T00:00:00Z"));
+  }
+  function iniciDeMes(_, dia) {
+    return dia.slice(8) === "01";
+  }
+
+  function linia(nom, color, tipus, data) {
+    return {
+      name: nom,
+      type: "line",
+      showSymbol: false,
+      lineStyle: { color: color, width: 2, type: tipus },
+      itemStyle: { color: color },
+      data: data,
+    };
+  }
+
   var constructors = {
     /** Ingressos i despeses (fixes a baix, variables a damunt) mes a mes. */
     mensual: function (dades, c) {
@@ -219,31 +237,14 @@
     },
 
     /**
-     * Previsió: saldo real a l'esquerra, projecció a la dreta.
-     * Avui es el punt de junta: Real acaba i Esperat comença.
+     * Forecast: the real balance up to today, the expected one dashed after it,
+     * and the band between «bills only» and high spending.
      */
     previsio: function (dades, c) {
       var opcions = base(c);
-      opcions.tooltip.trigger = "axis";
-
       var historic = dades.history || [];
       var punts = dades.points || [];
       var avui = punts.length > 0 ? punts[0].day : null;
-
-      var eixX = [];
-      var vist = {};
-      historic.forEach(function (h) {
-        if (!vist[h.day]) {
-          vist[h.day] = true;
-          eixX.push(h.day);
-        }
-      });
-      punts.forEach(function (p) {
-        if (!vist[p.day]) {
-          vist[p.day] = true;
-          eixX.push(p.day);
-        }
-      });
 
       var saldoPerDia = {};
       historic.forEach(function (h) {
@@ -253,12 +254,78 @@
       punts.forEach(function (p) {
         previsPerDia[p.day] = p;
       });
+      // Today is in both halves and goes once on the axis.
+      var eixX = historic
+        .map(function (h) {
+          return h.day;
+        })
+        .filter(function (dia) {
+          return !previsPerDia[dia];
+        })
+        .concat(Object.keys(previsPerDia));
 
+      var rebuts = {};
+      (dades.billDays || []).forEach(function (dia) {
+        rebuts[dia] = true;
+      });
+
+      function perDia(llegeix) {
+        return eixX.map(function (dia) {
+          var valor = llegeix(dia);
+          return valor == null ? null : valor;
+        });
+      }
+      function previst(camp) {
+        return function (dia) {
+          return previsPerDia[dia] ? previsPerDia[dia][camp] : null;
+        };
+      }
+
+      opcions.grid.top = 40;
+      opcions.grid.right = 56;
+      opcions.tooltip.trigger = "axis";
+      opcions.tooltip.formatter = function (items) {
+        var dia = items[0].axisValue;
+        var linies = [dataCurta(dia, { day: "numeric", month: "long", timeZone: "UTC" })];
+        var p = previsPerDia[dia];
+        if (p) {
+          linies.push("Previst: " + euros(p.expected));
+          linies.push("Rang: " + euros(p.low) + " – " + euros(p.high));
+        } else if (saldoPerDia[dia] != null) {
+          linies.push("Real: " + euros(saldoPerDia[dia]));
+        }
+        return linies.join("<br>");
+      };
+
+      var traç = "path://M0 4h18v2H0z";
+      opcions.legend = {
+        type: "scroll",
+        top: 0,
+        selectedMode: false,
+        itemGap: 24,
+        textStyle: { color: c.suau },
+        data: [
+          { name: "Real", icon: traç },
+          { name: "Previst", icon: "path://M0 4h5v2H0zM7 4h5v2H7zM14 4h4v2h-4z" },
+          { name: "Rang: només rebuts ↔ despesa alta", icon: "roundRect" },
+          { name: "Rebut", icon: "circle" },
+          { name: "Llindar", icon: "path://M0 4h4v2H0zM7 4h4v2H7zM14 4h4v2h-4z" },
+        ],
+      };
       opcions.xAxis = {
         type: "category",
+        boundaryGap: false,
         data: eixX,
-        axisLine: { lineStyle: { color: c.vora } },
-        axisLabel: { color: c.suau },
+        axisLine: { lineStyle: { color: c.suau } },
+        axisTick: { interval: iniciDeMes },
+        axisLabel: {
+          color: c.suau,
+          interval: iniciDeMes,
+          hideOverlap: true,
+          formatter: function (dia) {
+            return dataCurta(dia, { month: "short", timeZone: "UTC" });
+          },
+        },
       };
       opcions.yAxis = {
         type: "value",
@@ -267,121 +334,74 @@
         axisLabel: { color: c.suau, formatter: euros },
       };
 
-      var markPoint = null;
-      if (dades.firstOverdraft) {
-        var puntDescobert = previsPerDia[dades.firstOverdraft];
-        if (puntDescobert) {
-          markPoint = {
-            silent: true,
-            symbol: "pin",
-            symbolSize: 42,
-            itemStyle: { color: c.alerta },
-            label: { formatter: "Descobert", color: c.onInk, fontSize: 10 },
-            data: [
-              {
-                name: "Descobert",
-                coord: [dades.firstOverdraft, puntDescobert.expected],
-              },
-            ],
-          };
-        }
-      }
-
-      var diesRebut = dades.billDays || [];
-      var puntsRebut = diesRebut
-        .map(function (dia) {
-          var p = previsPerDia[dia];
-          return p ? [dia, p.expected] : null;
-        })
-        .filter(Boolean);
-
-      function valorReal(dia) {
-        if (avui && dia > avui) return null;
-        return saldoPerDia[dia] != null ? saldoPerDia[dia] : null;
-      }
-      function valorPrevis(dia, camp) {
-        if (avui && dia < avui) return null;
-        var p = previsPerDia[dia];
-        return p ? p[camp] : null;
-      }
-
-      var serieEsperat = {
-        name: "Esperat",
-        type: "line",
-        smooth: true,
-        showSymbol: false,
-        lineStyle: { color: c.forecast, width: 2 },
-        itemStyle: { color: c.forecast },
-        data: eixX.map(function (dia) {
-          return valorPrevis(dia, "expected");
-        }),
-        markLine: {
+      // The band is two stacked areas: an unseen base up to the low edge and,
+      // on top of it, the distance to the high one.
+      function banda(nom, data, opacitat) {
+        return {
+          name: nom,
+          type: "line",
+          stack: "rang",
+          stackStrategy: "all",
+          showSymbol: false,
           silent: true,
-          symbol: "none",
-          lineStyle: { color: c.alerta, type: "dashed" },
-          label: { formatter: "Llindar", color: c.alerta },
-          data: [{ yAxis: dades.threshold }],
-        },
+          lineStyle: { opacity: 0 },
+          itemStyle: { color: c.forecast, opacity: opacitat * 2 },
+          areaStyle: { color: c.forecast, opacity: opacitat },
+          data: data,
+        };
+      }
+
+      var serieReal = linia(
+        "Real",
+        c.text,
+        "solid",
+        perDia(function (dia) {
+          return avui && dia > avui ? null : saldoPerDia[dia];
+        }),
+      );
+      serieReal.markLine = {
+        silent: true,
+        symbol: "none",
+        lineStyle: { color: c.fluix, type: "dashed", width: 1 },
+        label: { formatter: "Avui", color: c.text, position: "end" },
+        data: avui ? [{ xAxis: avui }] : [],
       };
-      if (markPoint) serieEsperat.markPoint = markPoint;
+
+      var llindar = linia(
+        "Llindar",
+        c.alerta,
+        "dashed",
+        eixX.map(function () {
+          return dades.threshold;
+        }),
+      );
+      llindar.lineStyle.width = 1.5;
+      llindar.endLabel = { show: true, formatter: "Llindar", color: c.alerta };
 
       opcions.series = [
-        {
-          name: "Real",
-          type: "line",
-          smooth: true,
-          showSymbol: false,
-          lineStyle: { color: c.text, width: 2 },
-          itemStyle: { color: c.text },
-          data: eixX.map(valorReal),
-        },
-        {
-          name: "Optimista",
-          type: "line",
-          smooth: true,
-          showSymbol: false,
-          lineStyle: { color: c.fluix, type: "dashed", width: 1 },
-          itemStyle: { color: c.fluix },
-          data: eixX.map(function (dia) {
-            return valorPrevis(dia, "optimista");
+        banda("_base", perDia(previst("low")), 0),
+        banda(
+          "Rang: només rebuts ↔ despesa alta",
+          perDia(function (dia) {
+            var p = previsPerDia[dia];
+            return p ? p.high - p.low : null;
           }),
-        },
-        serieEsperat,
+          0.14,
+        ),
+        llindar,
+        serieReal,
+        linia("Previst", c.forecast, "dashed", perDia(previst("expected"))),
         {
-          name: "Pessimista",
-          type: "line",
-          smooth: true,
-          showSymbol: false,
-          lineStyle: { color: c.fluix, type: "dashed", width: 1 },
-          itemStyle: { color: c.fluix },
-          data: eixX.map(function (dia) {
-            return valorPrevis(dia, "pessimistic");
-          }),
-        },
-        {
-          name: "Tendència",
-          type: "line",
-          smooth: false,
-          showSymbol: false,
-          lineStyle: { color: c.suau, width: 1.5, type: "dotted" },
-          itemStyle: { color: c.suau },
-          data: eixX.map(function (dia) {
-            return valorPrevis(dia, "trend");
-          }),
-        },
-      ];
-
-      if (puntsRebut.length > 0) {
-        opcions.series.push({
-          name: "Rebuts",
+          name: "Rebut",
           type: "scatter",
           symbolSize: 9,
           itemStyle: { color: c.forecast, borderColor: c.paper, borderWidth: 2 },
-          data: puntsRebut,
+          data: perDia(function (dia) {
+            return rebuts[dia] && previsPerDia[dia] ? previsPerDia[dia].expected : null;
+          }),
           z: 5,
-        });
-      }
-
+        },
+      ];
       return opcions;
     },
 
