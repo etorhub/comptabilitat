@@ -30,8 +30,14 @@ import {
   createSeriesManual,
   dismissSeries,
   detectRecurring,
+  setSeriesInForecast,
+  updateSeriesSettings,
 } from "../src/services/recurring.ts";
-import { seriesOccurrences, listSeries } from "../src/services/recurring-list.ts";
+import {
+  seriesOccurrences,
+  listSeries,
+  seriesHistories,
+} from "../src/services/recurring-list.ts";
 import { listTransactions } from "../src/services/transactions.ts";
 import { ConflictError } from "../src/lib/http.ts";
 import { seedCategories } from "../src/services/seed.ts";
@@ -579,5 +585,95 @@ describe("transactions and recurring series", () => {
 
     const occurrences = await seriesOccurrences(series.id, ledgerId);
     expect(occurrences).toHaveLength(3);
+  });
+});
+
+describe("pausing, discarding and the panel", () => {
+  async function lateSeries(label: string) {
+    const c = await category(`cat-${label}`);
+    const id = await createSeriesManual(ledgerId, {
+      label,
+      categoryId: c,
+      cadence: "monthly",
+      expectedAmount: "-40.00",
+      nextExpectedDate: addDays(todayLocal(), -4),
+    });
+    return id;
+  }
+
+  test("a bill 3 days late raises the missing alert", async () => {
+    await lateSeries("Llum");
+    expect(await checkMissingBills(ledgerId)).toBe(1);
+  });
+
+  test("a paused series raises no alert and its open one is resolved", async () => {
+    const id = await lateSeries("Aigua");
+    await checkMissingBills(ledgerId);
+    await setSeriesInForecast(id, false);
+
+    expect(await checkMissingBills(ledgerId)).toBe(0);
+    const [alert] = await db
+      .select()
+      .from(alerts)
+      .where(eq(alerts.dedupKey, `missing:${id}`));
+    expect(alert?.status).toBe("resolved");
+  });
+
+  test("a discarded series raises no alert and its open one is resolved", async () => {
+    const id = await lateSeries("Gas");
+    await checkMissingBills(ledgerId);
+    await dismissSeries(id);
+
+    expect(await checkMissingBills(ledgerId)).toBe(0);
+    const [alert] = await db
+      .select()
+      .from(alerts)
+      .where(eq(alerts.dedupKey, `missing:${id}`));
+    expect(alert?.status).toBe("resolved");
+  });
+
+  test("an amount within 20% raises no alert, beyond it does", async () => {
+    const c = await category("recurrent-auto");
+    const m = await merchant("GIMNAS");
+    const today = todayLocal();
+    for (const [i, days] of [120, 90, 60].entries()) {
+      await transaction(`g${i}`, addDays(today, -days), "-30.00", c, m);
+    }
+    await detectRecurring(ledgerId);
+    const proposal = (await listSeries(ledgerId, { statuses: ["suggested"] }))[0];
+    if (!proposal) throw new Error("calia una proposta");
+    await confirmSeries(proposal.id, { cadence: "monthly", amountMode: "exact" });
+
+    await transaction("g-near", addDays(today, -30), "-35.00", c, m);
+    expect((await detectRecurring(ledgerId)).alertList).toBe(0);
+
+    await transaction("g-far", addDays(today, -1), "-40.00", c, m);
+    expect((await detectRecurring(ledgerId)).alertList).toBe(1);
+  });
+
+  test("the panel's amount mode takes the last charge", async () => {
+    const c = await category("recurrent-auto");
+    const m = await merchant("LLUM");
+    const today = todayLocal();
+    for (const [i, [days, amount]] of [
+      [120, "-50.00"],
+      [90, "-52.00"],
+      [60, "-55.00"],
+    ].entries()) {
+      await transaction(`l${i}`, addDays(today, -(days as number)), amount as string, c, m);
+    }
+    await detectRecurring(ledgerId);
+    const proposal = (await listSeries(ledgerId, { statuses: ["suggested"] }))[0];
+    if (!proposal) throw new Error("calia una proposta");
+    await confirmSeries(proposal.id, { cadence: "monthly", amountMode: "exact" });
+
+    await updateSeriesSettings(proposal.id, { cadence: "monthly", amountMode: "last" });
+    const [series] = await listSeries(ledgerId, { statuses: ["active"] });
+    expect(series?.amountMode).toBe("last");
+    expect(series?.expectedAmount).toBe("-55.00");
+
+    const history = (await seriesHistories(ledgerId, series ? [series] : [])).get(proposal.id);
+    expect(history?.charges).toHaveLength(3);
+    expect(history?.charges[0]?.amount).toBe("-55.00");
   });
 });

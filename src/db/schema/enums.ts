@@ -183,10 +183,10 @@ export type SeriesStatus = (typeof SERIES_STATUSES)[number];
 export const seriesStatusSchema = z.enum(SERIES_STATUSES);
 
 /**
- * How the amount is estimated in the forecast: a confirmed fixed value, or the
- * average of recent occurrences (water, electricity).
+ * How the amount is estimated in the forecast: a confirmed fixed value, the
+ * average of recent occurrences (water, electricity), or the last charge.
  */
-export const AMOUNT_MODES = values("exact", "average");
+export const AMOUNT_MODES = values("exact", "average", "last");
 export type AmountMode = (typeof AMOUNT_MODES)[number];
 export const amountModeSchema = z.enum(AMOUNT_MODES);
 

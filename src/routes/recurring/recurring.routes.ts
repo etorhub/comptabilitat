@@ -2,16 +2,13 @@
  * Routes of the recurring series (schedules).
  */
 
-import { eq } from "drizzle-orm";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 
 import { zodErrors } from "../../components/form.ts";
 import { workspacePage } from "../../components/workspace-page.ts";
-import { db } from "../../db/client.ts";
-import { recurringSeries, roleAtLeast } from "../../db/schema/index.ts";
-import { ConflictError } from "../../lib/http.ts";
+import { roleAtLeast } from "../../db/schema/index.ts";
 import {
-  clearToast,
+  ConflictError,
   fragment,
   idFromRoute,
   moved,
@@ -24,41 +21,107 @@ import { money, toMoneyString } from "../../lib/money.ts";
 import { currentRole, currentWorkspace, requireEditor } from "../../middleware/workspace.ts";
 import { categoryOptions } from "../../services/categories.ts";
 import {
-  updateSeriesAmount,
   confirmSeries,
   createSeriesManual,
   dismissSeries,
+  setSeriesInForecast,
+  updateSeriesAmount,
+  updateSeriesSettings,
 } from "../../services/recurring.ts";
 import {
   listSeries,
+  seriesHistories,
   seriesInWorkspace,
-  seriesView,
-  seriesOccurrences,
+  type SeriesHistory,
+  type SeriesView,
 } from "../../services/recurring-list.ts";
-import { ActiveRow, CreateForm, Table } from "./recurring.fragment.ts";
+import { Candidates, Confirmed, CreateForm, Detail, Summary } from "./recurring.fragment.ts";
 import { RecurringPage } from "./recurring.page.ts";
 import {
-  updateAmountSchema,
-  confirmSeriesSchema,
   createSeriesSchema,
-  recurringFiltersSchema,
-  recurringFiltersToQuery,
+  forecastSwitchSchema,
+  selectedSchema,
+  settingsSchema,
+  updateAmountSchema,
 } from "./recurring.schema.ts";
 
 export const recurringRoutes = new Hono();
+
+const NO_HISTORY: SeriesHistory = { charges: [], usualDay: null };
+
+/** Everything the screen shows, read once, with the panel's series if it is still confirmed. */
+async function load(ledgerId: number, selectedId: number | undefined) {
+  const [proposals, active, discarded] = await Promise.all([
+    listSeries(ledgerId, { statuses: ["suggested"] }),
+    listSeries(ledgerId, { statuses: ["active"] }),
+    listSeries(ledgerId, { statuses: ["dismissed"] }),
+  ]);
+  const histories = await seriesHistories(ledgerId, [...proposals, ...active]);
+  const selected: SeriesView | null = active.find((item) => item.id === selectedId) ?? null;
+  return { proposals, active, discarded, histories, selected };
+}
+
+/**
+ * The pieces a change can touch, drawn out of band. A mutation that leaves the
+ * panel's series (dismissed) closes the panel and the address follows.
+ */
+async function redraw(
+  c: Context,
+  ledgerId: number,
+  code: string,
+  selectedId: number | undefined,
+  only: ("summary" | "candidates" | "confirmed" | "detail")[] = [
+    "summary",
+    "candidates",
+    "confirmed",
+    "detail",
+  ],
+) {
+  const { proposals, active, discarded, histories, selected } = await load(
+    ledgerId,
+    selectedId,
+  );
+  const canEdit = roleAtLeast(currentRole(c), "editor");
+  if (selectedId !== undefined && selected === null)
+    pushUrl(c, `/e/${code}/previsio/recurrents`);
+
+  const parts = {
+    summary: Summary({ series: active, oob: true }),
+    candidates: Candidates({ code, series: proposals, histories, canEdit, oob: true }),
+    confirmed: Confirmed({
+      code,
+      series: active,
+      discarded,
+      histories,
+      canEdit,
+      selected: selected?.id ?? null,
+      oob: true,
+    }),
+    detail: Detail({
+      code,
+      series: selected,
+      history: selected ? (histories.get(selected.id) ?? NO_HISTORY) : NO_HISTORY,
+      canEdit,
+      oob: true,
+    }),
+  };
+  return only.map((name) => parts[name]);
+}
+
+async function selectedFrom(c: Context): Promise<number | undefined> {
+  const body = await c.req.parseBody();
+  return selectedSchema.parse({ serie: body.serie }).serie;
+}
 
 recurringRoutes.get("/", async (c) => {
   const workspace = currentWorkspace(c);
   if (!c.req.path.includes("/previsio/recurrents")) {
     return moved(c, `/e/${workspace.code}/previsio/recurrents`);
   }
-  const filters = recurringFiltersSchema.parse(c.req.query());
+  const { serie } = selectedSchema.parse(c.req.query());
   const canEdit = roleAtLeast(currentRole(c), "editor");
-  const [proposals, active, groups] = await Promise.all([
-    listSeries(workspace.id, { statuses: ["suggested"] }),
-    listSeries(workspace.id, {
-      statuses: filters.inclou_acabades ? ["active", "ended"] : ["active"],
-    }),
+  const [data, groups] = await Promise.all([
+    load(workspace.id, serie),
     canEdit ? categoryOptions(workspace.id) : Promise.resolve([]),
   ]);
 
@@ -67,74 +130,33 @@ recurringRoutes.get("/", async (c) => {
     await workspacePage(
       c,
       "Recurrents",
-      RecurringPage({
-        code: workspace.code,
-        proposals,
-        active,
-        filters,
-        canEdit,
-        groups,
-      }),
+      RecurringPage({ code: workspace.code, ...data, canEdit, groups }),
       { legacy: false },
     ),
   );
 });
 
-recurringRoutes.get("/fragment/propostes", async (c) => {
+recurringRoutes.get("/fragment/detall", async (c) => {
   const workspace = currentWorkspace(c);
-  const proposals = await listSeries(workspace.id, { statuses: ["suggested"] });
+  pushUrl(c, `/e/${workspace.code}/previsio/recurrents`);
   return fragment(
     c,
-    Table({
-      code: workspace.code,
-      series: proposals,
-      canEdit: roleAtLeast(currentRole(c), "editor"),
-      containerId: "taula-recurrents-propostes",
-      areProposals: true,
-      empty: "No hi ha cap proposta nova.",
-    }),
+    await withOob(
+      ...(await redraw(c, workspace.id, workspace.code, undefined, ["confirmed", "detail"])),
+    ),
   );
 });
 
-recurringRoutes.get("/fragment/actives", async (c) => {
-  const workspace = currentWorkspace(c);
-  const filters = recurringFiltersSchema.parse(c.req.query());
-  const active = await listSeries(workspace.id, {
-    statuses: filters.inclou_acabades ? ["active", "ended"] : ["active"],
-  });
-
-  pushUrl(c, `/e/${workspace.code}/recurrents${recurringFiltersToQuery(filters)}`);
-
-  return fragment(
-    c,
-    Table({
-      code: workspace.code,
-      series: active,
-      canEdit: roleAtLeast(currentRole(c), "editor"),
-      containerId: "taula-recurrents-actives",
-      empty: "Encara no hi ha cap rebut confirmat.",
-    }),
-  );
-});
-
-recurringRoutes.get("/:id/fragment/fila", async (c) => {
+recurringRoutes.get("/:id/fragment/detall", async (c) => {
   const workspace = currentWorkspace(c);
   const id = idFromRoute(c.req.param("id"), "Aquesta serie no existeix");
-  const editing = c.req.query("editant") === "1";
-  const show = !editing && c.req.query("mostra") === "1";
-  const canEdit = roleAtLeast(currentRole(c), "editor");
-  const view = await seriesView(id, workspace.id);
-  const occurrences = show ? await seriesOccurrences(id, workspace.id) : null;
-
+  await seriesInWorkspace(id, workspace.id);
+  pushUrl(c, `/e/${workspace.code}/previsio/recurrents?serie=${id}`);
   return fragment(
     c,
-    ActiveRow({
-      code: workspace.code,
-      series: view,
-      canEdit,
-      editing: canEdit && editing,
-      occurrences,
-    }),
+    await withOob(
+      ...(await redraw(c, workspace.id, workspace.code, id, ["confirmed", "detail"])),
+    ),
   );
 });
 
@@ -182,19 +204,11 @@ recurringRoutes.post("/", requireEditor, async (c) => {
     nextExpectedDate: data.next_expected_date,
   });
 
-  const active = await listSeries(workspace.id, { statuses: ["active"] });
   return fragment(
     c,
     await withOob(
       CreateForm({ code: workspace.code, groups }),
-      Table({
-        code: workspace.code,
-        series: active,
-        canEdit: true,
-        containerId: "taula-recurrents-actives",
-        empty: "Encara no hi ha cap rebut confirmat.",
-        oob: true,
-      }),
+      ...(await redraw(c, workspace.id, workspace.code, undefined, ["summary", "confirmed"])),
       toast(`S'ha afegit «${data.label}»`, "success"),
     ),
   );
@@ -204,19 +218,36 @@ recurringRoutes.post("/:id/previsio", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
   const id = idFromRoute(c.req.param("id"), "Aquesta serie no existeix");
   const series = await seriesInWorkspace(id, workspace.id);
+  if (series.status !== "active") {
+    throw new ConflictError("Nomes es pot canviar la previsio d'una serie activa");
+  }
   const body = await c.req.parseBody();
+  const { inclou } = forecastSwitchSchema.parse(body);
+  await setSeriesInForecast(id, inclou === "1");
 
-  await db
-    .update(recurringSeries)
-    .set({ includeInForecast: body.include_in_forecast !== undefined })
-    .where(eq(recurringSeries.id, series.id));
-
-  const view = await seriesView(id, workspace.id);
   return fragment(
     c,
     await withOob(
-      ActiveRow({ code: workspace.code, series: view, canEdit: true }),
-      clearToast(),
+      ...(await redraw(c, workspace.id, workspace.code, selectedSchema.parse(body).serie)),
+    ),
+  );
+});
+
+recurringRoutes.post("/:id/ajusta", requireEditor, async (c) => {
+  const workspace = currentWorkspace(c);
+  const id = idFromRoute(c.req.param("id"), "Aquesta serie no existeix");
+  const series = await seriesInWorkspace(id, workspace.id);
+  if (series.status !== "active") {
+    throw new ConflictError("Nomes es pot editar una serie activa");
+  }
+  const data = settingsSchema.parse(await c.req.parseBody());
+  await updateSeriesSettings(id, { cadence: data.cadence, amountMode: data.amount_mode });
+
+  return fragment(
+    c,
+    await withOob(
+      ...(await redraw(c, workspace.id, workspace.code, id)),
+      toast("S'ha desat", "success"),
     ),
   );
 });
@@ -232,13 +263,9 @@ recurringRoutes.post("/:id/import", requireEditor, async (c) => {
   const body = await c.req.parseBody();
   const parsed = updateAmountSchema.safeParse(body);
   if (!parsed.success) {
-    const view = await seriesView(id, workspace.id);
     return fragment(
       c,
-      await withOob(
-        ActiveRow({ code: workspace.code, series: view, canEdit: true, editing: true }),
-        toast(zodErrors(parsed.error).amount?.[0] ?? "Revisa l'import", "error"),
-      ),
+      await withOob(toast(zodErrors(parsed.error).amount?.[0] ?? "Revisa l'import", "error")),
       422,
     );
   }
@@ -246,14 +273,12 @@ recurringRoutes.post("/:id/import", requireEditor, async (c) => {
   // Keeps the series' direction; the form sends the absolute value.
   const sign = money(series.expectedAmount).isNegative() ? -1 : 1;
   const fresh = money(parsed.data.amount).abs().times(sign);
-
   await updateSeriesAmount(id, toMoneyString(fresh));
 
-  const view = await seriesView(id, workspace.id);
   return fragment(
     c,
     await withOob(
-      ActiveRow({ code: workspace.code, series: view, canEdit: true }),
+      ...(await redraw(c, workspace.id, workspace.code, id)),
       toast("S'ha actualitzat l'import", "success"),
     ),
   );
@@ -267,28 +292,13 @@ recurringRoutes.post("/:id/confirma", requireEditor, async (c) => {
     throw new ConflictError("Aquesta serie ja no es una proposta");
   }
 
-  const body = await c.req.parseBody();
-  const data = confirmSeriesSchema.parse({
-    cadence: body.cadence,
-    amount_mode: body.amount_mode,
-  });
+  await confirmSeries(id, { cadence: series.cadence, amountMode: "exact" });
 
-  await confirmSeries(id, { cadence: data.cadence, amountMode: data.amount_mode });
-
-  const active = await listSeries(workspace.id, { statuses: ["active"] });
   return fragment(
     c,
     await withOob(
-      `<!-- serie-${id} confirmada -->`,
-      Table({
-        code: workspace.code,
-        series: active,
-        canEdit: true,
-        containerId: "taula-recurrents-actives",
-        empty: "Encara no hi ha cap rebut confirmat.",
-        oob: true,
-      }),
-      clearToast(),
+      ...(await redraw(c, workspace.id, workspace.code, await selectedFrom(c))),
+      toast(`«${series.label}» entra a la previsió`, "success"),
     ),
   );
 });
@@ -298,5 +308,9 @@ recurringRoutes.post("/:id/descarta", requireEditor, async (c) => {
   const id = idFromRoute(c.req.param("id"), "Aquesta serie no existeix");
   await seriesInWorkspace(id, workspace.id);
   await dismissSeries(id);
-  return fragment(c, await withOob(`<!-- serie-${id} descartada -->`, clearToast()));
+
+  return fragment(
+    c,
+    await withOob(...(await redraw(c, workspace.id, workspace.code, await selectedFrom(c)))),
+  );
 });

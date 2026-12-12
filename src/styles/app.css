@@ -2826,3 +2826,188 @@ dialog.menu-categoria::backdrop {
     background: var(--scrim);
   }
 }
+
+/* --- Recurrents ------------------------------------------------------------ */
+
+.rc-answer {
+  margin: 0;
+  font: 600 24px/32px var(--font-display);
+  letter-spacing: -0.02em;
+}
+.rc-in {
+  color: var(--pos);
+}
+.rc-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.rc-list {
+  flex: 1 1 600px;
+  min-width: 0;
+  overflow: hidden;
+}
+.rc-detail {
+  flex: 0 1 340px;
+  min-width: 300px;
+  overflow: hidden;
+}
+.rc-candidate {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  flex-wrap: wrap;
+}
+.rc-candidate + .rc-candidate {
+  border-top: 1px solid var(--line);
+}
+.rc-tbl td {
+  padding: 11px 12px;
+}
+.rc-tbl td:first-child,
+.rc-tbl th:first-child {
+  padding-left: 20px;
+}
+.rc-tbl td:last-child,
+.rc-tbl th:last-child {
+  padding-right: 16px;
+}
+.rc-tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+.rc-tbl tfoot td,
+.rc-tbl tfoot th {
+  padding: 12px;
+  border-top: 1px solid var(--line-2);
+  font: 600 14px/20px var(--font-ui);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.rc-open {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.hist {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.hd {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pos);
+}
+.hd.late {
+  background: var(--warn);
+}
+.hd.new {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink-3);
+}
+/* The off track is --ink-4, not --line-2: in dark --line-2 is the card's own edge. */
+.sw {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--ink-4);
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+.sw::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+.sw.is-on {
+  background: var(--primary);
+}
+.sw.is-on::after {
+  left: 16px;
+}
+.sw:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.sw:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.rc-kv {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.rc-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+.rc-hist {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 400 13px/18px var(--font-ui);
+  color: var(--ink-2);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rc-hist:last-child {
+  border-bottom: 0;
+}
+.rc-discarded > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.rc-discarded > summary::-webkit-details-marker {
+  display: none;
+}
+.rc-discarded-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 20px 12px;
+}
+.rc-discarded-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  color: var(--ink-3);
+}
+.rc-new > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.rc-new > summary::-webkit-details-marker {
+  display: none;
+}
+.rc-new-form {
+  position: absolute;
+  right: 20px;
+  z-index: 5;
+  margin-top: 8px;
+  padding: 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+.rc-list .card-head {
+  position: relative;
+}

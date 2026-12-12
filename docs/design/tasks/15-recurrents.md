@@ -1,6 +1,6 @@
 # 15. Recurrents
 
-Status: ready
+Status: done
 Depends: 14
 Touches: src/routes/recurring/, src/services/recurring.ts, src/services/forecast.ts
 Screen: Previsió

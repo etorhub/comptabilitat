@@ -72,8 +72,8 @@ de cap espai, com una sincronització fallida, van als destinataris generals.
 | Possible descobert             | La línia esperada baixa del llindar. El correu surt en crear l'avís i si el descobert s'avança o l'import baixa; el resum de les 08:00 el porta si aquell correu no ha sortit |
 | Consentiment a punt de caducar | Un avís per connexió, actualitzat a 7, 3 i 1 dia. Cada pas és pitjor i torna a enviar correu                                                                                  |
 | Consentiment caducat           | El banc rebutja la sessió. Un avís per connexió                                                                                                                               |
-| Canvi d'import d'un rebut      | L'últim rebut s'aparta més d'un 10% del que és habitual. El correu es repeteix si l'import encara baixa                                                                       |
-| Rebut que no ha arribat        | Han passat 7 dies de la data prevista. Si l'import esperat és positiu, el títol diu «ingrés»                                                                                  |
+| Canvi d'import d'un rebut      | L'últim rebut s'aparta més d'un 20% del que és habitual. El correu es repeteix si l'import encara baixa                                                                       |
+| Rebut que no ha arribat        | Han passat 3 dies de la data prevista. Si l'import esperat és positiu, el títol diu «ingrés»                                                                                  |
 | Sincronització fallida         | L'intent ha fallat. Un avís per connexió; un altre dia amb el mateix error no torna a enviar correu                                                                           |
 
 Quan la condició desapareix, l'avís queda resolt i no s'envia correu. Si el descartes,

@@ -10,7 +10,7 @@
  * regular intervals (or an already existing active/suggested series refreshed).
  */
 
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 
 import { countableTransactions } from "./filters.ts";
 import { db, type Transactor } from "../db/client.ts";
@@ -40,11 +40,15 @@ const CADENCE_TOLERANCE_DAYS: Record<Cadence, number> = {
 };
 
 const MIN_OCCURRENCES = 3;
-const MISSING_GRACE_DAYS = 7;
+const MISSING_GRACE_DAYS = 3;
+/** A charge that departs from the expected amount by more than this share raises an alert. */
+const AMOUNT_CHANGE_SHARE = new Decimal("0.20");
 const HISTORY_MONTHS = 18;
 const MIN_REGULARITY = 0.6;
 /** Windows for `amount_mode: average`. */
 const AVERAGE_MONTHS = 6;
+/** Days either side of the usual day that still count as on time. */
+export const ON_TIME_MARGIN_DAYS = 3;
 
 export interface RecurringStats {
   createdRows: number;
@@ -207,7 +211,9 @@ async function evaluateGroup(
     const expectedAmount =
       existing.amountMode === "average"
         ? medianAmount(recentAmounts(items)).toDecimalPlaces(2)
-        : money(existing.expectedAmount);
+        : existing.amountMode === "last"
+          ? money(last.amount)
+          : money(existing.expectedAmount);
 
     await db
       .update(recurringSeries)
@@ -216,7 +222,7 @@ async function evaluateGroup(
         lastSeenDate: lastDate,
         nextExpectedDate: addDays(lastDate, roundedInterval),
         merchantId: last.merchantId,
-        ...(existing.amountMode === "average"
+        ...(existing.amountMode !== "exact"
           ? {
               expectedAmount: toMoneyString(expectedAmount),
               amountTolerance: toMoneyString(amountToleranceFor(expectedAmount)),
@@ -233,7 +239,7 @@ async function evaluateGroup(
       money(last.amount)
         .minus(money(existing.expectedAmount))
         .abs()
-        .gt(money(existing.amountTolerance))
+        .gt(money(existing.expectedAmount).abs().times(AMOUNT_CHANGE_SHARE))
     ) {
       const goesUp = money(last.amount).abs().gt(money(existing.expectedAmount).abs());
       const written = await createAlert({
@@ -392,6 +398,69 @@ export async function dismissSeries(
   await connection
     .update(recurringSeries)
     .set({ status: "dismissed", includeInForecast: false })
+    .where(eq(recurringSeries.id, seriesId));
+  await resolveSeriesAlerts(seriesId);
+}
+
+async function resolveSeriesAlerts(seriesId: number): Promise<void> {
+  await resolveAlert(`missing:${seriesId}`);
+  await resolveAlert(`amount-change:${seriesId}`);
+}
+
+/**
+ * The switch and "Pausa-ho": a series out of the forecast is also out of the
+ * alerts, so what is paused stays quiet.
+ */
+export async function setSeriesInForecast(
+  seriesId: number,
+  include: boolean,
+  connection: Transactor = db,
+): Promise<void> {
+  await connection
+    .update(recurringSeries)
+    .set({ includeInForecast: include })
+    .where(eq(recurringSeries.id, seriesId));
+  if (!include) await resolveSeriesAlerts(seriesId);
+}
+
+/** Frequency and how the amount is estimated, from the detail panel. */
+export async function updateSeriesSettings(
+  seriesId: number,
+  options: { cadence: Cadence; amountMode: AmountMode },
+  connection: Transactor = db,
+): Promise<void> {
+  const [series] = await connection
+    .select({ expectedAmount: recurringSeries.expectedAmount })
+    .from(recurringSeries)
+    .where(eq(recurringSeries.id, seriesId))
+    .limit(1);
+  if (!series) return;
+
+  const amounts = await connection
+    .select({ amount: recurringOccurrences.amount })
+    .from(recurringOccurrences)
+    .innerJoin(transactions, eq(transactions.id, recurringOccurrences.transactionId))
+    .where(eq(recurringOccurrences.seriesId, seriesId))
+    .orderBy(desc(transactions.bookingDate), desc(transactions.id));
+
+  let expected = money(series.expectedAmount);
+  const latest = amounts[0];
+  if (options.amountMode === "last" && latest) expected = money(latest.amount);
+  if (options.amountMode === "average" && amounts.length > 0) {
+    expected = medianAmount(
+      amounts.slice(0, AVERAGE_MONTHS).map((a) => a.amount),
+    ).toDecimalPlaces(2);
+  }
+
+  await connection
+    .update(recurringSeries)
+    .set({
+      cadence: options.cadence,
+      intervalDays: CADENCE_DAYS[options.cadence],
+      amountMode: options.amountMode,
+      expectedAmount: toMoneyString(expected),
+      amountTolerance: toMoneyString(amountToleranceFor(expected)),
+    })
     .where(eq(recurringSeries.id, seriesId));
 }
 
@@ -561,6 +630,7 @@ export async function checkMissingBills(
       and(
         eq(recurringSeries.ledgerId, ledgerId),
         eq(recurringSeries.status, "active"),
+        eq(recurringSeries.includeInForecast, true),
         isNotNull(recurringSeries.nextExpectedDate),
       ),
     );

@@ -98,7 +98,17 @@ export const OOB_TARGETS = {
   },
   "taula-recurrents-actives": {
     owner: "routes/recurring",
-    when: "a series is confirmed, changed or dismissed",
+    when: "a series is confirmed, changed, paused or dismissed",
+    mode: "outerHTML",
+  },
+  "resum-recurrents": {
+    owner: "routes/recurring",
+    when: "a series enters or leaves the forecast",
+    mode: "outerHTML",
+  },
+  "detall-recurrent": {
+    owner: "routes/recurring",
+    when: "a series is selected, changed or dismissed",
     mode: "outerHTML",
   },
   "llista-connexions": {
