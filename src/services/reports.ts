@@ -141,14 +141,9 @@ export async function monthlySeries(
 export interface VariableSpendRate {
   /** Mean daily variable expense over the last 12 complete months. Positive. */
   daily: MoneyString;
-  /**
-   * Daily rate from the 75th percentile of those monthly totals (nearest
-   * rank). Positive, and at least `daily` when the months are not all equal.
-   */
-  pessimisticDaily: MoneyString;
 }
 
-const NO_VARIABLE_SPEND: VariableSpendRate = { daily: "0.00", pessimisticDaily: "0.00" };
+const NO_VARIABLE_SPEND: VariableSpendRate = { daily: "0.00" };
 
 function daysInMonth(month: string): number {
   return daysBetween(`${month}-01`, `${addMonths(month, 1)}-01`);
@@ -194,15 +189,8 @@ export async function variableSpendRate(
   if (days === 0 || monthly.length === 0) return NO_VARIABLE_SPEND;
 
   const total = monthly.reduce((acc, value) => acc.plus(value), ZERO);
-  const sorted = monthly.toSorted((a, b) => a.comparedTo(b));
-  const rank = Math.ceil(0.75 * sorted.length) - 1;
-  const percentile = sorted[rank] ?? ZERO;
-  const meanLength = new Decimal(days).dividedBy(monthly.length);
 
-  return {
-    daily: toMoneyString(total.dividedBy(days)),
-    pessimisticDaily: toMoneyString(percentile.dividedBy(meanLength)),
-  };
+  return { daily: toMoneyString(total.dividedBy(days)) };
 }
 
 export interface CategoryPart {

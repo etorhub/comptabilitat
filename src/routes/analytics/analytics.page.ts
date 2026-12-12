@@ -4,12 +4,12 @@
 
 import { html } from "hono/html";
 
-import { Kpi, PageHead, Tabs } from "../../components/ui.ts";
+import { Amount, CategoryChip, Icon, Kpi, PageHead, Tabs } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
-import { balance, estimate, money, shortDate } from "../../lib/format.ts";
+import { balance, estimate, money, onDay, rounded, shortDate } from "../../lib/format.ts";
 import type { TagSummary } from "../../services/tags.ts";
 import { money as decimal } from "../../lib/money.ts";
-import { formatMonth } from "../../lib/time.ts";
+import { addDays, daysBetween, formatMonth } from "../../lib/time.ts";
 import type { BalancePoint, MonthlyBalanceChanges } from "../../services/balances.ts";
 import type { Forecast } from "../../services/forecast.ts";
 import {
@@ -27,7 +27,6 @@ import {
   ForecastChart,
   BalanceChart,
   CategoriesTable,
-  EventsTable,
   Stat,
 } from "./analytics.fragment.ts";
 import { reportFiltersToQuery, type ReportFilters } from "./analytics.schema.ts";
@@ -308,101 +307,232 @@ export function ReportsContent(props: ReportsContentProps): Html {
 export interface ForecastPageProps {
   code: string;
   forecast: Forecast;
+  /** Where today's balance sits: one account's name, or how many there are. */
+  accountLabel: string;
+  /** Confirmed recurrents, for the tab. */
+  recurrents: number;
+  canConfigure: boolean;
 }
 
-export function ForecastPage({ code, forecast }: ForecastPageProps): Html {
-  return ForecastContent({ code, forecast });
+const HORIZONS = [30, 90, 180];
+
+export function ForecastPage(props: ForecastPageProps): Html {
+  return ForecastContent(props);
 }
 
-function forecastOutlook(forecast: Forecast): string {
-  const rate = `La despesa variable mitjana és ${estimate(forecast.dailySpend)} al dia.`;
-  if (forecast.nextIncome !== null && forecast.lowPoint !== null) {
+/** The answer, in a sentence: whether the money reaches the next income. */
+function forecastAnswer({ lowPoint, nextIncome, threshold }: Forecast): string {
+  if (lowPoint === null) return "";
+  const below = decimal(lowPoint.amount).lt(decimal(threshold));
+  if (nextIncome === null) {
     return (
-      `${rate} Abans de l'ingrés del ${shortDate(forecast.nextIncome.day)} ` +
-      `(${money(forecast.nextIncome.amount)}), el punt més baix previst és ` +
-      `${estimate(forecast.lowPoint.amount)} el ${shortDate(forecast.lowPoint.day)}`
+      `El punt més baix previst és d'uns ${rounded(lowPoint.amount)}, ` +
+      `${onDay(lowPoint.day)}${below ? ", per sota del llindar" : ""}.`
     );
   }
-  if (forecast.lowPoint !== null) {
-    return `${rate} El punt més baix previst és ${estimate(forecast.lowPoint.amount)} el ${shortDate(forecast.lowPoint.day)}`;
-  }
-  return rate;
+  const payday = onDay(nextIncome.day, "del");
+  return below
+    ? `Abans de la nòmina ${payday} el saldo baixaria a uns ${rounded(lowPoint.amount)}, per sota del llindar.`
+    : `Arribes a la nòmina ${payday} amb uns ${rounded(lowPoint.amount)} de marge.`;
 }
 
-export function ForecastContent({
-  code,
-  forecast,
-}: {
-  code: string;
-  forecast: Forecast;
-}): Html {
-  const last = forecast.points[forecast.points.length - 1];
-  const finalBalance = last?.expected ?? forecast.openingBalance;
-  const difference = decimal(finalBalance).minus(decimal(forecast.openingBalance));
-  const differenceText = money(difference);
+/** A breach the answer above does not already name. */
+function laterBreach({ firstOverdraft, firstOverdraftAmount, nextIncome }: Forecast) {
+  if (firstOverdraft === null || nextIncome === null || firstOverdraft < nextIncome.day) {
+    return "";
+  }
+  return html`<p class="avis-fort" role="alert">
+    Més endavant, ${onDay(firstOverdraft)}, el saldo baixaria a uns
+    ${rounded(firstOverdraftAmount ?? "0")}, per sota del llindar.
+  </p>`;
+}
 
-  return html`<div id="previsio-contingut">
-    <div class="dues-columnes previsio-cap">
+/** `Kpi` with the smaller figure: four of these share a row. */
+function Figure(label: string, value: unknown, sub: string): Html {
+  return html`<div class="kpi">
+    <span class="kpi-label">${label}</span>
+    <span class="t-kpi-sm">${value}</span>
+    <span class="kpi-sub">${sub}</span>
+  </div>` as Html;
+}
+
+function Figures({ forecast, accountLabel }: ForecastPageProps): Html {
+  const { lowPoint, nextIncome, horizonDays, range } = forecast;
+  const today = forecast.points[0]?.day ?? "";
+
+  const lowSub =
+    lowPoint === null
+      ? ""
+      : nextIncome !== null && addDays(lowPoint.day, 1) === nextIncome.day
+        ? `${shortDate(lowPoint.day)}, el dia abans de cobrar`
+        : shortDate(lowPoint.day);
+  const wait = nextIncome === null ? 0 : daysBetween(today, nextIncome.day);
+
+  return html`<section class="card previsio-xifres" aria-label="Xifres clau">
+    ${Figure("Saldo d'avui", balance(forecast.openingBalance), accountLabel)}
+    ${Figure("Punt més baix", lowPoint === null ? "—" : estimate(lowPoint.amount), lowSub)}
+    ${Figure(
+      "Propera nòmina",
+      nextIncome === null ? "—" : Amount(nextIncome.amount),
+      nextIncome === null
+        ? "Cap ingrés recurrent confirmat"
+        : `${shortDate(nextIncome.day)} · ${wait === 1 ? "demà" : `d'aquí a ${wait} dies`}`,
+    )}
+    ${Figure(
+      `D'aquí a ${horizonDays} dies`,
+      estimate(forecast.finalBalance),
+      `Rang: ${rounded(range.low)} – ${rounded(range.high)}`,
+    )}
+  </section>` as Html;
+}
+
+function capitalized(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The bills ahead, by month, each with the balance it leaves behind. */
+function Upcoming({ code, forecast }: ForecastPageProps): Html {
+  const months = Map.groupBy(forecast.events, (event) => event.day.slice(0, 7));
+
+  return html`<section class="card previsio-rebuts">
+    <div class="card-head">
+      <h2 class="t-h2">Propers rebuts</h2>
+      <a class="btn btn-ghost btn-sm" href="/e/${code}/previsio/recurrents"
+        >Gestiona els recurrents</a
+      >
+    </div>
+    ${
+      months.size === 0
+        ? html`<p class="card-pad t-caption">
+          No hi ha cap rebut previst dins d'aquest horitzó.
+        </p>`
+        : html`<div class="tbl-wrap">
+          <table class="tbl">
+            <thead class="visualment-ocult">
+              <tr>
+                <th>Dia</th>
+                <th>Rebut</th>
+                <th>Categoria</th>
+                <th>Import</th>
+                <th>Saldo previst després</th>
+              </tr>
+            </thead>
+            ${[...months].map(
+              ([month, events], index) => html`<tbody>
+                <tr class="day">
+                  <th colspan="4" scope="rowgroup">${capitalized(formatMonth(month))}</th>
+                  <th class="r">${index === 0 ? "Saldo després" : ""}</th>
+                </tr>
+                ${events.map(
+                  (event) => html`<tr>
+                    <td class="num previsio-dia">
+                      <time datetime="${event.day}">${shortDate(event.day)}</time>
+                    </td>
+                    <td class="previsio-nom"><span class="m-name">${event.label}</span></td>
+                    <td class="previsio-cat">
+                      ${
+                        event.categoryName
+                          ? CategoryChip({
+                              name: event.categoryName,
+                              dot: event.categoryColor ?? undefined,
+                            })
+                          : ""
+                      }
+                    </td>
+                    <td class="r previsio-import">${Amount(event.amount)}</td>
+                    <td class="r num previsio-saldo">${balance(event.balanceAfter)}</td>
+                  </tr>`,
+                )}
+              </tbody>`,
+            )}
+          </table>
+        </div>`
+    }
+  </section>` as Html;
+}
+
+function CalcLine(label: string, amount: Html | string): Html {
+  return html`<div class="previsio-compte"><span>${label}</span>${amount}</div>` as Html;
+}
+
+function Aside({ code, forecast, canConfigure }: ForecastPageProps): Html {
+  const spent = decimal(forecast.habitualSpend).negated().toFixed(2);
+
+  return html`<aside class="previsio-costat">
+    <section class="card card-pad previsio-calcul">
+      <h2 class="t-h3">Com es calcula</h2>
+      ${CalcLine("Saldo d'avui", Amount(forecast.openingBalance, "balance"))}
+      ${CalcLine("Rebuts i nòmines confirmats", Amount(forecast.confirmedTotal))}
+      ${CalcLine(`Despesa habitual, ${forecast.horizonDays} dies`, Amount(spent))}
+      <hr class="divider" />
+      ${CalcLine(
+        `D'aquí a ${forecast.horizonDays} dies`,
+        Amount(forecast.finalBalance, "estimate"),
+      )}
+      <p class="t-caption">
+        La despesa habitual és la mitjana diària dels moviments no recurrents dels últims 12
+        mesos. El rang va de no tenir cap despesa variable a tenir-ne
+        ${rounded(forecast.highDailySpend)} al dia.
+      </p>
+    </section>
+    <section class="card card-pad previsio-llindar">
+      <span class="sev sev-neutral">${Icon("alert", "sm")}</span>
       <div>
-        ${PageHead({
-          title: "Previsió",
-          sub: forecastOutlook(forecast),
-          actions: html`<a class="btn" href="/e/${code}/previsio/recurrents">Recurrents</a>`,
-        })}
-        <p class="page-sub">
-          Al saldo d'avui s'hi sumen els rebuts confirmats i s'hi resta la despesa
-          variable mitjana dels darrers 12 mesos tancats.
-        </p>
-
-        ${
-          forecast.firstOverdraft !== null
-            ? html`<p class="avis-fort" role="alert">
-              Amb aquest ritme, el saldo baixaria a
-              <strong>${estimate(forecast.firstOverdraftAmount)}</strong> el
-              <strong>${shortDate(forecast.firstOverdraft)}</strong>, per sota del
-              llindar de ${balance(forecast.threshold)}.
-            </p>`
-            : ""
-        }
-
-        <form
-          class="filtres"
-          hx-get="/e/${code}/previsio/fragment/grafic"
-          hx-target="#previsio-contingut"
-          hx-swap="outerHTML"
-          hx-trigger="change"
-        >
-          <label class="camp camp-linia camp-estret">
-            <span class="camp-etiqueta">Horitzo</span>
-            <select name="horitzo">
-              ${[30, 60, 90, 180].map(
-                (d) =>
-                  html`<option value="${d}" ${d === forecast.horizonDays ? "selected" : ""}>
-                    ${d} dies
-                  </option>`,
-              )}
-            </select>
-          </label>
-        </form>
+        <span class="t-small">Llindar de descobert: ${rounded(forecast.threshold)}</span>
+        <span class="t-caption">T'avisem si la previsió hi baixa</span>
       </div>
+      ${
+        canConfigure
+          ? html`<a class="btn btn-sm" href="/e/${code}/configuracio?seccio=avisos"
+            >Canvia</a
+          >`
+          : ""
+      }
+    </section>
+  </aside>` as Html;
+}
 
-      <div class="xifres previsio-xifres">
-        ${Stat({ tag: "Saldo d'avui", value: balance(forecast.openingBalance) })}
-        ${Stat({ tag: "Llindar de descobert", value: balance(forecast.threshold) })}
-        ${Stat({
-          tag: `D'aquí a ${forecast.horizonDays} dies`,
-          value: estimate(finalBalance),
-          to: difference.isNegative() ? "negatiu" : difference.isPositive() ? "positiu" : "",
-          detail: difference.isZero() ? "igual que avui" : `${differenceText} respecte d'avui`,
-        })}
-      </div>
+export function ForecastContent(props: ForecastPageProps): Html {
+  const { code, forecast, recurrents } = props;
+
+  return html`<div id="previsio-contingut" class="previsio">
+    ${PageHead({
+      title: "Previsió",
+      actions: html`<div class="seg" role="group" aria-label="Horitzó">
+        ${HORIZONS.map(
+          (days) => html`<button
+            type="button"
+            class="${days === forecast.horizonDays ? "is-active" : ""}"
+            aria-pressed="${days === forecast.horizonDays ? "true" : "false"}"
+            hx-get="/e/${code}/previsio/fragment/grafic?horitzo=${days}"
+            hx-target="#previsio-contingut"
+            hx-swap="outerHTML"
+          >
+            ${days} dies
+          </button>`,
+        )}
+      </div>`,
+    })}
+    ${Tabs([
+      { href: `/e/${code}/previsio`, label: "Saldo previst", active: true },
+      {
+        href: `/e/${code}/previsio/recurrents`,
+        label: "Recurrents",
+        count: recurrents,
+      },
+    ])}
+
+    <div class="previsio-resposta">
+      <p>${forecastAnswer(forecast)}</p>
+      <p class="page-sub">
+        Comptant els rebuts recurrents confirmats i la teva despesa habitual, uns
+        ${rounded(forecast.dailySpend)} al dia.
+      </p>
+      ${laterBreach(forecast)}
     </div>
 
-    ${ForecastChart(forecast)}
+    ${Figures(props)} ${ForecastChart(forecast)}
 
-    <section class="superficie targeta">
-      <h2>Rebuts previstos</h2>
-      ${EventsTable(forecast)}
-    </section>
+    <div class="previsio-cos">${Upcoming(props)} ${Aside(props)}</div>
   </div>` as Html;
 }

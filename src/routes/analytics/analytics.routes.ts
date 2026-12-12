@@ -5,21 +5,23 @@
  */
 
 import { and, count, eq, inArray } from "drizzle-orm";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 
 import { workspacePage } from "../../components/workspace-page.ts";
 import { db } from "../../db/client.ts";
-import { alerts } from "../../db/schema/index.ts";
+import { alerts, roleAtLeast } from "../../db/schema/index.ts";
 import { fragment, page, pushUrl } from "../../lib/http.ts";
 import { addDays, todayLocal } from "../../lib/time.ts";
 import { currentUser } from "../../middleware/session.ts";
-import { currentWorkspace } from "../../middleware/workspace.ts";
+import { currentRole, currentWorkspace } from "../../middleware/workspace.ts";
 import {
   workspaceBalance,
   balanceSeries,
   monthlyBalanceChanges,
+  switcherFacts,
 } from "../../services/balances.ts";
 import { listTags } from "../../services/tags.ts";
+import { listSeries } from "../../services/recurring-list.ts";
 import { buildForecast } from "../../services/forecast.ts";
 import {
   countPendingReview,
@@ -217,25 +219,41 @@ analyticsRoutes.get("/informes/fragment/contingut", async (c) => {
 
 // --- Forecast --------------------------------------------------------------
 
-analyticsRoutes.get("/previsio", async (c) => {
+async function forecastData(c: Context) {
   const workspace = currentWorkspace(c);
   const { horitzo } = forecastSchema.parse(c.req.query());
-  const forecast = await buildForecast(workspace, horitzo);
+  const [forecast, facts, recurrents] = await Promise.all([
+    buildForecast(workspace, horitzo),
+    switcherFacts([workspace.id]),
+    listSeries(workspace.id, { statuses: ["active"] }),
+  ]);
+  const account = facts.get(workspace.id);
 
-  return page(
-    c,
-    await workspacePage(c, "Previsió", ForecastPage({ code: workspace.code, forecast }), {
-      legacy: false,
-    }),
-  );
+  return {
+    horitzo,
+    props: {
+      code: workspace.code,
+      forecast,
+      accountLabel:
+        account?.accountCount === 1
+          ? (account.accountName ?? "Compte")
+          : `${account?.accountCount ?? 0} comptes`,
+      recurrents: recurrents.length,
+      canConfigure: roleAtLeast(currentRole(c), "admin"),
+    },
+  };
+}
+
+analyticsRoutes.get("/previsio", async (c) => {
+  const { props } = await forecastData(c);
+
+  return page(c, await workspacePage(c, "Previsió", ForecastPage(props), { legacy: false }));
 });
 
 analyticsRoutes.get("/previsio/fragment/grafic", async (c) => {
-  const workspace = currentWorkspace(c);
-  const { horitzo } = forecastSchema.parse(c.req.query());
-  const forecast = await buildForecast(workspace, horitzo);
+  const { horitzo, props } = await forecastData(c);
 
-  pushUrl(c, `/e/${workspace.code}/previsio${horitzo === 90 ? "" : `?horitzo=${horitzo}`}`);
+  pushUrl(c, `/e/${props.code}/previsio${horitzo === 90 ? "" : `?horitzo=${horitzo}`}`);
 
-  return fragment(c, ForecastContent({ code: workspace.code, forecast }));
+  return fragment(c, ForecastContent(props));
 });

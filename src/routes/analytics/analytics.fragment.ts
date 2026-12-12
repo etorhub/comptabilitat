@@ -264,25 +264,6 @@ export function CategoriesTable(data: CategoryPart[]): Html {
   });
 }
 
-export function EventsTable(forecast: Forecast): Html {
-  return DataTable({
-    columns: html`<th>Dia</th>
-      <th>Rebut</th>
-      <th class="dreta">Import</th>` as Html,
-    rows: forecast.events.map(
-      (e) =>
-        html`<tr>
-          <td><time datetime="${e.day}">${shortDate(e.day)}</time></td>
-          <td>${e.label}</td>
-          <td class="dreta ${e.amount.startsWith("-") ? "negatiu" : "positiu"}">
-            ${money(e.amount)}
-          </td>
-        </tr>` as Html,
-    ),
-    empty: "No hi ha cap rebut previst dins d'aquest horitzo.",
-  });
-}
-
 /**
  * The balance in the dashboard header.
  *
