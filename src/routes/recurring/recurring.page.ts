@@ -29,8 +29,13 @@ export function RecurringPage(props: RecurringPageProps): Html {
       sub: "Rebuts previstos. El sistema en proposa a partir de l'històric; cal acceptar-los abans que entrin a la previsió.",
     })}
     ${Tabs([
-      { href: `/e/${code}/previsio`, label: "Saldo" },
-      { href: `/e/${code}/previsio/recurrents`, label: "Recurrents", active: true },
+      { href: `/e/${code}/previsio`, label: "Saldo previst" },
+      {
+        href: `/e/${code}/previsio/recurrents`,
+        label: "Recurrents",
+        count: active.filter((series) => series.status === "active").length,
+        active: true,
+      },
     ])}
 
     ${

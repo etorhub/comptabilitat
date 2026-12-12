@@ -233,12 +233,13 @@ describe("the projection", () => {
     expect(Number(forecast.history[forecast.history.length - 1]?.balance)).toBeCloseTo(1000, 1);
   });
 
-  test("with no residual expense, the bands coincide with the expected value", async () => {
+  test("with no residual expense, the range still reaches 25 € a day", async () => {
     const forecast = await buildForecast(workspace, 30);
     const last = forecast.points[30];
 
     expect(last?.optimista).toBe(last?.expected);
-    expect(last?.pessimistic).toBe(last?.expected);
+    expect(forecast.range.low).toBe("250.00");
+    expect(forecast.range.high).toBe("1000.00");
   });
 
   test("a suggested series does not lower the balance; a confirmed one does", async () => {
@@ -369,7 +370,7 @@ describe("variable spending", () => {
     const beforeBill = forecast.points[9];
 
     expect(money(forecast.dailySpend).gt(0)).toBe(true);
-    expect(money(forecast.pessimisticDailySpend).gt(money(forecast.dailySpend))).toBe(true);
+    expect(money(forecast.highDailySpend).gt(money(forecast.dailySpend))).toBe(true);
     expect(day0?.optimista).toBe("1000.00");
     expect(beforeBill?.optimista).toBe(day0?.optimista);
     expect(money(beforeBill?.expected).lt(money(day0?.expected ?? "0"))).toBe(true);
@@ -378,6 +379,59 @@ describe("variable spending", () => {
     expect(forecast.nextIncome?.amount).toBe("800.00");
     expect(forecast.lowPoint).not.toBeNull();
     expect((forecast.lowPoint?.day ?? "") < (forecast.nextIncome?.day ?? "")).toBe(true);
+  });
+
+  test("the figures add up and each receipt leaves a balance", async () => {
+    const today = todayLocal();
+    await transaction("v", `${addMonths(today.slice(0, 7), -1)}-15`, "-365.00");
+    const [category] = await db
+      .select({ id: categories.id, name: categories.name })
+      .from(categories)
+      .where(eq(categories.ledgerId, workspace.id))
+      .limit(1);
+    for (const [label, amount] of [
+      ["Llum", "-50.00"],
+      ["Aigua", "-20.00"],
+    ] as const) {
+      await activeSeries({
+        amount,
+        intervalDays: 60,
+        nextExpectedDate: addDays(today, 10),
+        label,
+        categoryId: category?.id ?? 0,
+      });
+    }
+
+    const forecast = await buildForecast(workspace, 30);
+    const [first, second] = forecast.events;
+
+    expect(forecast.confirmedTotal).toBe("-70.00");
+    expect(forecast.finalBalance).toBe(
+      money(forecast.openingBalance)
+        .plus(money(forecast.confirmedTotal))
+        .minus(money(forecast.habitualSpend))
+        .toFixed(2),
+    );
+    expect(forecast.finalBalance).toBe(forecast.points.at(-1)?.expected ?? "");
+    expect(first?.categoryName).toBe(category?.name ?? "");
+    expect(money(second?.balanceAfter ?? "0").toFixed(2)).toBe(
+      money(first?.balanceAfter ?? "0")
+        .plus(money(second?.amount ?? "0"))
+        .toFixed(2),
+    );
+    expect(forecast.range.high).toBe("930.00");
+    expect(forecast.range.low).toBe("180.00");
+  });
+
+  test("a household that spends more than the fixed rate keeps its figure in range", async () => {
+    const today = todayLocal();
+    for (let i = 0; i < 12; i += 1) {
+      await transaction(`m${i}`, `${addMonths(today.slice(0, 7), -(12 - i))}-15`, "-1500.00");
+    }
+
+    const forecast = await buildForecast(workspace, 30);
+    expect(forecast.highDailySpend).toBe(forecast.dailySpend);
+    expect(forecast.range.low).toBe(forecast.finalBalance);
   });
 
   test("the overdraft follows the expected line, not the optimistic one", async () => {

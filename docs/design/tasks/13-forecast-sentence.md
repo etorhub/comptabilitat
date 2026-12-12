@@ -1,6 +1,6 @@
 # 13. The forecast says the margin
 
-Status: ready
+Status: done
 Depends: none
 Touches: src/routes/analytics/, src/services/forecast.ts
 Screen: Previsió

@@ -93,6 +93,25 @@ export function dayHeader(value: Date | string): string {
 
 const monthLong = new Intl.DateTimeFormat("ca-ES", { month: "long", ...zone });
 
+const dayMonth = new Intl.DateTimeFormat("ca-ES", {
+  day: "numeric",
+  month: "long",
+  ...zone,
+});
+
+/** «el 10 de gener», «l'1 d'abril», «de l'11 de maig»: the article agrees. */
+export function onDay(value: Date | string, article: "el" | "del" = "el"): string {
+  const text = dayMonth.format(asDate(value));
+  const elided = /^(1|11) /.test(text);
+  if (article === "el") return elided ? `l'${text}` : `el ${text}`;
+  return elided ? `de l'${text}` : `del ${text}`;
+}
+
+/** 2.390 €, rounded, for a sentence that already says «uns». */
+export function rounded(value: Amount): string {
+  return `${eurEstimate.format(asNumber(value)).replace(/-/g, MINUS)}\u00a0€`;
+}
+
 /** novembre (buttons and period labels). */
 export function monthName(value: Date | string): string {
   return monthLong.format(asDate(value));

@@ -1658,33 +1658,130 @@ tr.exclos {
   gap: var(--space-6);
 }
 
-.previsio-cap {
-  margin-bottom: var(--space-6);
-  align-items: start;
-  grid-template-columns: minmax(16rem, 1fr) minmax(0, 2fr);
+.previsio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.previsio-resposta > p {
+  margin: 0;
+}
+
+.previsio-resposta > p:first-child {
+  font: 600 26px/34px var(--font-display);
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
 }
 
 .previsio-xifres {
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+
+.previsio-xifres > .kpi {
+  padding: 18px 20px;
+  border-right: 1px solid var(--line);
+}
+
+.previsio-xifres > .kpi:last-child {
+  border-right: 0;
+}
+
+.previsio-cos {
+  display: flex;
   flex-wrap: wrap;
-  margin-bottom: 0;
+  gap: var(--space-5);
+  align-items: flex-start;
 }
 
-.previsio-xifres .xifra {
-  min-width: 9rem;
-  flex: 1 1 9rem;
-  width: auto;
+.previsio-rebuts {
+  flex: 2 1 560px;
+  min-width: 0;
+  overflow: hidden;
 }
 
-/*
- * El reinici de `.previsio-cap` s'escriu encara que sembli que sobra: te la
- * mateixa especificitat que la regla de sobre i nomes guanyava per l'ordre del
- * fitxer. Moure trenta linies el trencaria sense que res petes, i el primer
- * carril de `minmax(16rem, …)` deixaria la previsio desbordant al telefon.
- */
+.previsio-costat {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.previsio-calcul {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.previsio-calcul h2,
+.previsio-calcul p {
+  margin: 0;
+}
+
+.previsio-compte {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.previsio-llindar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.previsio-llindar > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 40rem) {
+  .previsio-cat {
+    display: none;
+  }
+
+  /* Five columns do not fit: the balance goes under its amount. */
+  .previsio-rebuts :is(table, tbody) {
+    display: block;
+  }
+
+  .previsio-rebuts tbody tr {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .previsio-rebuts .tbl tbody :is(td, th) {
+    border: 0;
+    padding: 4px 10px;
+  }
+
+  .previsio-rebuts .tbl tr.day > th:first-child {
+    grid-column: 1 / 3;
+  }
+
+  .previsio-dia,
+  .previsio-nom {
+    grid-row: 1 / 3;
+  }
+
+  .previsio-import,
+  .previsio-saldo {
+    grid-column: 3;
+  }
+
+  .previsio-rebuts .tbl td.previsio-saldo {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 60rem) {
-  .dues-columnes,
-  .previsio-cap {
+  .dues-columnes {
     grid-template-columns: 1fr;
   }
 }
