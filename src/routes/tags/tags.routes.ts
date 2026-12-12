@@ -8,12 +8,14 @@
  */
 
 import { Hono } from "hono";
+import { html } from "hono/html";
 
 import { workspacePage } from "../../components/workspace-page.ts";
 import { roleAtLeast } from "../../db/schema/index.ts";
 import {
   AppError,
   fragment,
+  withOob,
   moved,
   page,
   pushUrl,
@@ -21,7 +23,7 @@ import {
   toastOnly,
 } from "../../lib/http.ts";
 import { currentRole, currentWorkspace, requireEditor } from "../../middleware/workspace.ts";
-import { categoryOptions } from "../../services/categories.ts";
+import { loadCategoryMenu } from "../../services/review.ts";
 import {
   deleteTagFromWorkspace,
   workspaceTags,
@@ -29,6 +31,9 @@ import {
   summaryTag,
 } from "../../services/tags.ts";
 import { listTransactions } from "../../services/transactions.ts";
+import { oobWrapper } from "../../lib/oob.ts";
+import type { Html } from "../../lib/html.ts";
+import { DetailPlaceholder } from "../transactions/transactions.fragment.ts";
 import { DetailTable } from "./tags.fragment.ts";
 import { TagDetailPage } from "./tags.page.ts";
 import {
@@ -52,7 +57,7 @@ function validName(value: string | undefined): string {
 
 async function detailData(ledgerId: number, name: string, query: Record<string, string>) {
   const filters = tagDetailQuerySchema.parse(query);
-  const [summary, paged, groups, knownTags] = await Promise.all([
+  const [summary, paged, knownTags] = await Promise.all([
     summaryTag(ledgerId, name),
     listTransactions(ledgerId, {
       accountId: null,
@@ -70,10 +75,9 @@ async function detailData(ledgerId: number, name: string, query: Record<string, 
       limit: PER_PAGE,
       offset: filters.pagina * PER_PAGE,
     }),
-    categoryOptions(ledgerId),
     workspaceTags(ledgerId),
   ]);
-  return { filters, summary, page: paged, groups, knownTags };
+  return { filters, summary, page: paged, knownTags };
 }
 
 // --- Page ------------------------------------------------------------------
@@ -87,13 +91,7 @@ tagsRoutes.get("/", async (c) => {
 tagsRoutes.get("/:nom/fragment/taula", async (c) => {
   const workspace = currentWorkspace(c);
   const name = validName(c.req.param("nom"));
-  const {
-    page: paged,
-    filters,
-    summary,
-    groups,
-    knownTags,
-  } = await detailData(workspace.id, name, c.req.query());
+  const { page: paged, filters, summary } = await detailData(workspace.id, name, c.req.query());
 
   pushUrl(
     c,
@@ -102,28 +100,27 @@ tagsRoutes.get("/:nom/fragment/taula", async (c) => {
 
   return fragment(
     c,
-    DetailTable({
-      code: workspace.code,
-      name: summary.name,
-      page: paged,
-      groups,
-      canEdit: roleAtLeast(currentRole(c), "editor"),
-      query: filters,
-      knownTags,
-    }),
+    await withOob(
+      DetailTable({
+        code: workspace.code,
+        name: summary.name,
+        page: paged,
+        canEdit: roleAtLeast(currentRole(c), "editor"),
+        query: filters,
+      }),
+      // The row the panel was about may not be on this page: close it.
+      html`<div ${oobWrapper("detall")}>${DetailPlaceholder()}</div>` as Html,
+    ),
   );
 });
 
 tagsRoutes.get("/:nom", async (c) => {
   const workspace = currentWorkspace(c);
   const name = validName(c.req.param("nom"));
-  const {
-    page: paged,
-    filters,
-    summary,
-    groups,
-    knownTags,
-  } = await detailData(workspace.id, name, c.req.query());
+  const [{ page: paged, filters, summary, knownTags }, menu] = await Promise.all([
+    detailData(workspace.id, name, c.req.query()),
+    loadCategoryMenu(workspace.id),
+  ]);
 
   return page(
     c,
@@ -134,10 +131,10 @@ tagsRoutes.get("/:nom", async (c) => {
         code: workspace.code,
         summary,
         page: paged,
-        groups,
         canEdit: roleAtLeast(currentRole(c), "editor"),
         query: filters,
         knownTags,
+        menu,
       }),
     ),
   );

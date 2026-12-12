@@ -16,22 +16,23 @@ registered there does not compile.
 
 <!-- generated:oob -->
 
-| Target                        | Owner                | When it changes                             |
-| ----------------------------- | -------------------- | ------------------------------------------- |
-| `#toast` _(content)_          | lib/http.ts          | any error or confirmation                   |
-| `#comptador-revisio`          | components/layout.ts | a transaction is categorised                |
-| `#menu-categoria`             | routes/transactions  | a category is created from the menu         |
-| `#comptador-avisos`           | components/layout.ts | an alert is read or dismissed               |
-| `#arbre-categories`           | routes/categories    | a category is created, changed or deleted   |
-| `#filtre-targetes`            | routes/transactions  | the workspace's known cards change          |
-| `#taula-recurrents-propostes` | routes/recurring     | a proposal is confirmed or dismissed        |
-| `#taula-recurrents-actives`   | routes/recurring     | a series is confirmed, changed or dismissed |
-| `#llista-connexions`          | routes/connections   | an account is connected, moved or deleted   |
-| `#llista-usuaris`             | routes/users         | a user is created, changed or deleted       |
-| `#llista-feines`              | routes/jobs          | a job's configuration changes               |
-| `#historial-feines`           | routes/jobs          | a run finishes                              |
-| `#en-curs`                    | routes/jobs          | a job starts or finishes                    |
-| `#agenda-salut`               | routes/jobs          | the scheduler's state changes               |
+| Target                        | Owner                | When it changes                                              |
+| ----------------------------- | -------------------- | ------------------------------------------------------------ |
+| `#toast` _(content)_          | lib/http.ts          | any error or confirmation                                    |
+| `#comptador-revisio`          | components/layout.ts | a transaction is categorised                                 |
+| `#detall` _(content)_         | routes/transactions  | a movement is changed from its panel, or the list is redrawn |
+| `#menu-categoria`             | routes/transactions  | a category is created from the menu                          |
+| `#comptador-avisos`           | components/layout.ts | an alert is read or dismissed                                |
+| `#arbre-categories`           | routes/categories    | a category is created, changed or deleted                    |
+| `#filtre-targetes`            | routes/transactions  | the workspace's known cards change                           |
+| `#taula-recurrents-propostes` | routes/recurring     | a proposal is confirmed or dismissed                         |
+| `#taula-recurrents-actives`   | routes/recurring     | a series is confirmed, changed or dismissed                  |
+| `#llista-connexions`          | routes/connections   | an account is connected, moved or deleted                    |
+| `#llista-usuaris`             | routes/users         | a user is created, changed or deleted                        |
+| `#llista-feines`              | routes/jobs          | a job's configuration changes                                |
+| `#historial-feines`           | routes/jobs          | a run finishes                                               |
+| `#en-curs`                    | routes/jobs          | a job starts or finishes                                     |
+| `#agenda-salut`               | routes/jobs          | the scheduler's state changes                                |
 
 <!-- /generated:oob -->
 

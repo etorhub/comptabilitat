@@ -1,6 +1,6 @@
 # 12. The category chip
 
-Status: ready
+Status: done
 Depends: 02, 09
 Touches: src/routes/transactions/, src/components/
 Screen: Moviments

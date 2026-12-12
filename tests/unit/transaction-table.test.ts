@@ -15,7 +15,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { Table } from "../../src/routes/transactions/transactions.fragment.ts";
+import { Detail, Table } from "../../src/routes/transactions/transactions.fragment.ts";
 import type { CategoryGroup } from "../../src/services/categories.ts";
 import type { TransactionView } from "../../src/services/transactions.ts";
 import { transactionFiltersSchema } from "../../src/routes/transactions/transactions.schema.ts";
@@ -64,7 +64,14 @@ async function table(canEdit: boolean, howMany = 3): Promise<string> {
   return String(
     await Table({
       code: "personal",
-      page: { items, total: howMany, offset: 0, limit: 50, totalAmount: "-90.00" },
+      page: {
+        items,
+        total: howMany,
+        offset: 0,
+        limit: 50,
+        totalAmount: "-90.00",
+        dayTotals: { "2026-02-10": "-90.00" },
+      },
       groups,
       filters: transactionFiltersSchema.parse({}),
       canEdit,
@@ -110,23 +117,23 @@ describe("the transaction table", () => {
     }
   });
 
-  test("the row's tag field shares no form with the bar", async () => {
+  test("the rows carry no form: nothing of theirs can reach the bar", async () => {
     const markup = await table(true, 3);
+    expect(markup).not.toContain("<form");
+    expect(markup).toContain('name="etiqueta_bloc"');
+  });
+
+  test("the panel's tag field shares no form with the alias or the date", async () => {
+    const tagged: TransactionView = { ...transaction(3), tags: ["casament", "obres"] };
+    const markup = String(
+      await Detail({ code: "personal", transaction: tagged, canEdit: true }),
+    );
     for (const fields of fieldsPerForm(markup)) {
-      const hasRow = fields.includes("nova_etiqueta");
-      const hasBar = fields.includes("etiqueta_bloc") || fields.includes("category_id");
-      // A row form only has nova_etiqueta (+ etiqueta when removing).
-      // The bar has no form: it goes with hx-include.
-      if (hasRow) {
-        expect(fields).not.toContain("category_id");
-        expect(fields).not.toContain("etiqueta_bloc");
-      }
-      if (hasBar && fields.includes("category_id")) {
-        expect(fields).not.toContain("nova_etiqueta");
-      }
+      expect(new Set(fields).size).toBe(fields.length);
     }
     expect(markup).toContain('name="nova_etiqueta"');
-    expect(markup).toContain('name="etiqueta_bloc"');
+    expect(markup).toContain('name="display_description"');
+    expect(markup).toContain('name="data_comptabilitat"');
   });
 
   test("each category picker has its own id", async () => {
@@ -150,7 +157,13 @@ describe("the transaction table", () => {
     expect(markup).not.toContain('name="moviment"');
     expect(markup).not.toContain('name="category_id"');
     expect(markup).not.toContain("data-obre-menu");
-    expect(markup).not.toContain('name="nova_etiqueta"');
+  });
+
+  test("a viewer's panel has no form", async () => {
+    const markup = String(
+      await Detail({ code: "personal", transaction: transaction(1), canEdit: false }),
+    );
+    expect(markup).not.toContain("<form");
   });
 
   test("the card chip shows the last 4 and never the PAN", async () => {
@@ -170,14 +183,15 @@ describe("the transaction table", () => {
           offset: 0,
           limit: 50,
           totalAmount: "-30.00",
+          dayTotals: {},
         },
         groups,
         filters: transactionFiltersSchema.parse({}),
         canEdit: true,
       }),
     );
-    expect(markup).toContain('class="xip-targeta"');
-    expect(markup).toContain("*4017");
+    expect(markup).toContain('class="acct"');
+    expect(markup).toContain("·4017");
     expect(markup).toContain("Targeta acabada en 4017");
     expect(markup).not.toContain("5489010385484017");
   });
@@ -198,53 +212,48 @@ describe("the transaction table", () => {
           offset: 0,
           limit: 50,
           totalAmount: "-30.00",
+          dayTotals: {},
         },
         groups,
         filters: transactionFiltersSchema.parse({}),
         canEdit: false,
       }),
     );
-    expect(markup).toContain("transferència");
-    expect(markup).not.toContain(">traspas<");
+    expect(markup).toContain("Transferència</span>");
+    expect(markup).not.toContain("Traspàs");
   });
 });
 
-/**
- * The phone cards.
- *
- * Below 40rem the table is drawn as one card per transaction: the header
- * disappears and each column's name comes from the cell's `data-etiqueta`.
- * Which means **a cell without `data-etiqueta` is an unnamed field** on the
- * phone, and on a desktop browser it cannot be seen at all. That is why it is
- * checked here and not by eye.
- */
-describe("the transaction table as cards", () => {
-  test("the table asks to be drawn as cards", async () => {
-    expect(await table(true, 2)).toContain('class="dades taula-moviments taula-fitxes"');
+describe("the row", () => {
+  test("the bank's text shows only when it differs from the clean name", async () => {
+    const items: TransactionView[] = [
+      { ...transaction(1), merchantName: "Amazon EU SARL", description: "Amazon Eu Sarl" },
+      { ...transaction(2), merchantName: "Farmacia Central", description: "Rebut farmacia" },
+    ];
+    const markup = String(
+      await Table({
+        code: "personal",
+        page: {
+          items,
+          total: 2,
+          offset: 0,
+          limit: 50,
+          totalAmount: "-60.00",
+          dayTotals: { "2026-02-10": "-60.00" },
+        },
+        groups,
+        filters: transactionFiltersSchema.parse({}),
+        canEdit: true,
+      }),
+    );
+
+    expect([...markup.matchAll(/class="m-banc"/g)]).toHaveLength(1);
+    expect(markup).toContain('<span class="m-banc">Rebut farmacia</span>');
   });
 
-  test("each cell carries its column's name", async () => {
-    const markup = await table(true, 2);
-
-    for (const name of ["Tria", "Data", "Concepte", "Comerç", "Categoria", "Import"]) {
-      expect(markup).toContain(`data-etiqueta="${name}"`);
-    }
-  });
-
-  test("there is no cell without a name", async () => {
-    // Only the rows, not the header: the `<th>`s already say their names.
-    const cells = [...(await table(true, 3)).matchAll(/<td\b[^>]*>/g)].map((m) => m[0]);
-
-    expect(cells.length).toBeGreaterThan(0);
-    for (const cell of cells) {
-      expect(cell).toContain("data-etiqueta=");
-    }
-  });
-
-  test("whoever only looks gets a card all the same, without the picker cell", async () => {
-    const markup = await table(false, 2);
-
-    expect(markup).toContain('data-etiqueta="Data"');
-    expect(markup).not.toContain('data-etiqueta="Tria"');
+  test("a day has one heading with its total", async () => {
+    const markup = await table(true, 3);
+    expect([...markup.matchAll(/class="day"/g)]).toHaveLength(1);
+    expect(markup).toContain("−90,00");
   });
 });

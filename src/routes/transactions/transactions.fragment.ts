@@ -10,8 +10,9 @@ import { html, raw } from "hono/html";
 import { Checkbox, Select } from "../../components/form.ts";
 import {
   Amount,
+  Badge,
+  BulkBar,
   CategoryChip,
-  DayHead,
   EmptyState,
   Icon,
   Merchant,
@@ -19,9 +20,9 @@ import {
 } from "../../components/ui.ts";
 import { dayHeader } from "../../lib/format.ts";
 import type { CategorySource } from "../../db/schema/index.ts";
-import { Spinner, Pagination, DataTable } from "../../components/views.ts";
+import { Spinner, Pagination } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
-import { money, shortDate } from "../../lib/format.ts";
+import { shortDate } from "../../lib/format.ts";
 import { oobAttributes, oobWrapper } from "../../lib/oob.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import {
@@ -53,31 +54,53 @@ const Origin: Record<CategorySource, { text: string; title: string }> = {
   user: { text: "tu", title: "Ho has decidit tu. No ho canviara res." },
 };
 
-/** Mastercard chip with the last 4 digits. Outside the alias button. */
-function CardChip({ last4 }: { last4: string | null }): Html {
-  if (!last4) return html`` as Html;
+/** The card a movement was paid with: the last 4 digits, never more. */
+function CardMeta({ last4 }: { last4: string }): Html {
   return html`<span
-    class="xip-targeta"
+    class="acct"
     aria-label="Targeta acabada en ${last4}"
     title="Targeta acabada en ${last4}"
-  >
-    <svg
-      class="xip-targeta-icona"
-      viewBox="0 0 38 24"
-      width="22"
-      height="14"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <circle cx="12" cy="12" r="10" fill="#eb001b" />
-      <circle cx="26" cy="12" r="10" fill="#f79e1b" />
-      <path
-        d="M19 5.2a10 10 0 0 0 0 13.6 10 10 0 0 0 0-13.6z"
-        fill="#ff5f00"
-      />
-    </svg>
-    <span class="xip-targeta-digits">*${last4}</span>
-  </span>` as Html;
+    >${Icon("card")}·${last4}</span
+  >` as Html;
+}
+
+/** The clean name. A masked movement only ever has its alias. */
+function titleOf(transaction: TransactionView): string {
+  return transaction.merchantName ?? transaction.description;
+}
+
+/** The bank's text, only when it says something the name does not. */
+function bankText(transaction: TransactionView): string {
+  const same =
+    transaction.description.trim().toLocaleLowerCase("ca") ===
+    titleOf(transaction).trim().toLocaleLowerCase("ca");
+  return same ? "" : transaction.description;
+}
+
+/** System facts about a movement. Badges, so they do not look like the person's tags. */
+function Flags({ code, transaction }: { code: string; transaction: TransactionView }): Html {
+  return html`${
+    transaction.transferGroupId
+      ? Badge("Traspàs", "transfer")
+      : transaction.operationType === "transferencia"
+        ? Badge("Transferència", "transfer")
+        : ""
+  }${
+    transaction.seriesId !== null
+      ? html`<a
+        class="badge"
+        href="/e/${code}/previsio/recurrents"
+        title="${transaction.seriesLabel ?? "Serie recurrent"}"
+        >${Icon("repeat")}Recurrent</a
+      >`
+      : ""
+  }${transaction.needsReview ? Badge("Per revisar") : ""}${
+    transaction.status === "pending" ? Badge("Pendent") : ""
+  }${
+    transaction.reportingDate !== transaction.bookingDate
+      ? Badge(`Compta el ${shortDate(transaction.reportingDate)}`, "calendar")
+      : ""
+  }${transaction.isExcluded ? Badge("Fora dels informes", "eye-off") : ""}` as Html;
 }
 
 export interface TableProps {
@@ -86,108 +109,113 @@ export interface TableProps {
   groups: CategoryGroup[];
   filters: TransactionFilters;
   canEdit: boolean;
-  /** Tags already used in the workspace, for the datalist of the add form. */
-  knownTags?: string[];
 }
 
-/** One header per calendar day, then the rows of that day. */
-function rowsByDay(props: TableProps): Html[] {
-  const { code, page, groups, canEdit, knownTags = [] } = props;
+export interface ListProps {
+  code: string;
+  page: TransactionsPage;
+  canEdit: boolean;
+}
+
+/** The rows as a card, grouped by day. Shared with the tag's own page. */
+export function MovementList(props: ListProps): Html {
+  return html`<section class="card moviments-llista">
+    <table class="tbl taula-moviments" aria-label="Moviments">
+      <tbody>
+        ${rowsByDay(props)}
+      </tbody>
+    </table>
+  </section>` as Html;
+}
+
+/** One header per calendar day, with its total, then the rows of that day. */
+function rowsByDay(props: ListProps): Html[] {
+  const { code, page, canEdit } = props;
   const rows: Html[] = [];
   let last = "";
-  const span = canEdit ? 6 : 5;
   for (const transaction of page.items) {
     if (transaction.bookingDate !== last) {
       last = transaction.bookingDate;
+      const total = page.dayTotals[last];
       rows.push(
-        html`<tr>
-          <td colspan="${span}" data-etiqueta="Dia">
-            ${DayHead({ label: dayHeader(transaction.bookingDate) })}
-          </td>
+        html`<tr class="day">
+          <th scope="colgroup" colspan="${canEdit ? 3 : 2}">${dayHeader(last)}</th>
+          <th class="r">${total === undefined ? "" : Amount(total)}</th>
         </tr>` as Html,
       );
     }
-    rows.push(Row({ code, transaction, groups, canEdit, knownTags }));
+    rows.push(Row({ code, transaction, canEdit }));
   }
   return rows;
 }
 
-export function Table({
-  code,
-  page,
-  groups,
-  filters,
-  canEdit,
-  knownTags = [],
-}: TableProps): Html {
-  // `taula-carregant` is not decoration: it is the hook that makes the bulk
-  // bar's `hx-indicator` dim the rows while the request is in flight. The
-  // stylesheet had it and nobody was setting it.
+/** The count and the sum of everything the filters match, not only of this page. */
+function Summary({ code, page, filters, canEdit }: TableProps): Html {
   // The download lives inside the swapped piece so it follows the filters:
   // what you download is what you are looking at. All pages, not this one.
-  const download =
-    page.total > 0
-      ? html`<p class="descarregues-linia">
-          <a
-            class="boto boto-discret"
-            href="/e/${code}/moviments/moviments.csv${transactionFiltersToQuery({
-              ...filters,
-              pagina: 0,
-            })}"
-          >
-            Descarrega en CSV
-          </a>
-        </p>`
-      : "";
-
-  return html`<div id="taula-moviments" class="taula-carregant">
-    ${download}
-    ${DataTable({
-      // `taula-fitxes`: below 40rem each row is drawn as a card instead of a
-      // row. The name of each column comes from the cell's `data-etiqueta`,
-      // below.
-      cssClass: "taula-moviments taula-fitxes",
-      before: canEdit ? BulkBar({ code, groups, filters }) : "",
-      columns: html`${
-        canEdit
-          ? html`<th class="tria">
-            <input
-              type="checkbox"
-              aria-label="Tria'ls tots"
-              onclick="document.querySelectorAll('#taula-moviments input[name=moviment]').forEach(function(c){c.checked=this.checked}.bind(this))"
-            />
-          </th>`
+  const query = transactionFiltersToQuery({ ...filters, pagina: 0 });
+  return html`<div class="moviments-resum">
+    ${
+      canEdit && page.items.length > 0
+        ? html`<label class="check t-small">
+          <input
+            type="checkbox"
+            data-tots
+            onclick="document.querySelectorAll('#taula-moviments input[name=moviment]').forEach(function(c){c.checked=this.checked}.bind(this))"
+          />
+          Tria'ls tots
+        </label>`
+        : html`<span></span>`
+    }
+    <span class="t-small t-muted">
+      <span class="num">${String(page.total)}</span> ${page.total === 1 ? "moviment" : "moviments"} ·
+      ${Amount(page.totalAmount)}
+      ${
+        page.total > 0
+          ? html` · <a href="/e/${code}/moviments/moviments.csv${query}">Descarrega en CSV</a>`
           : ""
       }
-        <th>Data</th>
-        <th>Concepte</th>
-        <th>Comerç</th>
-        <th>Categoria</th>
-        <th class="dreta">Import</th>` as Html,
-      rows: rowsByDay({ code, page, groups, filters, canEdit, knownTags }),
-      empty: "Cap moviment encaixa amb aquests filtres.",
-      footer: Pagination({
-        page,
-        steps: Steps({ code, filters, total: page.total }),
-        summary: html` · suma ${money(page.totalAmount)}` as Html,
-      }),
-    })}
+    </span>
   </div>` as Html;
+}
+
+export function Table(props: TableProps): Html {
+  const { code, page, groups, filters, canEdit } = props;
+
+  // `taula-carregant` is not decoration: it is the hook that makes the bulk
+  // bar's `hx-indicator` dim the rows while the request is in flight.
+  return html`<div id="taula-moviments" class="taula-carregant">
+    ${Summary(props)}
+    ${
+      page.items.length === 0
+        ? EmptyState({ title: "Cap moviment encaixa amb aquests filtres." })
+        : MovementList(props)
+    }
+    ${
+      page.total > page.limit
+        ? Pagination({ page, steps: Steps({ code, filters, total: page.total }) })
+        : ""
+    }
+    ${canEdit && page.items.length > 0 ? SelectionBar({ code, groups, filters }) : ""}
+  </div>` as Html;
+}
+
+/** "3 seleccionats · −42,00 €", drawn by the server so the sum is never a float. */
+export function SelectionLabel({ count, total }: { count: number; total: string }): Html {
+  return html`<strong class="num">${String(count)}</strong> ${
+    count === 1 ? "seleccionat" : "seleccionats"
+  } · ${Amount(total)}` as Html;
 }
 
 /**
  * The bulk selection bar.
  *
- * Only visible when some checkbox is ticked (`:has` in the CSS). The «select
- * all» checkbox lives in the table header, always visible.
+ * Only visible when some checkbox is ticked (`:has` in the CSS).
  *
- * In the React application the selection was a list in the browser's memory,
- * and it survived filter and page changes: you could tick rows, paginate and
- * apply the category to transactions that were no longer visible. Here the
- * selection is the form's checkboxes and nothing else, so what gets applied
- * is always what is on screen.
+ * The selection is the form's checkboxes and nothing else, so what gets
+ * applied is always what is on screen.
  */
-function BulkBar({
+function SelectionBar({
   code,
   groups,
   filters,
@@ -200,54 +228,63 @@ function BulkBar({
   // first unfiltered page and the address bar would say something else.
   const query = transactionFiltersToQuery(filters);
   return html`<div class="barra-bloc">
-    ${Select({
-      name: "category_id",
-      id: "bloc-categoria",
-      tag: "Posa'ls la categoria",
-      groups,
-      empty: "— tria una categoria —",
+    ${BulkBar({
+      label: html`<span
+        id="seleccio"
+        aria-live="polite"
+        hx-get="/e/${code}/moviments/fragment/seleccio"
+        hx-trigger="change from:#taula-moviments delay:50ms"
+        hx-include="#taula-moviments input[name='moviment']:checked"
+        hx-swap="innerHTML"
+      ></span>`,
+      children: html`${Select({
+        name: "category_id",
+        id: "bloc-categoria",
+        tag: "Categoria",
+        groups,
+        empty: "— tria una categoria —",
+      })}
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          hx-post="/e/${code}/moviments/bloc${query}"
+          hx-target="#taula-moviments"
+          hx-swap="outerHTML"
+          hx-include="#bloc-categoria, #taula-moviments input[name='moviment']:checked"
+          hx-indicator="#taula-moviments, this"
+          hx-disabled-elt="this"
+        >
+          ${Spinner()} Aplica-la
+        </button>
+        <div class="field">
+          <label class="label" for="bloc-etiqueta">Etiqueta</label>
+          <input
+            class="input"
+            type="text"
+            name="etiqueta_bloc"
+            id="bloc-etiqueta"
+            list="etiquetes-espai"
+            maxlength="40"
+            autocomplete="off"
+            placeholder="casament…"
+          />
+        </div>
+        <button
+          type="button"
+          class="btn btn-sm"
+          hx-post="/e/${code}/moviments/bloc/etiquetes${query}"
+          hx-target="#taula-moviments"
+          hx-swap="outerHTML"
+          hx-include="#bloc-etiqueta, #taula-moviments input[name='moviment']:checked"
+          hx-indicator="#taula-moviments"
+        >
+          Posa l'etiqueta
+        </button>` as Html,
     })}
-
-    <button
-      type="button"
-      class="boto"
-      hx-post="/e/${code}/moviments/bloc${query}"
-      hx-target="#taula-moviments"
-      hx-swap="outerHTML"
-      hx-include="#bloc-categoria, #taula-moviments input[name='moviment']:checked"
-      hx-indicator="#taula-moviments, this"
-      hx-disabled-elt="this"
-    >
-      ${Spinner()} Aplica-la als triats
-    </button>
-
-    <label class="camp camp-linia camp-estret">
-      <span class="camp-etiqueta">Etiqueta</span>
-      <input
-        type="text"
-        name="etiqueta_bloc"
-        id="bloc-etiqueta"
-        list="etiquetes-espai"
-        maxlength="40"
-        autocomplete="off"
-        placeholder="casament…"
-      />
-    </label>
-    <button
-      type="button"
-      class="boto boto-discret"
-      hx-post="/e/${code}/moviments/bloc/etiquetes${query}"
-      hx-target="#taula-moviments"
-      hx-swap="outerHTML"
-      hx-include="#bloc-etiqueta, #taula-moviments input[name='moviment']:checked"
-      hx-indicator="#taula-moviments"
-    >
-      Posa l'etiqueta als triats
-    </button>
   </div>` as Html;
 }
 
-function TagDatalist(tags: string[]): Html {
+export function TagDatalist(tags: string[]): Html {
   if (tags.length === 0) return html`` as Html;
   return html`<datalist id="etiquetes-espai">
     ${tags.map((t) => html`<option value="${t}"></option>`)}
@@ -296,54 +333,42 @@ function Steps({
 export interface RowProps {
   code: string;
   transaction: TransactionView;
-  groups: CategoryGroup[];
   canEdit: boolean;
-  knownTags?: string[];
 }
 
-function CategoryCell({ code, transaction, canEdit }: Omit<RowProps, "groups">): Html {
-  const origin = Origin[transaction.categorySource];
-  const chip = transaction.categoryName
+function Chip(transaction: TransactionView): Html {
+  return transaction.categoryName
     ? CategoryChip({
         name: transaction.categoryName,
         state: transaction.categorySource === "llm" ? "suggested" : "picked",
         icon: transaction.categorySource === "llm" ? "bulb" : undefined,
       })
     : CategoryChip({ name: "Sense categoria", state: "empty" });
-  const comerç = transaction.merchantName ?? "";
-
-  return html`
-    ${
-      canEdit
-        ? html`<button
-            type="button"
-            class="menu-obre"
-            data-obre-menu
-            data-origen="moviment"
-            data-codi="${code}"
-            data-moviment="${String(transaction.id)}"
-            data-comerc="${comerç}"
-            data-categoria="${transaction.categoryId == null ? "" : String(transaction.categoryId)}"
-            data-recorda="0"
-            data-nota-si="S'aplica també als pendents sense categoria i als que arribin d'aquest comerç, dins d'aquest espai."
-            data-nota-no="Sense marcar, només canvia aquest moviment."
-          >
-            ${chip}
-          </button>`
-        : chip
-    }
-    <span class="origen etiqueta etiqueta-suau" title="${origin.title}">${origin.text}</span>
-    ${
-      transaction.needsReview
-        ? html`<span class="etiqueta" title="Cal que algu ho confirmi">per revisar</span>`
-        : ""
-    }
-  ` as Html;
 }
 
-export function Row({ code, transaction, canEdit, knownTags = [] }: RowProps): Html {
-  const base = `/e/${code}/moviments/${transaction.id}`;
-  const negative = transaction.amount.startsWith("-");
+function CategoryCell({ code, transaction, canEdit }: RowProps): Html {
+  if (!canEdit) return Chip(transaction);
+  return html`<button
+    type="button"
+    class="menu-obre"
+    title="${Origin[transaction.categorySource].title}"
+    data-obre-menu
+    data-origen="moviment"
+    data-codi="${code}"
+    data-moviment="${String(transaction.id)}"
+    data-comerc="${transaction.merchantName ?? ""}"
+    data-categoria="${transaction.categoryId == null ? "" : String(transaction.categoryId)}"
+    data-recorda="0"
+    data-nota-si="S'aplica també als pendents sense categoria i als que arribin d'aquest comerç, dins d'aquest espai."
+    data-nota-no="Sense marcar, només canvia aquest moviment."
+  >
+    ${Chip(transaction)}
+  </button>` as Html;
+}
+
+export function Row({ code, transaction, canEdit }: RowProps): Html {
+  const title = titleOf(transaction);
+  const secondary = bankText(transaction);
 
   return html`<tr
     id="moviment-${transaction.id}"
@@ -351,286 +376,57 @@ export function Row({ code, transaction, canEdit, knownTags = [] }: RowProps): H
   >
     ${
       canEdit
-        ? html`<td class="tria" data-etiqueta="Tria">
+        ? html`<td class="tria">
           <input
             type="checkbox"
             name="moviment"
             value="${transaction.id}"
-            aria-label="Tria el moviment de ${transaction.description}"
+            aria-label="Tria el moviment de ${title}"
           />
         </td>`
         : ""
     }
-
-    <td class="data" data-etiqueta="Data">
-      ${
-        canEdit
-          ? html`<button
+    <td class="mv-qui">
+      <div class="m">
+        <span class="av">${initialOf(title)}</span>
+        <div class="m-body">
+          <button
             type="button"
-            class="data-banc"
-            title="Canvia el mes en què compta als informes"
-            hx-get="${base}/fragment/data-comptabilitat"
-            hx-target="#moviment-${transaction.id}"
-            hx-swap="outerHTML"
+            class="m-name m-obre"
+            title="${transaction.descriptionHint ?? title}"
+            hx-get="/e/${code}/moviments/${transaction.id}/fragment/detall"
+            hx-target="#detall"
+            hx-swap="innerHTML"
           >
-            <time datetime="${transaction.bookingDate}">
-              ${shortDate(transaction.bookingDate)}
-            </time>
-          </button>`
-          : html`<time datetime="${transaction.bookingDate}">
-            ${shortDate(transaction.bookingDate)}
-          </time>`
-      }
-      ${
-        transaction.reportingDate !== transaction.bookingDate
-          ? html`<small
-            class="text-suau"
-            title="Als informes compta el ${shortDate(transaction.reportingDate)}"
-            >compta:
-            ${shortDate(transaction.reportingDate)}</small
-          >`
-          : ""
-      }
-      ${
-        transaction.status === "pending"
-          ? html`<span class="etiqueta etiqueta-suau" title="Encara no es definitiu">pendent</span>`
-          : ""
-      }
-    </td>
-
-    <td class="cel-concepte" data-etiqueta="Concepte">
-      <div class="concepte-linia">
-        ${
-          canEdit
-            ? html`<button
-              type="button"
-              class="concepte"
-              title="${transaction.descriptionHint ?? "Canvia com es veu aquest concepte"}"
-              hx-get="${base}/fragment/concepte"
-              hx-target="#moviment-${transaction.id}"
-              hx-swap="outerHTML"
-            >
-              ${transaction.description}
-            </button>`
-            : html`<span>${transaction.description}</span>`
-        }
-        ${CardChip({ last4: transaction.last4 })}
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm"
-          hx-get="${base}/fragment/detall"
-          hx-target="#detall"
-          hx-swap="innerHTML"
-        >
-          Detall
-        </button>
-        ${
-          transaction.transferGroupId
-            ? html`<span class="etiqueta etiqueta-suau" title="Traspas entre comptes propis"
-              >traspas</span
-            >`
-            : transaction.operationType === "transferencia"
-              ? html`<span class="etiqueta etiqueta-suau" title="Transferencia bancaria"
-                >transferència</span
-              >`
+            ${title}
+          </button>
+          <span class="m-meta">
+            ${
+              transaction.last4
+                ? CardMeta({ last4: transaction.last4 })
+                : (transaction.accountName ?? "")
+            }
+            ${Flags({ code, transaction })}
+            ${secondary ? html`<span class="m-banc">${secondary}</span>` : ""}
+          </span>
+          ${
+            transaction.tags.length > 0 || transaction.notes
+              ? html`<span class="m-extra">
+                ${transaction.tags.map((t) => TagLink(code, t))}
+                ${transaction.notes ? html`<span class="t-caption">${transaction.notes}</span>` : ""}
+              </span>`
               : ""
-        }
-        ${
-          transaction.seriesId !== null
-            ? html`<a
-              class="etiqueta"
-              href="/e/${code}/previsio/recurrents"
-              title="${transaction.seriesLabel ?? "Serie recurrent"}"
-              >recurrent</a
-            >`
-            : ""
-        }
-        ${TransactionTags({
-          code,
-          transaction,
-          canEdit,
-          knownTags,
-        })}
+          }
+        </div>
       </div>
-      ${transaction.notes ? html`<small class="text-suau nota">${transaction.notes}</small>` : ""}
     </td>
-
-    <td class="cel-comerc" data-etiqueta="Comerç">
-      ${transaction.merchantName ?? html`<span class="text-suau">—</span>`}
-    </td>
-
-    <td class="cel-categoria" data-etiqueta="Categoria">
-      ${CategoryCell({ code, transaction, canEdit })}
-    </td>
-
-    <td class="dreta ${negative ? "negatiu" : "positiu"}" data-etiqueta="Import">
-      ${money(transaction.amount)}
-    </td>
+    <td class="mv-categoria">${CategoryCell({ code, transaction, canEdit })}</td>
+    <td class="r mv-import">${Amount(transaction.amount)}</td>
   </tr>` as Html;
 }
 
-/**
- * Inline tag chips next to the concept.
- *
- * Each add form belongs to its own row and does **not** share fields with the
- * bulk bar: otherwise HTMX would send everything and the last field would
- * shadow the first.
- */
-function TransactionTags({
-  code,
-  transaction,
-  canEdit,
-}: {
-  code: string;
-  transaction: TransactionView;
-  canEdit: boolean;
-  knownTags: string[];
-}): Html {
-  const base = `/e/${code}/moviments/${transaction.id}`;
-  const chips = transaction.tags.map((t) => {
-    const href = `/e/${code}/etiquetes/${encodeURIComponent(t)}`;
-    if (!canEdit) {
-      return html`<a class="etiqueta etiqueta-dada" href="${href}">${t}</a>`;
-    }
-    return html`<form
-      class="xapa-etiqueta"
-      hx-post="${base}/etiquetes/treure"
-      hx-target="#moviment-${transaction.id}"
-      hx-swap="outerHTML"
-    >
-      <a class="etiqueta etiqueta-dada" href="${href}">${t}</a>
-      <input type="hidden" name="etiqueta" value="${t}" />
-      <button
-        type="submit"
-        class="boto-xapa"
-        aria-label="Treu l'etiqueta ${t}"
-        title="Treu l'etiqueta"
-      >
-        ×
-      </button>
-    </form>`;
-  });
-
-  const add = canEdit
-    ? html`<form
-        class="alta-etiqueta"
-        hx-post="${base}/etiquetes"
-        hx-target="#moviment-${transaction.id}"
-        hx-swap="outerHTML"
-      >
-        <label class="visualment-ocult" for="nova-etiqueta-${transaction.id}">
-          Afegeix una etiqueta
-        </label>
-        <input
-          type="text"
-          name="nova_etiqueta"
-          id="nova-etiqueta-${transaction.id}"
-          list="etiquetes-espai"
-          maxlength="40"
-          autocomplete="off"
-          placeholder="+"
-          aria-label="Afegeix una etiqueta a ${transaction.description}"
-        />
-      </form>`
-    : "";
-
-  if (chips.length === 0 && !canEdit) return html`` as Html;
-
-  return html`<span class="etiquetes-moviment">${chips}${add}</span>` as Html;
-}
-
-/** The row turned into a field for typing an alias. */
-export function ConceptRow({
-  code,
-  transaction,
-}: {
-  code: string;
-  transaction: TransactionView;
-}): Html {
-  return html`<tr id="moviment-${transaction.id}" class="editant">
-    <td colspan="7">
-      <form
-        class="linia"
-        hx-post="/e/${code}/moviments/${transaction.id}/concepte"
-        hx-target="#moviment-${transaction.id}"
-        hx-swap="outerHTML"
-      >
-        <label class="camp camp-linia">
-          <span class="camp-etiqueta">Com vols que es vegi</span>
-          <input
-            type="text"
-            name="display_description"
-            value="${transaction.isMasked ? transaction.description : ""}"
-            maxlength="200"
-            placeholder="${transaction.description}"
-            title="${transaction.descriptionHint ?? ""}"
-            autofocus
-          />
-          <small class="camp-ajuda">
-            Si hi poses un text, amaga el concepte del banc i el comerç, i el
-            moviment deixa de trobar-se cercant-los. Deixa-ho buit per tornar-ho
-            a ensenyar.
-          </small>
-        </label>
-        <button type="submit" class="boto">Desa</button>
-        <button
-          type="button"
-          class="boto boto-discret"
-          hx-get="/e/${code}/moviments/${transaction.id}/fragment/fila"
-          hx-target="#moviment-${transaction.id}"
-          hx-swap="outerHTML"
-        >
-          Cancel·la
-        </button>
-      </form>
-    </td>
-  </tr>` as Html;
-}
-
-/** The row turned into a field for the accounting date used in reports. */
-export function ReportingDateRow({
-  code,
-  transaction,
-}: {
-  code: string;
-  transaction: TransactionView;
-}): Html {
-  const bank = shortDate(transaction.bookingDate);
-  return html`<tr id="moviment-${transaction.id}" class="editant">
-    <td colspan="7">
-      <form
-        class="linia"
-        hx-post="/e/${code}/moviments/${transaction.id}/data-comptabilitat"
-        hx-target="#moviment-${transaction.id}"
-        hx-swap="outerHTML"
-      >
-        <label class="camp camp-linia">
-          <span class="camp-etiqueta">Data als informes</span>
-          <input
-            type="date"
-            name="data_comptabilitat"
-            value="${transaction.reportingDate}"
-            autofocus
-          />
-          <small class="camp-ajuda">
-            Al banc va entrar el ${bank}. Aquesta data és la que fan servir els
-            informes i els gràfics. Deixa-ho buit per tornar a la regla
-            automàtica (la nòmina dels dies 28–31 compta el mes següent).
-          </small>
-        </label>
-        <button type="submit" class="boto">Desa</button>
-        <button
-          type="button"
-          class="boto boto-discret"
-          hx-get="/e/${code}/moviments/${transaction.id}/fragment/fila"
-          hx-target="#moviment-${transaction.id}"
-          hx-swap="outerHTML"
-        >
-          Cancel·la
-        </button>
-      </form>
-    </td>
-  </tr>` as Html;
+function TagLink(code: string, tag: string): Html {
+  return html`<a class="tag" href="/e/${code}/etiquetes/${encodeURIComponent(tag)}">${tag}</a>` as Html;
 }
 
 /** Multiple selector of cards (last 4 digits) used on the account. */
@@ -1216,35 +1012,137 @@ export function CategoryMenu(props: {
   </dialog>` as Html;
 }
 
-/** The side panel for one movement. Not a page. */
-export function Detail({
-  code,
-  transaction,
-}: {
+export const DetailPlaceholder = (): Html =>
+  html`<p class="page-sub">Tria un moviment per veure'n el detall.</p>` as Html;
+
+/** What a refused form of the panel puts back, with what the person typed. */
+export interface DetailErrors {
+  alias?: { value: string; message: string };
+  date?: { value: string; message: string };
+  tag?: { value: string; message: string };
+}
+
+export interface DetailProps {
   code: string;
   transaction: TransactionView;
-}): Html {
+  canEdit: boolean;
+  errors?: DetailErrors;
+}
+
+function fieldError(message: string | undefined): Html | "" {
+  return message ? (html`<p class="help is-invalid" role="alert">${message}</p>` as Html) : "";
+}
+
+/** The side panel for one movement. Not a page. */
+export function Detail({ code, transaction, canEdit, errors = {} }: DetailProps): Html {
+  const title = titleOf(transaction);
+  const base = `/e/${code}/moviments/${transaction.id}`;
+  // Every form of the panel swaps the row and asks for the panel back.
+  const form = (action: string) =>
+    raw(
+      `hx-post="${base}/${action}" hx-target="#moviment-${transaction.id}" hx-swap="outerHTML" hx-disabled-elt="find button"`,
+    );
+  const panel = raw('<input type="hidden" name="detall" value="1" />');
+
   return html`<div class="detall-cos">
-    ${Merchant({
-      title: transaction.description,
-      meta: transaction.accountName ?? "",
-    })}
-    <p>${Amount(transaction.amount)}</p>
+    <div class="detall-cap">
+      ${Merchant({ title, meta: transaction.accountName ?? "" })}
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm btn-icon"
+        aria-label="Tanca el detall"
+        onclick="document.getElementById('detall').replaceChildren()"
+      >
+        ${Icon("x", "sm")}
+      </button>
+    </div>
+    <p class="t-kpi">${Amount(transaction.amount)}</p>
+    <p class="t-caption">
+      ${dayHeader(transaction.bookingDate)}${
+        transaction.last4 ? html` · ${CardMeta({ last4: transaction.last4 })}` : ""
+      }
+    </p>
+    <p>${Chip(transaction)} <span class="t-caption">${Origin[transaction.categorySource].text}</span></p>
+    <p class="detall-marques">${Flags({ code, transaction })}</p>
     ${
-      transaction.categoryName
-        ? CategoryChip({
-            name: transaction.categoryName,
-            state: transaction.categorySource === "llm" ? "suggested" : undefined,
-            icon: transaction.categorySource === "llm" ? "bulb" : undefined,
-          })
-        : CategoryChip({ name: "Sense categoria", state: "empty" })
-    }
-    ${
-      transaction.descriptionHint
-        ? html`<p class="t-caption">${transaction.descriptionHint}</p>`
+      bankText(transaction) || transaction.descriptionHint
+        ? html`<p class="t-caption">${transaction.descriptionHint ?? transaction.description}</p>`
         : ""
     }
-    <p class="t-caption">${shortDate(transaction.bookingDate)}</p>
-    <p><a href="/e/${code}/moviments">Tanca</a></p>
+    ${transaction.notes ? html`<p class="t-small">${transaction.notes}</p>` : ""}
+    ${
+      canEdit
+        ? html`<form class="detall-bloc" ${form("concepte")}>
+            ${panel}
+            <label class="label" for="detall-alias">Com vols que es vegi</label>
+            <input
+              class="input"
+              id="detall-alias"
+              type="text"
+              name="display_description"
+              value="${errors.alias?.value ?? (transaction.isMasked ? transaction.description : "")}"
+              maxlength="200"
+              placeholder="${transaction.description}"
+            />
+            <p class="help">
+              Si hi poses un text, amaga el concepte del banc i el comerç, i el moviment
+              deixa de trobar-se cercant-los. Deixa-ho buit per tornar-ho a ensenyar.
+            </p>
+            ${fieldError(errors.alias?.message)}
+            <button type="submit" class="btn btn-sm">Desa el nom</button>
+          </form>
+          <form class="detall-bloc" ${form("data-comptabilitat")}>
+            ${panel}
+            <label class="label" for="detall-data">Data als informes</label>
+            <input
+              class="input"
+              id="detall-data"
+              type="date"
+              name="data_comptabilitat"
+              value="${errors.date?.value ?? transaction.reportingDate}"
+            />
+            <p class="help">
+              Data del banc: ${shortDate(transaction.bookingDate)} Deixa-ho buit per tornar a la
+              regla automàtica (la nòmina dels dies 28–31 compta el mes següent).
+            </p>
+            ${fieldError(errors.date?.message)}
+            <button type="submit" class="btn btn-sm">Desa la data</button>
+          </form>
+          <div class="detall-bloc">
+            <span class="label">Etiquetes</span>
+            <span class="detall-etiquetes">
+              ${transaction.tags.map(
+                (t) => html`<form class="detall-etiqueta" ${form("etiquetes/treure")}>
+                  ${panel}
+                  ${TagLink(code, t)}
+                  <input type="hidden" name="etiqueta" value="${t}" />
+                  <button
+                    type="submit"
+                    class="btn btn-ghost btn-sm btn-icon"
+                    aria-label="Treu l'etiqueta ${t}"
+                  >
+                    ${Icon("x", "xs")}
+                  </button>
+                </form>`,
+              )}
+            </span>
+            <form class="detall-afegeix" ${form("etiquetes")}>
+              ${panel}
+              <input
+                class="input"
+                type="text"
+                name="nova_etiqueta"
+                list="etiquetes-espai"
+                maxlength="40"
+                autocomplete="off"
+                value="${errors.tag?.value ?? ""}"
+                aria-label="Afegeix una etiqueta"
+              />
+              <button type="submit" class="btn btn-sm">Afegeix</button>
+            </form>
+            ${fieldError(errors.tag?.message)}
+          </div>`
+        : html`<p class="detall-etiquetes">${transaction.tags.map((t) => TagLink(code, t))}</p>`
+    }
   </div>` as Html;
 }

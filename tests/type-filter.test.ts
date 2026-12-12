@@ -340,7 +340,7 @@ describe("transactions route with a type filter", () => {
     expect(pageHtml).toContain("filtre-tipus");
     expect(pageHtml).toContain('name="tipus"');
     expect(htmlFrag).toContain("Maria Lopez");
-    expect(htmlFrag).toContain("transferència");
+    expect(htmlFrag).toContain("Transferència</span>");
     expect(htmlFrag).not.toContain("Mercadona");
     expect(frag.headers.get("HX-Push-Url")).toContain("tipus=transferencia");
     expect(pageHtml).not.toBe(htmlFrag);

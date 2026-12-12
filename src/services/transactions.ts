@@ -415,6 +415,8 @@ export interface TransactionsPage {
   total: number;
   /** Sum of the transactions matching the filters, not just of the page. */
   totalAmount: MoneyString;
+  /** For each day on this page, the sum of that whole day under the same filters. */
+  dayTotals: Record<string, MoneyString>;
   limit: number;
   offset: number;
 }
@@ -443,13 +445,70 @@ export async function listTransactions(
     .limit(filters.limit)
     .offset(filters.offset);
 
+  // Over the whole day, so a day cut by pagination keeps its real total.
+  const days = [...new Set(rows.map((r) => r.bookingDate))];
+  const perDay =
+    days.length === 0
+      ? []
+      : await db
+          .select({ day: transactions.bookingDate, total: sum(transactions.amount) })
+          .from(transactions)
+          .where(and(on, inArray(transactions.bookingDate, days)))
+          .groupBy(transactions.bookingDate);
+
   return {
     items: rows.map(transactionView),
+    dayTotals: Object.fromEntries(perDay.map((r) => [r.day, r.total ?? "0.00"])),
     total: summary?.n ?? 0,
     totalAmount: summary?.total ?? "0.00",
     limit: filters.limit,
     offset: filters.offset,
   };
+}
+
+/** How many of these movements are in the workspace, and what they add up to. */
+export async function selectionTotal(
+  ledgerId: number,
+  ids: number[],
+): Promise<{ count: number; total: MoneyString }> {
+  if (ids.length === 0) return { count: 0, total: "0.00" };
+  const [row] = await db
+    .select({ n: count(), total: sum(transactions.amount) })
+    .from(transactions)
+    .where(and(eq(transactions.ledgerId, ledgerId), inArray(transactions.id, ids)));
+  return { count: row?.n ?? 0, total: row?.total ?? "0.00" };
+}
+
+/** The counts on the Tots and Transferències tabs: each is what its tab lists. */
+export async function tabCounts(ledgerId: number): Promise<{ all: number; transfers: number }> {
+  const base: TransactionsFilters = {
+    accountId: null,
+    dateFrom: null,
+    dateTo: null,
+    categoryIds: [],
+    merchantId: null,
+    search: "",
+    tag: "",
+    operationType: [],
+    cards: [],
+    onlyReview: false,
+    onlyUnclassified: false,
+    includeTransfers: false,
+    limit: 0,
+    offset: 0,
+  };
+  const howMany = async (filters: TransactionsFilters) => {
+    const [row] = await db
+      .select({ n: count() })
+      .from(transactions)
+      .where(conditions(ledgerId, filters));
+    return row?.n ?? 0;
+  };
+  const [all, transfers] = await Promise.all([
+    howMany(base),
+    howMany({ ...base, operationType: ["transferencia"], includeTransfers: true }),
+  ]);
+  return { all, transfers };
 }
 
 /**

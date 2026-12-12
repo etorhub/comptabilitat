@@ -1,6 +1,6 @@
 # 09. Moviments rows
 
-Status: ready
+Status: done
 Depends: 02
 Touches: src/routes/transactions/
 Screen: Moviments
@@ -9,15 +9,17 @@ Artboard: `reference/desktop/Moviments.dc.html`, the list. Story: `SCREENS.md` �
 
 ## Do
 
-Tabs: Tots (count), Per revisar (count), Transferències (count). The Transferències tab shows its count and does not open a view (task 41). One row per movement: initial, clean merchant name, account or card last four, Recurrent and Transferència as badges rather than tags, the category control, the amount. The raw bank text shows only when it differs from the clean name, and never as the title. Rows are grouped by day, with the day's total in the heading. A summary line states the count and the sum of the rows. The existing multi-select uses `BulkBar` ("3 seleccionats", total, Categoria) and floats on `--surface-overlay`. A selected row is `--primary-soft` with a 3 px `--primary-mark` bar. Tags and notes stay off the row until hover. Drop `legacy` on this page so the selected-row colours are visible in dark. Other pages keep it.
+Tabs: Tots (count), Per revisar (count), Transferències (count). The Transferències tab shows its count and keeps the filtered list it already opens; the designed view is task 41. A tab with nothing to count shows no number. One row per movement: initial, clean merchant name, account or card last four, Recurrent and Transferència as badges rather than tags, the category control, the amount. The raw bank text shows only when it differs from the clean name, and never as the title. Rows are grouped by day, with the day's total in the heading. A summary line states the count and the sum of the rows. The existing multi-select uses `BulkBar` ("3 seleccionats", total, Categoria) and floats on `--surface-overlay`. A selected row is `--primary-soft` with a 3 px `--primary-mark` bar. Tags and notes stay off the row until hover. Drop `legacy` on this page so the selected-row colours are visible in dark. Other pages keep it.
+
+Decided on 2026-12-12: no control is lost. Renaming the bank text, the reporting date and adding or removing tags moved from the row to the detail panel.
 
 ## Do not
 
-Do not build the Transferències view (task 41) or the split dialog (task 42). Do not remove the category menu from task 02; task 12 turns it into a chip. Do not rebuild the filters (task 10) or the detail panel (task 11).
+Do not build the designed Transferències view (task 41) or the split dialog (task 42). Do not remove the category menu from task 02; task 12 turns it into a chip. Do not rebuild the filters (task 10) or the detail panel (task 11).
 
 ## Done when
 
-- Tots, Per revisar and Transferències are tabs with counts. Transferències does not open a view.
+- Tots, Per revisar and Transferències are tabs with counts. Transferències opens the same list, filtered.
 - The bank text is secondary, and only when it differs from the clean name.
 - Day totals are right, and the summary equals the sum of the rows.
 - Recurrent and Transferència are badges, distinct from tags.

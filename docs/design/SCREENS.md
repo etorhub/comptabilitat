@@ -72,7 +72,7 @@ Tasks, in order: [`03-review-one-merchant.md`](tasks/03-review-one-merchant.md),
 - Wide screens: a detail panel (`hx-get`), with merchant, date, account and amount; Categoria, Etiquetes ("Afegeix"), Nota; the rule in words ("Tots els moviments d'Amazon EU SARL van a Electrònica, en aquest espai." · "Canvia la regla"); the bank's own data (Concepte, masked IBAN); and three actions: "Divideix en parts", "És una transferència entre comptes", "Deixa'l fora dels informes".
 - Multi-select uses `BulkBar` from the design system ("3 seleccionats", total, Categoria). It isn't drawn on this board.
 
-Tasks: [`09-moviments-rows.md`](tasks/09-moviments-rows.md), [`10-moviments-filters.md`](tasks/10-moviments-filters.md), [`11-moviments-detail.md`](tasks/11-moviments-detail.md), [`12-moviments-chip.md`](tasks/12-moviments-chip.md). Not designed, do not build: the Transferències view ([`41-moviments-transfers-view.md`](tasks/41-moviments-transfers-view.md)) and "Divideix en parts" ([`42-split-dialog.md`](tasks/42-split-dialog.md)).
+Tasks: [`09-moviments-rows.md`](tasks/09-moviments-rows.md), [`10-moviments-filters.md`](tasks/10-moviments-filters.md), [`11-moviments-detail.md`](tasks/11-moviments-detail.md), [`12-moviments-chip.md`](tasks/12-moviments-chip.md). Not designed, do not build: the Transferències view ([`41-moviments-transfers-view.md`](tasks/41-moviments-transfers-view.md)) and "Divideix en parts" ([`42-split-dialog.md`](tasks/42-split-dialog.md)). Waiting on a rule: marking a transfer by hand ([`45-mark-a-transfer.md`](tasks/45-mark-a-transfer.md)).
 
 ## 3. Previsió and Recurrents
 

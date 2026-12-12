@@ -431,3 +431,14 @@ describe("tag routes", () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe("removing a tag from a movement", () => {
+  test("takes the field the remove form sends", async () => {
+    await addTag(transactionPersonal, personalId, "casament");
+    const res = await send(`/e/personal/moviments/${transactionPersonal}/etiquetes/treure`, {
+      etiqueta: "casament",
+    });
+    expect(res.status).toBe(200);
+    expect(await listTags(personalId)).toEqual([]);
+  });
+});

@@ -56,6 +56,11 @@ export const OOB_TARGETS = {
     when: "a transaction is categorised",
     mode: "outerHTML",
   },
+  detall: {
+    owner: "routes/transactions",
+    when: "a movement is changed from its panel, or the list is redrawn",
+    mode: "innerHTML",
+  },
   "menu-categoria": {
     owner: "routes/transactions",
     when: "a category is created from the menu",

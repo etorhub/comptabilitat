@@ -258,7 +258,7 @@ export const bulkCategorizeSchema = z.object({
 
 /** Adding or removing a tag from the row. */
 export const tagMutationSchema = z.object({
-  tag: z
+  etiqueta: z
     .string({ error: "Cal un nom d'etiqueta" })
     .trim()
     .min(1, "Cal un nom d'etiqueta")
