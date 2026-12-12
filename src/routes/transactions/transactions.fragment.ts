@@ -830,8 +830,11 @@ export function ReviewRegion(props: ReviewRegionProps): Html {
             >
               <input type="hidden" name="fets" value="${String(fets)}" />
               <button type="submit" class="btn">
-                ${Icon("check", "sm")}Accepta les ${String(proposals)}
-                ${proposals === 1 ? "proposta" : "propostes"}
+                ${Icon("check", "sm")}${
+                  proposals === 1
+                    ? "Accepta la proposta"
+                    : `Accepta les ${String(proposals)} propostes`
+                }
               </button>
             </form>`
           : ""
