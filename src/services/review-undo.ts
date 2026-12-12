@@ -38,6 +38,9 @@ export interface TransactionSnap {
 }
 
 export interface UndoBody {
+  /** Who did it and where. Nobody else can undo it, from anywhere else. */
+  userId: number;
+  ledgerId: number;
   /** How many queue rows this action removed. Progress steps back by this. */
   groups: number;
   merchants: MerchantSnap[];
@@ -88,6 +91,8 @@ function isSealed(value: unknown): value is Sealed {
   const row = value as Record<string, unknown>;
   return (
     typeof row.exp === "number" &&
+    typeof row.userId === "number" &&
+    typeof row.ledgerId === "number" &&
     typeof row.groups === "number" &&
     Array.isArray(row.merchants) &&
     Array.isArray(row.transactions)

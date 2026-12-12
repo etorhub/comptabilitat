@@ -509,6 +509,13 @@ describe("accepting every proposal", () => {
     const token = await attributeOf(body, 'input[name="testimoni"]', "value");
     expect(token).toBeTruthy();
 
+    const elsewhere = await send("/e/calella/moviments/revisio/desfes", {
+      testimoni: token ?? "",
+      fets: "2",
+    });
+    expect(elsewhere.status).toBe(422);
+    expect((await readTx(pending.id)).categorySource).toBe("user");
+
     const undone = await send("/e/personal/moviments/revisio/desfes", {
       testimoni: token ?? "",
       fets: "2",

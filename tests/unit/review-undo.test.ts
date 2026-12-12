@@ -8,6 +8,8 @@ import { describe, expect, test } from "bun:test";
 import { openUndo, sealUndo, UNDO_MS, type UndoBody } from "../../src/services/review-undo.ts";
 
 const body: UndoBody = {
+  userId: 1,
+  ledgerId: 1,
   groups: 2,
   merchants: [
     {

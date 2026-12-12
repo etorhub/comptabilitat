@@ -634,7 +634,11 @@ transactionsRoutes.post("/revisio/accepta-propostes", requireEditor, async (c) =
 transactionsRoutes.post("/revisio/desfes", requireEditor, async (c) => {
   const parsed = undoReviewSchema.safeParse(await c.req.parseBody());
   if (!parsed.success) return toastOnly(c, "No es pot desfer aquesta acció", 422);
-  const outcome = await undoReview(parsed.data.testimoni);
+  const outcome = await undoReview(
+    parsed.data.testimoni,
+    currentUser(c).id,
+    currentWorkspace(c).id,
+  );
   const fets = Math.max(0, parsed.data.fets - outcome.groups);
   return reviewFragment(c, fets, toast("S'ha desfet", "success"));
 });

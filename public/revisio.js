@@ -425,6 +425,9 @@
   function onMenuKey(event, dialog) {
     var key = event.key;
     if (key === "Escape") return;
+    // A focused button or the parent list keeps its own Enter and arrows.
+    var tag = event.target && event.target.tagName;
+    if (tag === "SELECT" || (tag === "BUTTON" && key === "Enter")) return;
     if (key === "ArrowDown" || key === "ArrowUp") {
       event.preventDefault();
       var leaves = visibleLeaves(dialog);
@@ -437,8 +440,6 @@
       return;
     }
     if (key === "Enter") {
-      var target = event.target;
-      if (target && target.getAttribute && target.getAttribute("data-crea-nom")) return;
       event.preventDefault();
       var chosen = dialog.querySelector("[data-fulla].is-on");
       if (chosen && !chosen.hidden)

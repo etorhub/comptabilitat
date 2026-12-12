@@ -182,7 +182,16 @@ export async function acceptReview(input: AcceptInput): Promise<AcceptOutcome> {
     if (state.transactions.length === 0) {
       throw new NotFoundError("Aquest comerç no és a la cua");
     }
-    return { skipped, groups: 1, undoToken: sealUndo({ groups: 1, ...state }) };
+    return {
+      skipped,
+      groups: 1,
+      undoToken: sealUndo({
+        userId: input.userId,
+        ledgerId: input.ledgerId,
+        groups: 1,
+        ...state,
+      }),
+    };
   });
 }
 
@@ -219,11 +228,15 @@ export async function acceptProposals(
       if (state.transactions.length > before) groups += 1;
     }
     if (groups === 0) return { skipped: [], groups: 0, undoToken: null };
-    return { skipped: [], groups, undoToken: sealUndo({ groups, ...state }) };
+    return { skipped: [], groups, undoToken: sealUndo({ userId, ledgerId, groups, ...state }) };
   });
 }
 
-export async function undoReview(token: string): Promise<{ groups: number }> {
+export async function undoReview(
+  token: string,
+  userId: number,
+  ledgerId: number,
+): Promise<{ groups: number }> {
   const opened = openUndo(token);
   if (!opened.ok) {
     throw new AppError(
@@ -232,6 +245,9 @@ export async function undoReview(token: string): Promise<{ groups: number }> {
         : "No es pot desfer aquesta acció",
       422,
     );
+  }
+  if (opened.body.userId !== userId || opened.body.ledgerId !== ledgerId) {
+    throw new AppError("No es pot desfer aquesta acció", 422);
   }
   await db.transaction(async (tx) => {
     await restore(tx, opened.body);
