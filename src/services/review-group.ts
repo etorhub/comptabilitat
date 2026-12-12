@@ -89,6 +89,17 @@ export function willApply(count: number, espai: string): string {
   return `${head} ${pendents} i a tots els que arribin d'aquest comerç a ${espai}.`;
 }
 
+/** The same sentence once the other espais are ticked. */
+export function willApplyAlso(count: number, espai: string, others: string[]): string {
+  if (others.length === 0) return willApply(count, espai);
+  const last = others[others.length - 1] ?? "";
+  const rest = others.slice(0, -1).join(", ");
+  const names = rest === "" ? last : `${rest} i ${last}`;
+  const pendents =
+    count === 1 ? "al moviment pendent" : `als ${String(count)} moviments pendents`;
+  return `S'aplica ${pendents} de ${espai}, als pendents de ${names} i a tots els que arribin d'aquest comerç.`;
+}
+
 /** "Aplica-ho també a Personal i Calella". Empty when there is nowhere to apply it. */
 export function alsoLabel(names: string[]): string {
   if (names.length === 0) return "";

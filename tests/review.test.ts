@@ -483,6 +483,33 @@ describe("the category menu", () => {
   });
 });
 
+describe("Recorda-ho from a single row", () => {
+  test("covers the pending rows with no category, and rewrites none", async () => {
+    const shop = await merchant(personalId, "MERCADONA");
+    const supermercat = await category(personalId);
+    const restaurants = await category(personalId, "restauracio-restaurants");
+    const chosen = await movement({ merchantId: shop.id });
+    const waiting = await movement({ merchantId: shop.id, day: "2026-11-17" });
+    const proposed = await movement({
+      merchantId: shop.id,
+      day: "2026-11-18",
+      categoryId: restaurants.id,
+      categorySource: "merchant",
+    });
+
+    const res = await send(`/e/personal/moviments/${String(chosen.id)}/categoria`, {
+      category_id: String(supermercat.id),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("HX-Refresh")).toBe("true");
+
+    expect((await readTx(waiting.id)).categoryId).toBe(supermercat.id);
+    expect((await readTx(waiting.id)).needsReview).toBe(false);
+    expect((await readTx(proposed.id)).categoryId).toBe(restaurants.id);
+    expect((await readTx(proposed.id)).needsReview).toBe(true);
+  });
+});
+
 describe("accepting every proposal", () => {
   test("skips rows with no proposal, and Desfés restores until it expires", async () => {
     const withProposal = await merchant(personalId, "MERCADONA");

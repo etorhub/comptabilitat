@@ -334,6 +334,10 @@
     var focusedRow = row && row.classList.contains("is-focus");
     var nameField = document.getElementById("rv-nom");
     var also = document.querySelector("#si-acceptes input[name='tambe']");
+    if (focusedRow && also && also.checked) {
+      dialog.setAttribute("data-nota-si", row.getAttribute("data-abast-tambe") || "");
+      paintRemember(dialog);
+    }
     dialog.setAttribute(
       "data-nom-comerc",
       focusedRow && nameField ? nameField.value : row ? row.getAttribute("data-nom") || "" : "",
@@ -552,6 +556,15 @@
   });
 
   document.addEventListener("change", function (event) {
+    if (event.target && event.target.matches("#si-acceptes input[name='tambe']")) {
+      var row = focused();
+      var note = document.getElementById("si-acceptes-nota");
+      if (row && note && row.getAttribute("data-categoria")) {
+        note.textContent =
+          row.getAttribute(event.target.checked ? "data-abast-tambe" : "data-frase") || "";
+      }
+      return;
+    }
     var dialog = menu();
     if (!dialog || event.target !== dialog.querySelector("[data-recorda-marca]")) return;
     paintRemember(dialog);

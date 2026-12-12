@@ -320,7 +320,7 @@ async function rowResponse(
  *
  * This is a person's decision: it is stored with `category_source = 'user'`
  * and no merchant will touch it again. By default it is also remembered for
- * the merchant's future transactions; existing ones are never touched.
+ * the merchant, which also covers its pending rows that have no category.
  */
 transactionsRoutes.post("/:id/categoria", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
@@ -334,9 +334,11 @@ transactionsRoutes.post("/:id/categoria", requireEditor, async (c) => {
 
   const row = await transactionRow(id, workspace.id);
 
-  await categorizeTransaction(id, row, parsed.data.category_id, {
+  const { alsoApplied } = await categorizeTransaction(id, row, parsed.data.category_id, {
     rememberMerchant: parsed.data.recorda_comerc,
   });
+  // Other rows changed too, and only a reload knows the filters they sit under.
+  if (alsoApplied > 0) c.header("HX-Refresh", "true");
 
   return rowResponse(c, workspace.id, workspace.code, id);
 });
@@ -737,9 +739,10 @@ transactionsRoutes.post("/menu/crea", requireEditor, async (c) => {
 
   const id = parsed.data.moviment ?? 0;
   const row = await transactionRow(id, workspace.id);
-  await categorizeTransaction(id, row, created.id, {
+  const { alsoApplied } = await categorizeTransaction(id, row, created.id, {
     rememberMerchant: parsed.data.recorda_comerc,
   });
+  if (alsoApplied > 0) c.header("HX-Refresh", "true");
   return rowResponse(
     c,
     workspace.id,

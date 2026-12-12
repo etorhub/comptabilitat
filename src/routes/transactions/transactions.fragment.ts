@@ -32,6 +32,7 @@ import {
   reviewAnswer,
   reviewDateSpan,
   willApply,
+  willApplyAlso,
   type CatalogCategory,
   type ReviewGroup,
 } from "../../services/review-group.ts";
@@ -324,7 +325,7 @@ function CategoryCell({ code, transaction, canEdit }: Omit<RowProps, "groups">):
             data-comerc="${comerç}"
             data-categoria="${transaction.categoryId == null ? "" : String(transaction.categoryId)}"
             data-recorda="0"
-            data-nota-si="Es recordarà per a aquest comerç, dins d'aquest espai."
+            data-nota-si="S'aplica també als pendents sense categoria i als que arribin d'aquest comerç, dins d'aquest espai."
             data-nota-no="Sense marcar, només canvia aquest moviment."
           >
             ${chip}
@@ -787,7 +788,9 @@ export interface ReviewRegionProps {
 }
 
 export function ReviewRegion(props: ReviewRegionProps): Html {
-  const { code, espai, groups, fets, canEdit, others } = props;
+  const { code, espai, groups, fets, canEdit } = props;
+  // A viewer decides nothing, here or anywhere else from here.
+  const others = canEdit ? props.others : [];
   if (groups.length === 0) {
     return html`<div id="revisio">
       ${EmptyState({
@@ -856,6 +859,7 @@ export function ReviewRegion(props: ReviewRegionProps): Html {
             fets,
             canEdit,
             focus: index === focusAt,
+            others,
           }),
         )}
       </section>
@@ -878,8 +882,9 @@ function ReviewMerchantRow(props: {
   fets: number;
   canEdit: boolean;
   focus: boolean;
+  others: string[];
 }): Html {
-  const { code, espai, group, fets, canEdit, focus } = props;
+  const { code, espai, group, fets, canEdit, focus, others } = props;
   const proposal = group.proposal;
   const dates = reviewDateSpan(group.movements.map((m) => m.bookingDate));
   const one = group.movements.length === 1 ? group.movements[0] : undefined;
@@ -898,6 +903,7 @@ function ReviewMerchantRow(props: {
     data-n="${String(group.movements.length)}"
     data-frase="${phrase}"
     data-abast="${willApply(group.movements.length, espai)}"
+    data-abast-tambe="${willApplyAlso(group.movements.length, espai, others)}"
     data-pot-recordar="${group.canShare ? "1" : "0"}"
     data-pot-renombrar="${group.canRename ? "1" : "0"}"
     tabindex="-1"
