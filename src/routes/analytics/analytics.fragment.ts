@@ -13,7 +13,7 @@ import { html } from "hono/html";
 import { DataTable } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
 import { jsonScript } from "../../lib/http.ts";
-import { balance, money, shortDate } from "../../lib/format.ts";
+import { balance, money, onDay, rounded, shortDate } from "../../lib/format.ts";
 import { money as decimal, toChartNumber } from "../../lib/money.ts";
 import { formatMonth } from "../../lib/time.ts";
 import {
@@ -184,30 +184,39 @@ export function MerchantChart(data: MerchantPart[]): Html {
 }
 
 export function ForecastChart(forecast: Forecast): Html {
-  const billDays = [...new Set(forecast.events.map((e) => e.day))];
-  return Chart({
-    type: "previsio",
-    id: "grafic-previsio",
-    title: "Saldo previst",
-    description: `Saldo real dels darrers ${forecast.horizonDays} dies i projeccio a ${forecast.horizonDays} dies`,
-    data: {
-      history: forecast.history.map((p) => ({
-        day: p.day,
-        balance: toChartNumber(p.balance),
-      })),
-      points: forecast.points.map((p) => ({
-        day: p.day,
-        expected: toChartNumber(p.expected),
-        optimista: toChartNumber(p.optimista),
-        pessimistic: toChartNumber(p.pessimistic),
-        trend: toChartNumber(p.trend),
-      })),
-      threshold: toChartNumber(forecast.threshold),
-      firstOverdraft: forecast.firstOverdraft,
-      billDays,
-    },
-    height: 320,
-  });
+  const { lowPoint, horizonDays } = forecast;
+  const lowest = lowPoint
+    ? ` El punt més baix previst és d'uns ${rounded(lowPoint.amount)}, ${onDay(lowPoint.day)}.`
+    : "";
+
+  return html`<section class="card">
+    <div class="card-head"><h2 class="t-h2">Saldo, real i previst</h2></div>
+    <div class="card-pad">
+      <div
+        data-grafic="previsio"
+        id="grafic-previsio"
+        class="grafic"
+        style="--alçada:320px"
+        role="img"
+        aria-label="Saldo real fins avui i saldo previst a ${horizonDays} dies, amb el rang entre només rebuts i despesa alta.${lowest}"
+      >
+        ${jsonScript("grafic-previsio-dades", {
+          history: forecast.history.map((p) => ({
+            day: p.day,
+            balance: toChartNumber(p.balance),
+          })),
+          points: forecast.points.map((p) => ({
+            day: p.day,
+            expected: toChartNumber(p.expected),
+            low: toChartNumber(p.low),
+            high: toChartNumber(p.high),
+          })),
+          threshold: toChartNumber(forecast.threshold),
+          billDays: [...new Set(forecast.events.map((e) => e.day))],
+        })}
+      </div>
+    </div>
+  </section>` as Html;
 }
 
 // --- Figures ---------------------------------------------------------------

@@ -101,21 +101,19 @@ describe("grafics contract", () => {
         {
           day: "2026-01-02",
           expected: "90.00",
-          optimista: "95.00",
-          pessimistic: "85.00",
-          trend: "88.00",
+          low: "85.00",
+          high: "95.00",
         },
       ],
       events: [],
     };
     const data = payloadOf(ForecastChart(forecast)) as Record<string, unknown>;
     expect(Object.keys(data).toSorted()).toEqual(
-      ["billDays", "firstOverdraft", "history", "points", "threshold"].toSorted(),
+      ["billDays", "history", "points", "threshold"].toSorted(),
     );
     expect(graficsJs).toContain("dades.history");
     expect(graficsJs).toContain("dades.points");
     expect(graficsJs).toContain("dades.threshold");
-    expect(graficsJs).toContain("dades.firstOverdraft");
     expect(graficsJs).toContain("dades.billDays");
     expect(graficsJs).not.toContain("dades.historic");
     expect(graficsJs).not.toContain("dades.punts");
