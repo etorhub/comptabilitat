@@ -124,7 +124,7 @@ workspacesRoutes.get("/", async (c) => {
       c,
       "Configuració",
       html`${SectionNav({ code: workspace.code, seccio })}${body}`,
-      { legacy: false, forceLight: true },
+      { legacy: false, lightBody: true },
     ),
   );
 });

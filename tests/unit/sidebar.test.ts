@@ -147,6 +147,23 @@ describe("the sidebar", () => {
     expect(await open("light")).toContain('data-theme="light"');
   });
 
+  test("an old body stays light and the sidebar follows the theme", async () => {
+    const page = String(
+      await Layout({
+        title: "Prova",
+        user: { ...user, theme: "dark" } as User,
+        csrfToken: "x",
+        workspaces,
+        workspace,
+        path: "/e/personal",
+        children: "",
+      }),
+    );
+
+    expect(page).toContain('<html lang="ca" data-theme="dark">');
+    expect(page).toMatch(/<main[^>]*class="main is-light"[^>]*data-theme="light"/);
+  });
+
   test("the counters are not duplicated", async () => {
     // They are out-of-band targets and each id has a single owner: if they
     // were drawn twice, the swap would find only one and the other would be

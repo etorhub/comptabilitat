@@ -1,6 +1,6 @@
 # 01. Sidebar counts
 
-Status: ready
+Status: done
 Depends: none
 Touches: src/components/layout.ts, src/components/workspace-page.ts, AGENTS.md
 Screen: Shell

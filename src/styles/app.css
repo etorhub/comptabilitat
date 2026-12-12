@@ -23,7 +23,8 @@
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-:root {
+:root,
+.main.is-light {
   /* ---- Paper i tinta ---------------------------------------------------- */
   --paper: #ffffff; /* superficie de l'app, taules, capçaleres de fons */
   --paper-sunken: #f4f5f7; /* barra lateral, capçal de taula, grups */
@@ -2137,6 +2138,11 @@ textarea:focus {
   color: var(--on-primary);
 }
 
+/* The counters are always in the page, to be swapped into. At zero they are empty. */
+.app .count:empty {
+  display: none;
+}
+
 /* `overflow-x: auto` alone also scrolls down, by the one pixel of the underline. */
 .tabs {
   overflow-y: hidden;
@@ -2149,6 +2155,21 @@ textarea:focus {
 
 .app .tab.is-active {
   color: var(--ink);
+}
+
+/* A body still drawn the old way stays light inside a dark shell. `data-theme`
+   on it brings the tokens back; these repeat what `.app` worked out above it. */
+.main.is-light {
+  --primary: var(--espai-ui, var(--espai));
+  --on-primary: var(--espai-on, #fff);
+  --primary-ink: color-mix(in oklab, var(--primary) 80%, #000);
+  --primary-soft: color-mix(in oklab, var(--primary) 9%, var(--surface));
+  --primary-line: color-mix(in oklab, var(--primary) 30%, var(--surface));
+  --primary-mark: var(--primary);
+  --focus: 0 0 0 3px color-mix(in oklab, var(--primary) 30%, transparent);
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
 }
 
 .legacy {
