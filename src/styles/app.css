@@ -2492,6 +2492,11 @@ dialog.menu-categoria::backdrop {
   overflow: auto;
 }
 
+/* The tree scrolls; the recent ones never give up their height to it. */
+.menu-recents {
+  flex: none;
+}
+
 .menu-fila {
   display: flex;
   align-items: center;
@@ -2594,6 +2599,7 @@ dialog.menu-categoria::backdrop {
     justify-content: center;
   }
 
+  .revisio-cap .btn,
   .review-row .btn,
   .review-row .alt,
   .revisio-salta,
