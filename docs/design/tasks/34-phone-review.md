@@ -1,6 +1,6 @@
 # 34. Revisa on a phone
 
-Status: needs-decision
+Status: done
 Depends: 02, 08, 30
 Touches: src/routes/transactions/, src/components/
 Screen: Phone

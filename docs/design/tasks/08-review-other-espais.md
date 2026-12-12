@@ -1,6 +1,6 @@
 # 08. A review decision can cover other espais
 
-Status: needs-decision
+Status: done
 Depends: 05
 Touches: src/routes/transactions/, src/services/categorization.ts
 Screen: Per revisar

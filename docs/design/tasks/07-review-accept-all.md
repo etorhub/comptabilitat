@@ -1,6 +1,6 @@
 # 07. Accept every proposal
 
-Status: needs-decision
+Status: done
 Depends: 03
 Touches: src/routes/transactions/, src/services/categorization.ts
 Screen: Per revisar

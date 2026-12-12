@@ -1,6 +1,6 @@
 # 03. The review queue lists each merchant once
 
-Status: needs-decision
+Status: done
 Depends: 02
 Touches: src/routes/transactions/, src/services/transactions.ts, src/services/categorization.ts
 Screen: Per revisar
