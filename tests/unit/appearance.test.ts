@@ -20,39 +20,27 @@ describe("parseTheme", () => {
 
 describe("themeAttribute", () => {
   test("Sistema sets nothing, so there is no flash before the stylesheet", () => {
-    expect(themeAttribute("system", false)).toBe("");
+    expect(themeAttribute("system")).toBe("");
   });
 
   test("an explicit choice pins the page", () => {
-    expect(themeAttribute("light", false)).toBe('data-theme="light"');
-    expect(themeAttribute("dark", false)).toBe('data-theme="dark"');
-  });
-
-  test("an old page stays light whatever was chosen", () => {
-    expect(themeAttribute("dark", true)).toBe('data-theme="light"');
-    expect(themeAttribute("system", true)).toBe('data-theme="light"');
+    expect(themeAttribute("light")).toBe('data-theme="light"');
+    expect(themeAttribute("dark")).toBe('data-theme="dark"');
   });
 });
 
 describe("themeHead", () => {
   test("Sistema names both browser colours", () => {
-    const head = themeHead("system", false);
+    const head = themeHead("system");
     expect(head).toContain('name="color-scheme" content="light dark"');
     expect(head).toContain('content="#F4F5F7" media="(prefers-color-scheme: light)"');
     expect(head).toContain('content="#0E1014" media="(prefers-color-scheme: dark)"');
   });
 
   test("an explicit choice sends only its own colour", () => {
-    expect(themeHead("light", false)).toContain('content="#F4F5F7"');
-    expect(themeHead("light", false)).not.toContain("#0E1014");
-    expect(themeHead("dark", false)).toContain('content="#0E1014"');
-    expect(themeHead("dark", false)).not.toContain("#F4F5F7");
-  });
-
-  test("a forced-light page does not darken the browser bar", () => {
-    const head = themeHead("dark", true);
-    expect(head).toContain('content="light"');
-    expect(head).toContain('content="#F4F5F7"');
-    expect(head).not.toContain("#0E1014");
+    expect(themeHead("light")).toContain('content="#F4F5F7"');
+    expect(themeHead("light")).not.toContain("#0E1014");
+    expect(themeHead("dark")).toContain('content="#0E1014"');
+    expect(themeHead("dark")).not.toContain("#F4F5F7");
   });
 });

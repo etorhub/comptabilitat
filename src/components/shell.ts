@@ -21,11 +21,11 @@ export interface ShellProps {
 export function Shell(props: ShellProps): Html {
   const theme = props.theme ?? "system";
   return html`<!doctype html>
-    <html lang="ca" ${raw(themeAttribute(theme, false))}>
+    <html lang="ca" ${raw(themeAttribute(theme))}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        ${raw(themeHead(theme, false))}
+        ${raw(themeHead(theme))}
         <title>${props.title} · Comptabilitat</title>
         <link rel="icon" href="${staticHref("favicon.svg")}" />
         <link rel="stylesheet" href="${staticHref("tokens.css")}" />
