@@ -1,42 +1,25 @@
-# Screens: what changed, why, and when it's done
+# Screens: what changed, and why
 
-An addition to `HANDOFF.md`. One section per screen: what was wrong (from the canvas's Audit board), what the redesign does instead (from the Architecture board and the screen's board), a **Done when** checklist to review the running app against, and the **Dark** spots that break first.
+An addition to `HANDOFF.md`. One section per screen: what was wrong, and what the redesign does instead. The work is the queue in [`tasks/README.md`](tasks/README.md). This file is not a list of assignments. A session takes the next task.
 
-Light is built. Dark mode is on; pages that still use the old classes stay light via `legacy`. Tick the status table in the same commit that closes a screen, and when a decision changes, edit its line here in that same commit, so this file stays true. A row stays open until its Done when boxes are checked.
+Light is built. Dark mode is on; pages that still use the old classes stay light via `legacy`. A task that drops `legacy` carries that slice's dark checks.
 
 Boards are under `reference/`. Data on them is illustrative.
 
-## Status
-
-| Screen | Light | Dark | Notes |
-| --- | --- | --- | --- |
-| [0. Shell and sidebar](#0-shell-and-sidebar) | ☐ | ☑ | Avisos and Configuració only for installation admins — confirm before opening them to every member. Xat was removed in #41. Search palette not built. |
-| [1. Per revisar](#1-per-revisar) | ☐ | ☐ | |
-| [2. Moviments](#2-moviments) | ☐ | ☐ | Transferències view not designed |
-| [3. Previsió and Recurrents](#3-previsió-and-recurrents) | ☐ | ☐ | |
-| [4. Inici](#4-inici) | ☐ | ☐ | |
-| [5. Informes and Etiquetes](#5-informes-and-etiquetes) | ☐ | ☐ | Categories tab not designed |
-| [6. Avisos](#6-avisos) | ☐ | ☐ | |
-| [7. Configuració](#7-configuració) | ☐ | ☐ | |
-| [8. Administració](#8-administració) | ☐ | ☐ | |
-| [9. Category menu](#9-category-menu) | ☐ | ☐ | |
-| [10. Xat panel](#10-xat-panel) | — | — | Removed in #41. Do not build. |
-| [11. Phone](#11-phone) | ☐ | ☐ | |
-
 ## Across the whole app
 
-These hold on every screen; each section below assumes them.
+These hold on every screen. The task that closes each one is in the queue; the ones with no task of their own are kept by every task that draws a screen.
 
-- [ ] **Scope is visible.** Everything under the espai switcher belongs to that espai. Administració is its own mode (section 8); nothing changes shape or colour behind the person's back.
-- [ ] **Transfers between own accounts** are left out of income and expense totals everywhere, with a visible note of how much was left out.
-- [ ] **The espai colour** drives interaction and identity only (primary button, active nav item, selection, focus, links, suggestions, the espai dot). Money, data and state use fixed tokens.
-- [ ] **Width.** Content max-width about 1,200 px; inputs sized to what they hold; wide screens get a detail panel instead of whitespace.
-- [ ] **Money** goes through one component: `−13,72 €` in ink, `+2.150,00 €` in green, `0,00 €` muted, true minus sign, tabular figures, `≈` for estimates.
-- [ ] **Dates.** Lists "10 des.", chart ticks "des.", headings "Dijous, 10 de desembre", alerts "fa 2 dies". No ISO dates anywhere a person reads.
-- [ ] **Answers before tables.** Each screen opens with the sentence it exists to say ("Arribes a la nòmina del 10 de gener amb uns 2.390 € de marge", "7 moviments de 6 comerços esperen categoria"), then the detail.
-- [ ] **One-line subtitles.** Longer explanations live in empty states and help, not at the top of every page.
-- [ ] **One filled button per view.** Everything else is outlined or ghost.
-- [ ] **Catalan accents** everywhere (Configuració, Previsió, Nòmina, Accés…); phase 6 adds a test.
+- **Scope is visible.** Everything under the espai switcher belongs to that espai. Administració is its own mode (section 8). Tasks 19 and 27.
+- **Transfers between own accounts** stay out of income and expense totals, with a visible note of how much was left out. Tasks 17 and 20.
+- **The espai colour** drives interaction and identity only. Money, data and state use fixed tokens.
+- **Width.** Content max-width about 1,200 px; inputs sized to what they hold; wide screens get a detail panel instead of whitespace.
+- **Money** goes through one component: `−13,72 €` in ink, `+2.150,00 €` in green, `0,00 €` muted, true minus sign, tabular figures, `≈` for estimates.
+- **Dates.** Lists "10 des.", chart ticks "des.", headings "Dijous, 10 de desembre", alerts "fa 2 dies". No ISO dates anywhere a person reads.
+- **Answers before tables.** Each screen opens with the sentence it exists to say, then the detail. Tasks 04, 13 and 19.
+- **One-line subtitles.** Longer explanations live in empty states and help.
+- **One filled button per view.** Everything else is outlined or ghost.
+- **Catalan accents** everywhere. Task [`36-accents.md`](tasks/36-accents.md), last.
 
 **Dark, everywhere:** no hard-coded colours (charts paint with `style="fill: var(--…)"`); colour dots show their `--dot-ring`; nothing uses pure black or white.
 
@@ -53,18 +36,7 @@ These hold on every screen; each section below assumes them.
 - Admin mode: "Torna a {espai}" at the top, "Administració · Afecta tota la instal·lació, no un espai.", then Accés, Bancs, Tasques. Neutral ink accent, no espai switcher.
 - Old URLs redirect (301) to the routes in `HANDOFF.md`.
 
-**Done when**
-- [x] The sidebar is identical on every espai page and switches to admin mode on every admin page; the espai switcher never shows in admin mode.
-- [x] The switcher shows each espai's dot, name and balance.
-- [ ] Moviments carries the pending count; Avisos the alert count in `warn`.
-- [x] Administració appears only for admins and uses the ink accent, never the espai colour.
-- [x] Every old URL lands on its new home.
-- [x] The search palette isn't designed yet: the "Cerca ⌘K" entry can open the existing search until it is.
-
-**Dark**
-- [x] The mark inverts: light tile, dark lines (`background: var(--ink)`, `stroke: var(--surface)`).
-- [x] The active item sits on `--surface-raised` with its icon in `--primary-mark`.
-- [x] The alert count is dark text on light gold (`--on-warn`).
+The sidebar, the admin mode and the redirects are in the code. Still open: who sees Avisos and Configuració ([`00-who-sees-avisos.md`](tasks/00-who-sees-avisos.md), a person decides) and the two counts ([`01-sidebar-counts.md`](tasks/01-sidebar-counts.md)). The search palette is not designed ([`43-search-palette.md`](tasks/43-search-palette.md)); the entry keeps opening the search that exists. The xat was removed in #41.
 
 ## 1. Per revisar
 
@@ -82,21 +54,7 @@ These hold on every screen; each section below assumes them.
 - A side panel, "Si acceptes", says what the decision will do before it's made: "Condis 581 → Alimentació › Supermercat · S'aplica als 2 moviments pendents i a tots els que arribin d'aquest comerç a Pardals." The merchant's display name can be edited there ("Es mostrarà així a tot arreu"). "Aplica-ho també a Personal i Calella" is an unticked checkbox.
 - Shortcuts, listed in the panel: J/K next and previous, ↵ accept, 1–2 alternative, E another category, S skip.
 
-**Done when**
-- [ ] No merchant appears twice in the queue.
-- [ ] Every row with a proposal shows it pre-selected; ↵ accepts the focused row.
-- [ ] J, K, ↵, 1, 2, E and S work, and focus is always visible.
-- [ ] Accepting saves one merchant → category rule for this espai and categorises its pending moviments. It never rewrites moviments that already had a category.
-- [ ] The "Si acceptes" text matches what actually happens (count and espai).
-- [ ] The rule reaches other espais only when "Aplica-ho també…" is ticked.
-- [ ] Renaming the merchant changes its name everywhere it's shown.
-- [ ] "Accepta les N propostes" accepts only rows that have a proposal, then shows a toast with "Desfés" for about six seconds.
-- [ ] An empty queue shows an empty state, not an empty table.
-
-**Dark**
-- [ ] The focused row's bar is `--primary-mark`.
-- [ ] Suggested chips stay readable; the ↵ key cap inside the filled button is visible.
-- [ ] The toast is the inverse of the page (near-white), its check in `--pos-on-ink`.
+Tasks, in order: [`03-review-one-merchant.md`](tasks/03-review-one-merchant.md), [`04-review-sentence.md`](tasks/04-review-sentence.md), [`05-review-panel.md`](tasks/05-review-panel.md), [`06-review-keys.md`](tasks/06-review-keys.md), [`07-review-accept-all.md`](tasks/07-review-accept-all.md), [`08-review-other-espais.md`](tasks/08-review-other-espais.md). The menu they open is [`02-category-menu.md`](tasks/02-category-menu.md).
 
 ## 2. Moviments
 
@@ -114,20 +72,7 @@ These hold on every screen; each section below assumes them.
 - Wide screens: a detail panel (`hx-get`), with merchant, date, account and amount; Categoria, Etiquetes ("Afegeix"), Nota; the rule in words ("Tots els moviments d'Amazon EU SARL van a Electrònica, en aquest espai." · "Canvia la regla"); the bank's own data (Concepte, masked IBAN); and three actions: "Divideix en parts", "És una transferència entre comptes", "Deixa'l fora dels informes".
 - Multi-select uses `BulkBar` from the design system ("3 seleccionats", total, Categoria). It isn't drawn on this board.
 
-**Done when**
-- [ ] The raw bank text shows only when it differs from the clean name, and never as the title.
-- [ ] Every filter narrows the list and the summary line together; the filters survive paging to the previous month.
-- [ ] Day groups show correct day totals; the summary line matches the sum of the rows.
-- [ ] Recurrent and Transferència are badges, visually distinct from tags.
-- [ ] Clicking a category chip opens the category menu with "Recorda-ho" unticked (section 9).
-- [ ] The detail panel loads without a full page reload, and its rule sentence matches the stored rule.
-- [ ] Export is available but never the most prominent control.
-- [ ] "Divideix en parts" stays out until the split dialog is designed.
-
-**Dark**
-- [ ] A selected row is `--primary-soft` with a 3 px `--primary-mark` bar.
-- [ ] The picked category chip is the inverse of the page (`--ink` / `--on-ink`); income is `--pos`.
-- [ ] The detail panel reads as a card on the page (`--surface`, `--line` border); the bulk bar floats on `--surface-overlay`.
+Tasks: [`09-moviments-rows.md`](tasks/09-moviments-rows.md), [`10-moviments-filters.md`](tasks/10-moviments-filters.md), [`11-moviments-detail.md`](tasks/11-moviments-detail.md), [`12-moviments-chip.md`](tasks/12-moviments-chip.md). Not designed, do not build: the Transferències view ([`41-moviments-transfers-view.md`](tasks/41-moviments-transfers-view.md)) and "Divideix en parts" ([`42-split-dialog.md`](tasks/42-split-dialog.md)).
 
 ## 3. Previsió and Recurrents
 
@@ -151,19 +96,7 @@ These hold on every screen; each section below assumes them.
 - Discarded ones collapsed: "2 descartats: no entren a la previsió ni generen avisos. Mostra'ls".
 - A detail panel per recurrent: frequency, day with a margin ("cap al 12, amb marge de 3 dies"), expected amount (Fix · Mitjana · L'últim), "Avisa'm" (if it hasn't arrived 3 days later; if the amount changes by more than 20 %), the last charges with lateness, "Pausa-ho", "Ja no és recurrent".
 
-**Done when**
-- [ ] The forecast includes average variable spending; the band is drawn, and the legend lists only what's drawn.
-- [ ] The answer sentence, the low point and the next payday agree with the chart.
-- [ ] "Com es calcula" adds up exactly to the 90-day figure.
-- [ ] History starts at the true opening balance, not at an arbitrary negative.
-- [ ] Turning a recurrent's "Previsió" switch off removes it from the forecast at once.
-- [ ] Discarded recurrents are out of the forecast and raise no alerts.
-- [ ] A candidate accepted with "És recurrent" moves to Confirmats and enters the forecast on its own date.
-
-**Dark**
-- [ ] Real line `--ink`, forecast `--chart-forecast` with its band, threshold dashed `--neg`, "Avui" line `--ink-4`, axis labels `--ink-3`.
-- [ ] The selected horizon segment sits on `--surface-raised`.
-- [ ] Recurrent switches: on and off tracks both visible, white knob.
+Tasks: [`13-forecast-sentence.md`](tasks/13-forecast-sentence.md), [`14-forecast-chart.md`](tasks/14-forecast-chart.md), [`15-recurrents.md`](tasks/15-recurrents.md).
 
 ## 4. Inici
 
@@ -180,15 +113,7 @@ These hold on every screen; each section below assumes them.
 - "Pendent a tots els espais": each item names its espai and has one action ("Revisa", "Mira").
 - "Propers rebuts".
 
-**Done when**
-- [ ] The espai cards show only espais the person can access, with correct balances and statuses.
-- [ ] Pending items from other espais link into that espai.
-- [ ] The forecast figures match Previsió exactly.
-- [ ] The month's spending excludes transfers and matches Informes for the same period.
-
-**Dark**
-- [ ] Same chart checks as Previsió.
-- [ ] Espai dots show their ring.
+Tasks: [`19-inici-cards.md`](tasks/19-inici-cards.md), [`20-inici-figures.md`](tasks/20-inici-figures.md).
 
 ## 5. Informes and Etiquetes
 
@@ -210,17 +135,7 @@ These hold on every screen; each section below assumes them.
 - One card per tag: name, moviment count and period, total, monthly bars, the top two categories plus Altres, "Veure els N moviments".
 - A tag whose moviments all come from one merchant gets a suggestion: "Per seguir un comerç no cal una etiqueta: el filtre Comerç ho fa sol." · "Filtra per …" · "Treu l'etiqueta" · "Mantén-la".
 
-**Done when**
-- [ ] "12 mesos" shows exactly 12 complete months; a custom range replaces the preset.
-- [ ] The current month is marked "en curs" and left out of every total.
-- [ ] Matched transfers are out of the totals, and "Mostra'ls" lists exactly the amount the note states.
-- [ ] Category and merchant breakdowns sum to Despeses.
-- [ ] A tag's total counts moviments from any category.
-- [ ] "Veure els N moviments" opens Moviments filtered by that tag; "Filtra per …" filters by merchant.
-
-**Dark**
-- [ ] Income bars `--chart-income`; fixed and variable stacked with a 2 px `--surface` gap; categories in their dark values.
-- [ ] Tag bars `--chart-tag`; tag chips `--tag-soft` / `--tag-ink`.
+Tasks: [`16-informes-period.md`](tasks/16-informes-period.md), [`17-informes-transfers.md`](tasks/17-informes-transfers.md), [`18-informes-breakdown.md`](tasks/18-informes-breakdown.md). The Categories tab is not designed ([`40-informes-categories.md`](tasks/40-informes-categories.md)).
 
 ## 6. Avisos
 
@@ -236,17 +151,7 @@ These hold on every screen; each section below assumes them.
 - Beside the list: "Com t'avisem" (daily summary at 08:00, overdraft check every hour, e-mail to N people, "Canvia-ho") and "Resolts aquesta setmana".
 - Severity through icon and colour; information stays calm. Opening an alert marks it as read.
 
-**Done when**
-- [ ] One alert per condition: a changed forecast updates the existing alert and its history line instead of creating a new one.
-- [ ] Missing bills group into one alert per espai.
-- [ ] Each alert has one contextual action plus dismiss.
-- [ ] "És el nou import" updates the recurrent and the forecast.
-- [ ] Severity is never shown by colour alone.
-- [ ] How and when alerts are sent is unchanged by the redesign.
-
-**Dark**
-- [ ] Warn, neg and info pills readable on their soft fills.
-- [ ] The sidebar count uses `--on-warn`.
+Task: [`21-avisos.md`](tasks/21-avisos.md). The sidebar count is [`01-sidebar-counts.md`](tasks/01-sidebar-counts.md). How and when alerts are sent does not change.
 
 ## 7. Configuració
 
@@ -263,22 +168,11 @@ These hold on every screen; each section below assumes them.
 - Categories: Despeses / Ingressos; "Mostra les buides (14)"; "Nova categoria"; Categoria, Moviments, Total; parents aggregate their children; empties collapsed into one line; "Pròpia" marks only categories the person created; click a name to rename; deleting a category with moviments asks where to move them. Creating also happens inline in the category menu (section 9).
 - Etiquetes: an empty state that explains tags and links to Moviments.
 
-**Done when**
-- [ ] Every change saves on its own and confirms it; no Desa button on this page.
-- [ ] No input is wider than its content needs.
-- [ ] Recipients are e-mail chips, validated.
-- [ ] The colour preview updates live, uses the guarded colour, and shows light and dark.
-- [ ] The picker warns when a colour is close to red, green or amber (an audit proposal; not drawn on the board).
-- [ ] Categories show no "sistema" label, hide empties until asked, and use a row menu instead of buttons on every row.
-- [ ] Deleting a category with moviments never deletes moviments.
-
-**Dark**
-- [ ] The colour preview shows the button in both themes; swatches keep their literal colours.
-- [ ] Avatars use `--on-ink`.
+Tasks: [`22-config-general.md`](tasks/22-config-general.md), [`23-config-alerts.md`](tasks/23-config-alerts.md), [`24-config-categories.md`](tasks/24-config-categories.md), [`25-config-tags.md`](tasks/25-config-tags.md), [`26-config-accounts-members.md`](tasks/26-config-accounts-members.md). The colour warning is part of task 22 even though the board does not draw it.
 
 ## 8. Administració
 
-`/admin`, `/admin/bancs`, `/admin/tasques` · `reference/desktop/Administracio.dc.html`
+`/administracio`, `/administracio/bancs`, `/administracio/tasques` · `reference/desktop/Administracio.dc.html`
 
 **Was.** Entering admin pages changed the sidebar. Usuaris: every user was a fully expanded form; two users filled two screens, with the same sentence repeated for each. Connexions bancàries: "Espai del compte Compte Calella" (a doubled word) above full-width selects; consent expiry as plain text. Tasques: three overlapping lists and an empty "Engegar" heading; every task read "Mai" even after an import; developer copy ("bun run jobs") in the subtitle.
 
@@ -288,29 +182,13 @@ These hold on every screen; each section below assumes them.
 - Connexions bancàries: one card per bank with status, last import and the consent countdown ("fins al 28 feb. · 80 dies"); "Sincronitza", "Renova el consentiment"; a compact accounts table (Compte, IBAN, Saldo, Espai); "Connecta un banc".
 - Tasques programades: one table (Tasca, Horari, Darrera execució, Estat, Executa); manual runs recorded in the same history; "Cap error en 24 h"; the command moves to a details line.
 
-**Done when**
-- [ ] Changing access in the matrix takes effect at once and never grants admin by accident.
-- [ ] Being an admin grants no espai access by itself.
-- [ ] The consent countdown turns to a warning from 15 days and raises an alert.
-- [ ] A manual sync appears in the task history.
-- [ ] No developer commands in visible copy.
-
-**Dark**
-- [ ] The accent inverts: a light fill (`#E4E7EC`) with dark text on the primary button and the active nav item.
+Tasks: [`27-admin-access.md`](tasks/27-admin-access.md), [`28-admin-banks.md`](tasks/28-admin-banks.md), [`29-admin-jobs.md`](tasks/29-admin-jobs.md). The ink accent is the shell's; these tasks do not recolour it.
 
 ## 9. Category menu
 
 `reference/shared/CategoryMenu.dc.html` · phone: `reference/mobile/MCategoria.dc.html` · rules in `HANDOFF.md`
 
-**Done when**
-- [ ] One component opens from every category chip and from "Una altra…"; on the phone it's a bottom sheet.
-- [ ] Focus starts in search; ↑↓ move, ↵ applies the highlighted item (the proposal first), 1–3 pick a recent one, Esc closes.
-- [ ] "Recorda-ho per a {comerç}" starts ticked in Per revisar and unticked from a single row in Moviments; its note states what it reaches.
-- [ ] Unticked changes only this moviment; a rule never rewrites moviments that already had a category.
-- [ ] With no match, "Crea-la" creates the category inside a parent, inheriting its colour and type; "Crea i aplica" does both in one step.
-
-**Dark**
-- [ ] The menu floats on `--surface-overlay`; the phone sheet has `--scrim` behind it and `--shadow-3`.
+Task: [`02-category-menu.md`](tasks/02-category-menu.md), on the desktop control Moviments already has. The phone sheet is [`34-phone-review.md`](tasks/34-phone-review.md). The chip on the redesigned row is [`12-moviments-chip.md`](tasks/12-moviments-chip.md).
 
 ## 10. Xat panel
 
@@ -330,12 +208,4 @@ Removed in #41. The panel, the page and the shortcut are gone. Do not build them
 - Previsió: 30 d / 90 d / 180 d, the answer, the chart, four figures, upcoming bills with the balance after each.
 - Més: espais with balance and pending count, then Informes, Avisos, "Configuració de {espai}", Administració (admins), the person, "Surt". Aparença lives here too. The xat was removed in #41.
 
-**Done when**
-- [ ] Every screen works at 390 px with no horizontal scroll except the filter chips.
-- [ ] Touch targets are at least 44 px.
-- [ ] Revisa applies the same rule logic as Per revisar.
-- [ ] Desktop and phone render the same server components; only layout differs.
-
-**Dark**
-- [ ] The tab bar follows `--surface`; the active tab is `--primary-mark`.
-- [ ] Same chart checks on Inici and Previsió.
+Tasks: [`30-phone-tabs.md`](tasks/30-phone-tabs.md), [`31-phone-more.md`](tasks/31-phone-more.md), [`32-phone-inici.md`](tasks/32-phone-inici.md), [`33-phone-moviments.md`](tasks/33-phone-moviments.md), [`34-phone-review.md`](tasks/34-phone-review.md), [`35-phone-forecast.md`](tasks/35-phone-forecast.md), and the remaining screens at 390 px in [`37-phone-rest.md`](tasks/37-phone-rest.md). The login page is not designed ([`44-login.md`](tasks/44-login.md)).

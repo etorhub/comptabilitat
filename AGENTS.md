@@ -131,14 +131,21 @@ Which resources exist right now: [`docs/reference.md`](docs/reference.md).
 ## Where the redesign stands
 
 Foundations, the shell, the Catalan routes and dark mode are in the code. What
-a screen still owes is the status table in
-[`docs/design/SCREENS.md`](docs/design/SCREENS.md). Tick that row in the same
-commit that closes the screen.
+is still open is one task: the next row of
+[`docs/design/tasks/README.md`](docs/design/tasks/README.md). Take that task
+and stop. Do not take a screen, and do not take the handoff.
+
+The procedure for taking it — branch from current `master`, one task, unslop,
+Bugbot until it reports no bugs, then the pull request — is at the top of
+that file. Follow it. A `blocked` task has no design. A `needs-decision` task
+is for a person.
 
 [`docs/design/HANDOFF.md`](docs/design/HANDOFF.md) holds the tokens, the copy and
 the behaviour the boards decided (the category menu, recurrents, informes per
 etiqueta). Its phase list is the original plan; the status note at the top is
 what has shipped. The xat panel was removed and is not to be built.
+[`docs/design/SCREENS.md`](docs/design/SCREENS.md) is the story of each screen.
+The acceptance criteria live on the tasks.
 
 `docs/design/css` and `docs/design/icons` are served as static files. The layout
 links `tokens.css` and `components.css`. A page that still uses the old classes
@@ -316,6 +323,6 @@ New work starts on a branch from current `master`. One concern per commit.
 2. `bun run test:db` green if you touched routes or the database.
 3. Check that every out-of-band target the resource touches really updates, by
    mutating from a page that does not contain it.
-4. If you close a screen, tick its row in `docs/design/SCREENS.md` in that same
-   commit.
+4. If the change closes a design task, set its `Status` to `done` in that same
+   commit and run `bun run docs` so the queue matches.
 5. Only then, the commit.

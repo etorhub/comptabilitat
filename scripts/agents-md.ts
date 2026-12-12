@@ -26,6 +26,7 @@
 import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
+import { loadDesignTasks, renderTaskQueue } from "./design-tasks.ts";
 import { OOB_TARGETS } from "../src/lib/oob.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
@@ -86,14 +87,18 @@ async function resourcesTable(): Promise<string> {
 /**
  * The generated sections live in `docs/`, not in `AGENTS.md`.
  *
- * `AGENTS.md` is what has to fit in the window of whoever is working; these
- * two tables are reference material and run to more than a hundred lines.
- * Whoever needs the full list of out-of-band targets has it here — and, above
- * all, has it in `src/lib/oob.ts`, which is where `tsc` will tell them.
+ * `AGENTS.md` is what has to fit in the window of whoever is working. The
+ * reference tables live in `docs/reference.md`. The redesign queue lives in
+ * `docs/design/tasks/README.md` and is generated from the task files.
  */
+async function tasksQueue(): Promise<string> {
+  return renderTaskQueue(await loadDesignTasks(ROOT));
+}
+
 const SECTIONS: Section[] = [
   { name: "oob", file: "docs/reference.md", generate: oobTable },
   { name: "resources", file: "docs/reference.md", generate: resourcesTable },
+  { name: "tasks", file: "docs/design/tasks/README.md", generate: tasksQueue },
 ];
 
 function markers(name: string): { start: string; end: string } {
@@ -176,8 +181,9 @@ async function main(): Promise<void> {
   }
 
   console.error(
-    `[docs] the generated sections no longer match the code: ${stale.join(", ")}\n\n` +
-      "They come from `src/lib/oob.ts` and `src/routes/`; they are not edited by hand.\n" +
+    `[docs] the generated sections no longer match: ${stale.join(", ")}\n\n` +
+      "They are not edited by hand. The reference tables come from `src/lib/oob.ts`\n" +
+      "and `src/routes/`. The task queue comes from `docs/design/tasks/`.\n" +
       "Run `bun run docs` and check again.",
   );
   process.exit(1);
