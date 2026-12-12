@@ -1,6 +1,6 @@
 # 14. The forecast chart
 
-Status: ready
+Status: done
 Depends: 13
 Touches: src/routes/analytics/, src/services/forecast.ts, public/grafics.js
 Screen: Previsió
