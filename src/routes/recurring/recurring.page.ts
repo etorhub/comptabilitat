@@ -4,73 +4,79 @@
 
 import { html } from "hono/html";
 
-import { PageHead, Tabs } from "../../components/ui.ts";
+import { Button, PageHead, Tabs } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
-import type { SeriesView } from "../../services/recurring-list.ts";
-import { FilterBar, CreateForm, Table } from "./recurring.fragment.ts";
-import type { RecurringFilters } from "./recurring.schema.ts";
+import type { SeriesHistory, SeriesView } from "../../services/recurring-list.ts";
+import { Candidates, Confirmed, CreateForm, Detail, Summary } from "./recurring.fragment.ts";
 
 export interface RecurringPageProps {
   code: string;
   proposals: SeriesView[];
   active: SeriesView[];
-  filters: RecurringFilters;
+  discarded: SeriesView[];
+  histories: Map<number, SeriesHistory>;
+  selected: SeriesView | null;
   canEdit: boolean;
   groups: CategoryGroup[];
 }
 
 export function RecurringPage(props: RecurringPageProps): Html {
-  const { code, proposals, active, filters, canEdit, groups } = props;
+  const { code, proposals, active, discarded, histories, selected, canEdit, groups } = props;
 
   return html`
     ${PageHead({
       title: "Previsió",
-      sub: "Rebuts previstos. El sistema en proposa a partir de l'històric; cal acceptar-los abans que entrin a la previsió.",
+      actions: Button({
+        label: "Veure el saldo previst",
+        icon: "arrow-right",
+        variant: "ghost",
+        size: "sm",
+        href: `/e/${code}/previsio`,
+      }),
     })}
     ${Tabs([
       { href: `/e/${code}/previsio`, label: "Saldo previst" },
       {
         href: `/e/${code}/previsio/recurrents`,
         label: "Recurrents",
-        count: active.filter((series) => series.status === "active").length,
+        count: active.length,
         active: true,
       },
     ])}
+    ${Summary({ series: active })}
+    ${Candidates({ code, series: proposals, histories, canEdit })}
 
-    ${
-      canEdit
-        ? html`<section class="superficie targeta">
-          <h2>Afegeix un recurrent</h2>
-          ${CreateForm({ code, groups })}
-        </section>`
-        : ""
-    }
-
-    <section class="superficie targeta">
-      <h2>Propostes</h2>
-      ${Table({
+    <div class="rc-layout">
+      <section class="card rc-list" aria-label="Recurrents confirmats">
+        <div class="card-head">
+          <h2 class="t-h2">Confirmats</h2>
+          ${
+            canEdit
+              ? html`<details class="rc-new">
+                <summary class="btn btn-sm">Afegeix-ne un</summary>
+                <div class="rc-new-form">${CreateForm({ code, groups })}</div>
+              </details>`
+              : ""
+          }
+        </div>
+        ${Confirmed({
+          code,
+          series: active,
+          discarded,
+          histories,
+          canEdit,
+          selected: selected?.id ?? null,
+        })}
+      </section>
+      ${Detail({
         code,
-        series: proposals,
+        series: selected,
+        history: selected
+          ? (histories.get(selected.id) ?? { charges: [], usualDay: null })
+          : { charges: [], usualDay: null },
         canEdit,
-        containerId: "taula-recurrents-propostes",
-        areProposals: true,
-        empty:
-          "No hi ha cap proposta nova. Quan hi hagi tres aparicions regulars d'un mateix concepte categoritzat, apareixeran aqui.",
       })}
-    </section>
-
-    <section class="superficie targeta">
-      <h2>Confirmats</h2>
-      ${FilterBar({ code, filters })}
-      ${Table({
-        code,
-        series: active,
-        canEdit,
-        containerId: "taula-recurrents-actives",
-        empty:
-          "Encara no hi ha cap rebut confirmat. Confirma una proposta de dalt o afegeix-ne un a ma.",
-      })}
-    </section>
+    </div>
   ` as Html;
 }

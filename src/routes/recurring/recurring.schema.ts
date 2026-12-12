@@ -2,7 +2,7 @@
  * Schemas of the recurring series (schedules).
  *
  * The detector only proposes; from here they are confirmed, dismissed,
- * created by hand, or their amount edited. The forecast only looks at the
+ * created by hand, or their frequency and amount edited. The forecast only looks at the
  * active ones with `include_in_forecast`.
  */
 
@@ -11,23 +11,16 @@ import { z } from "zod/v4";
 import { amountModeSchema, cadenceSchema } from "../../db/schema/enums.ts";
 import { parseFormAmount, type MoneyString } from "../../lib/money.ts";
 
-export const recurringFiltersSchema = z.object({
-  inclou_acabades: z
-    .union([z.literal("1"), z.literal("on"), z.literal("true")])
-    .optional()
-    .transform((v) => v !== undefined),
+/** `serie` is the series whose panel is open; it travels with every mutation. */
+export const selectedSchema = z.object({
+  serie: z.coerce.number().int().positive().optional().catch(undefined),
 });
 
-export type RecurringFilters = z.infer<typeof recurringFiltersSchema>;
+export const forecastSwitchSchema = z.object({
+  inclou: z.enum(["0", "1"]),
+});
 
-export function recurringFiltersToQuery(f: RecurringFilters): string {
-  const p = new URLSearchParams();
-  if (f.inclou_acabades) p.set("inclou_acabades", "1");
-  const q = p.toString();
-  return q ? `?${q}` : "";
-}
-
-export const confirmSeriesSchema = z.object({
+export const settingsSchema = z.object({
   cadence: cadenceSchema,
   amount_mode: amountModeSchema,
 });

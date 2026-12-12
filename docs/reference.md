@@ -28,7 +28,9 @@ registered there does not compile.
 | `#arbre-categories`           | routes/categories    | a category is created, changed or deleted                    |
 | `#filtre-targetes`            | routes/transactions  | the workspace's known cards change                           |
 | `#taula-recurrents-propostes` | routes/recurring     | a proposal is confirmed or dismissed                         |
-| `#taula-recurrents-actives`   | routes/recurring     | a series is confirmed, changed or dismissed                  |
+| `#taula-recurrents-actives`   | routes/recurring     | a series is confirmed, changed, paused or dismissed          |
+| `#resum-recurrents`           | routes/recurring     | a series enters or leaves the forecast                       |
+| `#detall-recurrent`           | routes/recurring     | a series is selected, changed or dismissed                   |
 | `#llista-connexions`          | routes/connections   | an account is connected, moved or deleted                    |
 | `#llista-usuaris`             | routes/users         | a user is created, changed or deleted                        |
 | `#llista-feines`              | routes/jobs          | a job's configuration changes                                |
