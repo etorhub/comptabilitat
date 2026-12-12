@@ -54,6 +54,7 @@ app.use(
   serveStatic({ path: "./public/echarts.min.js", onFound: staticCache }),
 );
 app.use("/grafics.js", serveStatic({ path: "./public/grafics.js", onFound: staticCache }));
+app.use("/revisio.js", serveStatic({ path: "./public/revisio.js", onFound: staticCache }));
 app.use("/favicon.svg", serveStatic({ path: "./public/favicon.svg", onFound: staticCache }));
 // Design foundations. tokens.css is linked; components.css is served for the
 // next phase and not linked, because its `.app` rules would restyle every page.

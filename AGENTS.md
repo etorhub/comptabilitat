@@ -275,8 +275,10 @@ There is very little and it has to stay that way.
 
 - **Do not introduce any client framework or any state that depends on a
   bundler.** If something looks like it is asking for one, stop and ask.
-- All there is: the `htmx:beforeSwap` for 4xx, the chart redraw and the
-  workspace picker's `onchange`.
+- All there is: the `htmx:beforeSwap` for 4xx, the chart redraw, the
+  workspace picker's `onchange`, and `public/revisio.js` (the review keys, the
+  category menu's focus and filter, and the Desfés timer). The server still
+  draws the queue and the tree.
 - **The charts are islands**: ECharts from a `<script>` tag, with the data in a
   `<script type="application/json">` the server draws.
 - HTMX and ECharts are served from `public/`, not from a CDN: this has to work

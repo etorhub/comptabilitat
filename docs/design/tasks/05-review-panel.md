@@ -1,6 +1,6 @@
 # 05. The review panel says what accept will do
 
-Status: needs-decision
+Status: done
 Depends: 03
 Touches: src/routes/transactions/, src/services/merchants.ts
 Screen: Per revisar

@@ -8,7 +8,7 @@
  * the same route file, and changing the policy meant finding them all.
  */
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { db, type Transactor } from "../db/client.ts";
 import { merchants, transactions } from "../db/schema/index.ts";
@@ -39,7 +39,7 @@ export async function categorizeTransaction(
   row: { merchantId: number | null },
   categoryId: number | null,
   options: CategorizeOptions = {},
-): Promise<void> {
+): Promise<{ alsoApplied: number }> {
   return db.transaction(async (tx) => {
     await tx
       .update(transactions)
@@ -48,9 +48,39 @@ export async function categorizeTransaction(
 
     await refreshReportingDate(transactionId, tx);
 
-    if (options.rememberMerchant === true && row.merchantId !== null) {
-      await rememberMerchantFromRow(tx, row.merchantId, categoryId);
+    if (options.rememberMerchant !== true || row.merchantId === null) {
+      return { alsoApplied: 0 };
     }
+    await rememberMerchantFromRow(tx, row.merchantId, categoryId);
+    if (categoryId === null) return { alsoApplied: 0 };
+
+    // The rule reaches what is still waiting with no category. A movement that
+    // already has one is never rewritten.
+    const waiting = and(
+      eq(transactions.merchantId, row.merchantId),
+      eq(transactions.needsReview, true),
+      isNull(transactions.categoryId),
+    );
+    const applied = await tx
+      .update(transactions)
+      .set({
+        categoryId,
+        categorySource: "merchant",
+        categoryConfidence: 1,
+        needsReview: false,
+      })
+      .where(waiting)
+      .returning({ id: transactions.id });
+    if (applied.length > 0) {
+      await refreshReportingDatesWhere(
+        inArray(
+          transactions.id,
+          applied.map((other) => other.id),
+        ),
+        tx,
+      );
+    }
+    return { alsoApplied: applied.length };
   });
 }
 

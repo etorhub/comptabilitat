@@ -525,36 +525,31 @@ export async function transactionRow(id: number, ledgerId: number) {
 
 // --- Review tray -------------------------------------------------------------
 
-/** A transaction waiting in the review tray. */
-export interface ReviewItem {
-  transaction: TransactionView;
+/** A pending moviment, masked, plus the comerç key the queue groups on. */
+export interface PendingReviewRow extends TransactionView {
+  normalizedName: string | null;
 }
 
-/** Transactions nobody has categorised yet. */
-export async function reviewQueue(
-  ledgerId: number,
-  limit = 50,
-  offset = 0,
-): Promise<{ items: ReviewItem[]; total: number }> {
-  const on = and(eq(transactions.ledgerId, ledgerId), eq(transactions.needsReview, true));
-
-  const [summary] = await db.select({ n: count() }).from(transactions).where(on);
-
+/**
+ * Every moviment still waiting for a person.
+ *
+ * The whole queue, not a page: Per revisar is a decision list, and grouping
+ * by comerç happens afterwards. Masking stays in `transactionView`.
+ */
+export async function pendingForReview(ledgerId: number): Promise<PendingReviewRow[]> {
   const rows = await db
-    .select(Fields)
+    .select({ ...Fields, normalizedName: merchants.normalizedName })
     .from(transactions)
     .leftJoin(accounts, eq(accounts.id, transactions.accountId))
     .leftJoin(merchants, eq(merchants.id, transactions.merchantId))
     .leftJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(recurringOccurrences, eq(recurringOccurrences.transactionId, transactions.id))
     .leftJoin(recurringSeries, eq(recurringSeries.id, recurringOccurrences.seriesId))
-    .where(on)
-    .orderBy(desc(transactions.bookingDate), desc(transactions.id))
-    .limit(limit)
-    .offset(offset);
+    .where(and(eq(transactions.ledgerId, ledgerId), eq(transactions.needsReview, true)))
+    .orderBy(desc(transactions.bookingDate), desc(transactions.id));
 
-  return {
-    items: rows.map((row) => ({ transaction: transactionView(row) })),
-    total: summary?.n ?? 0,
-  };
+  return rows.map((row) => {
+    const view = transactionView(row);
+    return Object.assign(view, { normalizedName: view.isMasked ? null : row.normalizedName });
+  });
 }

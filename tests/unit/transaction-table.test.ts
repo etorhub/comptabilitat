@@ -83,12 +83,15 @@ function fieldsPerForm(markup: string): string[][] {
 }
 
 describe("the transaction table", () => {
-  test("there is one category picker per row, plus the bar's", async () => {
+  test("each row opens the category menu, and the bar keeps the only select", async () => {
     // This checks nothing on its own: it is here so that the two tests below
     // cannot pass by having found nothing to look at.
     const markup = await table(true, 5);
-    expect([...markup.matchAll(/name="category_id"/g)]).toHaveLength(6);
+    expect([...markup.matchAll(/name="category_id"/g)]).toHaveLength(1);
+    expect([...markup.matchAll(/data-obre-menu/g)]).toHaveLength(5);
     expect([...markup.matchAll(/name="moviment"/g)]).toHaveLength(5);
+    expect(markup).toContain('data-recorda="0"');
+    expect(markup).toContain("Sense marcar, només canvia aquest moviment.");
   });
 
   test("no form carries the same field twice", async () => {
@@ -146,6 +149,7 @@ describe("the transaction table", () => {
     const markup = await table(false, 3);
     expect(markup).not.toContain('name="moviment"');
     expect(markup).not.toContain('name="category_id"');
+    expect(markup).not.toContain("data-obre-menu");
     expect(markup).not.toContain('name="nova_etiqueta"');
   });
 

@@ -8,19 +8,35 @@
 import { html, raw } from "hono/html";
 
 import { Checkbox, Select } from "../../components/form.ts";
-import { Amount, CategoryChip, DayHead, Merchant } from "../../components/ui.ts";
+import {
+  Amount,
+  CategoryChip,
+  DayHead,
+  EmptyState,
+  Icon,
+  Merchant,
+  initialOf,
+} from "../../components/ui.ts";
 import { dayHeader } from "../../lib/format.ts";
 import type { CategorySource } from "../../db/schema/index.ts";
 import { Spinner, Pagination, DataTable } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
 import { money, shortDate } from "../../lib/format.ts";
-import { oobAttributes } from "../../lib/oob.ts";
+import { oobAttributes, oobWrapper } from "../../lib/oob.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
-import type {
-  ReviewItem,
-  TransactionView,
-  TransactionsPage,
-} from "../../services/transactions.ts";
+import {
+  alsoLabel,
+  leavesOf,
+  progressLabel,
+  progressPercent,
+  reviewAnswer,
+  reviewDateSpan,
+  willApply,
+  willApplyAlso,
+  type CatalogCategory,
+  type ReviewGroup,
+} from "../../services/review-group.ts";
+import type { TransactionView, TransactionsPage } from "../../services/transactions.ts";
 import {
   OPERATION_TYPE_LABELS,
   PER_PAGE,
@@ -282,105 +298,41 @@ export interface RowProps {
   transaction: TransactionView;
   groups: CategoryGroup[];
   canEdit: boolean;
-  /** Show the dropdown even when there is already a category (inline edit). */
-  editingCategory?: boolean;
   knownTags?: string[];
 }
 
-const iconPencil = html`<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="14"
-  height="14"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
-  aria-hidden="true"
->
-  <path d="M12 20h9" />
-  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-</svg>`;
-
-function CategoryCell({
-  code,
-  transaction,
-  groups,
-  canEdit,
-  editingCategory = false,
-}: RowProps): Html {
-  const base = `/e/${code}/moviments/${transaction.id}`;
+function CategoryCell({ code, transaction, canEdit }: Omit<RowProps, "groups">): Html {
   const origin = Origin[transaction.categorySource];
-  const showSelect = canEdit && (editingCategory || transaction.categoryId === null);
-
-  if (!canEdit) {
-    return html`
-      ${transaction.categoryName ?? html`<span class="text-suau">—</span>`}
-      <span class="origen etiqueta etiqueta-suau" title="${origin.title}">${origin.text}</span>
-      ${
-        transaction.needsReview
-          ? html`<span class="etiqueta" title="Cal que algu ho confirmi">per revisar</span>`
-          : ""
-      }
-    ` as Html;
-  }
-
-  if (showSelect) {
-    return html`
-      ${Select({
-        name: "category_id",
-        id: `categoria-${transaction.id}`,
-        tag: `Categoria de ${transaction.description}`,
-        value: transaction.categoryId,
-        groups,
-        empty: "— sense classificar —",
-        attributes: `hx-post="${base}/categoria" hx-target="#moviment-${transaction.id}" hx-swap="outerHTML" hx-trigger="change"`,
-      })}
-      ${
-        editingCategory
-          ? html`<button
-            type="button"
-            class="boto boto-discret"
-            hx-get="${base}/fragment/fila"
-            hx-target="#moviment-${transaction.id}"
-            hx-swap="outerHTML"
-          >
-            Cancel·la
-          </button>`
-          : ""
-      }
-      ${
-        transaction.needsReview
-          ? html`<span class="etiqueta" title="Cal que algu ho confirmi">per revisar</span>`
-          : ""
-      }
-    ` as Html;
-  }
+  const chip = transaction.categoryName
+    ? CategoryChip({
+        name: transaction.categoryName,
+        state: transaction.categorySource === "llm" ? "suggested" : "picked",
+        icon: transaction.categorySource === "llm" ? "bulb" : undefined,
+      })
+    : CategoryChip({ name: "Sense categoria", state: "empty" });
+  const comerç = transaction.merchantName ?? "";
 
   return html`
-    <span class="categoria-compacta">
-      ${
-        transaction.categoryName
-          ? CategoryChip({
-              name: transaction.categoryName,
-              state: transaction.categorySource === "llm" ? "suggested" : "picked",
-              icon: transaction.categorySource === "llm" ? "bulb" : undefined,
-            })
-          : CategoryChip({ name: "Sense categoria", state: "empty" })
-      }
-      <button
-        type="button"
-        class="boto-icona"
-        aria-label="Edita la categoria"
-        title="Edita la categoria"
-        hx-get="${base}/fragment/categoria"
-        hx-target="#moviment-${transaction.id}"
-        hx-swap="outerHTML"
-      >
-        ${iconPencil}
-      </button>
-    </span>
+    ${
+      canEdit
+        ? html`<button
+            type="button"
+            class="menu-obre"
+            data-obre-menu
+            data-origen="moviment"
+            data-codi="${code}"
+            data-moviment="${String(transaction.id)}"
+            data-comerc="${comerç}"
+            data-categoria="${transaction.categoryId == null ? "" : String(transaction.categoryId)}"
+            data-recorda="0"
+            data-nota-si="S'aplica també als pendents sense categoria i als que arribin d'aquest comerç, dins d'aquest espai."
+            data-nota-no="Sense marcar, només canvia aquest moviment."
+          >
+            ${chip}
+          </button>`
+        : chip
+    }
+    <span class="origen etiqueta etiqueta-suau" title="${origin.title}">${origin.text}</span>
     ${
       transaction.needsReview
         ? html`<span class="etiqueta" title="Cal que algu ho confirmi">per revisar</span>`
@@ -389,20 +341,13 @@ function CategoryCell({
   ` as Html;
 }
 
-export function Row({
-  code,
-  transaction,
-  groups,
-  canEdit,
-  editingCategory = false,
-  knownTags = [],
-}: RowProps): Html {
+export function Row({ code, transaction, canEdit, knownTags = [] }: RowProps): Html {
   const base = `/e/${code}/moviments/${transaction.id}`;
   const negative = transaction.amount.startsWith("-");
 
   return html`<tr
     id="moviment-${transaction.id}"
-    class="${transaction.isExcluded ? "exclos" : ""}${editingCategory ? " editant-categoria" : ""}"
+    class="${transaction.isExcluded ? "exclos" : ""}"
   >
     ${
       canEdit
@@ -515,7 +460,7 @@ export function Row({
     </td>
 
     <td class="cel-categoria" data-etiqueta="Categoria">
-      ${CategoryCell({ code, transaction, groups, canEdit, editingCategory })}
+      ${CategoryCell({ code, transaction, canEdit })}
     </td>
 
     <td class="dreta ${negative ? "negatiu" : "positiu"}" data-etiqueta="Import">
@@ -829,84 +774,446 @@ export function FilterBar({
 
 // --- Review tray -------------------------------------------------------------
 
-export interface ReviewQueueProps {
+export interface ReviewRegionProps {
   code: string;
-  items: ReviewItem[];
-  groups: CategoryGroup[];
-  total: number;
+  espai: string;
+  groups: ReviewGroup[];
+  /** Comerços already accepted in this visit. Lives in the page URL. */
+  fets: number;
+  canEdit: boolean;
+  /** Other espais this person can edit, by name. */
+  others: string[];
+  /** The comerç to land on. Absent means the first one left. */
+  focusKey?: string;
 }
 
-export function ReviewQueue({ code, items, groups, total }: ReviewQueueProps): Html {
-  return html`<div id="cua-revisio">
-    ${
-      items.length === 0
-        ? html`<p class="buit text-suau">
-          No hi ha res per revisar. Tot té categoria.
-        </p>`
-        : html`
-          <p class="text-suau">
-            ${String(total)} ${total === 1 ? "moviment espera" : "moviments esperen"} que algu
-            en confirmi la categoria.
-          </p>
-          <ul class="revisio">
-            ${items.map((item) => ReviewCard({ code, item, groups }))}
-          </ul>
-        `
-    }
+export function ReviewRegion(props: ReviewRegionProps): Html {
+  const { code, espai, groups, fets, canEdit } = props;
+  // A viewer decides nothing, here or anywhere else from here.
+  const others = canEdit ? props.others : [];
+  if (groups.length === 0) {
+    return html`<div id="revisio">
+      ${EmptyState({
+        title: "No hi ha res per revisar",
+        body: "Tot té categoria.",
+      })}
+    </div>` as Html;
+  }
+
+  const movements = groups.reduce((n, group) => n + group.movements.length, 0);
+  const proposals = groups.filter((group) => group.proposal !== null).length;
+  const percent = progressPercent(fets, groups.length);
+  const asked = groups.findIndex((group) => group.key === props.focusKey);
+  const focusAt = asked < 0 ? 0 : asked;
+  const focused = groups[focusAt];
+  const place = fets + focusAt + 1;
+  const total = fets + groups.length;
+
+  return html`<div
+    id="revisio"
+    data-codi="${code}"
+    data-espai="${espai}"
+    data-fets="${String(fets)}"
+  >
+    <div class="revisio-cap">
+      <div>
+        <p class="revisio-index">${espai} · comerç ${String(place)} de ${String(total)}</p>
+        <p class="revisio-resposta">${reviewAnswer(movements, groups.length)}</p>
+        <p class="t-small t-muted">
+          El que confirmis s'aplica a tot el comerç, dins
+          de ${espai}.
+        </p>
+      </div>
+      ${
+        canEdit && proposals > 0
+          ? html`<form
+              hx-post="/e/${code}/moviments/revisio/accepta-propostes"
+              hx-target="#revisio"
+              hx-swap="outerHTML"
+            >
+              <input type="hidden" name="fets" value="${String(fets)}" />
+              <button type="submit" class="btn">
+                ${Icon("check", "sm")}${
+                  proposals === 1
+                    ? "Accepta la proposta"
+                    : `Accepta les ${String(proposals)} propostes`
+                }
+              </button>
+            </form>`
+          : ""
+      }
+    </div>
+    <div class="revisio-progres">
+      <div class="bar" aria-hidden="true">
+        <span style="width: ${String(percent)}%; background: var(--primary)"></span>
+      </div>
+      <span class="t-caption num">${progressLabel(fets, groups.length)}</span>
+    </div>
+    <div class="revisio-cos">
+      <section class="card revisio-cua" aria-label="Cua de revisió">
+        ${groups.map((group, index) =>
+          ReviewMerchantRow({
+            code,
+            espai,
+            group,
+            fets,
+            canEdit,
+            focus: index === focusAt,
+            others,
+          }),
+        )}
+      </section>
+      ${
+        focused
+          ? html`<aside class="revisio-costat">
+              ${ReviewPanel({ espai, group: focused, others })}
+              ${ReviewShortcuts()}
+            </aside>`
+          : ""
+      }
+    </div>
   </div>` as Html;
 }
 
-export function ReviewCard({
-  code,
-  item,
-  groups,
-}: {
+function ReviewMerchantRow(props: {
   code: string;
-  item: ReviewItem;
-  groups: CategoryGroup[];
+  espai: string;
+  group: ReviewGroup;
+  fets: number;
+  canEdit: boolean;
+  focus: boolean;
+  others: string[];
 }): Html {
-  const { transaction } = item;
-  const negative = transaction.amount.startsWith("-");
+  const { code, espai, group, fets, canEdit, focus, others } = props;
+  const proposal = group.proposal;
+  const dates = reviewDateSpan(group.movements.map((m) => m.bookingDate));
+  const one = group.movements.length === 1 ? group.movements[0] : undefined;
+  const phrase = proposal ? willApply(group.movements.length, espai) : "";
+  const parent = proposal?.parentName ?? "";
+  const categoryName = proposal?.name ?? "";
 
-  return html`<li id="revisio-${transaction.id}" class="superficie targeta item-revisio">
-    <div class="item-cap">
-      <time datetime="${transaction.bookingDate}" class="text-suau">
-        ${shortDate(transaction.bookingDate)}
-      </time>
-      <strong title="${transaction.descriptionHint ?? ""}">${transaction.description}</strong>
-      ${CardChip({ last4: transaction.last4 })}
-      ${
-        !transaction.transferGroupId && transaction.operationType === "transferencia"
-          ? html`<span class="etiqueta etiqueta-suau">transferència</span>`
-          : ""
-      }
-      <span class="${negative ? "negatiu" : "positiu"}">${money(transaction.amount)}</span>
+  return html`<article
+    class="review-row${focus ? " is-focus" : ""}"
+    id="revisio-${group.key}"
+    data-clau="${group.key}"
+    data-nom="${group.displayName}"
+    data-categoria="${proposal ? String(proposal.id) : ""}"
+    data-nom-categoria="${categoryName}"
+    data-pare="${parent}"
+    data-n="${String(group.movements.length)}"
+    data-frase="${phrase}"
+    data-abast="${willApply(group.movements.length, espai)}"
+    data-abast-tambe="${willApplyAlso(group.movements.length, espai, others)}"
+    data-pot-recordar="${group.canShare ? "1" : "0"}"
+    data-pot-renombrar="${group.canRename ? "1" : "0"}"
+    tabindex="-1"
+  >
+    <span class="av">${initialOf(group.displayName)}</span>
+    <div class="m-body">
+      <span class="m-name">${group.displayName}</span>
+      <span class="m-meta">
+        <span class="num">
+          ${one ? dates : `${String(group.movements.length)} moviments · ${dates}`}
+        </span>
+        ${one?.last4 ? html`<span class="acct">${Icon("card")}·${one.last4}</span>` : ""}
+      </span>
+      ${group.caption ? html`<span class="t-caption">${group.caption}</span>` : ""}
+      <ul class="revisio-moviments">
+        ${group.movements.map(
+          (movement) => html`<li>
+            <span class="num">
+              ${shortDate(movement.bookingDate)}${movement.last4 ? ` · ·${movement.last4}` : ""}
+            </span>
+            ${Amount(movement.amount)}
+          </li>`,
+        )}
+      </ul>
     </div>
-
-    ${transaction.merchantName ? html`<p class="text-suau">${transaction.merchantName}</p>` : ""}
-
-    <form
-      class="linia"
-      hx-post="/e/${code}/moviments/${transaction.id}/revisa"
-      hx-target="#revisio-${transaction.id}"
-      hx-swap="outerHTML"
-    >
-      ${Select({
-        name: "category_id",
-        id: `revisio-categoria-${transaction.id}`,
-        tag: "Categoria",
-        value: transaction.categoryId,
-        groups,
-        empty: "— tria una categoria —",
-      })}
-      <button type="submit" class="btn btn-primary">Accepta</button>
-    </form>
-  </li>` as Html;
+    <div class="revisio-tries">
+      ${
+        proposal
+          ? html`${CategoryChip({
+              name: proposal.name,
+              parent: proposal.parentName ?? undefined,
+              state: "suggested",
+              icon: "bulb",
+            })}
+            <div class="revisio-alts">
+              ${group.alternatives.map(
+                (alt, index) => html`<button
+                  type="button"
+                  class="alt"
+                  data-alternativa
+                  data-categoria="${String(alt.id)}"
+                  data-nom-categoria="${alt.name}"
+                  data-pare="${alt.parentName ?? ""}"
+                >
+                  <span class="kbd">${String(index + 1)}</span>${alt.name}
+                </button>`,
+              )}
+              ${
+                canEdit
+                  ? html`<button
+                      type="button"
+                      class="alt"
+                      data-obre-menu
+                      data-origen="revisio"
+                      data-recorda="1"
+                    >
+                      <span class="revisio-altra-curt">Una altra…</span>
+                      <span class="revisio-altra-llarg">Una altra categoria</span>
+                    </button>`
+                  : ""
+              }
+            </div>`
+          : html`${CategoryChip({
+              name: "Sense proposta: tria'n una",
+              state: "empty",
+              icon: "plus",
+            })}
+            ${
+              canEdit
+                ? html`<button
+                    type="button"
+                    class="btn btn-sm"
+                    data-obre-menu
+                    data-origen="revisio"
+                    data-recorda="1"
+                  >
+                    <span class="revisio-altra-curt">Tria…</span>
+                    <span class="revisio-altra-llarg">Una altra categoria</span>
+                  </button>`
+                : ""
+            }`
+      }
+    </div>
+    ${Amount(group.amount)}
+    ${
+      canEdit && proposal
+        ? html`<form
+            hx-post="/e/${code}/moviments/revisio/accepta"
+            hx-target="#revisio"
+            hx-swap="outerHTML"
+            ${focus ? raw('hx-include="#si-acceptes"') : ""}
+          >
+            <input type="hidden" name="clau" value="${group.key}" />
+            <input type="hidden" name="fets" value="${String(fets)}" />
+            ${focus ? "" : html`<input type="hidden" name="nom_comerc" value="${group.displayName}" />`}
+            <button
+              type="submit"
+              class="btn btn-sm${focus ? " btn-primary" : ""}"
+              name="category_id"
+              value="${String(proposal.id)}"
+            >
+              <span class="revisio-accepta-curt">Accepta</span>
+              ${proposal ? html`<span class="revisio-accepta-nom">${proposal.name}</span>` : ""}
+              ${focus ? html`<span class="kbd">↵</span>` : ""}
+            </button>
+          </form>`
+        : html`<span></span>`
+    }
+    ${
+      canEdit
+        ? html`<button type="button" class="btn btn-sm revisio-salta" data-salta>Salta</button>`
+        : ""
+    }
+  </article>` as Html;
 }
 
-/** Once confirmed, the item leaves the queue. */
-export function ReviewDone(id: number): Html {
-  return html`<li id="revisio-${id}" hidden></li>` as Html;
+function ReviewPanel(props: { espai: string; group: ReviewGroup; others: string[] }): Html {
+  const { espai, group, others } = props;
+  const proposal = group.proposal;
+  const category = proposal
+    ? `${proposal.parentName ? `${proposal.parentName} › ` : ""}${proposal.name}`
+    : "";
+  const label = alsoLabel(others);
+
+  return html`<section class="card card-pad revisio-panel" aria-label="Què passarà">
+    <span class="t-overline">Si acceptes</span>
+    <p class="revisio-decidir" id="si-acceptes-titol">
+      ${group.displayName}
+      ${proposal ? html`<span class="t-muted"> → </span>${category}` : html`<span class="t-muted"> · tria una categoria</span>`}
+    </p>
+    <p class="t-small t-2" id="si-acceptes-nota">
+      ${proposal ? willApply(group.movements.length, espai) : "Cal una categoria per confirmar-lo."}
+    </p>
+    <div id="si-acceptes">
+      <div class="field"${group.canRename ? "" : " hidden"}>
+        <label class="label" for="rv-nom">Nom del comerç</label>
+        <input
+          id="rv-nom"
+          class="input"
+          name="nom_comerc"
+          value="${group.displayName}"
+          maxlength="200"
+          autocomplete="off"
+          ${group.canRename ? "" : "disabled"}
+        />
+        <span class="help">Es mostrarà així a tot arreu.</span>
+      </div>
+      ${
+        label !== ""
+          ? html`<label class="check t-small"${group.canShare ? "" : " hidden"}>
+              <input type="checkbox" name="tambe" value="1" ${group.canShare ? "" : "disabled"} />${label}
+            </label>`
+          : ""
+      }
+    </div>
+  </section>` as Html;
+}
+
+function ReviewShortcuts(): Html {
+  return html`<section class="card card-pad revisio-dreceres" aria-label="Dreceres de teclat">
+    <span class="t-overline">${Icon("keyboard", "sm")}Dreceres</span>
+    <div class="revisio-tecla">
+      <span><span class="kbd">J</span><span class="kbd">K</span></span>Següent · anterior
+    </div>
+    <div class="revisio-tecla"><span><span class="kbd">↵</span></span>Accepta la proposta</div>
+    <div class="revisio-tecla">
+      <span><span class="kbd">1</span><span class="kbd">2</span></span>Tria una alternativa
+    </div>
+    <div class="revisio-tecla"><span><span class="kbd">E</span></span>Una altra categoria</div>
+    <div class="revisio-tecla"><span><span class="kbd">S</span></span>Salta per ara</div>
+  </section>` as Html;
+}
+
+/** Bulk accept. The button lives about six seconds; the script clears it. */
+export function UndoToast(props: {
+  code: string;
+  message: string;
+  token: string;
+  fets: number;
+}): Html {
+  return html`<div ${oobWrapper("toast")}>
+    <div class="toast" role="status" data-desfes-ms="6000">
+      <span class="toast-check">${Icon("check", "sm")}</span>
+      <span>${props.message}</span>
+      <form
+        hx-post="/e/${props.code}/moviments/revisio/desfes"
+        hx-target="#revisio"
+        hx-swap="outerHTML"
+      >
+        <input type="hidden" name="testimoni" value="${props.token}" />
+        <input type="hidden" name="fets" value="${String(props.fets)}" />
+        <button type="submit" class="btn btn-sm">Desfés</button>
+      </form>
+    </div>
+  </div>` as Html;
+}
+
+/**
+ * The category menu. One dialog for Per revisar and for every Moviments chip.
+ * Search, keys and the phone sheet are in `public/revisio.js`; this is the tree.
+ */
+export function CategoryMenu(props: {
+  catalog: CatalogCategory[];
+  recents: CatalogCategory[];
+  oob?: boolean;
+}): Html {
+  const top = props.catalog.filter(
+    (category) => category.parentId === null && category.kind !== "transfer",
+  );
+  const leaves = leavesOf(props.catalog).filter((category) => category.kind !== "transfer");
+  const childrenOf = new Map<number, CatalogCategory[]>();
+  for (const leaf of leaves) {
+    if (leaf.parentId === null) continue;
+    const list = childrenOf.get(leaf.parentId);
+    if (list) list.push(leaf);
+    else childrenOf.set(leaf.parentId, [leaf]);
+  }
+  const branches = top.filter((parent) => (childrenOf.get(parent.id) ?? []).length > 0);
+  const topLeaves = leaves.filter((leaf) => leaf.parentId === null);
+
+  return html`<dialog
+    ${oobAttributes("menu-categoria", props.oob ?? false)}
+    class="menu-categoria"
+    closedby="any"
+    aria-labelledby="menu-categoria-titol"
+  >
+    <p id="menu-categoria-titol" class="t-overline">Categoria</p>
+    <input
+      id="menu-categoria-cerca"
+      class="input"
+      type="search"
+      placeholder="Cerca una categoria"
+      autocomplete="off"
+      autofocus
+    />
+    <div class="menu-recents">
+      ${props.recents.slice(0, 6).map(
+        (category, index) => html`<button
+          type="button"
+          class="menu-fila"
+          data-fulla
+          data-recent
+          data-tecla="${String(index + 1)}"
+          data-categoria="${String(category.id)}"
+          data-nom="${category.name}"
+          data-pare="${category.parentName ?? ""}"
+        >
+          <span class="kbd">${String(index + 1)}</span>${
+            category.parentName
+              ? html`<span class="parent">${category.parentName} ›</span>`
+              : ""
+          }${category.name}
+        </button>`,
+      )}
+    </div>
+    <div class="menu-arbre">
+      ${branches.map((parent) => {
+        const children = childrenOf.get(parent.id) ?? [];
+        return html`<div class="menu-branca" data-branca data-nom="${parent.name}">
+          <p class="menu-pare">${parent.name}</p>
+          ${children.map(
+            (category) => html`<button
+              type="button"
+              class="menu-fila"
+              data-fulla
+              data-categoria="${String(category.id)}"
+              data-nom="${category.name}"
+              data-pare="${parent.name}"
+            >
+              ${category.name}
+            </button>`,
+          )}
+        </div>`;
+      })}
+      ${topLeaves.map(
+        (category) => html`<button
+          type="button"
+          class="menu-fila"
+          data-fulla
+          data-categoria="${String(category.id)}"
+          data-nom="${category.name}"
+          data-pare=""
+        >
+          ${category.name}
+        </button>`,
+      )}
+    </div>
+    <div class="menu-crea" data-crea hidden>
+      <p class="t-overline">Crea-la</p>
+      <label class="field">
+        <span class="label">Nom</span>
+        <input class="input" type="text" data-crea-nom maxlength="120" />
+      </label>
+      <label class="field">
+        <span class="label">Dins de</span>
+        <select class="input" data-crea-pare>
+          ${top.map(
+            (parent) => html`<option value="${String(parent.id)}">${parent.name}</option>`,
+          )}
+        </select>
+      </label>
+      <p class="help">Hereta el color i el tipus del pare.</p>
+      <button type="button" class="btn btn-sm btn-primary" data-crea-aplica>Crea i aplica</button>
+    </div>
+    <label class="check t-small" data-recorda-caixa>
+      <input type="checkbox" data-recorda-marca />Recorda-ho per a
+      <span data-recorda-nom></span>
+    </label>
+    <p class="t-small t-muted" data-recorda-nota></p>
+  </dialog>` as Html;
 }
 
 /** The side panel for one movement. Not a page. */

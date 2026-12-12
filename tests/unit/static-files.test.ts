@@ -42,6 +42,7 @@ describe("static files", () => {
       "/components.css",
       "/icons/home.svg",
       "/fonts/inter-latin-400.woff2",
+      "/revisio.js",
     ]) {
       const res = await app.request(path);
       expect(res.status).toBe(200);

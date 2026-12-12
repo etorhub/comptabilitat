@@ -1,6 +1,6 @@
 # 06. Review keys
 
-Status: needs-decision
+Status: done
 Depends: 02, 04, 05
 Touches: src/routes/transactions/
 Screen: Per revisar

@@ -1,6 +1,6 @@
 # 02. Category menu
 
-Status: needs-decision
+Status: done
 Depends: none
 Touches: src/components/, src/routes/transactions/
 Screen: Category menu

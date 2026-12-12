@@ -1,6 +1,6 @@
 # 04. The review queue says what it is for
 
-Status: needs-decision
+Status: done
 Depends: 03
 Touches: src/routes/transactions/
 Screen: Per revisar

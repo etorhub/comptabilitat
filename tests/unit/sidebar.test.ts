@@ -68,6 +68,11 @@ describe("aria-current in the sidebar", () => {
     expect(marked(await bar("/e/personal/configuracio"))).toEqual(["/e/personal/configuracio"]);
   });
 
+  test("a query string does not move the mark to Inici", async () => {
+    const page = await bar("/e/personal/moviments?vista=revisar");
+    expect(page).toMatch(/href="\/e\/personal\/moviments"\s+aria-current="page"/);
+  });
+
   test("the longest path wins, not the first that matches", async () => {
     // «Inici» is `/e/personal`, which is the start of all the others.
     expect(marked(await bar("/e/personal/avisos"))).toEqual(["/e/personal/avisos"]);

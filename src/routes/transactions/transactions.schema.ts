@@ -138,6 +138,91 @@ export function transactionFiltersToQuery(f: TransactionFilters): string {
   return q ? `?${q}` : "";
 }
 
+/** How many comerços this visit has already accepted. Absent means zero. */
+const fets = z.coerce.number().int().min(0).default(0);
+
+/** The comerç that should be focused after this one leaves. Absent means the first. */
+const seguent = z
+  .string()
+  .optional()
+  .transform((value) => (value !== undefined && /^[mt]-\d+$/.test(value) ? value : ""));
+
+/** Accept one comerç from Per revisar. */
+export const acceptReviewSchema = z.object({
+  clau: z.string().regex(/^[mt]-\d+$/),
+  category_id: z.coerce.number().int().positive(),
+  /** Absent means the rule is saved. "0" categorises the pending rows only. */
+  recorda_comerc: z
+    .union([z.literal("0"), z.literal("false")])
+    .optional()
+    .transform((v) => v === undefined),
+  nom_comerc: z
+    .string()
+    .trim()
+    .max(200, "Com a molt 200 caràcters")
+    .optional()
+    .or(z.literal(""))
+    .transform((v) => v ?? ""),
+  tambe: checkbox,
+  fets,
+  seguent,
+});
+
+/** Accept every row that already has a proposal. */
+export const acceptProposalsSchema = z.object({
+  fets,
+});
+
+/** The signed snapshot from the bulk-accept toast. */
+export const undoReviewSchema = z.object({
+  testimoni: z.string().min(1),
+  fets,
+});
+
+const optionalId = z
+  .union([z.literal(""), z.coerce.number().int().positive()])
+  .optional()
+  .transform((value) => (value === "" || value === undefined ? null : value));
+
+/**
+ * "Crea i aplica": a new leaf under a top-level parent, then the same accept
+ * as the menu. The parent supplies the colour and the kind.
+ */
+export const createAndApplySchema = z
+  .object({
+    nom: z.string().trim().min(1, "Cal un nom").max(120, "Com a molt 120 caràcters"),
+    pare: z.coerce.number().int().positive(),
+    origen: z.enum(["revisio", "moviment"]),
+    clau: z
+      .string()
+      .optional()
+      .or(z.literal(""))
+      .transform((value) => value ?? ""),
+    moviment: optionalId,
+    recorda_comerc: z
+      .union([z.literal("0"), z.literal("false")])
+      .optional()
+      .transform((value) => value === undefined),
+    nom_comerc: z
+      .string()
+      .trim()
+      .max(200)
+      .optional()
+      .or(z.literal(""))
+      .transform((value) => value ?? ""),
+    tambe: checkbox,
+    fets,
+    seguent,
+  })
+  .superRefine((data, ctx) => {
+    if (data.origen === "revisio" && !/^[mt]-\d+$/.test(data.clau)) {
+      ctx.addIssue({ code: "custom", message: "Cal un comerç", path: ["clau"] });
+    }
+    if (data.origen === "moviment" && data.moviment === null) {
+      ctx.addIssue({ code: "custom", message: "Cal un moviment", path: ["moviment"] });
+    }
+  });
+
 /** Category change of a transaction from the row. */
 export const categorizeSchema = z.object({
   category_id: z
