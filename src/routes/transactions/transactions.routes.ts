@@ -7,6 +7,7 @@
 
 import { and, eq, ne } from "drizzle-orm";
 import { Hono } from "hono";
+import { html } from "hono/html";
 
 import { ReviewCounter } from "../../components/layout.ts";
 import { workspacePage } from "../../components/workspace-page.ts";
@@ -25,6 +26,7 @@ import {
   withOob,
 } from "../../lib/http.ts";
 import type { Html } from "../../lib/html.ts";
+import { oobWrapper } from "../../lib/oob.ts";
 import { currentUser } from "../../middleware/session.ts";
 import {
   currentRole,
@@ -52,14 +54,17 @@ import { setReportingDate } from "../../services/reporting-date.ts";
 import {
   transactionRow,
   listTransactions,
+  selectionTotal,
+  tabCounts,
   transactionInWorkspace,
   cardsAvailable,
 } from "../../services/transactions.ts";
 import {
   Detail,
+  DetailPlaceholder,
+  type DetailErrors,
   Row,
-  ConceptRow,
-  ReportingDateRow,
+  SelectionLabel,
   CardFilter,
   CategoryMenu,
   ReviewRegion,
@@ -136,10 +141,11 @@ transactionsRoutes.get("/", async (c) => {
   const vista = c.req.query("vista");
   if (vista === "revisar") {
     const fets = readFets(c.req.query("fets"));
-    const [board, mine, toReview] = await Promise.all([
+    const [board, mine, toReview, counts] = await Promise.all([
       loadReview(workspace.id),
       myWorkspaces(currentUser(c).id),
       countToReview(workspace.id),
+      tabCounts(workspace.id),
     ]);
     return page(
       c,
@@ -154,6 +160,7 @@ transactionsRoutes.get("/", async (c) => {
           canEdit: roleAtLeast(currentRole(c), "editor"),
           others: otherEspais(mine, workspace.id),
           toReview,
+          counts,
           menu: { catalog: board.catalog, recents: board.recents },
         }),
         { legacy: false },
@@ -165,12 +172,17 @@ transactionsRoutes.get("/", async (c) => {
     query.type = ["transferencia"];
     query.traspassos = "1";
   }
-  const [{ page: paged, filters, groups, accountList, knownTags, knownCards }, toReview, menu] =
-    await Promise.all([
-      data(workspace.id, query),
-      countToReview(workspace.id),
-      loadCategoryMenu(workspace.id),
-    ]);
+  const [
+    { page: paged, filters, groups, accountList, knownTags, knownCards },
+    toReview,
+    menu,
+    counts,
+  ] = await Promise.all([
+    data(workspace.id, query),
+    countToReview(workspace.id),
+    loadCategoryMenu(workspace.id),
+    tabCounts(workspace.id),
+  ]);
 
   return page(
     c,
@@ -188,6 +200,7 @@ transactionsRoutes.get("/", async (c) => {
         knownCards,
         vista: vista === "transferencies" ? "transferencies" : "tots",
         toReview,
+        counts,
         openSearch: new URL(c.req.url).searchParams.has("cerca"),
         menu,
       }),
@@ -204,7 +217,6 @@ transactionsRoutes.get("/fragment/taula", async (c) => {
     page: paged,
     filters,
     groups,
-    knownTags,
     knownCards,
   } = await data(workspace.id, filtersQuery(c));
 
@@ -219,42 +231,25 @@ transactionsRoutes.get("/fragment/taula", async (c) => {
         groups,
         filters,
         canEdit: roleAtLeast(currentRole(c), "editor"),
-        knownTags,
       }),
       CardFilter({
         cards: knownCards,
         selected: filters.card,
         oob: true,
       }),
+      html`<div ${oobWrapper("detall")}>${DetailPlaceholder()}</div>` as Html,
     ),
   );
 });
 
-/** A single row, for cancelling an edit. */
-transactionsRoutes.get("/:id/fragment/fila", async (c) => {
+/** The label of the bulk bar. Only ids of this workspace are counted. */
+transactionsRoutes.get("/fragment/seleccio", async (c) => {
   const workspace = currentWorkspace(c);
-  const transaction = await transactionInWorkspace(
-    idFromRoute(c.req.param("id"), "Aquest moviment no existeix"),
-    workspace.id,
-  );
-  const [groups, knownTags] = await Promise.all([
-    categoryOptions(workspace.id),
-    workspaceTags(workspace.id),
-  ]);
-
-  return fragment(
-    c,
-    await withOob(
-      Row({
-        code: workspace.code,
-        transaction,
-        groups,
-        canEdit: roleAtLeast(currentRole(c), "editor"),
-        knownTags,
-      }),
-      clearToast(),
-    ),
-  );
+  const ids = (c.req.queries("moviment") ?? [])
+    .map(Number)
+    // The column is a 32-bit integer: anything past it is a database error.
+    .filter((n) => Number.isInteger(n) && n > 0 && n <= 2_147_483_647);
+  return fragment(c, SelectionLabel(await selectionTotal(workspace.id, ids)));
 });
 
 transactionsRoutes.get("/:id/fragment/detall", async (c) => {
@@ -263,56 +258,76 @@ transactionsRoutes.get("/:id/fragment/detall", async (c) => {
     idFromRoute(c.req.param("id"), "Aquest moviment no existeix"),
     workspace.id,
   );
-  return fragment(c, Detail({ code: workspace.code, transaction }));
-});
-
-/** The row turned into the alias field. */
-transactionsRoutes.get("/:id/fragment/concepte", requireEditor, async (c) => {
-  const workspace = currentWorkspace(c);
-  const transaction = await transactionInWorkspace(
-    idFromRoute(c.req.param("id"), "Aquest moviment no existeix"),
-    workspace.id,
+  return fragment(
+    c,
+    Detail({
+      code: workspace.code,
+      transaction,
+      canEdit: roleAtLeast(currentRole(c), "editor"),
+    }),
   );
-  return fragment(c, ConceptRow({ code: workspace.code, transaction }));
-});
-
-/** The row turned into the reporting-date field. */
-transactionsRoutes.get("/:id/fragment/data-comptabilitat", requireEditor, async (c) => {
-  const workspace = currentWorkspace(c);
-  const transaction = await transactionInWorkspace(
-    idFromRoute(c.req.param("id"), "Aquest moviment no existeix"),
-    workspace.id,
-  );
-  return fragment(c, ReportingDateRow({ code: workspace.code, transaction }));
 });
 
 // --- Mutations -------------------------------------------------------------
 
-/** Returns the updated row, the review counter and a toast. */
+/** Returns the updated row, the review counter, a toast and, if asked, the panel. */
 async function rowResponse(
   c: Parameters<typeof fragment>[0],
   workspaceId: number,
   code: string,
   id: number,
-  message?: { text: string; to: "success" | "info" },
-  extra?: Html,
+  { message, panel = false, extra }: { message?: string; panel?: boolean; extra?: Html } = {},
 ) {
-  const [transaction, groups, toReview, knownTags] = await Promise.all([
+  const [transaction, toReview] = await Promise.all([
     transactionInWorkspace(id, workspaceId),
-    categoryOptions(workspaceId),
     countToReview(workspaceId),
-    workspaceTags(workspaceId),
   ]);
 
   return fragment(
     c,
     await withOob(
-      Row({ code, transaction, groups, canEdit: true, knownTags }),
+      Row({ code, transaction, canEdit: true }),
       ReviewCounter(toReview, true),
-      message ? toast(message.text, message.to) : clearToast(),
+      message ? toast(message, "success") : clearToast(),
+      ...(panel
+        ? [
+            // In a `<template>` because the response starts with a `<tr>`: the
+            // parser would otherwise read the panel as table content, where a
+            // `<form>` is closed the moment it opens and its fields fall out.
+            html`<template>
+              <div ${oobWrapper("detall")}>
+                ${Detail({ code, transaction, canEdit: true })}
+              </div>
+            </template>` as Html,
+          ]
+        : []),
       ...(extra ? [extra] : []),
     ),
   );
+}
+
+/** A refused form of the panel comes back where it was typed, not in the row. */
+async function detailRefused(
+  c: Parameters<typeof fragment>[0],
+  workspaceId: number,
+  code: string,
+  id: number,
+  errors: DetailErrors,
+) {
+  const transaction = await transactionInWorkspace(id, workspaceId);
+  c.header("HX-Retarget", "#detall");
+  c.header("HX-Reswap", "innerHTML");
+  return fragment(c, Detail({ code, transaction, canEdit: true, errors }), 422);
+}
+
+/** True when the form that posted lives in the panel. */
+function fromPanel(body: Record<string, unknown>): boolean {
+  return body["detall"] === "1";
+}
+
+function typed(body: Record<string, unknown>, name: string): string {
+  const value = body[name];
+  return typeof value === "string" ? value : "";
 }
 
 /**
@@ -353,18 +368,13 @@ transactionsRoutes.post("/:id/categoria", requireEditor, async (c) => {
 transactionsRoutes.post("/:id/concepte", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
   const id = idFromRoute(c.req.param("id"), "Aquest moviment no existeix");
-  const parsed = maskSchema.safeParse(await c.req.parseBody());
+  const body = await c.req.parseBody();
+  const parsed = maskSchema.safeParse(body);
 
   if (!parsed.success) {
-    const transaction = await transactionInWorkspace(id, workspace.id);
-    return fragment(
-      c,
-      await withOob(
-        ConceptRow({ code: workspace.code, transaction }),
-        toast("El text es massa llarg"),
-      ),
-      422,
-    );
+    return detailRefused(c, workspace.id, workspace.code, id, {
+      alias: { value: typed(body, "display_description"), message: "El text és massa llarg" },
+    });
   }
 
   const row = await transactionRow(id, workspace.id);
@@ -385,8 +395,8 @@ transactionsRoutes.post("/:id/concepte", requireEditor, async (c) => {
   }
 
   return rowResponse(c, workspace.id, workspace.code, id, {
-    text: alias === null ? "El concepte del banc torna a ser visible" : "Concepte amagat",
-    to: "success",
+    message: alias === null ? "El concepte del banc torna a ser visible" : "Concepte amagat",
+    panel: fromPanel(body),
   });
 });
 
@@ -399,26 +409,21 @@ transactionsRoutes.post("/:id/concepte", requireEditor, async (c) => {
 transactionsRoutes.post("/:id/data-comptabilitat", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
   const id = idFromRoute(c.req.param("id"), "Aquest moviment no existeix");
-  const parsed = reportingDateSchema.safeParse(await c.req.parseBody());
+  const body = await c.req.parseBody();
+  const parsed = reportingDateSchema.safeParse(body);
 
   if (!parsed.success) {
-    const transaction = await transactionInWorkspace(id, workspace.id);
-    return fragment(
-      c,
-      await withOob(
-        ReportingDateRow({ code: workspace.code, transaction }),
-        toast("La data no es valida"),
-      ),
-      422,
-    );
+    return detailRefused(c, workspace.id, workspace.code, id, {
+      date: { value: typed(body, "data_comptabilitat"), message: "La data no és vàlida" },
+    });
   }
 
   const row = await transactionRow(id, workspace.id);
   await setReportingDate(id, row.bookingDate, parsed.data.data_comptabilitat);
 
   return rowResponse(c, workspace.id, workspace.code, id, {
-    text: "Data dels informes actualitzada",
-    to: "success",
+    message: "Data dels informes actualitzada",
+    panel: fromPanel(body),
   });
 });
 
@@ -452,7 +457,7 @@ transactionsRoutes.post("/bloc", requireEditor, async (c) => {
     { rememberMerchant: parsed.data.recorda_comerc },
   );
 
-  const { page: paged, filters, groups, knownTags } = await data(workspace.id, filtersQuery(c));
+  const { page: paged, filters, groups } = await data(workspace.id, filtersQuery(c));
   const toReview = await countToReview(workspace.id);
 
   // The filters arrive in the URL of the `hx-post`, so the table comes back
@@ -469,9 +474,9 @@ transactionsRoutes.post("/bloc", requireEditor, async (c) => {
         groups,
         filters,
         canEdit: true,
-        knownTags,
       }),
       ReviewCounter(toReview, true),
+      html`<div ${oobWrapper("detall")}>${DetailPlaceholder()}</div>` as Html,
       toast(
         `S'ha posat la categoria a ${applied} ${applied === 1 ? "moviment" : "moviments"}`,
         "success",
@@ -506,7 +511,7 @@ transactionsRoutes.post("/bloc/etiquetes", requireEditor, async (c) => {
     throw err;
   }
 
-  const { page: paged, filters, groups, knownTags } = await data(workspace.id, filtersQuery(c));
+  const { page: paged, filters, groups } = await data(workspace.id, filtersQuery(c));
   pushUrl(c, `/e/${workspace.code}/moviments${transactionFiltersToQuery(filters)}`);
 
   return fragment(
@@ -518,7 +523,6 @@ transactionsRoutes.post("/bloc/etiquetes", requireEditor, async (c) => {
         groups,
         filters,
         canEdit: true,
-        knownTags,
       }),
       toast(
         `S'ha posat l'etiqueta a ${parsed.data.transaction.length} ${
@@ -536,40 +540,35 @@ transactionsRoutes.post("/:id/etiquetes", requireEditor, async (c) => {
   const id = idFromRoute(c.req.param("id"), "Aquest moviment no existeix");
   // Make sure the transaction belongs to the workspace before validating the body.
   await transactionInWorkspace(id, workspace.id);
-  const parsed = tagAddRowSchema.safeParse(await c.req.parseBody());
+  const body = await c.req.parseBody();
+  const parsed = tagAddRowSchema.safeParse(body);
 
   if (!parsed.success) {
-    const [groups, knownTags, transaction] = await Promise.all([
-      categoryOptions(workspace.id),
-      workspaceTags(workspace.id),
-      transactionInWorkspace(id, workspace.id),
-    ]);
-    return fragment(
-      c,
-      await withOob(
-        Row({ code: workspace.code, transaction, groups, canEdit: true, knownTags }),
-        toast(parsed.error.issues[0]?.message ?? "L'etiqueta no es valida"),
-      ),
-      422,
-    );
+    return detailRefused(c, workspace.id, workspace.code, id, {
+      tag: {
+        value: typed(body, "nova_etiqueta"),
+        message: parsed.error.issues[0]?.message ?? "L'etiqueta no és vàlida",
+      },
+    });
   }
 
   await addTag(id, workspace.id, parsed.data.nova_etiqueta);
-  return rowResponse(c, workspace.id, workspace.code, id);
+  return rowResponse(c, workspace.id, workspace.code, id, { panel: fromPanel(body) });
 });
 
 /** Removes a tag from a transaction. */
 transactionsRoutes.post("/:id/etiquetes/treure", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
   const id = idFromRoute(c.req.param("id"), "Aquest moviment no existeix");
-  const parsed = tagMutationSchema.safeParse(await c.req.parseBody());
+  const body = await c.req.parseBody();
+  const parsed = tagMutationSchema.safeParse(body);
 
   if (!parsed.success) {
     return toastOnly(c, "L'etiqueta no es valida", 422);
   }
 
   await removeTag(id, workspace.id, parsed.data.etiqueta);
-  return rowResponse(c, workspace.id, workspace.code, id);
+  return rowResponse(c, workspace.id, workspace.code, id, { panel: fromPanel(body) });
 });
 
 // --- Review tray -------------------------------------------------------------
@@ -743,12 +742,8 @@ transactionsRoutes.post("/menu/crea", requireEditor, async (c) => {
     rememberMerchant: parsed.data.recorda_comerc,
   });
   if (alsoApplied > 0) c.header("HX-Refresh", "true");
-  return rowResponse(
-    c,
-    workspace.id,
-    workspace.code,
-    id,
-    { text: "Creat i aplicat", to: "success" },
-    menu,
-  );
+  return rowResponse(c, workspace.id, workspace.code, id, {
+    message: "Creat i aplicat",
+    extra: menu,
+  });
 });

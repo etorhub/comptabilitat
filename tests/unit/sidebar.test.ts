@@ -245,6 +245,7 @@ describe("Cerca opens the existing search", () => {
       items: [],
       total: 0,
       totalAmount: "0.00",
+      dayTotals: {},
       limit: 50,
       offset: 0,
     };

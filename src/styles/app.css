@@ -548,7 +548,7 @@ select[aria-invalid="true"] {
  * Al Safari de l'iPhone, enfocar un camp amb la lletra per sota de 16px fa
  * zoom a la pagina i **no en surt**: et deixa l'aplicacio de biaix fins que
  * pinces per tornar. Passa amb els camps petits que hi ha per aqui
- * (`.recurrent-comerc select`, `.alta-etiqueta input`). El `max()` puja el
+ * (`.recurrent-comerc select`). El `max()` puja el
  * minim sense tocar els que ja son mes grossos.
  */
 @media (max-width: 48rem) {
@@ -556,11 +556,6 @@ select[aria-invalid="true"] {
   select,
   textarea {
     font-size: max(16px, 1em);
-  }
-
-  /* Amb 16px, les 4.5rem de la xapa d'alta d'etiqueta ja no hi caben. */
-  .alta-etiqueta input {
-    width: 6rem;
   }
 }
 
@@ -570,7 +565,6 @@ select[aria-invalid="true"] {
  */
 @media (pointer: coarse) {
   .boto-icona,
-  .boto-xapa,
   .toast-tanca {
     min-width: var(--touch-min);
     min-height: var(--touch-min);
@@ -1192,51 +1186,9 @@ tr.inactiva {
   color: var(--ink-55);
 }
 
-.taula-moviments .data .data-banc {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  border-bottom: 1px dashed var(--rule-control);
-}
-
-.taula-moviments .data .data-banc:hover {
-  border-bottom-color: var(--accent-ink);
-}
-
-.taula-moviments .data small {
-  display: block;
-  margin-top: 0.15rem;
-}
-
-.taula-moviments .tria {
-  width: 2rem;
-}
-
-.concepte {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  border-bottom: 1px dashed var(--rule-control);
-}
-
-.concepte:hover {
-  border-bottom-color: var(--accent-ink);
-}
-
 .nota {
   display: block;
   margin-top: 0.2rem;
-}
-
-.origen {
-  margin-left: 0.35rem;
 }
 
 /* Els imports son tinta, mai vermell/verd: el signe menys ja diu que es una
@@ -1249,31 +1201,126 @@ tr.inactiva {
   color: var(--amount-positive);
 }
 
-.taula-moviments .negatiu {
-  color: var(--amount);
-}
-
-.taula-moviments .positiu {
-  color: var(--amount-positive);
-}
-
 tr.exclos {
   opacity: 0.55;
 }
 
+.moviments-resum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.moviments-llista {
+  overflow: hidden;
+}
+
+.taula-moviments td {
+  padding: 9px 12px;
+}
+
+.taula-moviments td:first-child,
+.taula-moviments th:first-child {
+  padding-left: 16px;
+}
+
+.taula-moviments td:last-child,
+.taula-moviments th:last-child {
+  padding-right: 16px;
+}
+
+.taula-moviments tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.taula-moviments .tria {
+  width: 2rem;
+}
+
+.taula-moviments .mv-qui {
+  width: 100%;
+  max-width: 0;
+}
+
+.taula-moviments tr:has(input[name="moviment"]:checked) td {
+  background: var(--primary-soft);
+}
+
+.taula-moviments tr:has(input[name="moviment"]:checked) td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary-mark);
+}
+
+.m-obre {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.m-obre:hover {
+  text-decoration: underline;
+}
+
+.taula-moviments .m-meta {
+  overflow: hidden;
+}
+
+.m-banc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tags and notes wait for the pointer. A touch screen has none, so they stay. */
+.m-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  visibility: hidden;
+  height: 0;
+}
+
+.taula-moviments tr:hover .m-extra,
+.taula-moviments tr:focus-within .m-extra {
+  visibility: visible;
+  height: auto;
+  margin-top: 2px;
+}
+
+@media (hover: none) {
+  .m-extra {
+    visibility: visible;
+    height: auto;
+  }
+}
+
 .barra-bloc {
   display: none;
-  align-items: flex-end;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  padding: var(--space-3);
-  margin-bottom: var(--space-2);
-  border: 1px solid var(--rule);
-  background: var(--accent-wash);
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 5;
+  margin-top: var(--space-3);
 }
 
 #taula-moviments:has(input[name="moviment"]:checked) .barra-bloc {
-  display: flex;
+  display: block;
+}
+
+.barra-bloc .field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.barra-bloc .select,
+.barra-bloc .input {
+  width: auto;
+  max-width: 14rem;
 }
 
 .categoria-compacta {
@@ -1344,155 +1391,72 @@ tr.exclos {
  */
 
 @media (max-width: 40rem) {
-  /* Una fitxa no es ampla: ja no hi ha res per desplaçar, ni ombres que valguin. */
-  .desplaçable:has(.taula-fitxes) {
-    overflow-x: visible;
-    background: none;
-  }
-
-  .taula-fitxes,
-  .taula-fitxes tbody,
-  .taula-fitxes td {
+  .taula-moviments,
+  .taula-moviments tbody,
+  .taula-moviments tr,
+  .taula-moviments td,
+  .taula-moviments th {
     display: block;
   }
 
-  .taula-fitxes thead {
-    display: none;
-  }
-
-  /*
-   * El comerç i la categoria van en fileres propies, no compartint columna
-   * amb la casella: si no, un nom llarg («Farmacia Central») eixampla la
-   * primera columna i empeny la data cap al mig de la fitxa.
-   */
-  .taula-fitxes tr {
+  .taula-moviments tr {
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas:
-      "tria data import"
-      "concepte concepte concepte"
-      "comerc comerc comerc"
-      "categoria categoria categoria";
-    align-items: baseline;
-    gap: 0.15rem 0.5rem;
-    background: var(--paper);
-    border-bottom: 1px solid var(--rule);
-    padding: var(--space-4) 0;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.5rem;
+    border-bottom: 1px solid var(--line);
+    padding: 0.5rem 0;
   }
 
-  /*
-   * `table.dades td` te mes pes que `.taula-fitxes td`, aixi que la vora i el
-   * farciment de la taula sobrevivien dins de la fitxa i la dibuixaven a
-   * ratlles. Per aixo els selectors d'aqui van amb `table.`
-   */
-  table.taula-fitxes td {
+  .taula-moviments tr.day {
+    display: flex;
+    justify-content: space-between;
+    padding: 0;
+    background: var(--surface-2);
+  }
+
+  .taula-moviments tr.day th {
+    border-bottom: 0;
+  }
+
+  .taula-moviments td {
     border-bottom: 0;
     padding: 0;
   }
 
-  /* El nom de la columna, ara que no hi ha capçal que el digui. */
-  .taula-fitxes td::before {
-    content: attr(data-etiqueta);
-    font-size: var(--text-label);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--ink-40);
+  /* A selected card is painted whole, not cell by cell. */
+  .taula-moviments tr:has(input[name="moviment"]:checked) {
+    background: var(--primary-soft);
+    box-shadow: inset 3px 0 0 var(--primary-mark);
   }
 
-  /* La data, l'import i el concepte s'expliquen sols. */
-  .taula-fitxes .tria::before,
-  .taula-fitxes .data::before,
-  .taula-fitxes .cel-concepte::before,
-  .taula-fitxes .dreta::before {
-    content: none;
+  .taula-moviments tr:has(input[name="moviment"]:checked) td,
+  .taula-moviments tbody tr:hover td {
+    background: none;
+    box-shadow: none;
   }
 
-  .taula-fitxes .tria {
-    grid-area: tria;
+  .taula-moviments td.tria {
+    grid-column: 1;
+    padding-left: 12px;
+  }
+
+  .taula-moviments .mv-qui {
+    grid-column: 2;
     width: auto;
+    max-width: none;
+    padding-left: 0;
   }
 
-  .taula-fitxes .data {
-    grid-area: data;
+  .taula-moviments .mv-import {
+    grid-column: 3;
+    grid-row: 1;
+    padding-right: 12px;
   }
 
-  .taula-fitxes .dreta {
-    grid-area: import;
-    font-weight: var(--weight-semibold);
-    font-size: var(--text-amount);
-  }
-
-  table.taula-fitxes .cel-concepte {
-    grid-area: concepte;
-    padding: 0.35rem 0 0.15rem;
-  }
-
-  /* El nom de la columna i el valor, en una linia i no en dues. */
-  .taula-fitxes .cel-comerc,
-  .taula-fitxes .cel-categoria {
-    display: flex;
-    align-items: baseline;
-    gap: 0.4rem;
-  }
-
-  .taula-fitxes .cel-comerc {
-    grid-area: comerc;
-  }
-
-  .taula-fitxes .cel-categoria {
-    grid-area: categoria;
-    /* Dins d'una fitxa, la categoria pot passar de linia. */
-    white-space: normal;
-  }
-
-  .taula-fitxes .cel-comerc::before,
-  .taula-fitxes .cel-categoria::before {
-    flex: 0 0 5rem;
-  }
-
-  .taula-fitxes .cel-categoria .camp,
-  .taula-fitxes .cel-categoria select {
-    display: block;
-    width: 100%;
-  }
-
-  .taula-fitxes .cel-categoria .camp {
-    flex: 1 1 auto;
-  }
-
-  /*
-   * La barra de la seleccio en bloc, ancorada a baix de la pantalla.
-   *
-   * Es dibuixa **abans** de la taula, i marcar moviments es justament el que
-   * es fa baixant per la llista: en flux et queda a dalt de tot i has de
-   * tornar a pujar per aplicar res. `position: sticky` no serveix --nomes
-   * reté un element, mai l'empeny per sota de la seva posicio natural, i la
-   * seva es al capdamunt d'un contenidor de milers de pixels--, de manera que
-   * es `fixed`. Nomes existeix quan hi ha alguna casella marcada (el `:has`
-   * de mes amunt), aixi que no tapa res quan no fa falta.
-   */
-  .barra-bloc {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 55;
-    margin: 0;
-    padding: 0.6rem 0.75rem;
-    gap: 0.5rem;
-    border-width: 1px 0 0;
-    background: var(--paper);
-    box-shadow: var(--shadow-float);
-  }
-
-  /* Dins la barra els camps no s'estiren: han de cabre-hi de dos en dos. */
-  .barra-bloc .camp {
-    width: auto;
-    flex: 1 1 8rem;
-    min-width: 0;
-  }
-
-  /* Que l'ultima fitxa no es quedi sota la barra. */
-  #taula-moviments:has(input[name="moviment"]:checked) .paginacio {
-    padding-bottom: 11rem;
+  .taula-moviments .mv-categoria {
+    grid-column: 2 / -1;
+    padding-top: 4px;
   }
 }
 
@@ -1754,48 +1718,6 @@ tr.exclos {
 
 /* --- Etiquetes de moviments ----------------------------------------------- */
 
-.concepte-linia {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.xip-targeta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-size: var(--text-small);
-  font-weight: var(--weight-regular);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-55);
-  border: 1px solid var(--rule);
-  padding: 0.1rem 0.45rem 0.1rem 0.3rem;
-  line-height: 1.2;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
-.xip-targeta-icona {
-  display: block;
-  flex-shrink: 0;
-}
-
-.xip-targeta-digits {
-  letter-spacing: 0.02em;
-}
-
-.item-cap .xip-targeta {
-  margin-inline: 0.15rem;
-}
-
-.etiquetes-moviment {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-}
-
 .etiqueta-dada {
   text-decoration: none;
   margin-left: 0;
@@ -1804,57 +1726,6 @@ tr.exclos {
 .etiqueta-dada:hover {
   color: var(--alert);
   border-color: var(--alert);
-}
-
-.xapa-etiqueta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.boto-xapa {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.1rem;
-  height: 1.1rem;
-  margin-left: 0.1rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink-55);
-  font-size: 0.85rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.boto-xapa:hover {
-  color: var(--alert);
-}
-
-.alta-etiqueta {
-  display: inline-flex;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.alta-etiqueta input {
-  width: 4.5rem;
-  min-width: 0;
-  padding: 0.1rem 0.35rem;
-  font-size: var(--text-small);
-  border: 1px dashed var(--rule-control);
-  background: transparent;
-}
-
-.alta-etiqueta input:focus {
-  outline: 2px solid var(--accent-ink);
-  border-style: solid;
 }
 
 /* --- Feines / monitoratge ------------------------------------------------- */
@@ -2121,6 +1992,11 @@ textarea:focus {
   color: var(--on-primary);
 }
 
+/* `overflow-x: auto` alone also scrolls down, by the one pixel of the underline. */
+.tabs {
+  overflow-y: hidden;
+}
+
 .app .tab {
   color: var(--ink-3);
   text-decoration: none;
@@ -2167,7 +2043,70 @@ textarea:focus {
 }
 
 .detall {
-  flex: 0 1 320px;
+  flex: 0 1 340px;
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - 2 * var(--space-4));
+  overflow-y: auto;
+}
+
+@media (max-width: 60rem) {
+  .detall {
+    display: none;
+  }
+
+  .detall:has(.detall-cos) {
+    display: block;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 56;
+    max-height: 80vh;
+    box-shadow: var(--shadow-2);
+  }
+}
+
+.detall-cos,
+.detall-bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detall-cap {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.detall-bloc {
+  align-items: flex-start;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.detall-bloc .input {
+  width: 100%;
+}
+
+.detall-marques,
+.detall-etiquetes,
+.detall-etiqueta,
+.detall-afegeix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.detall-marques:empty {
+  display: none;
+}
+
+.detall-afegeix {
+  flex-wrap: nowrap;
+  width: 100%;
 }
 
 .side {
@@ -2545,6 +2484,33 @@ dialog.menu-categoria::backdrop {
 
   .main {
     padding-bottom: 96px;
+  }
+
+  /* Above the tab bar, and short enough to leave the rows in view. */
+  .barra-bloc {
+    bottom: 88px;
+  }
+
+  .barra-bloc .bulkbar {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .barra-bloc .bulkbar > span {
+    width: 100%;
+  }
+
+  .barra-bloc .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .barra-bloc .select,
+  .barra-bloc .input {
+    max-width: 10rem;
   }
 
   .revisio,

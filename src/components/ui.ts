@@ -255,8 +255,8 @@ export function CategoryChip(props: {
   </span>` as Html;
 }
 
-export function Badge(label: string): Html {
-  return html`<span class="badge">${label}</span>` as Html;
+export function Badge(label: string, icon?: IconName): Html {
+  return html`<span class="badge">${icon ? Icon(icon) : ""}${label}</span>` as Html;
 }
 
 export function StatusPill(props: {
@@ -320,7 +320,7 @@ export function Toast(props: { message: string }): Html {
   </div>` as Html;
 }
 
-export function BulkBar(props: { label: string; children: unknown }): Html {
+export function BulkBar(props: { label: unknown; children: unknown }): Html {
   return html`<div class="bulkbar" role="region" aria-label="Accions de la selecció">
     <span>${props.label}</span>
     ${props.children}

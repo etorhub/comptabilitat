@@ -9,7 +9,9 @@ Artboard: `reference/desktop/Moviments.dc.html`, the side panel. Story: `SCREENS
 
 ## Do
 
-On a wide screen, choosing a row loads a detail panel with `hx-get`, without a full page reload. The panel shows merchant, date, account and amount; category, etiquetes ("Afegeix"), and a note; the rule in words and "Canvia la regla"; the bank's concepte and the masked IBAN. Two actions: "És una transferència entre comptes" and "Deixa'l fora dels informes". The panel reads as a card (`--surface`, `--line`).
+On a wide screen, choosing a row loads a detail panel with `hx-get`, without a full page reload. The panel shows merchant, date, account and amount; category, etiquetes ("Afegeix"), and a note; the rule in words and "Canvia la regla"; the bank's concepte and the masked IBAN. One action: "Deixa'l fora dels informes". The panel reads as a card (`--surface`, `--line`).
+
+Decided on 2026-12-12: "És una transferència entre comptes" is left out, because transfers are only paired automatically and there is no rule for marking one by hand (task 45). Task 09 already put the rename, reporting-date and tag controls in the panel; keep them.
 
 ## Do not
 

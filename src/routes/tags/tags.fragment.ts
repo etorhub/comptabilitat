@@ -6,10 +6,9 @@ import { html, raw } from "hono/html";
 
 import type { Html } from "../../lib/html.ts";
 import { balance, money } from "../../lib/format.ts";
-import type { CategoryGroup } from "../../services/categories.ts";
 import type { TagSummary } from "../../services/tags.ts";
 import type { TransactionsPage } from "../../services/transactions.ts";
-import { Row } from "../transactions/transactions.fragment.ts";
+import { MovementList } from "../transactions/transactions.fragment.ts";
 import { PER_PAGE, type TagDetailQuery } from "./tags.schema.ts";
 
 export function TagsList({
@@ -131,18 +130,14 @@ export function DetailTable({
   code,
   name,
   page,
-  groups,
   canEdit,
   query,
-  knownTags,
 }: {
   code: string;
   name: string;
   page: TransactionsPage;
-  groups: CategoryGroup[];
   canEdit: boolean;
   query: TagDetailQuery;
-  knownTags: string[];
 }): Html {
   const from = page.total === 0 ? 0 : page.offset + 1;
   const to = Math.min(page.offset + page.limit, page.total);
@@ -153,31 +148,7 @@ export function DetailTable({
       page.items.length === 0
         ? html`<p class="buit text-suau">Cap moviment amb aquesta etiqueta.</p>`
         : html`
-          <div class="desplaçable">
-            <table class="dades taula-moviments">
-              <thead>
-                <tr>
-                  ${canEdit ? html`<th class="tria"></th>` : ""}
-                  <th>Data</th>
-                  <th>Concepte</th>
-                  <th>Comerç</th>
-                  <th>Categoria</th>
-                  <th class="dreta">Import</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${page.items.map((transaction) =>
-                  Row({
-                    code,
-                    transaction,
-                    groups,
-                    canEdit,
-                    knownTags,
-                  }),
-                )}
-              </tbody>
-            </table>
-          </div>
+          ${MovementList({ code, page, canEdit })}
           <nav class="paginacio" aria-label="Paginacio">
             <span class="text-suau">
               ${String(from)}–${String(to)} de ${String(page.total)} · suma
