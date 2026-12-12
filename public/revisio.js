@@ -317,7 +317,7 @@
     );
     dialog.setAttribute(
       "data-nota-si",
-      opener.getAttribute("data-nota-si") || (row && row.getAttribute("data-frase")) || "",
+      opener.getAttribute("data-nota-si") || (row && row.getAttribute("data-abast")) || "",
     );
     dialog.setAttribute(
       "data-nota-no",

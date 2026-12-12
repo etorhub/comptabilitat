@@ -197,6 +197,21 @@ describe("the sentences", () => {
 });
 
 describe("the review fragment", () => {
+  test("a row with no proposal still says what a choice would reach", async () => {
+    const groups = groupReview([movement({ id: 1 })], catalog, []);
+    const markup = String(
+      await ReviewRegion({
+        code: "personal",
+        espai: "Pardals",
+        groups,
+        fets: 0,
+        canEdit: true,
+        others: [],
+      }),
+    );
+    expect(markup).toContain('data-abast="S&#39;aplica a 1 moviment pendent');
+  });
+
   test("an empty queue is the empty state", async () => {
     const markup = String(
       await ReviewRegion({

@@ -200,7 +200,8 @@ interface SidebarProps {
  * The **longest** match wins, not the first: `/e/x` is the start of all the
  * others, and `/administracio` is the start of `/administracio/bancs`.
  */
-function activeLink(routes: string[], path: string): string | undefined {
+function activeLink(routes: string[], url: string): string | undefined {
+  const path = url.split("?")[0] ?? "";
   const paths = routes.filter((href) => path === href || path.startsWith(`${href}/`));
   return paths.toSorted((a, b) => b.length - a.length)[0];
 }

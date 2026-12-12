@@ -894,6 +894,7 @@ function ReviewMerchantRow(props: {
     data-pare="${parent}"
     data-n="${String(group.movements.length)}"
     data-frase="${phrase}"
+    data-abast="${willApply(group.movements.length, espai)}"
     data-pot-recordar="${group.canShare ? "1" : "0"}"
     data-pot-renombrar="${group.canRename ? "1" : "0"}"
     tabindex="-1"
