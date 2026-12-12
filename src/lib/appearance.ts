@@ -43,10 +43,10 @@ export function setThemeCookie(c: Context, theme: ThemeChoice): void {
 
 /**
  * `data-theme` on `<html>`. Nothing for Sistema, so the stylesheet follows
- * the device. Old pages stay light whatever was chosen.
+ * the device.
  */
-export function themeAttribute(theme: ThemeChoice, forceLight: boolean): string {
-  if (forceLight || theme === "light") return 'data-theme="light"';
+export function themeAttribute(theme: ThemeChoice): string {
+  if (theme === "light") return 'data-theme="light"';
   if (theme === "dark") return 'data-theme="dark"';
   return "";
 }
@@ -56,11 +56,7 @@ export function themeAttribute(theme: ThemeChoice, forceLight: boolean): string 
  * the canvas colours from the tokens (`--bg` light and dark); `theme-color`
  * does not accept a CSS variable.
  */
-export function themeHead(theme: ThemeChoice, forceLight: boolean): string {
-  if (forceLight) {
-    return `<meta name="color-scheme" content="light" />
-      <meta name="theme-color" content="#F4F5F7" />`;
-  }
+export function themeHead(theme: ThemeChoice): string {
   if (theme === "light") {
     return `<meta name="color-scheme" content="light dark" />
       <meta name="theme-color" content="#F4F5F7" />`;

@@ -149,8 +149,8 @@ The acceptance criteria live on the tasks.
 
 `docs/design/css` and `docs/design/icons` are served as static files. The layout
 links `tokens.css` and `components.css`. A page that still uses the old classes
-keeps `legacy` (the default), which wraps the body in `.legacy` and forces
-light. Do not unpack a second copy of the kit next to `docs/design/`.
+keeps `legacy` (the default), which wraps the body in `.legacy` and keeps that
+body light. The shell around it follows the person's theme. Do not unpack a second copy of the kit next to `docs/design/`.
 
 ## Page or fragment
 

@@ -11,7 +11,7 @@
  *
  * The sidebar is the design system's. Pages that have not been migrated yet
  * sit in `.legacy`, so `components.css` can be linked without wiping their
- * headings and links.
+ * headings and links, and they stay light inside a shell that follows the theme.
  */
 
 import { html, raw } from "hono/html";
@@ -47,10 +47,10 @@ export interface LayoutProps {
    */
   legacy?: boolean;
   /**
-   * Pages still drawn with the old palette stay light, whatever was chosen.
-   * Defaults to `legacy`.
+   * A body drawn with the old palette stays light, whatever was chosen. The
+   * shell around it does not. Defaults to `legacy`.
    */
-  forceLight?: boolean;
+  lightBody?: boolean;
   /** The sidebar counters. They are out-of-band targets. */
   toReview?: number;
   newAlerts?: number;
@@ -133,18 +133,18 @@ export function Layout(props: LayoutProps): Html {
     path = "",
     admin = false,
     legacy = true,
-    forceLight = legacy,
+    lightBody = legacy,
   } = props;
 
   const espai = workspace ? espaiStyle(workspace.color, workspace.colorUi) : "";
   const theme = parseTheme(user.theme);
 
   return html`<!doctype html>
-    <html lang="ca" ${raw(themeAttribute(theme, forceLight))}>
+    <html lang="ca" ${raw(themeAttribute(theme))}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        ${raw(themeHead(theme, forceLight))}
+        ${raw(themeHead(theme))}
         <title>${title} · Comptabilitat</title>
         <link rel="icon" href="${staticHref("favicon.svg")}" />
         <link rel="stylesheet" href="${staticHref("tokens.css")}" />
@@ -165,7 +165,11 @@ export function Layout(props: LayoutProps): Html {
           <div class="shell-side">
             ${Sidebar({ user, workspaces, workspace, toReview, newAlerts, path, admin, theme })}
           </div>
-          <main id="contingut" class="main">
+          <main
+            id="contingut"
+            class="${lightBody ? "main is-light" : "main"}"
+            ${lightBody ? raw('data-theme="light"') : ""}
+          >
             <div class="container">
               ${legacy ? html`<div class="legacy">${props.children}</div>` : props.children}
             </div>
