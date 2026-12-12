@@ -568,7 +568,7 @@ transactionsRoutes.post("/:id/etiquetes/treure", requireEditor, async (c) => {
     return toastOnly(c, "L'etiqueta no es valida", 422);
   }
 
-  await removeTag(id, workspace.id, parsed.data.tag);
+  await removeTag(id, workspace.id, parsed.data.etiqueta);
   return rowResponse(c, workspace.id, workspace.code, id);
 });
 
