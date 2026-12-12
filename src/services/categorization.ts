@@ -1,17 +1,17 @@
 /**
  * Setting a transaction's category because a person said so.
  *
- * It is the decision that **nothing else touches**: no merchant memory and
- * no local model will change it again. That is all
+ * It is the decision that **nothing else touches**: no later classification
+ * pass will change it again. That is all
  * `category_source = "user"` means, and that is why the four fields that say
  * it go together in one place: they were written by hand four times inside
  * the same route file, and changing the policy meant finding them all.
  */
 
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { db, type Transactor } from "../db/client.ts";
-import { llmSuggestions, merchants, transactions } from "../db/schema/index.ts";
+import { merchants, transactions } from "../db/schema/index.ts";
 import { NotFoundError } from "../lib/http.ts";
 import { rememberMerchantChoice } from "./merchants.ts";
 import { refreshReportingDate, refreshReportingDatesWhere } from "./reporting-date.ts";
@@ -98,45 +98,6 @@ export async function categorizeBulk(
 
     return { applied: mine.length };
   });
-}
-
-/**
- * Confirming a transaction from the review tray.
- *
- * It is the same as changing its category, and on top of that it **closes the
- * model's proposal** saying whether it got it right: the only way to know if it is worth it.
- */
-export async function confirmFromReview(
-  transactionId: number,
-  row: { merchantId: number | null },
-  categoryId: number,
-  options: CategorizeOptions = {},
-): Promise<void> {
-  await categorizeTransaction(transactionId, row, categoryId, options);
-  await closeModelProposal(row.merchantId, categoryId);
-}
-
-/** Says whether the model's proposal for this merchant was good. */
-async function closeModelProposal(
-  merchantId: number | null,
-  categoryId: number,
-): Promise<void> {
-  if (merchantId === null) return;
-
-  const [proposal] = await db
-    .select()
-    .from(llmSuggestions)
-    .where(and(eq(llmSuggestions.merchantId, merchantId), isNull(llmSuggestions.accepted)))
-    .limit(1);
-  if (!proposal) return;
-
-  await db
-    .update(llmSuggestions)
-    .set({
-      accepted: proposal.suggestedCategoryId === categoryId,
-      reviewedAt: new Date(),
-    })
-    .where(eq(llmSuggestions.id, proposal.id));
 }
 
 async function rememberMerchantFromRow(

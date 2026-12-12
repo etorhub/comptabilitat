@@ -12,9 +12,7 @@
 import { Hono } from "hono";
 
 import { Layout } from "../../components/layout.ts";
-import { config } from "../../lib/config.ts";
 import {
-  AppError,
   ConflictError,
   fragment,
   idFromRoute,
@@ -41,11 +39,9 @@ import {
 } from "../../services/job-runs.ts";
 import { analysisJob } from "../../workers/jobs/analyze.ts";
 import { classificationJob } from "../../workers/jobs/classify.ts";
-import { localModelJob } from "../../workers/jobs/llm.ts";
 import { maintenanceJob } from "../../workers/jobs/maintenance.ts";
 import { alertsJob, urgentAlertsJob } from "../../workers/jobs/notify.ts";
-import { dailyReportsJob, monthlyReportsJob } from "../../workers/jobs/reports.ts";
-import { dailyPass, nightlyPass, passAll } from "../../workers/jobs/pipelines.ts";
+import { dailyPass, passAll } from "../../workers/jobs/pipelines.ts";
 import { syncJob } from "../../workers/jobs/sync.ts";
 import {
   ScheduleHealth,
@@ -70,13 +66,6 @@ import {
 
 export const jobsRoutes = new Hono();
 
-const JOBS_MODEL: ReadonlySet<JobId> = new Set([
-  "passada-nocturna",
-  "llm",
-  "resums-diaris",
-  "informes-mensuals",
-]);
-
 function catalog(): { passes: JobEntry[]; individuals: JobEntry[] } {
   const passes: JobEntry[] = [
     {
@@ -84,19 +73,12 @@ function catalog(): { passes: JobEntry[]; individuals: JobEntry[] } {
       title: "Passada diaria",
       description: "Sincronitza, classifica i analitza, en aquest ordre.",
     },
+    {
+      id: "totes",
+      title: "Totes les tasques",
+      description: "Passada diaria, avisos i manteniment.",
+    },
   ];
-  if (config.ollamaEnabled) {
-    passes.push({
-      id: "passada-nocturna",
-      title: "Passada nocturna",
-      description: "El model local proposa categories i es torna a classificar.",
-    });
-  }
-  passes.push({
-    id: "totes",
-    title: "Totes les tasques",
-    description: "Passada diaria, nocturna (si hi ha model), avisos i manteniment.",
-  });
 
   const individuals: JobEntry[] = [
     {
@@ -109,27 +91,6 @@ function catalog(): { passes: JobEntry[]; individuals: JobEntry[] } {
       title: "Classificacio",
       description: "Aparella traspassos i classifica els moviments pendents.",
     },
-  ];
-  if (config.ollamaEnabled) {
-    individuals.push(
-      {
-        id: "llm",
-        title: "Model local",
-        description: "Proposa una categoria per als comerços nous.",
-      },
-      {
-        id: "resums-diaris",
-        title: "Resums diaris",
-        description: "Redacta el resum d'avui de com va el mes, espai per espai.",
-      },
-      {
-        id: "informes-mensuals",
-        title: "Informes mensuals",
-        description: "Redacta (o refà) l'informe del mes passat de cada espai.",
-      },
-    );
-  }
-  individuals.push(
     {
       id: "analyze",
       title: "Analisi",
@@ -150,7 +111,7 @@ function catalog(): { passes: JobEntry[]; individuals: JobEntry[] } {
       title: "Manteniment",
       description: "Esborra sessions caducades, tanca importacions penjades i reassigna.",
     },
-  );
+  ];
 
   return { passes, individuals };
 }
@@ -159,19 +120,10 @@ function resolveJob(id: JobId): () => Promise<string> {
   switch (id) {
     case "passada-diaria":
       return dailyPass;
-    case "passada-nocturna":
-      return nightlyPass;
     case "sync":
       return () => syncJob();
     case "classify":
       return classificationJob;
-    case "llm":
-      return () => localModelJob();
-    case "resums-diaris":
-      return () => dailyReportsJob();
-    case "informes-mensuals":
-      // A person asked for it: write it even if it exists or failed before.
-      return () => monthlyReportsJob({ force: true });
     case "analyze":
       return analysisJob;
     case "notify":
@@ -312,9 +264,6 @@ jobsRoutes.post("/", async (c) => {
   }
 
   const id = parsed.data.feina;
-  if (JOBS_MODEL.has(id) && !config.ollamaEnabled) {
-    throw new AppError("El model local no esta actiu", 422);
-  }
 
   if (await jobRunning(id)) {
     throw new ConflictError("Aquesta tasca ja esta corrent");

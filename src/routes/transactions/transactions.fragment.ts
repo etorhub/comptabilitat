@@ -817,7 +817,7 @@ export function ReviewRegion(props: ReviewRegionProps): Html {
         <p class="revisio-index">${espai} · comerç ${String(place)} de ${String(total)}</p>
         <p class="revisio-resposta">${reviewAnswer(movements, groups.length)}</p>
         <p class="t-small t-muted">
-          El model local proposa i tu decideixes. El que confirmis s'aplica a tot el comerç, dins
+          El que confirmis s'aplica a tot el comerç, dins
           de ${espai}.
         </p>
       </div>

@@ -70,7 +70,6 @@ describe("groupReview", () => {
         movement({ id: 1, bookingDate: "2026-11-28", amount: "-6.00" }),
         movement({ id: 2, bookingDate: "2026-11-16", amount: "-10.50" }),
       ],
-      new Map(),
       catalog,
       [],
     );
@@ -95,6 +94,8 @@ describe("groupReview", () => {
           merchantName: "Mercadona",
           description: "Privat",
           descriptionHint: "COMPRA TARG 4242",
+          categoryId: 2,
+          categorySource: "merchant",
         }),
         movement({
           id: 3,
@@ -104,7 +105,6 @@ describe("groupReview", () => {
           description: "Bizum Anna",
         }),
       ],
-      new Map([[7, 2]]),
       catalog,
       [],
     );
@@ -121,7 +121,6 @@ describe("groupReview", () => {
   test("the bank text is kept only when it is not the clean name", () => {
     const [same] = groupReview(
       [movement({ id: 1, description: "mercadona", descriptionHint: "Mercadona" })],
-      new Map(),
       catalog,
       [],
     );
@@ -129,7 +128,6 @@ describe("groupReview", () => {
 
     const [different] = groupReview(
       [movement({ id: 1, descriptionHint: "COMPRA MERCADONA SA" })],
-      new Map(),
       catalog,
       [],
     );
@@ -137,20 +135,30 @@ describe("groupReview", () => {
   });
 
   test("no proposal means no alternatives", () => {
-    const [group] = groupReview([movement({ id: 1 })], new Map(), catalog, []);
+    const [group] = groupReview([movement({ id: 1 })], catalog, []);
     expect(group?.proposal).toBeNull();
     expect(group?.alternatives).toEqual([]);
   });
 
-  test("a model category on the row is the proposal when there is no suggestion", () => {
+  test("a stored category nobody chose is the proposal", () => {
     const [group] = groupReview(
-      [movement({ id: 1, categoryId: 2, categorySource: "llm" })],
-      new Map(),
+      [movement({ id: 1, categoryId: 2, categorySource: "merchant" })],
       catalog,
       [4, 3],
     );
     expect(group?.proposal?.name).toBe("Supermercat");
     expect(group?.alternatives.map((alt) => alt.name)).toEqual(["Combustible", "Forn"]);
+  });
+});
+
+describe("a person's category", () => {
+  test("is never offered back as a proposal", () => {
+    const [group] = groupReview(
+      [movement({ id: 1, categoryId: 2, categorySource: "user" })],
+      catalog,
+      [],
+    );
+    expect(group?.proposal).toBeNull();
   });
 });
 
@@ -208,10 +216,14 @@ describe("the review fragment", () => {
   test("the phone list is in the same fragment as the desktop row", async () => {
     const [group] = groupReview(
       [
-        movement({ id: 1, bookingDate: "2026-11-16", amount: "-10.00" }),
+        movement({
+          id: 1,
+          amount: "-10.00",
+          categoryId: 2,
+          categorySource: "merchant",
+        }),
         movement({ id: 2, bookingDate: "2026-11-28", amount: "-6.00" }),
       ],
-      new Map([[7, 2]]),
       catalog,
       [],
     );
@@ -248,10 +260,6 @@ describe("the review fragment", () => {
           description: "Farmacia",
         }),
       ],
-      new Map([
-        [7, 2],
-        [8, 2],
-      ]),
       catalog,
       [],
     );

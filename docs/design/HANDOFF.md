@@ -4,11 +4,11 @@ Everything the codebase needs from the redesign, so the work doesn't depend on t
 
 ## Status
 
-This file is the spec for tokens, copy and the behaviour boards below. What has already shipped is in the code, and the screen checklists are in [`SCREENS.md`](SCREENS.md).
+This file is the spec for tokens, copy and the behaviour boards below. It is not a queue. A session asked to "do the handoff" or "finish the screens" has no task: it opens [`tasks/README.md`](tasks/README.md) and takes the next eligible task, and only that one.
 
 Shipped: foundations (tokens, self-hosted fonts, `colorUi`, `src/lib/format.ts`), the shell and the Catalan routes, and dark mode (the `theme` column, the cookie and the switch). Components are `hono/html` in `src/components/`, and the layout already links `tokens.css` and `components.css`. The xat panel was removed; do not build it.
 
-Still open: the screen rows in `SCREENS.md`. Not designed yet: Informes › Categories, Moviments › Transferències, the split dialog, the search palette.
+Still open: the tasks in [`tasks/README.md`](tasks/README.md). The story of each screen is in [`SCREENS.md`](SCREENS.md). Not designed yet, and blocked in the queue: Informes › Categories (task 40), Moviments › Transferències (task 41), the split dialog (task 42), the search palette (task 43), the login page (task 44). The user menu that shipped with dark mode (name, Aparença, Tanca la sessió) stays as it is; there is no task to extend it.
 
 ## What's in here
 
@@ -71,9 +71,9 @@ Old URLs redirect (301) to their new homes. The xat panel was removed; do not bu
 2. **Foundations.** Done. `css/tokens.css`, `css/components.css` and the icons are served. Inter and Space Grotesk are self-hosted. `colorUi` is stored when a colour is saved. On-screen money and dates go through `src/lib/format.ts`.
 3. **Components.** In the code, as `hono/html` in `src/components/`: `Button`, `Field`, `Amount`, `Icon`, `Sidebar` and the rest the shell uses. A page that still uses the old classes keeps `legacy`.
 4. **Shell and navigation.** Done. The sidebar, Administració as its own mode, and the Catalan routes above. Old pages render inside the new shell until migrated.
-5. **Screens.** Open. Progress is the status table in `SCREENS.md`.
-5b. **Dark mode on.** Done. The `theme` column and cookie, `ThemeSwitch`, the `theme-color` metas. Pages with `legacy` stay light.
-6. **Copy pass.** Open. One string catalogue; every Catalan accent restored; a test that fails on known accent-less words (Previsio, Configuracio, Analisi, Nomina, Acces, bancaries…).
+5. **Screens.** Open. One task at a time, from [`tasks/README.md`](tasks/README.md). A screen is done when every task that names it is `done`.
+5b. **Dark mode on.** Done. The `theme` column and cookie, `ThemeSwitch`, the `theme-color` metas. Pages with `legacy` stay light. A task that drops `legacy` includes that slice's dark checks.
+6. **Copy pass.** Open. Task 36, and it runs last. One string catalogue; every Catalan accent restored; a test that fails on known accent-less words (Previsio, Configuracio, Analisi, Nomina, Acces, bancaries…).
 
 ## Behaviour decided in the later boards
 
@@ -98,6 +98,8 @@ These boards settle behaviour as well as layout, so treat the rules below as par
 
 **Xat panel.** Withdrawn. The panel, the page and the shortcut were removed. Do not build them. Classification and the written reports stay; they are not the chat. The board `reference/desktop/XatPanel.dc.html` is the old drawing.
 
-## Not designed yet (build from the system, then review)
+## Not designed yet
 
-Informes › Categories tab · Moviments › Transferències view · split dialog and delete confirmations · the login page. The user menu exists only as far as the dark-mode board shows it (name, Aparença, Tanca la sessió).
+Do not build these. They are tasks 40–44, `blocked`, until a person points the task at a design and sets it to `ready`.
+
+Informes › Categories tab (40) · Moviments › Transferències view (41) · the split dialog, and delete confirmations that `SCREENS.md` does not already describe (42) · the search palette (43) · the login page (44). Deleting a category that has movements is task 24, which is specified. The user menu exists only as far as the dark-mode board shows it (name, Aparença, Tanca la sessió).

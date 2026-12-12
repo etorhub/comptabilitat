@@ -37,20 +37,11 @@ export interface TransactionSnap {
   };
 }
 
-export interface SuggestionSnap {
-  id: number;
-  writtenAccepted: boolean;
-  writtenReviewedAt: number;
-  previousAccepted: boolean | null;
-  previousReviewedAt: number | null;
-}
-
 export interface UndoBody {
   /** How many queue rows this action removed. Progress steps back by this. */
   groups: number;
   merchants: MerchantSnap[];
   transactions: TransactionSnap[];
-  suggestions: SuggestionSnap[];
 }
 
 interface Sealed extends UndoBody {
@@ -99,7 +90,6 @@ function isSealed(value: unknown): value is Sealed {
     typeof row.exp === "number" &&
     typeof row.groups === "number" &&
     Array.isArray(row.merchants) &&
-    Array.isArray(row.transactions) &&
-    Array.isArray(row.suggestions)
+    Array.isArray(row.transactions)
   );
 }

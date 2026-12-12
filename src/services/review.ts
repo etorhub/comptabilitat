@@ -3,22 +3,21 @@
  *
  * One decision covers the pending moviments of that comerç and, when asked,
  * the rule for the ones that arrive later. A moviment a person already
- * categorised (`category_source = user`) keeps its category. The model's
- * proposal is not that: it is already written on the row, and accepting a
- * different category has to be able to replace it.
+ * categorised (`category_source = user`) keeps its category. A proposal is
+ * not that: it is already written on the row, and accepting a different
+ * category has to be able to replace it.
  *
  * Other espais only change when the checkbox is ticked, and only where the
  * category slug already exists. A missing comerç there is created so the next
  * import follows the rule. A missing category is skipped and named.
  */
 
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import { db, type Transactor } from "../db/client.ts";
 import {
   categories,
   ledgers,
-  llmSuggestions,
   merchants,
   roleAtLeast,
   transactions,
@@ -40,7 +39,6 @@ import {
   openUndo,
   sealUndo,
   type MerchantSnap,
-  type SuggestionSnap,
   type TransactionSnap,
   type UndoBody,
 } from "./review-undo.ts";
@@ -100,7 +98,6 @@ interface MerchantRow {
 interface ApplyState {
   merchants: MerchantSnap[];
   transactions: TransactionSnap[];
-  suggestions: SuggestionSnap[];
 }
 
 const merchantColumns = {
@@ -145,10 +142,9 @@ export async function loadCategoryMenu(
 }
 
 export async function loadReview(ledgerId: number): Promise<ReviewBoard> {
-  const [pending, menu, suggestions] = await Promise.all([
+  const [pending, menu] = await Promise.all([
     pendingForReview(ledgerId),
     loadCategoryMenu(ledgerId),
-    suggestionMap(ledgerId),
   ]);
   const catalog = menu.catalog;
 
@@ -170,7 +166,6 @@ export async function loadReview(ledgerId: number): Promise<ReviewBoard> {
   return {
     groups: groupReview(
       rows,
-      suggestions,
       catalog,
       menu.recents.map((category) => category.id),
     ),
@@ -182,7 +177,7 @@ export async function loadReview(ledgerId: number): Promise<ReviewBoard> {
 export async function acceptReview(input: AcceptInput): Promise<AcceptOutcome> {
   return db.transaction(async (tx) => {
     const category = await categoryIn(tx, input.categoryId, input.ledgerId);
-    const state: ApplyState = { merchants: [], transactions: [], suggestions: [] };
+    const state: ApplyState = { merchants: [], transactions: [] };
     const skipped = await applyGroup(tx, input, category, state);
     if (state.transactions.length === 0) {
       throw new NotFoundError("Aquest comerç no és a la cua");
@@ -201,7 +196,7 @@ export async function acceptProposals(
   if (withProposal.length === 0) return { skipped: [], groups: 0, undoToken: null };
 
   return db.transaction(async (tx) => {
-    const state: ApplyState = { merchants: [], transactions: [], suggestions: [] };
+    const state: ApplyState = { merchants: [], transactions: [] };
     let groups = 0;
     for (const group of withProposal) {
       const proposal = group.proposal;
@@ -263,11 +258,6 @@ async function applyGroup(
   }
 
   state.transactions.push(...(await categorise(tx, pending, category.id)));
-  if (merchant) {
-    const closed = await closeSuggestion(tx, merchant.id, category.id);
-    if (closed) state.suggestions.push(closed);
-  }
-
   if (!input.alsoOthers || !merchant || !input.remember) return [];
   return shareRule(tx, input.userId, input.ledgerId, merchant, name, category, state);
 }
@@ -321,8 +311,6 @@ async function shareRule(
       );
     const visible = rows.filter((row) => !isMasked(row.displayDescription));
     state.transactions.push(...(await categorise(tx, visible, there.id)));
-    const closed = await closeSuggestion(tx, target.merchant.id, there.id);
-    if (closed) state.suggestions.push(closed);
   }
   return skipped;
 }
@@ -446,44 +434,6 @@ async function categorise(
   return snaps;
 }
 
-async function closeSuggestion(
-  tx: Transactor,
-  merchantId: number,
-  categoryId: number,
-): Promise<SuggestionSnap | null> {
-  const [proposal] = await tx
-    .select({
-      id: llmSuggestions.id,
-      suggestedCategoryId: llmSuggestions.suggestedCategoryId,
-      accepted: llmSuggestions.accepted,
-      reviewedAt: llmSuggestions.reviewedAt,
-    })
-    .from(llmSuggestions)
-    .where(and(eq(llmSuggestions.merchantId, merchantId), isNull(llmSuggestions.accepted)))
-    .orderBy(desc(llmSuggestions.createdAt))
-    .limit(1);
-  if (!proposal) return null;
-
-  const accepted = proposal.suggestedCategoryId === categoryId;
-  await tx
-    .update(llmSuggestions)
-    .set({ accepted, reviewedAt: new Date() })
-    .where(eq(llmSuggestions.id, proposal.id));
-  const [after] = await tx
-    .select({ reviewedAt: llmSuggestions.reviewedAt })
-    .from(llmSuggestions)
-    .where(eq(llmSuggestions.id, proposal.id))
-    .limit(1);
-
-  return {
-    id: proposal.id,
-    writtenAccepted: accepted,
-    writtenReviewedAt: after?.reviewedAt ? after.reviewedAt.getTime() : 0,
-    previousAccepted: proposal.accepted,
-    previousReviewedAt: proposal.reviewedAt ? proposal.reviewedAt.getTime() : null,
-  };
-}
-
 async function restore(tx: Transactor, body: UndoBody): Promise<void> {
   for (const snap of body.merchants) {
     const [row] = await tx
@@ -535,25 +485,6 @@ async function restore(tx: Transactor, body: UndoBody): Promise<void> {
         .where(eq(transactions.id, snap.id));
     }
     await refreshReportingDatesWhere(inArray(transactions.id, ids), tx);
-  }
-
-  for (const snap of body.suggestions) {
-    const [row] = await tx
-      .select({ accepted: llmSuggestions.accepted, reviewedAt: llmSuggestions.reviewedAt })
-      .from(llmSuggestions)
-      .where(eq(llmSuggestions.id, snap.id))
-      .limit(1);
-    const reviewed = row?.reviewedAt ? row.reviewedAt.getTime() : null;
-    if (!row || row.accepted !== snap.writtenAccepted || reviewed !== snap.writtenReviewedAt) {
-      throw new ConflictError("Ja ha canviat");
-    }
-    await tx
-      .update(llmSuggestions)
-      .set({
-        accepted: snap.previousAccepted,
-        reviewedAt: snap.previousReviewedAt === null ? null : new Date(snap.previousReviewedAt),
-      })
-      .where(eq(llmSuggestions.id, snap.id));
   }
 }
 
@@ -643,24 +574,4 @@ async function recentCategoryIds(ledgerId: number): Promise<number[]> {
     .groupBy(transactions.categoryId)
     .orderBy(desc(sql`max(${transactions.updatedAt})`));
   return rows.map((row) => row.id).filter((id): id is number => id !== null);
-}
-
-/** Latest open suggestion that still points at a category, per comerç. */
-async function suggestionMap(ledgerId: number): Promise<Map<number, number>> {
-  const rows = await db
-    .select({
-      merchantId: llmSuggestions.merchantId,
-      categoryId: llmSuggestions.suggestedCategoryId,
-    })
-    .from(llmSuggestions)
-    .innerJoin(merchants, eq(merchants.id, llmSuggestions.merchantId))
-    .where(and(eq(merchants.ledgerId, ledgerId), isNull(llmSuggestions.accepted)))
-    .orderBy(llmSuggestions.createdAt);
-
-  const map = new Map<number, number>();
-  for (const row of rows) {
-    if (row.merchantId === null || row.categoryId === null) continue;
-    map.set(row.merchantId, row.categoryId);
-  }
-  return map;
 }

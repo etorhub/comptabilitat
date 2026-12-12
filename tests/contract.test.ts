@@ -75,7 +75,6 @@ const Pages: { resource: string; url: string; what: string }[] = [
   { resource: "connections", url: "/administracio/bancs", what: "connexions bancaries" },
   { resource: "jobs", url: "/administracio/tasques", what: "feines del planificador" },
   { resource: "users", url: "/administracio", what: "usuaris" },
-  { resource: "summaries", url: "/e/personal/resums", what: "resums" },
 ];
 
 /**

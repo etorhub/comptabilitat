@@ -2,36 +2,22 @@
 
 ## Què passa sol i quan
 
-| Hora      | Feina           | Què fa                                                                                   |
-| --------- | --------------- | ---------------------------------------------------------------------------------------- |
-| 02:00     | Informe mensual | A partir del dia 3, redacta l'informe del mes passat de cada espai (només amb Ollama)    |
-| 03:15     | Model local     | Proposa categoria per als comerços nous (només si Ollama està actiu)                     |
-| 04:45     | Anàlisi         | Recalcula recurrents, previsions i avisos de descobert                                   |
-| 06:30     | Sincronització  | Baixa els moviments del banc, els classifica, aparella traspassos i torna a analitzar    |
-| ~07:00    | Resum diari     | Just després de la sincronització, redacta com va el mes a cada espai (només amb Ollama) |
-| 08:00     | Resum d'avisos  | Un correu amb tots els avisos nous                                                       |
-| cada hora | Avisos urgents  | Correu immediat per als crítics (descobert imminent, consentiment caducat)               |
-| 04:30     | Manteniment     | Esborra les sessions caducades                                                           |
+| Hora      | Feina          | Què fa                                                                                |
+| --------- | -------------- | ------------------------------------------------------------------------------------- |
+| 04:45     | Anàlisi        | Recalcula recurrents, previsions i avisos de descobert                                |
+| 06:30     | Sincronització | Baixa els moviments del banc, els classifica, aparella traspassos i torna a analitzar |
+| 08:00     | Resum d'avisos | Un correu amb tots els avisos nous                                                    |
+| cada hora | Avisos urgents | Correu immediat per als crítics (descobert imminent, consentiment caducat)            |
+| 04:30     | Manteniment    | Esborra les sessions caducades                                                        |
 
-Els horaris es canvien amb `SYNC_CRON_HOUR`, `CLASSIFY_CRON_HOUR`, `ANALYSIS_CRON_HOUR`,
-`NOTIFY_CRON_HOUR`, `REPORT_MONTHLY_HOUR` i `REPORT_MONTHLY_DAY` a `deploy/.env`.
-
-Les feines que fan servir el model local (passada nocturna, resums diaris i informes
-mensuals) **no s'encavalquen mai**: el planificador les posa en una sola cua i les fa
-d'una en una, encara que una s'allargui. Dins de cada feina els espais van un darrere
-l'altre, amb una pausa de `REPORT_PAUSE_SECONDS` (20 s per defecte) entre espai i espai
-perquè el NAS respiri. L'informe mensual
-es prova cada nit a partir del dia 3: si Ollama no hi era, es torna a provar l'endemà,
-fins a 3 vegades; després només es fa a mà.
+Els horaris es canvien amb `SYNC_CRON_HOUR`, `ANALYSIS_CRON_HOUR` i `NOTIFY_CRON_HOUR` a
+`deploy/.env`.
 
 Per llançar-les a mà, des de **Administració → Tasques** (`/administracio/tasques`) o per CLI:
 
 ```bash
 docker compose exec worker bun run jobs sync        # sincronitza ara
 docker compose exec worker bun run jobs classify    # torna a classificar
-docker compose exec worker bun run jobs llm         # passa el model local pels comerços nous
-docker compose exec worker bun run jobs resums      # redacta el resum d'avui de cada espai
-docker compose exec worker bun run jobs informes    # redacta (o refà) l'informe del mes passat
 docker compose exec worker bun run jobs analyze     # recurrents i previsions
 docker compose exec worker bun run jobs notify      # envia els avisos pendents
 docker compose exec worker bun run jobs maintenance # esborra les sessions caducades
@@ -54,19 +40,14 @@ toquen mai els dels altres. Les feines programades recorren els espais un per un
 L'ordre és sempre el mateix, del més barat i explícit al més car:
 
 1. **El que has decidit tu.** Mai es toca.
-2. **Regles**, per prioritat (número més baix, abans).
-3. **Memòria de comerços**: si el comerç ja es va resoldre abans, s'aplica igual.
-4. **Model local**, només per als comerços que no han encaixat enlloc.
-5. La resta va a **Per revisar**.
+2. **Memòria de comerços**: si el comerç ja es va resoldre abans, s'aplica igual.
+3. La resta va a **Per revisar**.
 
 Quan corregeixes la categoria d'un moviment, per defecte la decisió es recorda per al
 **comerç d'aquell espai**, però només s'aplica als moviments que arribin **a partir d'ara**.
 **Mai es recategoritza res de l'historial**: un moviment que ja té categoria no es torna a
-editar, ni per la memòria de comerços, ni pel model local, ni per cap feina programada.
-Només els moviments nous, sense categoria, reben un suggeriment.
-
-El model local mai confirma res pel seu compte: quan proposa una categoria, el moviment
-queda marcat per revisar amb la seva confiança i la seva justificació.
+editar, ni per la memòria de comerços ni per cap feina programada. Només els moviments
+nous, sense categoria, en reben una.
 
 ## Traspassos
 

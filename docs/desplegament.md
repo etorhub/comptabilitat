@@ -5,7 +5,7 @@ d'entrada és el túnel de Cloudflare.
 
 ```
 Internet ──▶ Cloudflare ──▶ cloudflared ──▶ app ──▶ db
-                                            worker ──▶ db, el banc i, opcionalment, ollama
+                                            worker ──▶ db i el banc
 ```
 
 L'`app` genera l'HTML i serveix els seus propis estàtics, de manera que **ja no hi ha cap
@@ -99,9 +99,6 @@ O per línia d'ordres:
 cd deploy && docker compose up -d --build
 ```
 
-El contenidor `ollama` s'arrenca sempre, però l'aplicació no el fa servir fins que
-`OLLAMA_ENABLED=true` (vegeu més avall).
-
 Què fa cada servei:
 
 | Servei        | Xarxa             | Notes                                                                                      |
@@ -111,7 +108,6 @@ Què fa cada servei:
 | `worker`      | interna + externa | Feines programades; necessita sortida per parlar amb el banc i l'SMTP                      |
 | `cloudflared` | interna + externa | Túnel                                                                                      |
 | `backup`      | interna           | `pg_dump` diari a `deploy/backups/`                                                        |
-| `ollama`      | interna, externa  | Sempre en marxa; `externa` només per baixar models. Inactiu fins a `OLLAMA_ENABLED=true`   |
 
 La xarxa `interna` està marcada com a `internal: true`: la base de dades no té sortida a
 internet.
@@ -147,38 +143,7 @@ docker compose exec app bun run cli dona-acces --email tu@example.com --espai ca
 docker compose exec app bun run cli dona-acces --email tu@example.com --espai pardals --rol admin
 ```
 
-## 5. Model local amb Ollama (opcional)
-
-L'N100 no té targeta gràfica, així que cal un model petit i feina en lots de matinada:
-
-```bash
-docker compose exec ollama ollama pull qwen3:4b
-```
-
-Des de Portainer, el mateix: **Containers → ollama → Console** (`/bin/sh`) i
-`ollama pull qwen3:4b`; `ollama list` confirma que hi és.
-
-I a `deploy/.env`:
-
-```ini
-OLLAMA_ENABLED=true
-OLLAMA_MODEL=qwen3:4b
-```
-
-La classificació fa servir `OLLAMA_MODEL`. Els informes escrits fan servir
-`OLLAMA_REPORT_MODEL`; si no hi és, `OLLAMA_CHAT_MODEL`; si tampoc, `OLLAMA_MODEL`. El xat
-ja no existeix: `OLLAMA_CHAT_MODEL` només es conserva perquè un desplegament que l'havia
-posat no canviï de model.
-
-Recorda que **es classifica per comerç, no per moviment**: un cop un comerç està resolt,
-no es torna a preguntar mai més. En règim normal són pocs comerços nous cada nit, i per
-això la lentitud del processador no molesta.
-
-Si el model va massa lent, prova `llama3.2:3b`. Si prefereixes no fer-lo servir, deixa
-`OLLAMA_ENABLED=false`: tot funciona igual amb regles i memòria de comerços, només que hi
-haurà més coses a la safata de revisió.
-
-## 6. Comprovacions després de desplegar
+## 5. Comprovacions després de desplegar
 
 ```bash
 docker compose ps                      # tots amb estat healthy
@@ -191,7 +156,7 @@ Després, al navegador: entra, ves a **Connexions** i segueix
 [la posada en marxa d'Enable Banking](enable-banking.md). En connectar el banc hauràs
 d'assignar cada compte al seu espai.
 
-## 7. Desenvolupament en local
+## 6. Desenvolupament en local
 
 La via habitual és el Docker de [`provar-en-local.md`](provar-en-local.md):
 `make dev`, a **http://localhost:8080**, amb `demo@exemple.cat` /

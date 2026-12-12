@@ -200,13 +200,13 @@ function sameName(a: string, b: string): boolean {
 /**
  * Groups pending moviments.
  *
- * `suggestions` is the model's category id per comerç (the latest one).
+ * A proposal is a category already written on a pending row that no person
+ * chose: nothing computes one here.
  * `recentIds` is most-recently-chosen category ids, newest first.
  * Rows should be any order; the groups come out newest booking first.
  */
 export function groupReview(
   rows: readonly ReviewMovementInput[],
-  suggestions: ReadonlyMap<number, number>,
   catalog: readonly CatalogCategory[],
   recentIds: readonly number[],
 ): ReviewGroup[] {
@@ -243,15 +243,7 @@ export function groupReview(
       : (list.map(bankText).find((text) => text !== "" && !sameName(text, displayName)) ??
         null);
 
-    let proposal: CatalogCategory | null = null;
-    if (!masked && merchantId !== null) {
-      const suggested = suggestions.get(merchantId);
-      proposal =
-        (suggested !== undefined ? catalogById.get(suggested) : undefined) ??
-        llmCategory(list, catalogById);
-    } else if (!masked) {
-      proposal = llmCategory(list, catalogById);
-    }
+    const proposal = masked ? null : storedProposal(list, catalogById);
 
     out.push({
       key,
@@ -276,13 +268,12 @@ export function groupReview(
   return out;
 }
 
-function llmCategory(
+function storedProposal(
   rows: readonly ReviewMovementInput[],
   catalogById: Map<number, CatalogCategory>,
 ): CatalogCategory | null {
   for (const row of rows) {
-    if (row.isMasked) continue;
-    if (row.categorySource !== "llm" || row.categoryId === null) continue;
+    if (row.categorySource === "user" || row.categoryId === null) continue;
     const found = catalogById.get(row.categoryId);
     if (found) return found;
   }

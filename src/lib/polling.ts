@@ -1,12 +1,11 @@
 /**
  * The application's polls.
  *
- * There are three — the state of an import on `/connexions`, the running
- * jobs on `/feines`, and a report the local model is still
- * writing on `/e/:codi/resums` — and they are the one
+ * There are two — the state of an import on `/connexions`, and the running
+ * jobs on `/administracio/tasques` — and they are the one
  * exception to the `AGENTS.md` rule that says never to poll.
  *
- * Both of them used to stop **only** when the server said the work had
+ * They used to stop **only** when the server said the work had
  * finished. That is correct as long as the work finishes. When it does not — a
  * `docker compose stop` in the middle of an import leaves the row `running`
  * for ever — the page keeps asking every two seconds, indefinitely, for

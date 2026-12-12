@@ -19,15 +19,16 @@ fragment testable without a browser and without a DOM.
 
 **Language:** the code is **English** — identifiers, comments, test names, this
 file and `docs/why.md` and `docs/reference.md`. Everything that reaches a
-screen stays **Catalan**: template text, toast messages, seeded category names,
-the local model's prompt, the alert emails. So do the **URL segments**
+screen stays **Catalan**: template text, toast messages, seeded category names
+and the alert emails. So do the **URL segments**
 (`/e/:codi/moviments`, `/e/:codi/configuracio`, `/administracio`,
 `/administracio/bancs`, `/administracio/tasques`) and the **query-string and
 form field names** (`cerca`, `pagina`, `compte`, `vista`, `seccio`, `tab`,
 `nova_etiqueta`, …): they are the wire format, and renaming one breaks links
 and bookmarks that already exist. The previous paths (`/usuaris`, `/connexions`,
 `/feines`, `/e/:codi/recurrents`, `/e/:codi/moviments/revisio`,
-`/e/:codi/categories`, `/e/:codi/etiquetes`) answer 301 to the new ones. Posts
+`/e/:codi/categories`, `/e/:codi/etiquetes`, `/e/:codi/resums`) answer 301 to
+the new ones. `/e/:codi/resums` goes to Informes. Posts
 and fragments stay on the paths the forms already use.
 
 The same goes for what is **typed by hand on the machine**: the `make` targets
@@ -130,14 +131,21 @@ Which resources exist right now: [`docs/reference.md`](docs/reference.md).
 ## Where the redesign stands
 
 Foundations, the shell, the Catalan routes and dark mode are in the code. What
-a screen still owes is the status table in
-[`docs/design/SCREENS.md`](docs/design/SCREENS.md). Tick that row in the same
-commit that closes the screen.
+is still open is one task: the next row of
+[`docs/design/tasks/README.md`](docs/design/tasks/README.md). Take that task
+and stop. Do not take a screen, and do not take the handoff.
+
+The procedure for taking it — branch from current `master`, one task, unslop,
+Bugbot until it reports no bugs, then the pull request — is at the top of
+that file. Follow it. A `blocked` task has no design. A `needs-decision` task
+is for a person.
 
 [`docs/design/HANDOFF.md`](docs/design/HANDOFF.md) holds the tokens, the copy and
 the behaviour the boards decided (the category menu, recurrents, informes per
 etiqueta). Its phase list is the original plan; the status note at the top is
 what has shipped. The xat panel was removed and is not to be built.
+[`docs/design/SCREENS.md`](docs/design/SCREENS.md) is the story of each screen.
+The acceptance criteria live on the tasks.
 
 `docs/design/css` and `docs/design/icons` are served as static files. The layout
 links `tokens.css` and `components.css`. A page that still uses the old classes
@@ -202,9 +210,8 @@ The list: [`docs/reference.md`](docs/reference.md).
 
 ## Polling
 
-The exception to the rule above: the state of a synchronization, the jobs in
-progress at `/administracio/tasques`, and a report the local model is still
-writing at `/e/:codi/resums`.
+The exception to the rule above: the state of a synchronization, and the jobs
+in progress at `/administracio/tasques`.
 
 - **Every poll goes through `lib/polling.ts`.** None is written by hand: an
   `hx-trigger="every …"` with no declared limit fails the `unbounded-poll` rule.
@@ -275,17 +282,11 @@ There is very little and it has to stay that way.
 - HTMX and ECharts are served from `public/`, not from a CDN: this has to work
   on a NAS.
 
-## Local model and alerts
-
-Classification uses `OLLAMA_MODEL`. Written reports use `OLLAMA_REPORT_MODEL`,
-then `OLLAMA_CHAT_MODEL`, then `OLLAMA_MODEL`. The chat is gone;
-`OLLAMA_CHAT_MODEL` remains so a deploy that set it keeps its report model.
-With `OLLAMA_ENABLED` off, rules and merchant memory still classify.
+## Alerts
 
 The schedule, the dedup of a descobert (`overdraft:${ledgerId}`) and when mail
-goes out are in [`docs/operacio.md`](docs/operacio.md). The model variables are
-in [`docs/desplegament.md`](docs/desplegament.md). Ask before changing how or
-when alerts are sent.
+goes out are in [`docs/operacio.md`](docs/operacio.md). Ask before changing how
+or when alerts are sent.
 
 ## Database
 
@@ -309,8 +310,8 @@ when alerts are sent.
   that checks it.
 - **`tests/workspaces.test.ts` is the most important one**: it checks the two
   watertight-workspace guarantees. **Do not touch it to make anything pass.**
-- No test touches anything outside: the bank, the mail and the local model are
-  local servers the test itself starts.
+- No test touches anything outside: the bank and the mail are local servers
+  the test itself starts.
 - If you change `dedupKey()`, the next import will silently duplicate the whole
   history. There is a test that stops it, and it is not there to be removed.
 
@@ -322,6 +323,6 @@ New work starts on a branch from current `master`. One concern per commit.
 2. `bun run test:db` green if you touched routes or the database.
 3. Check that every out-of-band target the resource touches really updates, by
    mutating from a page that does not contain it.
-4. If you close a screen, tick its row in `docs/design/SCREENS.md` in that same
-   commit.
+4. If the change closes a design task, set its `Status` to `done` in that same
+   commit and run `bun run docs` so the queue matches.
 5. Only then, the commit.

@@ -28,19 +28,10 @@ const body: UndoBody = {
       writtenAt: 1_700_000_000_100,
       previous: {
         categoryId: 3,
-        categorySource: "llm",
+        categorySource: "merchant",
         categoryConfidence: 0.8,
         needsReview: true,
       },
-    },
-  ],
-  suggestions: [
-    {
-      id: 5,
-      writtenAccepted: true,
-      writtenReviewedAt: 1_700_000_000_200,
-      previousAccepted: null,
-      previousReviewedAt: null,
     },
   ],
 };

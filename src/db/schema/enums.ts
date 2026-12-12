@@ -101,18 +101,6 @@ export const CHAT_ACTION_STATUSES = values("proposed", "applied", "undone");
 export type ChatActionStatus = (typeof CHAT_ACTION_STATUSES)[number];
 export const chatActionStatusSchema = z.enum(CHAT_ACTION_STATUSES);
 
-// --- Written reports -------------------------------------------------------
-
-/** `daily` = the morning brief; `monthly` = the report on a closed month. */
-export const AI_REPORT_KINDS = values("daily", "monthly");
-export type AiReportKind = (typeof AI_REPORT_KINDS)[number];
-export const aiReportKindSchema = z.enum(AI_REPORT_KINDS);
-
-/** `pending` while the local model is still writing: that is what the page polls on. */
-export const AI_REPORT_STATUSES = values("pending", "done", "error");
-export type AiReportStatus = (typeof AI_REPORT_STATUSES)[number];
-export const aiReportStatusSchema = z.enum(AI_REPORT_STATUSES);
-
 // --- Transactions ----------------------------------------------------------
 
 export const TRANSACTION_STATUSES = values("booked", "pending");
@@ -132,7 +120,8 @@ export const categoryKindSchema = z.enum(CATEGORY_KINDS);
 /**
  * Where a transaction's category came from. The order matters: `user` is a
  * person's decision and nothing ever overwrites it (see
- * `services/classification`).
+ * `services/classification`). `llm` is only historical: the local model that
+ * wrote it is gone, and nothing assigns it anymore.
  */
 export const CATEGORY_SOURCES = values("none", "merchant", "rule", "llm", "user");
 export type CategorySource = (typeof CATEGORY_SOURCES)[number];

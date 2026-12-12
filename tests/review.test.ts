@@ -19,7 +19,6 @@ import {
   bankConnections,
   categories,
   ledgers,
-  llmSuggestions,
   merchants,
   rules,
   transactions,
@@ -89,7 +88,7 @@ async function movement(options: {
   amount?: string;
   day?: string;
   categoryId?: number | null;
-  categorySource?: "none" | "user" | "llm";
+  categorySource?: "none" | "user" | "merchant";
   needsReview?: boolean;
 }) {
   seq += 1;
@@ -123,21 +122,6 @@ async function movement(options: {
   return row;
 }
 
-async function suggest(merchantId: number, categoryId: number) {
-  await db.insert(llmSuggestions).values({
-    merchantId,
-    model: "test",
-    promptVersion: "1",
-    inputText: "mercadona",
-    suggestedCategoryId: categoryId,
-    suggestedDisplayName: "Mercadona",
-    confidence: 0.9,
-    rationale: "test",
-    accepted: null,
-    createdAt: new Date(),
-  });
-}
-
 async function readTx(id: number) {
   const [row] = await db.select().from(transactions).where(eq(transactions.id, id));
   if (!row) throw new Error("el moviment ha desaparegut");
@@ -152,7 +136,6 @@ async function readMerchant(id: number) {
 
 beforeEach(async () => {
   seq = 0;
-  await db.delete(llmSuggestions);
   await db.delete(transactions);
   await db.delete(rules);
   await db.delete(merchants);
@@ -261,7 +244,7 @@ describe("accepting a comerç", () => {
     const pending = await movement({
       merchantId: shop.id,
       categoryId: supermercat.id,
-      categorySource: "llm",
+      categorySource: "merchant",
     });
     const decided = await movement({
       merchantId: shop.id,
@@ -277,7 +260,6 @@ describe("accepting a comerç", () => {
       categorySource: "user",
       needsReview: false,
     });
-    await suggest(shop.id, supermercat.id);
 
     const res = await send("/e/personal/moviments/revisio/accepta", {
       clau: `m-${String(shop.id)}`,
@@ -305,12 +287,6 @@ describe("accepting a comerç", () => {
     expect(untouched.categoryId).toBe(restaurants.id);
     expect(untouched.needsReview).toBe(false);
     expect(untouched.updatedAt.getTime()).toBe(leftAlone.updatedAt.getTime());
-
-    const [suggestion] = await db
-      .select()
-      .from(llmSuggestions)
-      .where(eq(llmSuggestions.merchantId, shop.id));
-    expect(suggestion?.accepted).toBe(true);
   });
 
   test("an unticked recorda still clears the queue and does not save the rule", async () => {
@@ -318,7 +294,7 @@ describe("accepting a comerç", () => {
     const supermercat = await category(personalId);
     const pending = await movement({
       merchantId: shop.id,
-      categorySource: "llm",
+      categorySource: "merchant",
       categoryId: supermercat.id,
     });
 
@@ -515,10 +491,9 @@ describe("accepting every proposal", () => {
     const pending = await movement({
       merchantId: withProposal.id,
       categoryId: supermercat.id,
-      categorySource: "llm",
+      categorySource: "merchant",
     });
     const stays = await movement({ merchantId: without.id, day: "2026-11-20" });
-    await suggest(withProposal.id, supermercat.id);
 
     const accepted = await send("/e/personal/moviments/revisio/accepta-propostes", {
       fets: "1",
@@ -540,15 +515,10 @@ describe("accepting every proposal", () => {
     });
     expect(undone.status).toBe(200);
     const restored = await readTx(pending.id);
-    expect(restored.categorySource).toBe("llm");
+    expect(restored.categorySource).toBe("merchant");
     expect(restored.categoryId).toBe(supermercat.id);
     expect(restored.needsReview).toBe(true);
     expect((await readMerchant(withProposal.id)).isConfirmed).toBe(false);
-    const [suggestion] = await db
-      .select()
-      .from(llmSuggestions)
-      .where(eq(llmSuggestions.merchantId, withProposal.id));
-    expect(suggestion?.accepted).toBeNull();
 
     const forged = await send("/e/personal/moviments/revisio/desfes", {
       testimoni: "no-es-un-testimoni",
