@@ -246,8 +246,13 @@ The handoff was written before the shell, the routes and dark mode, and it
 still described them as future work. Agents treated that list as the task and
 started rebuilding what was already on master, including the chat the product
 had just removed. The status note at the top of `docs/design/HANDOFF.md` says
-what has shipped. `docs/design/SCREENS.md` is the list of screens still open,
-and its table moves in the same commit as the screen.
+what has shipped.
+
+A screen was still too big to be the assignment. "Finish Per revisar" is a
+queue, a panel, a set of keys and a cross-espai checkbox, and the session
+that was told to finish every screen stopped after the shell. The open work
+is now one file per task under `docs/design/tasks/`. The index is generated
+from those files. A session takes the next eligible task and stops.
 
 ## Why the test database is a different one
 
