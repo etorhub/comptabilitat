@@ -341,6 +341,16 @@ export const maskSchema = z.object({
  * The date reports use for this transaction. Empty means “follow the rule
  * again” (late salary may shift to the next month).
  */
+/** The panel's note. Empty clears it. */
+export const noteSchema = z.object({
+  nota: z.string().trim().max(500, "Com a molt 500 caràcters"),
+});
+
+/** Whether the reports leave this movement out. */
+export const excludeSchema = z.object({
+  exclou: z.enum(["0", "1"]).transform((value) => value === "1"),
+});
+
 export const reportingDateSchema = z.object({
   data_comptabilitat: z
     .string()

@@ -56,6 +56,7 @@ function transaction(id: number): TransactionView {
     isMasked: false,
     seriesId: null,
     seriesLabel: null,
+    ibanMasked: "ES91····1330",
   };
 }
 

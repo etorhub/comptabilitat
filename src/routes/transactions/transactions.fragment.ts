@@ -38,7 +38,11 @@ import {
   type CatalogCategory,
   type ReviewGroup,
 } from "../../services/review-group.ts";
-import type { TransactionView, TransactionsPage } from "../../services/transactions.ts";
+import type {
+  MerchantRule,
+  TransactionView,
+  TransactionsPage,
+} from "../../services/transactions.ts";
 import {
   OPERATION_TYPE_LABELS,
   periodStart,
@@ -357,21 +361,30 @@ function Chip(transaction: TransactionView): Html {
     : CategoryChip({ name: "Sense categoria", state: "empty" });
 }
 
+/** What the category menu reads off the button that opens it. */
+function menuAttributes(
+  code: string,
+  transaction: TransactionView,
+  { remember }: { remember: boolean },
+): Html {
+  return html`data-obre-menu
+    data-origen="moviment"
+    data-codi="${code}"
+    data-moviment="${String(transaction.id)}"
+    data-comerc="${transaction.merchantName ?? ""}"
+    data-categoria="${transaction.categoryId == null ? "" : String(transaction.categoryId)}"
+    data-recorda="${remember ? "1" : "0"}"
+    data-nota-si="S'aplica també als pendents sense categoria i als que arribin d'aquest comerç, dins d'aquest espai."
+    data-nota-no="Sense marcar, només canvia aquest moviment."` as Html;
+}
+
 function CategoryCell({ code, transaction, canEdit }: RowProps): Html {
   if (!canEdit) return Chip(transaction);
   return html`<button
     type="button"
     class="menu-obre"
     title="${Origin[transaction.categorySource].title}"
-    data-obre-menu
-    data-origen="moviment"
-    data-codi="${code}"
-    data-moviment="${String(transaction.id)}"
-    data-comerc="${transaction.merchantName ?? ""}"
-    data-categoria="${transaction.categoryId == null ? "" : String(transaction.categoryId)}"
-    data-recorda="0"
-    data-nota-si="S'aplica també als pendents sense categoria i als que arribin d'aquest comerç, dins d'aquest espai."
-    data-nota-no="Sense marcar, només canvia aquest moviment."
+    ${menuAttributes(code, transaction, { remember: false })}
   >
     ${Chip(transaction)}
   </button>` as Html;
@@ -1119,12 +1132,14 @@ export interface DetailErrors {
   alias?: { value: string; message: string };
   date?: { value: string; message: string };
   tag?: { value: string; message: string };
+  note?: { value: string; message: string };
 }
 
 export interface DetailProps {
   code: string;
   transaction: TransactionView;
   canEdit: boolean;
+  rule?: MerchantRule | null;
   errors?: DetailErrors;
 }
 
@@ -1132,8 +1147,59 @@ function fieldError(message: string | undefined): Html | "" {
   return message ? (html`<p class="help is-invalid" role="alert">${message}</p>` as Html) : "";
 }
 
+/** «d'Amazon», «de Repsol». */
+function ofName(name: string): Html {
+  return html`${/^[aeiouàèéíòóúh]/i.test(name) ? "d'" : "de "}<b>${name}</b>` as Html;
+}
+
+/** The stored rule in words, and the way to change it. */
+function RuleSection({ code, transaction, canEdit, rule }: DetailProps): Html | "" {
+  if (!rule) return "";
+  const sentence =
+    rule.category === null
+      ? html`No hi ha cap regla per als moviments ${ofName(rule.merchant)}.`
+      : rule.confirmed
+        ? html`Tots els moviments ${ofName(rule.merchant)} van a ${rule.category}, en aquest
+          espai.`
+        : html`Els moviments ${ofName(rule.merchant)} es proposen com a ${rule.category}; encara
+          cal confirmar-ho.`;
+  return html`<section class="detall-bloc">
+    <span class="t-overline">Regla</span>
+    <p class="t-small">${sentence}</p>
+    ${
+      canEdit
+        ? html`<button
+            type="button"
+            class="enllac"
+            ${menuAttributes(code, transaction, { remember: true })}
+          >
+            ${rule.category === null ? "Posa una regla" : "Canvia la regla"}
+          </button>`
+        : ""
+    }
+  </section>` as Html;
+}
+
+/** What the bank said, and on which account. A masked movement keeps its secret. */
+function BankSection({ transaction }: { transaction: TransactionView }): Html {
+  const concept = transaction.isMasked
+    ? "Amagat"
+    : (transaction.descriptionHint ?? transaction.description);
+  const account = [transaction.accountName, transaction.ibanMasked].filter(Boolean).join(" · ");
+  return html`<section class="detall-bloc">
+    <span class="t-overline">Del banc</span>
+    <dl class="detall-banc">
+      <dt class="t-caption">Concepte</dt>
+      <dd class="t-small">${concept}</dd>
+      <dt class="t-caption">Compte</dt>
+      <dd class="t-small">${account}</dd>
+    </dl>
+  </section>` as Html;
+}
+
 /** The side panel for one movement. Not a page. */
-export function Detail({ code, transaction, canEdit, errors = {} }: DetailProps): Html {
+export function Detail(props: DetailProps): Html {
+  const { code, transaction, canEdit, errors = {} } = props;
   const title = titleOf(transaction);
   const base = `/e/${code}/moviments/${transaction.id}`;
   // Every form of the panel swaps the row and asks for the panel back.
@@ -1142,8 +1208,47 @@ export function Detail({ code, transaction, canEdit, errors = {} }: DetailProps)
       `hx-post="${base}/${action}" hx-target="#moviment-${transaction.id}" hx-swap="outerHTML" hx-disabled-elt="find button"`,
     );
   const panel = raw('<input type="hidden" name="detall" value="1" />');
+  const tags = canEdit
+    ? html`<span class="detall-etiquetes">
+          ${transaction.tags.map(
+            (t) => html`<form class="detall-etiqueta" ${form("etiquetes/treure")}>
+              ${panel}
+              ${TagLink(code, t)}
+              <input type="hidden" name="etiqueta" value="${t}" />
+              <button
+                type="submit"
+                class="btn btn-ghost btn-sm btn-icon"
+                aria-label="Treu l'etiqueta ${t}"
+              >
+                ${Icon("x", "xs")}
+              </button>
+            </form>`,
+          )}
+        </span>
+        <form class="detall-afegeix" ${form("etiquetes")}>
+          ${panel}
+          <input
+            class="input"
+            type="text"
+            name="nova_etiqueta"
+            list="etiquetes-espai"
+            maxlength="40"
+            autocomplete="off"
+            value="${errors.tag?.value ?? ""}"
+            aria-label="Afegeix una etiqueta"
+          />
+          <button type="submit" class="btn btn-sm">Afegeix</button>
+        </form>
+        ${fieldError(errors.tag?.message)}`
+    : html`<span class="detall-etiquetes"
+        >${transaction.tags.map((t) => TagLink(code, t))}</span
+      >`;
 
-  return html`<div class="detall-cos">
+  // Open when there is something in it to see.
+  const open =
+    errors.alias || errors.date || transaction.isMasked || transaction.reportingDateManual;
+
+  return html`<div class="detall-cos" data-obert="${String(transaction.id)}">
     <div class="detall-cap">
       ${Merchant({ title, meta: transaction.accountName ?? "" })}
       <button
@@ -1161,87 +1266,100 @@ export function Detail({ code, transaction, canEdit, errors = {} }: DetailProps)
         transaction.last4 ? html` · ${CardMeta({ last4: transaction.last4 })}` : ""
       }
     </p>
-    <p>${Chip(transaction)} <span class="t-caption">${Origin[transaction.categorySource].text}</span></p>
     <p class="detall-marques">${Flags({ code, transaction })}</p>
-    ${
-      bankText(transaction) || transaction.descriptionHint
-        ? html`<p class="t-caption">${transaction.descriptionHint ?? transaction.description}</p>`
-        : ""
-    }
-    ${transaction.notes ? html`<p class="t-small">${transaction.notes}</p>` : ""}
+
+    <section class="detall-bloc">
+      <span class="label">Categoria</span>
+      <span class="detall-etiquetes">
+        ${CategoryCell({ code, transaction, canEdit })}
+        <span class="t-caption">${Origin[transaction.categorySource].text}</span>
+      </span>
+      <span class="label">Etiquetes</span>
+      ${tags}
+      ${
+        canEdit
+          ? html`<form class="detall-nota" ${form("nota")}>
+              <label class="label" for="detall-nota">Nota</label>
+              <textarea
+                class="textarea"
+                id="detall-nota"
+                name="nota"
+                maxlength="500"
+                placeholder="Per a què era?"
+              >${errors.note?.value ?? transaction.notes}</textarea>
+              ${fieldError(errors.note?.message)}
+              <button type="submit" class="btn btn-sm">Desa la nota</button>
+            </form>`
+          : transaction.notes
+            ? html`<span class="label">Nota</span>
+              <p class="t-small">${transaction.notes}</p>`
+            : ""
+      }
+    </section>
+
+    ${RuleSection(props)} ${BankSection({ transaction })}
+
     ${
       canEdit
-        ? html`<form class="detall-bloc" ${form("concepte")}>
-            ${panel}
-            <label class="label" for="detall-alias">Com vols que es vegi</label>
-            <input
-              class="input"
-              id="detall-alias"
-              type="text"
-              name="display_description"
-              value="${errors.alias?.value ?? (transaction.isMasked ? transaction.description : "")}"
-              maxlength="200"
-              placeholder="${transaction.description}"
-            />
-            <p class="help">
-              Si hi poses un text, amaga el concepte del banc i el comerç, i el moviment
-              deixa de trobar-se cercant-los. Deixa-ho buit per tornar-ho a ensenyar.
-            </p>
-            ${fieldError(errors.alias?.message)}
-            <button type="submit" class="btn btn-sm">Desa el nom</button>
-          </form>
-          <form class="detall-bloc" ${form("data-comptabilitat")}>
-            ${panel}
-            <label class="label" for="detall-data">Data als informes</label>
-            <input
-              class="input"
-              id="detall-data"
-              type="date"
-              name="data_comptabilitat"
-              value="${errors.date?.value ?? transaction.reportingDate}"
-            />
-            <p class="help">
-              Data del banc: ${shortDate(transaction.bookingDate)} Deixa-ho buit per tornar a la
-              regla automàtica (la nòmina dels dies 28–31 compta el mes següent).
-            </p>
-            ${fieldError(errors.date?.message)}
-            <button type="submit" class="btn btn-sm">Desa la data</button>
-          </form>
-          <div class="detall-bloc">
-            <span class="label">Etiquetes</span>
-            <span class="detall-etiquetes">
-              ${transaction.tags.map(
-                (t) => html`<form class="detall-etiqueta" ${form("etiquetes/treure")}>
-                  ${panel}
-                  ${TagLink(code, t)}
-                  <input type="hidden" name="etiqueta" value="${t}" />
-                  <button
-                    type="submit"
-                    class="btn btn-ghost btn-sm btn-icon"
-                    aria-label="Treu l'etiqueta ${t}"
-                  >
-                    ${Icon("x", "xs")}
-                  </button>
-                </form>`,
-              )}
-            </span>
-            <form class="detall-afegeix" ${form("etiquetes")}>
+        ? html`<details class="detall-mes" ${open ? raw("open") : ""}>
+            <summary class="t-overline">Nom i data</summary>
+            <form class="detall-bloc" ${form("concepte")}>
               ${panel}
+              <label class="label" for="detall-alias">Com vols que es vegi</label>
               <input
                 class="input"
+                id="detall-alias"
                 type="text"
-                name="nova_etiqueta"
-                list="etiquetes-espai"
-                maxlength="40"
-                autocomplete="off"
-                value="${errors.tag?.value ?? ""}"
-                aria-label="Afegeix una etiqueta"
+                name="display_description"
+                value="${errors.alias?.value ?? (transaction.isMasked ? transaction.description : "")}"
+                maxlength="200"
+                placeholder="${transaction.description}"
               />
-              <button type="submit" class="btn btn-sm">Afegeix</button>
+              <p class="help">
+                Si hi poses un text, amaga el concepte del banc i el comerç, i el moviment
+                deixa de trobar-se cercant-los. Deixa-ho buit per tornar-ho a ensenyar.
+              </p>
+              ${fieldError(errors.alias?.message)}
+              <button type="submit" class="btn btn-sm">Desa el nom</button>
             </form>
-            ${fieldError(errors.tag?.message)}
-          </div>`
-        : html`<p class="detall-etiquetes">${transaction.tags.map((t) => TagLink(code, t))}</p>`
+            <form class="detall-bloc" ${form("data-comptabilitat")}>
+              ${panel}
+              <label class="label" for="detall-data">Data als informes</label>
+              <input
+                class="input"
+                id="detall-data"
+                type="date"
+                name="data_comptabilitat"
+                value="${errors.date?.value ?? transaction.reportingDate}"
+              />
+              <p class="help">
+                Data del banc: ${shortDate(transaction.bookingDate)} Deixa-ho buit per tornar a
+                la regla automàtica (la nòmina dels dies 28–31 compta el mes següent).
+              </p>
+              ${fieldError(errors.date?.message)}
+              <button type="submit" class="btn btn-sm">Desa la data</button>
+            </form>
+          </details>
+          ${
+            // A paired transfer is already outside the reports.
+            transaction.transferGroupId
+              ? ""
+              : html`<form class="detall-bloc" ${form("informes")}>
+                  <input
+                    type="hidden"
+                    name="exclou"
+                    value="${transaction.isExcluded ? "0" : "1"}"
+                  />
+                  <button type="submit" class="btn btn-sm btn-ghost">
+                    ${Icon("eye-off", "sm")}${
+                      transaction.isExcluded
+                        ? "Torna'l als informes"
+                        : "Deixa'l fora dels informes"
+                    }
+                  </button>
+                </form>`
+          }`
+        : ""
     }
   </div>` as Html;
 }
