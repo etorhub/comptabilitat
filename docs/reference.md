@@ -21,6 +21,8 @@ registered there does not compile.
 | `#toast` _(content)_          | lib/http.ts          | any error or confirmation                                    |
 | `#comptador-revisio`          | components/layout.ts | a transaction is categorised                                 |
 | `#detall` _(content)_         | routes/transactions  | a movement is changed from its panel, or the list is redrawn |
+| `#etiqueta-periode`           | routes/transactions  | the list's period changes                                    |
+| `#exporta-moviments`          | routes/transactions  | the list's filters change                                    |
 | `#menu-categoria`             | routes/transactions  | a category is created from the menu                          |
 | `#comptador-avisos`           | components/layout.ts | an alert is read or dismissed                                |
 | `#arbre-categories`           | routes/categories    | a category is created, changed or deleted                    |

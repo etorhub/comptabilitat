@@ -61,6 +61,16 @@ export const OOB_TARGETS = {
     when: "a movement is changed from its panel, or the list is redrawn",
     mode: "innerHTML",
   },
+  "etiqueta-periode": {
+    owner: "routes/transactions",
+    when: "the list's period changes",
+    mode: "outerHTML",
+  },
+  "exporta-moviments": {
+    owner: "routes/transactions",
+    when: "the list's filters change",
+    mode: "outerHTML",
+  },
   "menu-categoria": {
     owner: "routes/transactions",
     when: "a category is created from the menu",

@@ -1,6 +1,6 @@
 # 10. Moviments filters
 
-Status: ready
+Status: done
 Depends: 09
 Touches: src/routes/transactions/, src/routes/transactions/transactions.schema.ts
 Screen: Moviments

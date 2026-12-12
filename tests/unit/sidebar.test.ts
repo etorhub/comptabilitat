@@ -239,7 +239,7 @@ describe("the sidebar", () => {
 });
 
 describe("Cerca opens the existing search", () => {
-  test("an empty cerca query shows the filter bar", async () => {
+  test("an empty cerca query puts the cursor in the search field", async () => {
     const filters = transactionFiltersSchema.parse({});
     const page = {
       items: [],
@@ -270,9 +270,8 @@ describe("Cerca opens the existing search", () => {
         canEdit: false,
       }),
     );
-    expect(open).toContain('id="cerca-oberta"');
-    expect(open).toContain("checked");
-    expect(closed).not.toContain("checked");
+    expect(open).toContain("autofocus");
+    expect(closed).not.toContain("autofocus");
   });
 });
 

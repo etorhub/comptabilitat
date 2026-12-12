@@ -808,11 +808,6 @@ table.dades tbody tr:hover {
   flex-wrap: wrap;
 }
 
-/* Cercador plegable: la casella va abans de la capçalera i dels filtres. */
-.toggle-cerca:not(:checked) ~ .filtres {
-  display: none;
-}
-
 /*
  * «Rules, not cards»: cap seccio va dins d'una caixa amb vora, ombra i
  * farciment. `.superficie` i `.targeta` es conserven perque encara marquen
@@ -883,13 +878,66 @@ table.dades tbody tr:hover {
 }
 
 .filtres {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: 8px;
   align-items: center;
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--rule);
+  margin-bottom: var(--space-3);
+}
+
+.filtre-mes > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.filtre-mes > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Hung from the bar and not from its chip, so it never leaves a narrow screen. */
+.filtre-caixa {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(22rem, 100%);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px;
+  box-shadow: var(--shadow-2);
+}
+
+/* The global rule makes a select fill its row; a chip is as wide as its words. */
+select.filtre-select {
+  /* As wide as the chosen word, not the longest option, where the browser can. */
+  field-sizing: content;
+  width: auto;
+  max-width: 14rem;
+  cursor: pointer;
+}
+
+/* A chip is set when what is inside it narrows the list. */
+.filtre-select:not(:has(> option[value=""]:checked)),
+.filtre-mes:has(input[type="number"]:not(:placeholder-shown)) > .filtre-import,
+.filtre-mes:has(input:checked) > .filtre-altres {
+  background-color: var(--primary-soft);
+  border-color: var(--primary-line);
+  color: var(--primary-ink);
+}
+
+.moviments-cerca {
+  width: 320px;
+  max-width: 100%;
+}
+
+.moviments-abans {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3) 0;
 }
 
 .filtre-tipus {

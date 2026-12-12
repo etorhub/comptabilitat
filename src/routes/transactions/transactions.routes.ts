@@ -51,17 +51,21 @@ import { skipSentence } from "../../services/review-group.ts";
 import { countToReview } from "../../services/counters.ts";
 import { addTag, addTagBulk, workspaceTags, removeTag } from "../../services/tags.ts";
 import { setReportingDate } from "../../services/reporting-date.ts";
+import { todayLocal } from "../../lib/time.ts";
 import {
   transactionRow,
   listTransactions,
   selectionTotal,
   tabCounts,
+  merchantOptions,
   transactionInWorkspace,
   cardsAvailable,
 } from "../../services/transactions.ts";
 import {
   Detail,
   DetailPlaceholder,
+  ExportLink,
+  PeriodLabel,
   type DetailErrors,
   Row,
   SelectionLabel,
@@ -83,6 +87,8 @@ import {
   maskSchema,
   reportingDateSchema,
   PER_PAGE,
+  PERIOD_LIMIT,
+  listFilters,
   tagAddRowSchema,
   tagMutationSchema,
   filtersQuery,
@@ -92,25 +98,18 @@ import {
 
 export const transactionsRoutes = new Hono();
 
+function currentMonthStart(): string {
+  return `${todayLocal().slice(0, 7)}-01`;
+}
+
 async function data(ledgerId: number, query: Record<string, string | string[]>) {
   const filters = transactionFiltersSchema.parse(query);
-  const [paged, groups, accountList, knownTags, knownCards] = await Promise.all([
-    listTransactions(ledgerId, {
-      accountId: filters.compte,
-      dateFrom: filters.des,
-      dateTo: filters.to,
-      categoryIds: filters.categoria === null ? [] : [filters.categoria],
-      merchantId: null,
-      search: filters.cerca,
-      tag: filters.etiqueta,
-      operationType: filters.type,
-      cards: filters.card,
-      onlyReview: filters.revisio,
-      onlyUnclassified: filters.sense_classificar,
-      includeTransfers: filters.traspassos,
-      limit: PER_PAGE,
-      offset: filters.pagina * PER_PAGE,
-    }),
+  const today = todayLocal();
+  const asked = listFilters(filters, today);
+  // A period shows every row in it; only all of history is cut into pages.
+  const limit = asked.dateFrom === null ? PER_PAGE : PERIOD_LIMIT;
+  const [paged, groups, accountList, knownTags, knownCards, merchantList] = await Promise.all([
+    listTransactions(ledgerId, { ...asked, limit, offset: filters.pagina * limit }),
     categoryOptions(ledgerId),
     db
       .select({ value: accounts.id, text: accounts.name })
@@ -119,8 +118,17 @@ async function data(ledgerId: number, query: Record<string, string | string[]>) 
       .orderBy(accounts.name),
     workspaceTags(ledgerId),
     cardsAvailable(ledgerId, filters.compte),
+    merchantOptions(ledgerId),
   ]);
-  return { filters, page: paged, groups, accountList, knownTags, knownCards };
+  return {
+    filters,
+    page: paged,
+    groups,
+    accountList,
+    knownTags,
+    knownCards,
+    merchantList,
+  };
 }
 
 /** The category must belong to this workspace. */
@@ -145,7 +153,7 @@ transactionsRoutes.get("/", async (c) => {
       loadReview(workspace.id),
       myWorkspaces(currentUser(c).id),
       countToReview(workspace.id),
-      tabCounts(workspace.id),
+      tabCounts(workspace.id, currentMonthStart()),
     ]);
     return page(
       c,
@@ -173,7 +181,7 @@ transactionsRoutes.get("/", async (c) => {
     query.traspassos = "1";
   }
   const [
-    { page: paged, filters, groups, accountList, knownTags, knownCards },
+    { page: paged, filters, groups, accountList, knownTags, knownCards, merchantList },
     toReview,
     menu,
     counts,
@@ -181,7 +189,7 @@ transactionsRoutes.get("/", async (c) => {
     data(workspace.id, query),
     countToReview(workspace.id),
     loadCategoryMenu(workspace.id),
-    tabCounts(workspace.id),
+    tabCounts(workspace.id, currentMonthStart()),
   ]);
 
   return page(
@@ -194,6 +202,7 @@ transactionsRoutes.get("/", async (c) => {
         page: paged,
         groups,
         accountList,
+        merchantList,
         filters,
         canEdit: roleAtLeast(currentRole(c), "editor"),
         knownTags,
@@ -237,6 +246,8 @@ transactionsRoutes.get("/fragment/taula", async (c) => {
         selected: filters.card,
         oob: true,
       }),
+      PeriodLabel({ filters, oob: true }),
+      ExportLink({ code: workspace.code, filters, oob: true }),
       html`<div ${oobWrapper("detall")}>${DetailPlaceholder()}</div>` as Html,
     ),
   );

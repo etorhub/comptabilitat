@@ -91,6 +91,13 @@ export function dayHeader(value: Date | string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+const monthLong = new Intl.DateTimeFormat("ca-ES", { month: "long", ...zone });
+
+/** novembre (buttons and period labels). */
+export function monthName(value: Date | string): string {
+  return monthLong.format(asDate(value));
+}
+
 /** des. (chart ticks). */
 export function tick(value: Date | string): string {
   return monthTick.format(asDate(value));

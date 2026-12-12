@@ -19,13 +19,20 @@ import {
 } from "../src/db/schema/index.ts";
 import { hashPassword } from "../src/lib/auth.ts";
 import { espaiUi } from "../src/lib/espai-color.ts";
-import { listTransactions, selectionTotal, tabCounts } from "../src/services/transactions.ts";
+import { addMonths, todayLocal } from "../src/lib/time.ts";
+import {
+  listTransactions,
+  merchantOptions,
+  selectionTotal,
+  tabCounts,
+} from "../src/services/transactions.ts";
 import { PASSWORD, requestAs, signIn, type Session } from "./helpers.ts";
 
 let ownId = 0;
 let otherId = 0;
 let ownRows: number[] = [];
 let foreignRow = 0;
+let ownAccountId = 0;
 let session: Session = { cookie: "", csrf: "" };
 
 const unfiltered = {
@@ -165,6 +172,7 @@ beforeEach(async () => {
       row(otherId, other?.id ?? 0, "d", "2026-02-10", "-999.00"),
     ])
     .returning();
+  ownAccountId = own?.id ?? 0;
   ownRows = inserted.filter((t) => t.ledgerId === ownId).map((t) => t.id);
   foreignRow = inserted.find((t) => t.ledgerId === otherId)?.id ?? 0;
   session = await signIn("editor@exemple.cat");
@@ -224,5 +232,108 @@ describe("the side panel", () => {
   test("another workspace's movement is a 404", async () => {
     const res = await requestAs(session, `/e/personal/moviments/${foreignRow}/fragment/detall`);
     expect(res.status).toBe(404);
+  });
+});
+
+/** A day of the month `back` months before this one. */
+function monthsAgo(back: number): string {
+  return `${addMonths(todayLocal().slice(0, 7), -back)}-01`;
+}
+
+describe("the period and its filters", () => {
+  const table = async (query: string) =>
+    (await requestAs(session, `/e/personal/moviments/fragment/taula${query}`)).text();
+  const csv = async (query: string) =>
+    (await requestAs(session, `/e/personal/moviments/moviments.csv${query}`)).text();
+
+  beforeEach(async () => {
+    await db.delete(transactions);
+    const [merchant] = await db
+      .insert(merchants)
+      .values({
+        ledgerId: ownId,
+        normalizedName: "repsol",
+        displayName: "Repsol",
+        categorySource: "none",
+        isConfirmed: false,
+        transactionCount: 0,
+      })
+      .returning();
+    const add = (
+      dedupKey: string,
+      bookingDate: string,
+      amount: string,
+      extra: { description: string; merchantId?: number; displayDescription?: string },
+    ) =>
+      db.insert(transactions).values({
+        accountId: ownAccountId,
+        ledgerId: ownId,
+        dedupKey,
+        source: "manual",
+        bookingDate,
+        amount,
+        currency: "EUR",
+        status: "booked",
+        normalizedDescription: extra.description,
+        counterparty: "",
+        bankTransactionCode: "",
+        categorySource: "none",
+        needsReview: false,
+        notes: "",
+        tags: [],
+        isExcluded: false,
+        raw: {},
+        ...extra,
+      });
+    await add("now", monthsAgo(0), "-10.00", {
+      description: "Gasolina",
+      merchantId: merchant?.id ?? 0,
+    });
+    await add("hidden", monthsAgo(0), "-500.00", {
+      description: "Secret",
+      merchantId: merchant?.id ?? 0,
+      displayDescription: "Regal",
+    });
+    await add("old", monthsAgo(3), "-70.00", { description: "Antic" });
+  });
+
+  test("with nothing chosen the list and the CSV are this month", async () => {
+    const html = await table("");
+    expect(html).toContain("Gasolina");
+    expect(html).not.toContain("Antic");
+    expect(await csv("")).not.toContain("Antic");
+  });
+
+  test("the button reaches back to the month that has something", async () => {
+    expect(await table("")).toContain(`data-des="${monthsAgo(3)}"`);
+    const older = await table(`?des=${monthsAgo(3)}`);
+    expect(older).toContain("Antic");
+    expect(older).not.toContain("data-des=");
+  });
+
+  test("a search with no period looks across all history", async () => {
+    expect(await table("?cerca=antic")).toContain("Antic");
+  });
+
+  test("the amount bounds ignore the sign", async () => {
+    const html = await table("?import_min=100&import_max=600,5");
+    expect(html).toContain("Regal");
+    expect(html).not.toContain("Gasolina");
+    expect(await csv("?import_max=20")).toContain("Gasolina");
+    expect(await csv("?import_max=20")).not.toContain("Regal");
+  });
+
+  test("the merchant filter never finds a masked movement", async () => {
+    const [merchant] = await merchantOptions(ownId);
+    const html = await table(`?comerc=${merchant?.value}`);
+    expect(html).toContain("Repsol");
+    expect(html).not.toContain("Regal");
+    expect(html).toContain("1</span> moviment");
+  });
+
+  test("the period chip and the export follow the filters", async () => {
+    const html = await table("?des=2026-07-01&fins=2026-07-31");
+    expect(html).toContain("Juliol 2026");
+    expect(html).toContain("moviments.csv?des=2026-07-01&amp;fins=2026-07-31");
   });
 });
