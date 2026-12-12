@@ -5,8 +5,11 @@
 import { z } from "zod/v4";
 
 import { OPERATION_TYPES, type OperationType } from "../../services/concept.ts";
+import type { TransactionsFilters } from "../../services/transactions.ts";
 
 export const PER_PAGE = 50;
+/** A period is one screen; this only stops an enormous one. */
+export const PERIOD_LIMIT = 500;
 
 const date = z
   .string()
@@ -14,6 +17,20 @@ const date = z
   .optional()
   .or(z.literal(""))
   .transform((v) => (v ? v : null));
+
+const optionalId = z
+  .union([z.literal(""), z.coerce.number().int().positive()])
+  .optional()
+  .transform((value) => (value === "" || value === undefined ? null : value));
+
+/** An amount without its sign. Anything that is not one is no filter, not an error. */
+const amount = z
+  .string()
+  .regex(/^\d{1,12}([.,]\d{1,2})?$/)
+  .transform((v) => v.replace(",", "."))
+  .nullable()
+  .default(null)
+  .catch(null);
 
 const checkbox = z
   .union([z.literal("1"), z.literal("on"), z.literal("true")])
@@ -53,14 +70,11 @@ export const transactionFiltersSchema = z
     cerca: z.string().trim().max(200).default(""),
     des: date,
     fins: date,
-    compte: z
-      .union([z.literal(""), z.coerce.number().int().positive()])
-      .optional()
-      .transform((v) => (v === "" || v === undefined ? null : v)),
-    categoria: z
-      .union([z.literal(""), z.coerce.number().int().positive()])
-      .optional()
-      .transform((v) => (v === "" || v === undefined ? null : v)),
+    compte: optionalId,
+    categoria: optionalId,
+    comerc: optionalId,
+    import_min: amount,
+    import_max: amount,
     etiqueta: z
       .string()
       .trim()
@@ -103,21 +117,38 @@ export const OPERATION_TYPE_LABELS: { value: OperationType; text: string }[] = [
   { value: "altres", text: "Altres" },
 ];
 
-/** Whether any search filter is active (the page number does not count). */
-export function hasActiveFilters(f: TransactionFilters): boolean {
-  return Boolean(
-    f.cerca ||
-    f.des ||
-    f.to ||
-    f.compte !== null ||
-    f.categoria !== null ||
-    f.etiqueta ||
-    f.type.length > 0 ||
-    f.card.length > 0 ||
-    f.sense_classificar ||
-    f.revisio ||
-    f.traspassos,
-  );
+/**
+ * Where the list starts. With no period and no search, the current month; a
+ * search looks across all history. This default is never written to the URL,
+ * so a bookmark of the screen keeps meaning "this month".
+ */
+export function periodStart(f: TransactionFilters, today: string): string | null {
+  if (f.des !== null) return f.des;
+  if (f.to !== null || f.cerca !== "") return null;
+  return `${today.slice(0, 7)}-01`;
+}
+
+/** What the list, its sum and the CSV all ask for, so they cannot disagree. */
+export function listFilters(
+  f: TransactionFilters,
+  today: string,
+): Omit<TransactionsFilters, "limit" | "offset"> {
+  return {
+    accountId: f.compte,
+    dateFrom: periodStart(f, today),
+    dateTo: f.to,
+    categoryIds: f.categoria === null ? [] : [f.categoria],
+    merchantId: f.comerc,
+    amountMin: f.import_min,
+    amountMax: f.import_max,
+    search: f.cerca,
+    tag: f.etiqueta,
+    operationType: f.type,
+    cards: f.card,
+    onlyReview: f.revisio,
+    onlyUnclassified: f.sense_classificar,
+    includeTransfers: f.traspassos,
+  };
 }
 
 export function transactionFiltersToQuery(f: TransactionFilters): string {
@@ -127,6 +158,9 @@ export function transactionFiltersToQuery(f: TransactionFilters): string {
   if (f.to) p.set("fins", f.to);
   if (f.compte !== null) p.set("compte", String(f.compte));
   if (f.categoria !== null) p.set("categoria", String(f.categoria));
+  if (f.comerc !== null) p.set("comerc", String(f.comerc));
+  if (f.import_min !== null) p.set("import_min", f.import_min);
+  if (f.import_max !== null) p.set("import_max", f.import_max);
   if (f.etiqueta) p.set("etiqueta", f.etiqueta);
   for (const t of f.type) p.append("tipus", t);
   for (const t of f.card) p.append("targeta", t);
@@ -178,11 +212,6 @@ export const undoReviewSchema = z.object({
   testimoni: z.string().min(1),
   fets,
 });
-
-const optionalId = z
-  .union([z.literal(""), z.coerce.number().int().positive()])
-  .optional()
-  .transform((value) => (value === "" || value === undefined ? null : value));
 
 /**
  * "Crea i aplica": a new leaf under a top-level parent, then the same accept

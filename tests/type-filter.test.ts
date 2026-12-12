@@ -324,12 +324,15 @@ describe("transactions route with a type filter", () => {
     });
     const { cookie } = await signIn("filtre-tipus@exemple.cat");
 
-    const page = await app.request("/e/personal/moviments?tipus=transferencia", {
+    const page = await app.request("/e/personal/moviments?tipus=transferencia&des=2026-01-01", {
       headers: { Cookie: cookie },
     });
-    const frag = await app.request("/e/personal/moviments/fragment/taula?tipus=transferencia", {
-      headers: { Cookie: cookie },
-    });
+    const frag = await app.request(
+      "/e/personal/moviments/fragment/taula?tipus=transferencia&des=2026-01-01",
+      {
+        headers: { Cookie: cookie },
+      },
+    );
     expect(page.status).toBe(200);
     expect(frag.status).toBe(200);
 
@@ -364,9 +367,12 @@ describe("transactions route with a type filter", () => {
     });
     const { cookie } = await signIn("filtre-targeta@exemple.cat");
 
-    const frag = await app.request("/e/personal/moviments/fragment/taula?targeta=1234", {
-      headers: { Cookie: cookie },
-    });
+    const frag = await app.request(
+      "/e/personal/moviments/fragment/taula?targeta=1234&des=2026-01-01",
+      {
+        headers: { Cookie: cookie },
+      },
+    );
     expect(frag.status).toBe(200);
     const htmlFrag = await frag.text();
     expect(htmlFrag).toContain('id="filtre-targetes"');

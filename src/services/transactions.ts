@@ -13,6 +13,7 @@
  */
 
 import {
+  type SQL,
   and,
   count,
   desc,
@@ -22,12 +23,13 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   lte,
+  max,
   not,
   or,
   sql,
   sum,
-  type SQL,
 } from "drizzle-orm";
 
 import { parseDescription, type OperationType } from "./concept.ts";
@@ -262,6 +264,9 @@ export interface TransactionsFilters {
   dateTo: string | null;
   categoryIds: number[];
   merchantId: number | null;
+  /** Bounds on the amount without its sign. */
+  amountMin?: string | null;
+  amountMax?: string | null;
   search: string;
   /** Tag filter (case-insensitive). Null = no filter. */
   tag: string | null;
@@ -389,6 +394,22 @@ export function searchClause(pattern: string): SQL | undefined {
   );
 }
 
+function unmasked(): SQL | undefined {
+  return or(isNull(transactions.displayDescription), eq(transactions.displayDescription, ""));
+}
+
+/** The merchants the filter can offer: only those a visible movement already names. */
+export async function merchantOptions(
+  ledgerId: number,
+): Promise<{ value: number; text: string }[]> {
+  return db
+    .selectDistinct({ value: merchants.id, text: merchants.displayName })
+    .from(merchants)
+    .innerJoin(transactions, eq(transactions.merchantId, merchants.id))
+    .where(and(eq(transactions.ledgerId, ledgerId), unmasked()))
+    .orderBy(merchants.displayName);
+}
+
 function conditions(ledgerId: number, f: TransactionsFilters): SQL | undefined {
   const parts: (SQL | undefined)[] = [eq(transactions.ledgerId, ledgerId)];
 
@@ -396,7 +417,12 @@ function conditions(ledgerId: number, f: TransactionsFilters): SQL | undefined {
   if (f.dateFrom) parts.push(gte(transactions.bookingDate, f.dateFrom));
   if (f.dateTo) parts.push(lte(transactions.bookingDate, f.dateTo));
   if (f.categoryIds.length > 0) parts.push(inArray(transactions.categoryId, f.categoryIds));
-  if (f.merchantId !== null) parts.push(eq(transactions.merchantId, f.merchantId));
+  if (f.merchantId !== null) {
+    // A masked movement hides its merchant, so filtering by one must not find it.
+    parts.push(eq(transactions.merchantId, f.merchantId), unmasked());
+  }
+  if (f.amountMin) parts.push(sql`abs(${transactions.amount}) >= ${f.amountMin}::numeric`);
+  if (f.amountMax) parts.push(sql`abs(${transactions.amount}) <= ${f.amountMax}::numeric`);
   if (f.search.trim()) parts.push(searchClause(`%${f.search.trim()}%`));
   if (f.tag) parts.push(hasTag(f.tag));
   parts.push(typeClause(f.operationType));
@@ -417,6 +443,8 @@ export interface TransactionsPage {
   totalAmount: MoneyString;
   /** For each day on this page, the sum of that whole day under the same filters. */
   dayTotals: Record<string, MoneyString>;
+  /** The newest day before the period that the other filters still match. */
+  earlier?: string | null;
   limit: number;
   offset: number;
 }
@@ -456,8 +484,23 @@ export async function listTransactions(
           .where(and(on, inArray(transactions.bookingDate, days)))
           .groupBy(transactions.bookingDate);
 
+  let earlier: string | null = null;
+  if (filters.dateFrom) {
+    const [before] = await db
+      .select({ day: max(transactions.bookingDate) })
+      .from(transactions)
+      .where(
+        and(
+          conditions(ledgerId, { ...filters, dateFrom: null }),
+          lt(transactions.bookingDate, filters.dateFrom),
+        ),
+      );
+    earlier = before?.day ?? null;
+  }
+
   return {
     items: rows.map(transactionView),
+    earlier,
     dayTotals: Object.fromEntries(perDay.map((r) => [r.day, r.total ?? "0.00"])),
     total: summary?.n ?? 0,
     totalAmount: summary?.total ?? "0.00",
@@ -480,10 +523,13 @@ export async function selectionTotal(
 }
 
 /** The counts on the Tots and Transferències tabs: each is what its tab lists. */
-export async function tabCounts(ledgerId: number): Promise<{ all: number; transfers: number }> {
+export async function tabCounts(
+  ledgerId: number,
+  dateFrom: string | null = null,
+): Promise<{ all: number; transfers: number }> {
   const base: TransactionsFilters = {
     accountId: null,
-    dateFrom: null,
+    dateFrom,
     dateTo: null,
     categoryIds: [],
     merchantId: null,

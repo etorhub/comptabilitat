@@ -32,7 +32,11 @@ import {
 } from "../../services/reports.ts";
 import { listTransactions } from "../../services/transactions.ts";
 import { reportFiltersSchema, reportRange } from "../analytics/analytics.schema.ts";
-import { filtersQuery, transactionFiltersSchema } from "../transactions/transactions.schema.ts";
+import {
+  filtersQuery,
+  listFilters,
+  transactionFiltersSchema,
+} from "../transactions/transactions.schema.ts";
 import { MAX_ROWS } from "./exports.schema.ts";
 
 export const transactionsExportRoutes = new Hono();
@@ -59,18 +63,7 @@ async function transactionsToExport(
 ) {
   const filters = transactionFiltersSchema.parse(query);
   const page = await listTransactions(ledgerId, {
-    accountId: filters.compte,
-    dateFrom: filters.des,
-    dateTo: filters.to,
-    categoryIds: filters.categoria === null ? [] : [filters.categoria],
-    merchantId: null,
-    search: filters.cerca,
-    tag: filters.etiqueta,
-    operationType: filters.type,
-    cards: filters.card,
-    onlyReview: filters.revisio,
-    onlyUnclassified: filters.sense_classificar,
-    includeTransfers: filters.traspassos,
+    ...listFilters(filters, todayLocal()),
     limit: MAX_ROWS,
     offset: 0,
   });

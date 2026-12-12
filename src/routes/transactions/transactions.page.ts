@@ -7,7 +7,7 @@
 
 import { html, raw } from "hono/html";
 
-import { PageHead, Tabs } from "../../components/ui.ts";
+import { Icon, PageHead, Tabs } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import type { CatalogCategory, ReviewGroup } from "../../services/review-group.ts";
@@ -15,11 +15,12 @@ import type { TransactionsPage as Page } from "../../services/transactions.ts";
 import {
   CategoryMenu,
   DetailPlaceholder,
+  ExportLink,
   FilterBar,
   ReviewRegion,
   Table,
 } from "./transactions.fragment.ts";
-import { hasActiveFilters, type TransactionFilters } from "./transactions.schema.ts";
+import type { TransactionFilters } from "./transactions.schema.ts";
 
 export type MovimentsVista = "tots" | "revisar" | "transferencies";
 
@@ -28,6 +29,7 @@ export interface TransactionsPageProps {
   page: Page;
   groups: CategoryGroup[];
   accountList: { value: number; text: string }[];
+  merchantList?: { value: number; text: string }[];
   filters: TransactionFilters;
   canEdit: boolean;
   knownTags?: string[];
@@ -87,8 +89,8 @@ export function TransactionsPage(props: TransactionsPageProps): Html {
     toReview = 0,
     counts = { all: 0, transfers: 0 },
     openSearch = false,
+    merchantList = [],
   } = props;
-  const searchOpen = hasActiveFilters(filters) || openSearch;
 
   return html`
     ${PageHead({
@@ -97,17 +99,33 @@ export function TransactionsPage(props: TransactionsPageProps): Html {
         vista === "transferencies"
           ? "Moviments entre comptes, propis o no."
           : "El que ha entrat i el que ha sortit.",
+      actions: html`<div class="search moviments-cerca">
+          ${Icon("search", "sm")}
+          <input
+            type="search"
+            name="cerca"
+            form="filtres"
+            value="${filters.cerca}"
+            placeholder="Comerç, concepte o nota"
+            aria-label="Cerca moviments"
+            autocomplete="off"
+            ${openSearch ? raw("autofocus") : ""}
+          />
+        </div>
+        ${ExportLink({ code, filters })}`,
     })}
     ${movimentsTabs(code, vista, toReview, counts)}
     <div class="moviments-cos">
       <div>
-        <input
-          type="checkbox"
-          id="cerca-oberta"
-          class="toggle-cerca visualment-ocult"
-          ${searchOpen ? raw("checked") : ""}
-        />
-        ${FilterBar({ code, filters, accountList, groups, knownTags, knownCards })}
+        ${FilterBar({
+          code,
+          filters,
+          accountList,
+          merchantList,
+          groups,
+          knownTags,
+          knownCards,
+        })}
         ${Table({ code, page, groups, filters, canEdit })}
       </div>
       <aside id="detall" class="card card-pad detall" aria-label="Detall del moviment">

@@ -22,7 +22,8 @@ import { dayHeader } from "../../lib/format.ts";
 import type { CategorySource } from "../../db/schema/index.ts";
 import { Spinner, Pagination } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
-import { shortDate } from "../../lib/format.ts";
+import { monthName, shortDate } from "../../lib/format.ts";
+import { addDays, addMonths, todayLocal } from "../../lib/time.ts";
 import { oobAttributes, oobWrapper } from "../../lib/oob.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import {
@@ -40,7 +41,7 @@ import {
 import type { TransactionView, TransactionsPage } from "../../services/transactions.ts";
 import {
   OPERATION_TYPE_LABELS,
-  PER_PAGE,
+  periodStart,
   transactionFiltersToQuery,
   type TransactionFilters,
 } from "./transactions.schema.ts";
@@ -150,10 +151,7 @@ function rowsByDay(props: ListProps): Html[] {
 }
 
 /** The count and the sum of everything the filters match, not only of this page. */
-function Summary({ code, page, filters, canEdit }: TableProps): Html {
-  // The download lives inside the swapped piece so it follows the filters:
-  // what you download is what you are looking at. All pages, not this one.
-  const query = transactionFiltersToQuery({ ...filters, pagina: 0 });
+function Summary({ page, canEdit }: TableProps): Html {
   return html`<div class="moviments-resum">
     ${
       canEdit && page.items.length > 0
@@ -170,12 +168,26 @@ function Summary({ code, page, filters, canEdit }: TableProps): Html {
     <span class="t-small t-muted">
       <span class="num">${String(page.total)}</span> ${page.total === 1 ? "moviment" : "moviments"} ·
       ${Amount(page.totalAmount)}
-      ${
-        page.total > 0
-          ? html` · <a href="/e/${code}/moviments/moviments.csv${query}">Descarrega en CSV</a>`
-          : ""
-      }
     </span>
+  </div>` as Html;
+}
+
+/**
+ * "Mostra novembre": the period starts one month further back. It writes the
+ * form's own `des` field, so every other filter comes along and the field
+ * says what the list shows.
+ */
+function ShowEarlier({ earlier }: { earlier: string }): Html {
+  const month = monthName(earlier);
+  return html`<div class="moviments-abans">
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm"
+      data-des="${earlier.slice(0, 7)}-01"
+      onclick="var d=document.querySelector('#filtres [name=des]');d.value=this.dataset.des;d.dispatchEvent(new Event('change',{bubbles:true}))"
+    >
+      Mostra ${month}${Icon("chev-down", "sm")}
+    </button>
   </div>` as Html;
 }
 
@@ -191,10 +203,9 @@ export function Table(props: TableProps): Html {
         ? EmptyState({ title: "Cap moviment encaixa amb aquests filtres." })
         : MovementList(props)
     }
+    ${page.earlier ? ShowEarlier({ earlier: page.earlier }) : ""}
     ${
-      page.total > page.limit
-        ? Pagination({ page, steps: Steps({ code, filters, total: page.total }) })
-        : ""
+      page.total > page.limit ? Pagination({ page, steps: Steps({ code, filters, page }) }) : ""
     }
     ${canEdit && page.items.length > 0 ? SelectionBar({ code, groups, filters }) : ""}
   </div>` as Html;
@@ -294,13 +305,13 @@ export function TagDatalist(tags: string[]): Html {
 function Steps({
   code,
   filters,
-  total,
+  page,
 }: {
   code: string;
   filters: TransactionFilters;
-  total: number;
+  page: TransactionsPage;
 }): Html {
-  const last = Math.max(0, Math.ceil(total / PER_PAGE) - 1);
+  const last = Math.max(0, Math.ceil(page.total / page.limit) - 1);
   const link = (p: number) => {
     const q = transactionFiltersToQuery({ ...filters, pagina: p });
     return `/e/${code}/moviments/fragment/taula${q}`;
@@ -456,113 +467,201 @@ export function CardFilter({
   </fieldset>` as Html;
 }
 
+function monthAndYear(date: string): string {
+  return `${monthName(date)} ${date.slice(0, 4)}`;
+}
+
+function capitalized(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "Desembre 2026", "Des d'octubre 2026", "Tot l'historial". */
+export function periodText(filters: TransactionFilters, today: string): string {
+  const start = periodStart(filters, today);
+  const end = filters.to;
+
+  if (start === null) return end === null ? "Tot l'historial" : `Fins al ${shortDate(end)}`;
+  const wholeMonth = start.endsWith("-01");
+  if (end === null) {
+    if (filters.des === null) return capitalized(monthAndYear(start));
+    if (!wholeMonth) return `Des del ${shortDate(start)}`;
+    const name = monthAndYear(start);
+    return `Des ${/^[aeiou]/.test(name) ? "d'" : "de "}${name}`;
+  }
+  const lastOfMonth = addDays(`${addMonths(start.slice(0, 7), 1)}-01`, -1);
+  if (wholeMonth && end === lastOfMonth) return capitalized(monthAndYear(start));
+  return `${shortDate(start)} – ${shortDate(end)}`;
+}
+
+/** The words on the period chip. Swapped alone, so the open popover stays open. */
+export function PeriodLabel({
+  filters,
+  oob = false,
+}: {
+  filters: TransactionFilters;
+  oob?: boolean;
+}): Html {
+  return html`<span ${oobAttributes("etiqueta-periode", oob)}
+    >${periodText(filters, todayLocal())}</span
+  >` as Html;
+}
+
+/** The CSV of exactly what the list shows, all pages. */
+export function ExportLink({
+  code,
+  filters,
+  oob = false,
+}: {
+  code: string;
+  filters: TransactionFilters;
+  oob?: boolean;
+}): Html {
+  const query = transactionFiltersToQuery({ ...filters, pagina: 0 });
+  return html`<a
+    ${oobAttributes("exporta-moviments", oob)}
+    class="btn"
+    href="/e/${code}/moviments/moviments.csv${query}"
+    >${Icon("download", "sm")}Exporta</a
+  >` as Html;
+}
+
 export interface FilterBarProps {
   code: string;
   filters: TransactionFilters;
   accountList: { value: number; text: string }[];
+  merchantList?: { value: number; text: string }[];
   groups: CategoryGroup[];
   knownTags?: string[];
   knownCards?: string[];
+}
+
+/** A native select drawn as a chip: it shows its own value and needs no script. */
+function SelectChip({
+  name,
+  label,
+  value,
+  options = [],
+  groups = [],
+}: {
+  name: string;
+  label: string;
+  value: number | string | null;
+  options?: { value: number | string; text: string }[];
+  groups?: CategoryGroup[];
+}): Html {
+  const option = (o: { value: number | string; text: string }) =>
+    html`<option value="${o.value}" ${o.value === value ? raw("selected") : ""}>
+      ${o.text}
+    </option>`;
+  return html`<select class="filter filtre-select" name="${name}" aria-label="${label}">
+    <option value="">${label}</option>
+    ${options.map(option)}
+    ${groups.map((g) => html`<optgroup label="${g.tag}">${g.options.map(option)}</optgroup>`)}
+  </select>` as Html;
 }
 
 export function FilterBar({
   code,
   filters,
   accountList,
+  merchantList = [],
   groups,
   knownTags = [],
   knownCards = [],
 }: FilterBarProps): Html {
+  const tag = filters.etiqueta;
+  const tags = tag && !knownTags.includes(tag) ? [tag, ...knownTags] : knownTags;
+
+  // The search field lives in the page head and belongs here through `form`.
   return html`<form
-    class="filtres superficie targeta"
+    id="filtres"
+    class="filtres"
     hx-get="/e/${code}/moviments/fragment/taula"
     hx-target="#taula-moviments"
     hx-swap="outerHTML"
-    hx-trigger="change, keyup changed delay:300ms from:input[name='cerca'], keyup changed delay:300ms from:input[name='etiqueta']"
+    hx-trigger="change, submit, keyup changed delay:300ms from:input[name='cerca'], search from:input[name='cerca']"
   >
-    <label class="camp camp-linia">
-      <span class="camp-etiqueta">Cerca</span>
-      <input
-        type="search"
-        name="cerca"
-        value="${filters.cerca}"
-        placeholder="Concepte, comerç o nota"
-        autocomplete="off"
-      />
-    </label>
+    <details class="filtre-mes" name="filtre">
+      <summary class="filter is-set">
+        ${Icon("calendar")}${PeriodLabel({ filters })}${Icon("chev-down")}
+      </summary>
+      <div class="filtre-caixa card">
+        <label class="field">
+          <span class="label">Des de</span>
+          <input class="input" type="date" name="des" value="${filters.des ?? ""}" />
+        </label>
+        <label class="field">
+          <span class="label">Fins a</span>
+          <input class="input" type="date" name="fins" value="${filters.to ?? ""}" />
+        </label>
+      </div>
+    </details>
 
-    <label class="camp camp-linia camp-estret">
-      <span class="camp-etiqueta">Des de</span>
-      <input type="date" name="des" value="${filters.des ?? ""}" />
-    </label>
-
-    <label class="camp camp-linia camp-estret">
-      <span class="camp-etiqueta">Fins a</span>
-      <input type="date" name="fins" value="${filters.to ?? ""}" />
-    </label>
-
+    ${SelectChip({ name: "categoria", label: "Categoria", value: filters.categoria, groups })}
+    ${SelectChip({ name: "comerc", label: "Comerç", value: filters.comerc, options: merchantList })}
     ${
       accountList.length > 1
-        ? Select({
+        ? SelectChip({
             name: "compte",
-            tag: "Compte",
+            label: "Compte",
             value: filters.compte,
             options: accountList,
-            empty: "— tots —",
           })
         : ""
     }
-
-    ${Select({
-      name: "categoria",
-      tag: "Categoria",
-      value: filters.categoria,
-      groups,
-      empty: "— totes —",
+    ${SelectChip({
+      name: "etiqueta",
+      label: "Etiqueta",
+      value: tag,
+      options: tags.map((t) => ({ value: t, text: t })),
     })}
 
-    <label class="camp camp-linia camp-estret">
-      <span class="camp-etiqueta">Etiqueta</span>
-      <input
-        type="text"
-        name="etiqueta"
-        value="${filters.etiqueta ?? ""}"
-        maxlength="40"
-        list="etiquetes-espai"
-        autocomplete="off"
-        placeholder="casament…"
-      />
-    </label>
+    <details class="filtre-mes" name="filtre">
+      <summary class="filter filtre-import">Import${Icon("chev-down")}</summary>
+      <div class="filtre-caixa card">
+        <label class="field">
+          <span class="label">Com a mínim (€)</span>
+          <input class="input" type="number" name="import_min" min="0" step="0.01"
+            inputmode="decimal" placeholder=" " value="${filters.import_min ?? ""}" />
+        </label>
+        <label class="field">
+          <span class="label">Com a molt (€)</span>
+          <input class="input" type="number" name="import_max" min="0" step="0.01"
+            inputmode="decimal" placeholder=" " value="${filters.import_max ?? ""}" />
+        </label>
+      </div>
+    </details>
 
-    <fieldset class="filtre-tipus">
-      <legend class="camp-etiqueta">Tipus</legend>
-      ${OPERATION_TYPE_LABELS.map(({ value, text }) =>
-        Checkbox({ name: "tipus", value, tag: text, marked: filters.type.includes(value) }),
-      )}
-    </fieldset>
-
-    ${CardFilter({ cards: knownCards, selected: filters.card })}
-
-    ${Checkbox({
-      name: "sense_classificar",
-      value: "1",
-      tag: "Nomes sense classificar",
-      marked: filters.sense_classificar,
-    })}
-
-    ${Checkbox({
-      name: "revisio",
-      value: "1",
-      tag: "Nomes per revisar",
-      marked: filters.revisio,
-    })}
-
-    ${Checkbox({
-      name: "traspassos",
-      value: "1",
-      tag: "Inclou els traspassos",
-      marked: filters.traspassos,
-    })}
+    <details class="filtre-mes" name="filtre">
+      <summary class="filter filtre-altres">Més filtres${Icon("chev-down")}</summary>
+      <div class="filtre-caixa card">
+        <fieldset class="filtre-tipus">
+          <legend class="camp-etiqueta">Tipus</legend>
+          ${OPERATION_TYPE_LABELS.map(({ value, text }) =>
+            Checkbox({ name: "tipus", value, tag: text, marked: filters.type.includes(value) }),
+          )}
+        </fieldset>
+        ${CardFilter({ cards: knownCards, selected: filters.card })}
+        ${Checkbox({
+          name: "sense_classificar",
+          value: "1",
+          tag: "Només sense classificar",
+          marked: filters.sense_classificar,
+        })}
+        ${Checkbox({
+          name: "revisio",
+          value: "1",
+          tag: "Només per revisar",
+          marked: filters.revisio,
+        })}
+        ${Checkbox({
+          name: "traspassos",
+          value: "1",
+          tag: "Inclou els traspassos",
+          marked: filters.traspassos,
+        })}
+      </div>
+    </details>
 
     ${TagDatalist(knownTags)}
   </form>` as Html;

@@ -236,7 +236,7 @@ describe("Moviments", () => {
     expect(july).not.toContain("setembre");
     expect(july.split("\n")).toHaveLength(1);
 
-    const restaurants = await csv(`?categoria=${restaurantsId}`);
+    const restaurants = await csv(`?categoria=${restaurantsId}&des=2026-01-01`);
     expect(restaurants.split("\n")).toHaveLength(2);
     expect(restaurants).not.toContain("mercat");
   });
