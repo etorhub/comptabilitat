@@ -102,7 +102,7 @@
       opcions.xAxis = {
         type: "category",
         data: dades.map(function (d) {
-          return d.periode;
+          return d.inProgress ? d.periode + " (en curs)" : d.periode;
         }),
         axisLine: { lineStyle: { color: c.vora } },
         axisLabel: { color: c.suau },
@@ -122,7 +122,7 @@
           }),
         },
         {
-          name: "Fixes",
+          name: "Despeses fixes",
           type: "bar",
           stack: "despeses",
           itemStyle: { color: c.fixed, borderColor: c.paper, borderWidth: 2 },
@@ -131,7 +131,7 @@
           }),
         },
         {
-          name: "Variables",
+          name: "Despeses variables",
           type: "bar",
           stack: "despeses",
           itemStyle: {
@@ -145,7 +145,7 @@
           }),
         },
         {
-          name: "Resultat",
+          name: "Estalvi",
           type: "line",
           smooth: true,
           symbol: "circle",

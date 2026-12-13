@@ -31,6 +31,7 @@ import {
   categoryBreakdown,
   merchantBreakdown,
   monthlySeries,
+  periodFigures,
   transferSummary,
   type MonthlyPoint,
 } from "../../services/reports.ts";
@@ -155,9 +156,8 @@ async function reportData(ledgerId: number, query: Record<string, string>) {
   const [des, to] = reportRange(filters, today);
   const open = openMonth(filters, today);
 
-  const [totals, closedMonths, expensesPerCategory, incomeByCategory, merchantList, transfers] =
+  const [closedMonths, expensesPerCategory, incomeByCategory, merchantList, transfers] =
     await Promise.all([
-      incomeAndExpenses([ledgerId], des, to),
       monthlySeries([ledgerId], des, to),
       categoryBreakdown([ledgerId], des, to, true),
       categoryBreakdown([ledgerId], des, to, false),
@@ -167,7 +167,8 @@ async function reportData(ledgerId: number, query: Record<string, string>) {
 
   return {
     filters,
-    totals,
+    figures: periodFigures(closedMonths, des, to),
+    range: [des, to] as [string, string],
     monthly: await appendOpenMonth(ledgerId, closedMonths, open, today),
     openMonth: open?.periode ?? null,
     expensesPerCategory,

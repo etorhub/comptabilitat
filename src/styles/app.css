@@ -1674,18 +1674,37 @@ tr.exclos {
   margin-bottom: 4px;
 }
 
-.previsio-xifres {
+.previsio-xifres,
+.informes-xifres {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
 }
 
-.previsio-xifres > .kpi {
+.previsio-xifres > .kpi,
+.informes-xifres > .kpi {
   padding: 18px 20px;
   border-right: 1px solid var(--line);
 }
 
-.previsio-xifres > .kpi:last-child {
+.previsio-xifres > .kpi:last-child,
+.informes-xifres > .kpi:last-child {
   border-right: 0;
+}
+
+.informes-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.informes-periode,
+.informes-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .previsio-cos {

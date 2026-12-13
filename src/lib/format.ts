@@ -55,6 +55,12 @@ const dayLong = new Intl.DateTimeFormat("ca-ES", {
 
 const monthTick = new Intl.DateTimeFormat("ca-ES", { month: "short", ...zone });
 
+/** des. 2025 (the ends of a period). */
+export function shortMonth(month: string): string {
+  const date = new Date(`${month.slice(0, 7)}-01T00:00:00Z`);
+  return `${monthTick.format(date)} ${month.slice(0, 4)}`;
+}
+
 /** −13,72 € · +2.150,00 € · 0,00 € (lists, rows, totals that carry a sign). */
 export function money(value: Amount): string {
   return eurSigned.format(asNumber(value)).replace(/-/g, MINUS);

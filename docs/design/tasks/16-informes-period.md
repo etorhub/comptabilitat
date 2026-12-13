@@ -1,6 +1,6 @@
 # 16. Informes counts complete months
 
-Status: ready
+Status: done
 Depends: none
 Touches: src/routes/analytics/, src/services/reports.ts
 Screen: Informes

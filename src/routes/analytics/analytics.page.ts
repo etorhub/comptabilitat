@@ -2,11 +2,20 @@
  * Dashboard, reports and forecast.
  */
 
-import { html } from "hono/html";
+import { html, raw } from "hono/html";
 
 import { Amount, CategoryChip, Icon, Kpi, PageHead, Tabs } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
-import { balance, estimate, money, onDay, rounded, shortDate } from "../../lib/format.ts";
+import {
+  balance,
+  estimate,
+  money,
+  monthName,
+  onDay,
+  rounded,
+  shortDate,
+  shortMonth,
+} from "../../lib/format.ts";
 import type { TagSummary } from "../../services/tags.ts";
 import { money as decimal } from "../../lib/money.ts";
 import { addDays, daysBetween, formatMonth } from "../../lib/time.ts";
@@ -16,6 +25,7 @@ import {
   describeTransfers,
   type IncomeAndExpenses,
   type MonthlyPoint,
+  type PeriodFigures,
   type CategoryPart,
   type MerchantPart,
   type TransferSummary,
@@ -27,7 +37,6 @@ import {
   ForecastChart,
   BalanceChart,
   CategoriesTable,
-  Stat,
 } from "./analytics.fragment.ts";
 import { reportFiltersToQuery, type ReportFilters } from "./analytics.schema.ts";
 
@@ -108,7 +117,9 @@ export function DashboardPage(props: DashboardPageProps): Html {
 export interface ReportsPageProps {
   code: string;
   filters: ReportFilters;
-  totals: IncomeAndExpenses;
+  figures: PeriodFigures;
+  /** First and last day the totals cover. */
+  range: [string, string];
   monthly: MonthlyPoint[];
   expensesPerCategory: CategoryPart[];
   incomeByCategory: CategoryPart[];
@@ -124,7 +135,8 @@ export function ReportsPage(props: ReportsPageProps): Html {
   const {
     code,
     filters,
-    totals,
+    figures,
+    range,
     monthly,
     expensesPerCategory,
     incomeByCategory,
@@ -170,60 +182,11 @@ export function ReportsPage(props: ReportsPageProps): Html {
     ${
       tab === "etiquetes"
         ? ""
-        : html`<form
-      class="filtres superficie targeta"
-      hx-get="/e/${code}/informes/fragment/contingut"
-      hx-target="#contingut-informes"
-      hx-swap="outerHTML"
-      hx-trigger="change"
-    >
-      <input type="hidden" name="criteri" value="${filters.criterion}" />
-      <label class="camp camp-linia camp-estret">
-        <span class="camp-etiqueta">Des de</span>
-        <input
-          type="date"
-          name="des"
-          value="${filters.criterion === "dates" ? (filters.des ?? "") : ""}"
-          onchange="this.form.criteri.value='dates'; this.form.mesos.value='';"
-        />
-      </label>
-      <label class="camp camp-linia camp-estret">
-        <span class="camp-etiqueta">Fins a</span>
-        <input
-          type="date"
-          name="fins"
-          value="${filters.criterion === "dates" ? (filters.to ?? "") : ""}"
-          onchange="this.form.criteri.value='dates'; this.form.mesos.value='';"
-        />
-      </label>
-      <label class="camp camp-linia camp-estret">
-        <span class="camp-etiqueta">Mesos</span>
-        <select
-          name="mesos"
-          onchange="this.form.criteri.value='mesos'; this.form.des.value=''; this.form.fins.value='';"
-        >
-          <option value="" ${filters.criterion === "dates" ? "selected" : ""}></option>
-          ${[6, 12, 24, 36].map(
-            (m) =>
-              html`<option
-                value="${m}"
-                ${filters.criterion === "mesos" && m === filters.months ? "selected" : ""}
-              >
-                ${m}
-              </option>`,
-          )}
-        </select>
-      </label>
-    </form>`
-    }
-
-    ${
-      tab === "etiquetes"
-        ? ""
         : ReportsContent({
             code,
             filters,
-            totals,
+            figures,
+            range,
             monthly,
             expensesPerCategory,
             incomeByCategory,
@@ -238,7 +201,8 @@ export function ReportsPage(props: ReportsPageProps): Html {
 export interface ReportsContentProps {
   code: string;
   filters: ReportFilters;
-  totals: IncomeAndExpenses;
+  figures: PeriodFigures;
+  range: [string, string];
   monthly: MonthlyPoint[];
   expensesPerCategory: CategoryPart[];
   incomeByCategory: CategoryPart[];
@@ -247,11 +211,116 @@ export interface ReportsContentProps {
   openMonth: string | null;
 }
 
+const PRESETS = [
+  { label: "3 mesos", filters: { criterion: "mesos", months: 3 } },
+  { label: "12 mesos", filters: { criterion: "mesos", months: 12 } },
+  { label: "Aquest any", filters: { criterion: "any", months: 12 } },
+] as const;
+
+/** The period buttons. Choosing «Tria» is what shows the two dates. */
+function PeriodPicker(code: string, filters: ReportFilters): Html {
+  const link = (next: Pick<ReportFilters, "criterion" | "months">) => {
+    const q = reportFiltersToQuery({ des: null, to: null, ...next }).replaceAll("&", "&amp;");
+    return `hx-get="/e/${code}/informes/fragment/contingut${q}" href="/e/${code}/informes${q}"`;
+  };
+  const isActive = (preset: (typeof PRESETS)[number]["filters"]) =>
+    filters.criterion === preset.criterion &&
+    (preset.criterion !== "mesos" || filters.months === preset.months);
+
+  return html`<div class="informes-periode">
+    <div class="seg" role="group" aria-label="Període">
+      ${PRESETS.map(
+        ({ label, filters: preset }) => html`<a
+          ${raw(link(preset))}
+          hx-target="#contingut-informes"
+          hx-swap="outerHTML"
+          class="${isActive(preset) ? "is-active" : ""}"
+          aria-pressed="${isActive(preset) ? "true" : "false"}"
+          >${label}</a
+        >`,
+      )}
+      <a
+        ${raw(link({ criterion: "dates", months: filters.months }))}
+        hx-target="#contingut-informes"
+        hx-swap="outerHTML"
+        class="${filters.criterion === "dates" ? "is-active" : ""}"
+        aria-pressed="${filters.criterion === "dates" ? "true" : "false"}"
+        >${Icon("calendar", "sm")}Tria</a
+      >
+    </div>
+    ${
+      filters.criterion === "dates"
+        ? html`<form
+          class="informes-dates"
+          hx-get="/e/${code}/informes/fragment/contingut"
+          hx-target="#contingut-informes"
+          hx-swap="outerHTML"
+          hx-trigger="change"
+        >
+          <input type="hidden" name="criteri" value="dates" />
+          <label class="camp camp-linia camp-estret">
+            <span class="camp-etiqueta">Des de</span>
+            <input type="date" name="des" value="${filters.des ?? ""}" />
+          </label>
+          <label class="camp camp-linia camp-estret">
+            <span class="camp-etiqueta">Fins a</span>
+            <input type="date" name="fins" value="${filters.to ?? ""}" />
+          </label>
+        </form>`
+        : ""
+    }
+  </div>` as Html;
+}
+
+function withYear(day: string): string {
+  return `${shortDate(day)} ${day.slice(0, 4)}`;
+}
+
+/** What the totals cover, and what they leave out. */
+function periodInWords(
+  filters: ReportFilters,
+  { months }: PeriodFigures,
+  [from, to]: [string, string],
+  openMonth: string | null,
+): Html {
+  const open = openMonth
+    ? ` ${capitalized(monthName(`${openMonth}-01`))}, en curs, no entra als totals.`
+    : "";
+  if (filters.criterion === "dates") {
+    return html`<b>${withYear(from)} – ${withYear(to)}</b> · els dies que has triat.` as Html;
+  }
+  if (months === 0) {
+    return html`Encara no hi ha cap mes complet aquest any.${open}` as Html;
+  }
+  return html`<b>${shortMonth(from)} – ${shortMonth(to)}</b> ·
+    ${months === 1 ? "1 mes complet" : `${String(months)} mesos complets`}.${open}` as Html;
+}
+
+/** Ingressos, Despeses, Estalvi and Taxa d'estalvi. Resultat is not here. */
+function PeriodTotals(f: PeriodFigures): Html {
+  const spent = decimal(f.expenses).negated().toFixed(2);
+  return html`<section class="card informes-xifres" aria-label="Totals del període">
+    ${Figure("Ingressos", Amount(f.income), `${rounded(decimal(f.income).dividedBy(f.months || 1))} de mitjana al mes`)}
+    ${Figure(
+      "Despeses",
+      Amount(spent),
+      `Fixes ${rounded(f.fixedExpenses)} · variables ${rounded(f.variableExpenses)}`,
+    )}
+    ${Figure("Estalvi", Amount(f.saving), `${rounded(f.savingPerMonth)} de mitjana al mes`)}
+    ${Figure(
+      "Taxa d'estalvi",
+      f.savingRate === null ? "—" : `${String(f.savingRate)} %`,
+      "de cada euro que entra",
+    )}
+  </section>` as Html;
+}
+
 export function ReportsContent(props: ReportsContentProps): Html {
   const {
     code,
     filters,
-    totals,
+    figures,
+    range,
     monthly,
     expensesPerCategory,
     incomeByCategory,
@@ -265,30 +334,17 @@ export function ReportsContent(props: ReportsContentProps): Html {
   const query = reportFiltersToQuery(filters);
 
   return html`<div id="contingut-informes">
-    <p class="descarregues-linia">
-      <a class="boto boto-discret" href="/e/${code}/informes/informe.xlsx${query}">Excel</a>
-      <a class="boto boto-discret" href="/e/${code}/informes/informe.pdf${query}">PDF</a>
-    </p>
-
-    <div class="xifres">
-      ${Stat({ tag: "Ingressos", value: balance(totals.income), to: "positiu" })}
-      ${Stat({ tag: "Despeses", value: balance(totals.expenses), to: "negatiu" })}
-      ${Stat({
-        tag: "Resultat",
-        value: money(totals.cleaned),
-        to: totals.cleaned.startsWith("-") ? "negatiu" : "positiu",
-      })}
+    <div class="informes-barra">
+      ${PeriodPicker(code, filters)}
+      <p class="descarregues-linia">
+        <a class="boto boto-discret" href="/e/${code}/informes/informe.xlsx${query}">Excel</a>
+        <a class="boto boto-discret" href="/e/${code}/informes/informe.pdf${query}">PDF</a>
+      </p>
     </div>
 
-    ${transferNote ? html`<p class="text-suau">${transferNote}</p>` : ""}
-    ${
-      openMonth
-        ? html`<p class="text-suau">
-            ${formatMonth(openMonth)} encara no s'ha tancat: es veu al gràfic, però no entra als
-            totals ni a la línia del resultat.
-          </p>`
-        : ""
-    }
+    <p class="t-body t-2">${periodInWords(filters, figures, range, openMonth)}</p>
+
+    ${PeriodTotals(figures)} ${transferNote ? html`<p class="text-suau">${transferNote}</p>` : ""}
 
     ${MonthlyChart(monthly)} ${MerchantChart(merchantList)}
 
