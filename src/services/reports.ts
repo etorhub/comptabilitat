@@ -138,6 +138,56 @@ export async function monthlySeries(
   });
 }
 
+export interface PeriodFigures {
+  months: number;
+  income: MoneyString;
+  expenses: MoneyString;
+  fixedExpenses: MoneyString;
+  variableExpenses: MoneyString;
+  /** Income minus expenses over the whole period. */
+  saving: MoneyString;
+  savingPerMonth: MoneyString;
+  /** Whole percent of income kept, or null when there was no income. */
+  savingRate: number | null;
+}
+
+const monthIndex = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
+
+/** Calendar months a range touches. An empty range (end before start) has none. */
+export function monthsInRange(from: string, to: string): number {
+  if (to < from) return 0;
+  return monthIndex(to) - monthIndex(from) + 1;
+}
+
+/**
+ * The four figures of Informes. An open month is in `points` for the chart
+ * and is skipped here: only finished months are summed.
+ */
+export function periodFigures(points: MonthlyPoint[], from: string, to: string): PeriodFigures {
+  const closed = points.filter((point) => !point.inProgress);
+  const total = (pick: (point: MonthlyPoint) => string) =>
+    closed.reduce((acc, point) => acc.plus(decimal(pick(point))), ZERO);
+
+  const income = total((point) => point.income);
+  const expenses = total((point) => point.expenses);
+  const fixed = total((point) => point.fixedExpenses);
+  const saving = income.minus(expenses);
+  const months = monthsInRange(from, to);
+
+  return {
+    months,
+    income: toMoneyString(income),
+    expenses: toMoneyString(expenses),
+    fixedExpenses: toMoneyString(fixed),
+    variableExpenses: toMoneyString(expenses.minus(fixed)),
+    saving: toMoneyString(saving),
+    savingPerMonth: toMoneyString(months === 0 ? ZERO : saving.dividedBy(months)),
+    savingRate: income.isZero()
+      ? null
+      : Math.round(saving.dividedBy(income).times(100).toNumber()),
+  };
+}
+
 export interface VariableSpendRate {
   /** Mean daily variable expense over the last 12 complete months. Positive. */
   daily: MoneyString;

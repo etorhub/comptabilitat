@@ -38,7 +38,7 @@ export const reportFiltersSchema = z
     des: isoDate,
     fins: isoDate,
     mesos: z.preprocess(blankToUndefined, z.coerce.number().int().min(1).max(60).default(12)),
-    criteri: z.preprocess(blankToUndefined, z.enum(["mesos", "dates"]).optional()),
+    criteri: z.preprocess(blankToUndefined, z.enum(["mesos", "any", "dates"]).optional()),
   })
   .transform(({ des, fins, mesos, criteri }) => ({
     des,
@@ -54,7 +54,7 @@ export function reportFiltersToQuery(f: ReportFilters): string {
   if (f.criterion === "dates") {
     if (f.des) p.set("des", f.des);
     if (f.to) p.set("fins", f.to);
-  } else if (f.months !== 12) {
+  } else if (f.criterion === "mesos" && f.months !== 12) {
     p.set("mesos", String(f.months));
   }
   p.set("criteri", f.criterion);
@@ -65,7 +65,8 @@ export function reportFiltersToQuery(f: ReportFilters): string {
 /**
  * The dates a report covers.
  *
- * «Mesos» is the last complete months: on 10 Dec 2026, twelve months is
+ * «Any» is January up to the last complete month; in January that range is
+ * empty and the totals are zero. «Mesos» is the last complete months: on 10 Dec 2026, twelve months is
  * 1 Dec 2025 through 30 Nov 2026. The open month is not in this range, so
  * the totals, the averages and the downloads leave it out. An explicit
  * `des`/`fins` wins, including an old link that never sent `criteri`.
@@ -79,12 +80,15 @@ export function reportRange(filters: ReportFilters, today: string): [string, str
   }
 
   const endMonth = addMonths(today.slice(0, 7), -1);
+  if (filters.criterion === "any") {
+    return [`${today.slice(0, 4)}-01-01`, addDays(`${today.slice(0, 7)}-01`, -1)];
+  }
   const startMonth = addMonths(endMonth, -(filters.months - 1));
   return [`${startMonth}-01`, addDays(`${addMonths(endMonth, 1)}-01`, -1)];
 }
 
 /**
- * The month that is still open, when the preset is «mesos».
+ * The month that is still open, when the preset is «mesos» or «any».
  *
  * It is drawn on the chart and flagged so the result line does not treat it
  * as a finished month. A date range has none: the person asked for those
@@ -94,7 +98,7 @@ export function openMonth(
   filters: ReportFilters,
   today: string,
 ): { periode: string; inProgress: true } | null {
-  if (filters.criterion !== "mesos") return null;
+  if (filters.criterion === "dates") return null;
   return { periode: today.slice(0, 7), inProgress: true };
 }
 
