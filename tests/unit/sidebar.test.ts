@@ -17,6 +17,8 @@ import { describe, expect, test } from "bun:test";
 import { Layout, type SidebarEspai } from "../../src/components/layout.ts";
 import { TransactionsPage } from "../../src/routes/transactions/transactions.page.ts";
 import { transactionFiltersSchema } from "../../src/routes/transactions/transactions.schema.ts";
+import { html } from "hono/html";
+import type { Html } from "../../src/lib/html.ts";
 import { clearToast, toast } from "../../src/lib/http.ts";
 import { balance } from "../../src/lib/format.ts";
 import type { SwitcherFacts } from "../../src/lib/switcher.ts";
@@ -305,23 +307,14 @@ describe("the sidebar", () => {
 describe("Cerca opens the existing search", () => {
   test("an empty cerca query puts the cursor in the search field", async () => {
     const filters = transactionFiltersSchema.parse({});
-    const page = {
-      items: [],
-      total: 0,
-      totalAmount: "0.00",
-      dayTotals: {},
-      limit: 50,
-      offset: 0,
-    };
     const open = String(
       await TransactionsPage({
         code: "personal",
         espai: { name: "Personal", color: "#2563eb" },
-        page,
+        list: html`` as Html,
         groups: [],
         accountList: [],
         filters,
-        canEdit: false,
         openSearch: true,
       }),
     );
@@ -329,11 +322,10 @@ describe("Cerca opens the existing search", () => {
       await TransactionsPage({
         code: "personal",
         espai: { name: "Personal", color: "#2563eb" },
-        page,
+        list: html`` as Html,
         groups: [],
         accountList: [],
         filters,
-        canEdit: false,
       }),
     );
     expect(open).toContain("autofocus");

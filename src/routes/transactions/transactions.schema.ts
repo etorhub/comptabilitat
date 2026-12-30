@@ -92,6 +92,8 @@ export const transactionFiltersSchema = z
     recurrents: checkbox,
     /** "tot" is all of history, which an address without dates is not. */
     periode: z.enum(["tot"]).nullable().catch(null).default(null),
+    /** The Transferències tab is the same filters over another list. */
+    vista: z.enum(["transferencies"]).nullable().catch(null).default(null),
     pagina: z.coerce.number().int().min(0).default(0),
   })
   .transform(({ fins, ...rest }) => ({ ...rest, to: fins }));
@@ -133,12 +135,15 @@ export const OPERATION_TYPE_LABELS: { value: OperationType; text: string }[] = [
 /**
  * Where the list starts. With no period and no search, the current month; a
  * search looks across all history, and so does `periode=tot`. This default is never written to the URL,
- * so a bookmark of the screen keeps meaning "this month".
+ * so a bookmark of the screen keeps meaning "this month". Transfers are few:
+ * their tab starts in January.
  */
 export function periodStart(f: TransactionFilters, today: string): string | null {
   if (f.des !== null) return f.des;
   if (f.to !== null || f.cerca !== "" || f.periode === "tot") return null;
-  return `${today.slice(0, 7)}-01`;
+  return f.vista === "transferencies"
+    ? `${today.slice(0, 4)}-01-01`
+    : `${today.slice(0, 7)}-01`;
 }
 
 /** What the list, its sum and the CSV all ask for, so they cannot disagree. */
@@ -160,7 +165,8 @@ export function listFilters(
     cards: f.card,
     onlyReview: f.revisio,
     onlyUnclassified: f.sense_classificar,
-    includeTransfers: f.traspassos,
+    includeTransfers: f.traspassos || f.vista === "transferencies",
+    onlyTransfers: f.vista === "transferencies",
     direction: f.sentit,
     onlyRecurring: f.recurrents,
   };
@@ -168,6 +174,7 @@ export function listFilters(
 
 export function transactionFiltersToQuery(f: TransactionFilters): string {
   const p = new URLSearchParams();
+  if (f.vista) p.set("vista", f.vista);
   if (f.cerca) p.set("cerca", f.cerca);
   if (f.des) p.set("des", f.des);
   if (f.to) p.set("fins", f.to);

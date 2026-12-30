@@ -6,7 +6,7 @@
  */
 
 import { and, eq, ne } from "drizzle-orm";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { html } from "hono/html";
 
 import { ReviewCounter } from "../../components/layout.ts";
@@ -55,11 +55,13 @@ import { todayLocal } from "../../lib/time.ts";
 import {
   transactionRow,
   listTransactions,
+  listTransfers,
   selectionTotal,
   tabCounts,
   merchantOptions,
   merchantRule,
   transactionInWorkspace,
+  transferPairOf,
   cardsAvailable,
 } from "../../services/transactions.ts";
 import {
@@ -75,6 +77,8 @@ import {
   ReviewRegion,
   UndoToast,
   Table,
+  TransferDetail,
+  Transfers,
 } from "./transactions.fragment.ts";
 import { ReviewPage, TransactionsPage, reviewUrl } from "./transactions.page.ts";
 import {
@@ -94,6 +98,7 @@ import {
   listFilters,
   openMovementSchema,
   tagAddRowSchema,
+  type TransactionFilters,
   tagMutationSchema,
   filtersQuery,
   transactionFiltersSchema,
@@ -104,6 +109,28 @@ export const transactionsRoutes = new Hono();
 
 function currentMonthStart(): string {
   return `${todayLocal().slice(0, 7)}-01`;
+}
+
+/** Where each tab starts when the address names no period. */
+function countsFor(ledgerId: number) {
+  const today = todayLocal();
+  return tabCounts(ledgerId, currentMonthStart(), `${today.slice(0, 4)}-01-01`);
+}
+
+/** The lists of Transferències, naming only the espais this person can open. */
+async function transfersData(c: Context, filters: TransactionFilters) {
+  const workspace = currentWorkspace(c);
+  return Transfers({
+    code: workspace.code,
+    espai: workspace.name,
+    filters,
+    canEdit: roleAtLeast(currentRole(c), "editor"),
+    transfers: await listTransfers(workspace.id, await myWorkspaces(currentUser(c).id), {
+      ...listFilters(filters, todayLocal()),
+      limit: PERIOD_LIMIT,
+      offset: 0,
+    }),
+  });
 }
 
 async function data(ledgerId: number, query: Record<string, string | string[]>) {
@@ -157,7 +184,7 @@ transactionsRoutes.get("/", async (c) => {
       loadReview(workspace.id),
       myWorkspaces(currentUser(c).id),
       countToReview(workspace.id),
-      tabCounts(workspace.id, currentMonthStart()),
+      countsFor(workspace.id),
     ]);
     return page(
       c,
@@ -180,10 +207,6 @@ transactionsRoutes.get("/", async (c) => {
     );
   }
   const query = filtersQuery(c);
-  if (vista === "transferencies") {
-    query.type = ["transferencia"];
-    query.traspassos = "1";
-  }
   const [
     { page: paged, filters, groups, accountList, knownTags, knownCards, merchantList },
     toReview,
@@ -193,9 +216,10 @@ transactionsRoutes.get("/", async (c) => {
     data(workspace.id, query),
     countToReview(workspace.id),
     loadCategoryMenu(workspace.id),
-    tabCounts(workspace.id, currentMonthStart()),
+    countsFor(workspace.id),
   ]);
 
+  const canEdit = roleAtLeast(currentRole(c), "editor");
   return page(
     c,
     await workspacePage(
@@ -204,15 +228,16 @@ transactionsRoutes.get("/", async (c) => {
       TransactionsPage({
         code: workspace.code,
         espai: workspace,
-        page: paged,
+        list: filters.vista
+          ? await transfersData(c, filters)
+          : Table({ code: workspace.code, page: paged, groups, filters, canEdit }),
         groups,
         accountList,
         merchantList,
         filters,
-        canEdit: roleAtLeast(currentRole(c), "editor"),
         knownTags,
         knownCards,
-        vista: vista === "transferencies" ? "transferencies" : "tots",
+        vista: filters.vista ?? "tots",
         toReview,
         counts,
         openMovement: openMovementSchema.parse(c.req.query("moviment")),
@@ -228,6 +253,19 @@ transactionsRoutes.get("/", async (c) => {
 
 transactionsRoutes.get("/fragment/taula", async (c) => {
   const workspace = currentWorkspace(c);
+  const asked = transactionFiltersSchema.parse(filtersQuery(c));
+  if (asked.vista) {
+    pushUrl(c, `/e/${workspace.code}/moviments${transactionFiltersToQuery(asked)}`);
+    return fragment(
+      c,
+      await withOob(
+        await transfersData(c, asked),
+        PeriodLabel({ filters: asked, oob: true }),
+        ExportLink({ code: workspace.code, filters: asked, oob: true }),
+        html`<div ${oobWrapper("detall")}>${DetailPlaceholder()}</div>` as Html,
+      ),
+    );
+  }
   const {
     page: paged,
     filters,
@@ -280,6 +318,19 @@ transactionsRoutes.get("/:id/fragment/detall", async (c) => {
       transaction,
       rule: await merchantRule(id, workspace.id),
       canEdit: roleAtLeast(currentRole(c), "editor"),
+    }),
+  );
+});
+
+transactionsRoutes.get("/:id/fragment/traspas", async (c) => {
+  const workspace = currentWorkspace(c);
+  const id = idFromRoute(c.req.param("id"), "Aquest traspàs no existeix");
+  const visible = await myWorkspaces(currentUser(c).id);
+  return fragment(
+    c,
+    TransferDetail({
+      code: workspace.code,
+      pair: await transferPairOf(id, workspace.id, visible),
     }),
   );
 });

@@ -17,9 +17,12 @@ import {
   Icon,
   Merchant,
   initialOf,
+  safeColor,
+  type IconName,
 } from "../../components/ui.ts";
 import { categoryColor } from "../../lib/category-color.ts";
-import { dayHeader } from "../../lib/format.ts";
+import { balance, dayHeader } from "../../lib/format.ts";
+import { money as decimal } from "../../lib/money.ts";
 import type { CategorySource } from "../../db/schema/index.ts";
 import { Spinner, Pagination } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
@@ -42,6 +45,8 @@ import {
 import type {
   MerchantRule,
   TransactionView,
+  TransferList,
+  TransferPair,
   TransactionsPage,
 } from "../../services/transactions.ts";
 import {
@@ -121,16 +126,23 @@ export interface ListProps {
   code: string;
   page: TransactionsPage;
   canEdit: boolean;
+  /** False where the list has no bulk bar, and the CSS hides the checkboxes. */
+  selectable?: boolean;
+}
+
+/** The rows, grouped by day. */
+function MovementTable(props: ListProps & { label?: string }): Html {
+  return html`<table class="tbl taula-moviments" aria-label="${props.label ?? "Moviments"}">
+    <tbody>
+      ${rowsByDay(props)}
+    </tbody>
+  </table>` as Html;
 }
 
 /** The rows as a card, grouped by day. Shared with the tag's own page. */
 export function MovementList(props: ListProps): Html {
   return html`<section class="card moviments-llista">
-    <table class="tbl taula-moviments" aria-label="Moviments">
-      <tbody>
-        ${rowsByDay(props)}
-      </tbody>
-    </table>
+    ${MovementTable(props)}
   </section>` as Html;
 }
 
@@ -142,7 +154,7 @@ function dayName(day: string, today: string): string {
 
 /** One header per calendar day, with its total, then the rows of that day. */
 function rowsByDay(props: ListProps): Html[] {
-  const { code, page, canEdit } = props;
+  const { code, page, canEdit, selectable = canEdit } = props;
   const rows: Html[] = [];
   const today = todayLocal();
   let last = "";
@@ -152,7 +164,7 @@ function rowsByDay(props: ListProps): Html[] {
       const total = page.dayTotals[last];
       rows.push(
         html`<tr class="day">
-          <th scope="colgroup" colspan="${canEdit ? 3 : 2}">${dayName(last, today)}</th>
+          <th scope="colgroup" colspan="${selectable ? 3 : 2}">${dayName(last, today)}</th>
           <th class="r">${total === undefined ? "" : Amount(total)}</th>
         </tr>` as Html,
       );
@@ -508,6 +520,7 @@ export function periodText(filters: TransactionFilters, today: string): string {
   if (start === null) return end === null ? "Tot l'historial" : `Fins al ${shortDate(end)}`;
   const wholeMonth = start.endsWith("-01");
   if (end === null) {
+    if (filters.des === null && filters.vista) return "Aquest any";
     if (filters.des === null) return capitalized(monthAndYear(start));
     if (!wholeMonth) return `Des del ${shortDate(start)}`;
     const name = monthAndYear(start);
@@ -595,6 +608,8 @@ export function FilterBar({
   knownCards = [],
 }: FilterBarProps): Html {
   const tag = filters.etiqueta;
+  // Transferències has two short lists, where most of these would say nothing.
+  const all = filters.vista === null;
   const tags = tag && !knownTags.includes(tag) ? [tag, ...knownTags] : knownTags;
 
   // The search field lives in the page head and belongs here through `form`.
@@ -622,8 +637,12 @@ export function FilterBar({
       </div>
     </details>
 
-    ${SelectChip({ name: "categoria", label: "Categoria", value: filters.categoria, groups })}
-    ${SelectChip({ name: "comerc", label: "Comerç", value: filters.comerc, options: merchantList })}
+    ${
+      all
+        ? html`${SelectChip({ name: "categoria", label: "Categoria", value: filters.categoria, groups })}
+          ${SelectChip({ name: "comerc", label: "Comerç", value: filters.comerc, options: merchantList })}`
+        : html`<input type="hidden" name="vista" value="${filters.vista}" />`
+    }
     ${
       accountList.length > 1
         ? SelectChip({
@@ -634,12 +653,16 @@ export function FilterBar({
           })
         : ""
     }
-    ${SelectChip({
-      name: "etiqueta",
-      label: "Etiqueta",
-      value: tag,
-      options: tags.map((t) => ({ value: t, text: t })),
-    })}
+    ${
+      all
+        ? SelectChip({
+            name: "etiqueta",
+            label: "Etiqueta",
+            value: tag,
+            options: tags.map((t) => ({ value: t, text: t })),
+          })
+        : ""
+    }
 
     <details class="filtre-mes" name="filtre">
       <summary class="filter filtre-import">Import${Icon("chev-down")}</summary>
@@ -657,7 +680,22 @@ export function FilterBar({
       </div>
     </details>
 
-    <details class="filtre-mes" name="filtre">
+    ${all ? OtherFilters({ filters, knownCards }) : ""}
+
+    ${filters.periode === "tot" ? html`<input type="hidden" name="periode" value="tot" />` : ""}
+    ${TagDatalist(knownTags)}
+  </form>` as Html;
+}
+
+/** «Més filtres»: what is asked for less often. */
+function OtherFilters({
+  filters,
+  knownCards,
+}: {
+  filters: TransactionFilters;
+  knownCards: string[];
+}): Html {
+  return html`<details class="filtre-mes" name="filtre">
       <summary class="filter filtre-altres">Més filtres${Icon("chev-down")}</summary>
       <div class="filtre-caixa card">
         <fieldset class="filtre-tipus">
@@ -704,11 +742,239 @@ export function FilterBar({
           </select>
         </label>
       </div>
-    </details>
+    </details>` as Html;
+}
 
-    ${filters.periode === "tot" ? html`<input type="hidden" name="periode" value="tot" />` : ""}
-    ${TagDatalist(knownTags)}
-  </form>` as Html;
+// --- Transferències ---------------------------------------------------------
+
+/** Rows drawn before «Mostra'n N més». */
+const TRANSFERS_SHOWN = 8;
+
+const accountOf = (leg: TransactionView | null) => leg?.accountName ?? "Un altre compte";
+
+function PairRow({ code, espai, pair }: { code: string; espai: string; pair: TransferPair }) {
+  const { own, otherEspai } = pair;
+  const day = shortDate(own.bookingDate);
+  const between =
+    pair.out && pair.in && !otherEspai
+      ? html`Dins de ${espai}`
+      : otherEspai
+        ? html`<span class="dot" style="background:${safeColor(otherEspai.color) ?? ""}"></span>
+            Espai ${otherEspai.name}`
+        : "Fora d'aquest espai";
+  return html`<tr>
+    <td class="traspas-dia num t-2">${day}</td>
+    <td>
+      <button
+        type="button"
+        class="m-obre traspas-comptes"
+        aria-label="De ${accountOf(pair.out)} a ${accountOf(pair.in)}, ${balance(pair.amount)}"
+        hx-get="/e/${code}/moviments/${own.id}/fragment/traspas"
+        hx-target="#detall"
+        hx-swap="innerHTML"
+      >
+        <span class="m-name">${accountOf(pair.out)}</span>
+        ${Icon("arrow-right", "sm")}
+        <span class="m-name">${accountOf(pair.in)}</span>
+      </button>
+      <span class="m-meta"><span class="traspas-dia-curt num">${day} ·</span>${between}</span>
+    </td>
+    <td class="r"><span class="amt">${balance(pair.amount)}</span></td>
+  </tr>`;
+}
+
+function SectionHead(props: { title: string; sub: string; count: string; total: Html }): Html {
+  return html`<div class="card-head">
+    <div>
+      <h2 class="t-h2">${props.title}</h2>
+      <p class="t-small t-2">${props.sub}</p>
+    </div>
+    <span class="t-small t-2">${props.count} · ${props.total}</span>
+  </div>` as Html;
+}
+
+const counted = (n: number, one: string, many: string) =>
+  `${String(n)} ${n === 1 ? one : many}`;
+
+/** Transfers with somebody else. They are ordinary movements, and open like one. */
+function OutsideTransfers(props: {
+  code: string;
+  title: string;
+  sub: string;
+  page: TransactionsPage;
+  canEdit: boolean;
+}): Html | "" {
+  const { code, title, sub, page, canEdit } = props;
+  if (page.total === 0) return "";
+  const rows = (items: TransactionView[], label: string) =>
+    MovementTable({ code, page: { ...page, items }, canEdit, selectable: false, label });
+  const rest = page.items.slice(TRANSFERS_SHOWN);
+
+  return html`<section class="card">
+    ${SectionHead({
+      title,
+      sub,
+      count: counted(page.total, "moviment", "moviments"),
+      total: Amount(page.totalAmount),
+    })}
+    ${rows(page.items.slice(0, TRANSFERS_SHOWN), title)}
+    ${
+      rest.length === 0
+        ? ""
+        : html`<details class="transferencies-mes">
+            <summary class="btn btn-ghost btn-sm">
+              Mostra'n ${String(rest.length)} més${Icon("chev-down", "sm")}
+            </summary>
+            ${rows(rest, `${title}, la resta`)}
+          </details>`
+    }
+    ${
+      page.total > page.items.length
+        ? html`<p class="card-pad t-caption">
+            N'hi ha ${String(page.total - page.items.length)} de més antics. Tria un període més
+            curt per veure'ls.
+          </p>`
+        : ""
+    }
+  </section>` as Html;
+}
+
+export interface TransfersProps {
+  code: string;
+  /** This espai's name. */
+  espai: string;
+  transfers: TransferList;
+  filters: TransactionFilters;
+  canEdit: boolean;
+}
+
+/** The list of Transferències: what moved between the person's accounts, and what left. */
+export function Transfers({ code, espai, transfers, filters, canEdit }: TransfersProps): Html {
+  const { pairs, sent, received } = transfers;
+  const moved = pairs.reduce((acc, pair) => acc.plus(decimal(pair.amount)), decimal("0"));
+  const everything = transactionFiltersToQuery({
+    ...filters,
+    des: null,
+    to: null,
+    periode: "tot",
+  });
+
+  return html`<div id="taula-moviments" class="taula-carregant transferencies">
+    ${
+      pairs.length + sent.total + received.total === 0
+        ? html`${EmptyState({ title: "Cap transferència en aquest període." })}
+            ${
+              filters.periode === "tot"
+                ? ""
+                : html`<div class="moviments-abans">
+                    <a class="btn btn-ghost btn-sm" href="/e/${code}/moviments${everything}"
+                      >Mostra tot l'historial</a
+                    >
+                  </div>`
+            }`
+        : ""
+    }
+    ${
+      pairs.length === 0
+        ? ""
+        : html`<section class="card">
+            ${SectionHead({
+              title: "Entre els teus comptes",
+              sub: "No són ni despesa ni ingrés: queden fora dels totals.",
+              count: counted(pairs.length, "traspàs", "traspassos"),
+              total: html`<span class="amt">${balance(moved)}</span>` as Html,
+            })}
+            <table class="tbl traspassos-taula" aria-label="Traspassos entre els teus comptes">
+              <tbody>
+                ${pairs.map((pair) => PairRow({ code, espai, pair }))}
+              </tbody>
+            </table>
+          </section>`
+    }
+    ${OutsideTransfers({
+      code,
+      title: "A altres persones",
+      sub: "Compten com qualsevol altra despesa, a la seva categoria.",
+      page: sent,
+      canEdit,
+    })}
+    ${OutsideTransfers({
+      code,
+      title: "D'altres persones",
+      sub: "Compten com qualsevol altre ingrés, a la seva categoria.",
+      page: received,
+      canEdit,
+    })}
+  </div>` as Html;
+}
+
+function PairLeg(props: { title: string; icon: IconName; leg: TransactionView | null }): Html {
+  const { title, icon, leg } = props;
+  return html`<div class="traspas-banda">
+    <span class="sev sev-neutral">${Icon(icon, "sm")}</span>
+    <div class="m-body">
+      <span class="t-caption">${title}</span>
+      <span class="m-name">${accountOf(leg)}</span>
+      <span class="t-caption"
+        >${
+          leg
+            ? `${shortDate(leg.bookingDate)} · ${leg.descriptionHint ?? leg.description}`
+            : "Fora d'aquest espai"
+        }</span
+      >
+    </div>
+    ${leg ? Amount(leg.amount) : ""}
+  </div>` as Html;
+}
+
+/** The panel of a pair: the two sides, and why the reports leave it out. */
+export function TransferDetail({ code, pair }: { code: string; pair: TransferPair }): Html {
+  const { own, out, in: into } = pair;
+  const apart = out && into ? Math.abs(daysBetween(out.bookingDate, into.bookingDate)) : null;
+  const when =
+    apart === null
+      ? ""
+      : apart === 0
+        ? ", el mateix dia"
+        : `, amb ${counted(apart, "dia", "dies")} de diferència`;
+  const link = `/e/${code}/moviments?des=${own.bookingDate}&fins=${own.bookingDate}&traspassos=1&moviment=${String(own.id)}`;
+
+  return html`<div class="detall-cos">
+    <div class="detall-cap">
+      <div class="m">
+        <span class="av av-lg">${Icon("transfer", "lg")}</span>
+        <div class="m-body">
+          <h2 class="t-h3">Traspàs entre comptes</h2>
+          <span class="t-caption">${dayHeader(own.bookingDate)}</span>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm btn-icon"
+        aria-label="Tanca el detall"
+        onclick="document.getElementById('detall').replaceChildren()"
+      >
+        ${Icon("x", "sm")}
+      </button>
+    </div>
+    <p class="t-kpi">${balance(pair.amount)}</p>
+    <section class="detall-bloc">
+      ${PairLeg({ title: "Surt", icon: "arrow-right", leg: out })}
+      ${PairLeg({ title: "Entra", icon: "wallet", leg: into })}
+    </section>
+    <section class="detall-bloc">
+      <h3 class="t-overline">Per què no compta</h3>
+      <p class="t-small t-2">
+        El mateix import surt d'un compte i entra en un altre${when}. Els diners només han
+        canviat de lloc, i per això no surten als totals d'Informes.
+      </p>
+    </section>
+    <section class="detall-bloc">
+      <a class="t-small" href="${link}"
+        >Obre ${own === out ? "la sortida" : "l'entrada"} a Moviments</a
+      >
+    </section>
+  </div>` as Html;
 }
 
 // --- Review tray -------------------------------------------------------------

@@ -2504,6 +2504,112 @@ textarea:focus {
   }
 }
 
+.transferencies {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.transferencies > .card {
+  overflow: hidden;
+}
+
+.transferencies .card-head > :last-child {
+  flex: none;
+}
+
+/* These lists have no bulk bar. A row that comes back edited brings its box. */
+.transferencies .taula-moviments .tria {
+  display: none;
+}
+
+.transferencies .taula-moviments :is(.mv-qui, tr.day th:first-child),
+.traspassos-taula td:first-child {
+  padding-left: 20px;
+}
+
+.transferencies .taula-moviments :is(td, th):last-child,
+.traspassos-taula td:last-child {
+  padding-right: 20px;
+}
+
+.traspassos-taula tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.traspas-dia {
+  width: 14%;
+  white-space: nowrap;
+}
+
+.traspas-dia-curt {
+  display: none;
+}
+
+.traspas-comptes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  color: var(--ink);
+}
+
+.traspas-comptes > .ic {
+  color: var(--ink-3);
+}
+
+.transferencies-mes > summary {
+  display: flex;
+  width: fit-content;
+  margin: 12px auto;
+  list-style: none;
+}
+
+.transferencies-mes > summary::-webkit-details-marker,
+.transferencies-mes[open] > summary {
+  display: none;
+}
+
+.traspas-banda {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+}
+
+@media (max-width: 40rem) {
+  .traspassos-taula .traspas-dia {
+    display: none;
+  }
+
+  .traspas-dia-curt {
+    display: inline;
+  }
+
+  .traspassos-taula td:nth-child(2) {
+    padding-left: 16px;
+  }
+
+  .traspas-comptes {
+    min-height: 44px;
+  }
+
+  .transferencies .taula-moviments .mv-qui {
+    padding-left: 16px;
+  }
+
+  .transferencies .card-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .transferencies-mes > summary {
+    min-height: 44px;
+  }
+}
+
 .detall-cos,
 .detall-bloc {
   display: flex;
