@@ -139,7 +139,7 @@ export function JobsTable(props: JobsTableProps): Html {
       }
     </div>
     <div class="tbl-wrap">
-      <table class="tbl">
+      <table class="tbl taula-blocs feines-taula">
         <thead>
           <tr>
             <th scope="col">Tasca</th>
@@ -174,7 +174,7 @@ function JobRow(props: { job: JobEntry; last: JobRun | undefined; blocked: boole
         <span class="m-meta">${job.description}</span>
       </div>
     </td>
-    <td class="t-2">${SCHEDULES[job.id] ?? "—"}</td>
+    <td class="t-2 cel-ample">${SCHEDULES[job.id] ?? "—"}</td>
     <td class="${last ? "t-2" : "t-muted"}">
       ${
         last
@@ -391,7 +391,7 @@ export function HistoryList({
       page.items.length === 0
         ? html`<p class="feines-buit t-muted">Cap execució encaixa amb això.</p>`
         : html`<div class="tbl-wrap">
-              <table class="tbl">
+              <table class="tbl taula-blocs">
                 <thead>
                   <tr>
                     <th scope="col">Tasca</th>

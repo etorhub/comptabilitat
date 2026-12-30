@@ -1,6 +1,6 @@
 # 37. The other screens at 390 px
 
-Status: ready
+Status: done
 Depends: 18, 21, 26, 27, 28, 29, 30
 Touches: src/components/layout.ts, src/routes/analytics/, src/routes/alerts/, src/routes/workspaces/, src/routes/users/, src/routes/connections/, src/routes/jobs/
 Screen: Phone

@@ -4585,3 +4585,166 @@ dialog.menu-categoria::backdrop {
     width: 44px;
   }
 }
+
+/* --- Every screen at phone width -------------------------------------------
+
+   One rule for the size of what is touched, instead of one per screen. It is
+   `min-height`, so the ones that are already larger stay as they are. */
+
+@media (max-width: 40rem) {
+  .app
+    main
+    :is(
+      .btn,
+      .boto,
+      .input,
+      .select,
+      .input-affix,
+      .seg a,
+      .seg button,
+      .accions-menu a,
+      .accions-menu button,
+      .arbre-reanomena,
+      .rc-open,
+      label:has(> input[type="checkbox"]),
+      details > summary
+    ) {
+    min-height: 44px;
+  }
+
+  .app main .btn-icon {
+    min-width: 44px;
+  }
+
+  .app main .configuracio-llista a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .app main .swatch {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* The switch keeps its size: what grows is what answers to the finger. */
+  .app main .sw::before {
+    content: "";
+    position: absolute;
+    inset: -12px -5px;
+  }
+
+  .app main .boto {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Six sections do not fit, and the ones that hang off the edge look missing. */
+  .app main .tabs:has(> :nth-child(5)) {
+    flex-wrap: wrap;
+  }
+
+  .informes-xifres > .kpi {
+    border-right: 0;
+  }
+
+  .informes-xifres > .kpi + .kpi {
+    border-top: 1px solid var(--line);
+  }
+
+  /* The bar repeats the percentage, and the name needs its room. */
+  .desglos :is(th, td):is(:nth-child(2), :nth-child(5)) {
+    display: none;
+  }
+
+  .desglos th[scope="row"] {
+    white-space: normal;
+  }
+
+  .desglos td {
+    white-space: nowrap;
+  }
+
+  .desglos :is(th, td):nth-child(4) {
+    padding-right: 20px;
+  }
+
+  .arbre-categories .tbl :is(th, td) {
+    padding-inline: 8px;
+  }
+
+  .arbre-categories .tbl thead th:first-child {
+    width: 60%;
+  }
+
+  .arbre-categories .tbl :is(th, td):last-child:not(:first-child) {
+    width: 52px;
+    padding-inline: 0 8px;
+  }
+
+  .desglos :is(th, td) {
+    padding-inline: 6px;
+  }
+
+  /* When, how often and the last ones are in the detail that a row opens. */
+  .rc-tbl :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(5)) {
+    display: none;
+  }
+
+  .rc-tbl :is(th, td) {
+    padding-inline: 6px;
+  }
+
+  .rc-tbl .av {
+    display: none;
+  }
+
+  .rc-tbl .m-name,
+  .taula-blocs .m-meta {
+    white-space: normal;
+  }
+
+  /* Tables whose rows say too much for a line: each row is a block. */
+  .taula-blocs,
+  .taula-blocs tbody {
+    display: block;
+  }
+
+  .taula-blocs thead {
+    display: none;
+  }
+
+  .taula-blocs tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    align-items: center;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .taula-blocs tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .card .taula-blocs tbody td:nth-child(n) {
+    height: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .taula-blocs tbody tr:hover td {
+    background: none;
+  }
+
+  /* Tasques: the name and its button, and under them how it went. */
+  .taula-blocs.feines-taula tbody td:last-child {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .taula-blocs :is(.cel-ample, .feines-resultat) {
+    grid-column: 1 / -1;
+  }
+}

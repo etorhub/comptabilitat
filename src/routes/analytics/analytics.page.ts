@@ -630,7 +630,7 @@ function TransfersNote({ amount, transfers }: LeftOutTransfers): Html | "" {
       >
     </summary>
     <div class="card tbl-wrap">
-      <table class="tbl" aria-label="Traspassos fora dels totals">
+      <table class="tbl taula-blocs" aria-label="Traspassos fora dels totals">
         <thead>
           <tr>
             <th>Dia</th>
