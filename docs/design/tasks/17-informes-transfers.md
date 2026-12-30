@@ -1,6 +1,6 @@
 # 17. Informes leaves transfers out
 
-Status: ready
+Status: done
 Depends: 16
 Touches: src/routes/analytics/, src/services/reports.ts, src/services/transfers.ts
 Screen: Informes

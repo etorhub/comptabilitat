@@ -11,7 +11,19 @@
  * which does the same over a `date` column and ties us less to the engine.
  */
 
-import { and, count, eq, gte, inArray, isNull, lte, sql, sum, type SQL } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  sql,
+  sum,
+  type SQL,
+} from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import { categories, merchants, transactions } from "../db/schema/index.ts";
@@ -26,6 +38,7 @@ import {
 import { addDays, addMonths, daysBetween, todayLocal } from "../lib/time.ts";
 import { countableTransactions } from "./filters.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
+import { transactionViewsWhere, type TransactionView } from "./transactions.ts";
 
 /** See `services/filters.ts`: the definition lives in one place. */
 function baseFilter(
@@ -378,9 +391,25 @@ const EMPTY_TRANSFERS: TransferSummary = {
   expensesLeftOut: "0.00",
 };
 
+/** The paired rows `countableTransactions` drops for being a transfer, and only those. */
+function pairedTransfers(
+  ledgerIds: number[],
+  dateFrom: string | null,
+  dateTo: string | null,
+): SQL | undefined {
+  return and(
+    inArray(transactions.ledgerId, ledgerIds),
+    eq(transactions.status, "booked"),
+    eq(transactions.isExcluded, false),
+    isNotNull(transactions.transferGroupId),
+    dateFrom == null ? undefined : gte(effectiveReportingDate, dateFrom),
+    dateTo == null ? undefined : lte(effectiveReportingDate, dateTo),
+  );
+}
+
 /**
  * How much paired transfers took out of this report, and the cross-workspace
- * part of that, which the page shows on its own line.
+ * part of that, which the downloads name on its own.
  *
  * Same-workspace and cross-workspace pairs both carry `transfer_group_id`,
  * so `countableTransactions` has already dropped them from income, expenses
@@ -406,16 +435,7 @@ export async function transferSummary(
       traspassos: sql<string>`coalesce(sum(case when ${otherWorkspace} then ${transactions.amount} else 0 end), 0)`,
     })
     .from(transactions)
-    .where(
-      and(
-        inArray(transactions.ledgerId, ledgerIds),
-        eq(transactions.status, "booked"),
-        eq(transactions.isExcluded, false),
-        sql`${transactions.transferGroupId} is not null`,
-        dateFrom == null ? undefined : gte(effectiveReportingDate, dateFrom),
-        dateTo == null ? undefined : lte(effectiveReportingDate, dateTo),
-      ),
-    );
+    .where(pairedTransfers(ledgerIds, dateFrom, dateTo));
 
   return {
     traspassos: toMoneyString(decimal(row?.traspassos ?? "0")),
@@ -424,7 +444,64 @@ export async function transferSummary(
   };
 }
 
-/** The sentence Informes, the PDF and the spreadsheet use. Null when nothing was left out. */
+export interface LeftOutTransfer {
+  /** The debit when this report holds it, otherwise the credit. */
+  movement: TransactionView;
+  /** Without its sign: what moved, whichever way it went. */
+  amount: MoneyString;
+  /** The account it reached, when that leg is in this report too. */
+  toAccount: string | null;
+}
+
+export interface LeftOutTransfers {
+  /** The sum of `transfers`. */
+  amount: MoneyString;
+  transfers: LeftOutTransfer[];
+}
+
+/**
+ * The transfers this report leaves out, one entry each.
+ *
+ * A pair inside one workspace has both legs here. Listing the two would count
+ * the money twice, or cancel it to zero, so the debit stands for the pair.
+ */
+export async function leftOutTransfers(
+  ledgerIds: number[],
+  dateFrom: string,
+  dateTo: string,
+): Promise<LeftOutTransfers> {
+  if (ledgerIds.length === 0) return { amount: "0.00", transfers: [] };
+
+  // No cut: the note's amount is the sum of this list, so it has to be whole.
+  const legs = await transactionViewsWhere(
+    pairedTransfers(ledgerIds, dateFrom, dateTo),
+    "date",
+    Number.MAX_SAFE_INTEGER,
+  );
+
+  const transfers = [...Map.groupBy(legs, (leg) => leg.transferGroupId).values()].flatMap(
+    (pair) => {
+      const debit = pair.find((leg) => decimal(leg.amount).isNegative());
+      const credit = pair.find((leg) => decimal(leg.amount).isPositive());
+      const movement = debit ?? credit;
+      if (movement === undefined) return [];
+      return [
+        {
+          movement,
+          amount: toMoneyString(decimal(movement.amount).abs()),
+          toAccount: debit && credit ? credit.accountName : null,
+        },
+      ];
+    },
+  );
+
+  return {
+    amount: toMoneyString(transfers.reduce((acc, t) => acc.plus(decimal(t.amount)), ZERO)),
+    transfers,
+  };
+}
+
+/** The sentence the PDF and the spreadsheet use. Null when nothing was left out. */
 export function describeTransfers(summary: TransferSummary): string | null {
   if (decimal(summary.incomeLeftOut).isZero() && decimal(summary.expensesLeftOut).isZero()) {
     return null;

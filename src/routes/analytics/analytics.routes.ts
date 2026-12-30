@@ -32,7 +32,7 @@ import {
   merchantBreakdown,
   monthlySeries,
   periodFigures,
-  transferSummary,
+  leftOutTransfers,
   type MonthlyPoint,
 } from "../../services/reports.ts";
 import {
@@ -162,7 +162,7 @@ async function reportData(ledgerId: number, query: Record<string, string>) {
       categoryBreakdown([ledgerId], des, to, true),
       categoryBreakdown([ledgerId], des, to, false),
       merchantBreakdown([ledgerId], des, to, 10),
-      transferSummary([ledgerId], des, to),
+      leftOutTransfers([ledgerId], des, to),
     ]);
 
   return {
