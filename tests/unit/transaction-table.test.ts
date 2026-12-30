@@ -44,6 +44,7 @@ function transaction(id: number): TransactionView {
     merchantName: null,
     categoryId: null,
     categoryName: null,
+    categoryColor: null,
     categorySource: "none",
     categoryConfidence: null,
     needsReview: true,
@@ -250,6 +251,26 @@ describe("the row", () => {
 
     expect([...markup.matchAll(/class="m-banc"/g)]).toHaveLength(1);
     expect(markup).toContain('<span class="m-banc">Rebut farmacia</span>');
+  });
+
+  test("a category has its colour's dot, and is not drawn as a chosen one", async () => {
+    const items: TransactionView[] = [
+      { ...transaction(1), categoryId: 1, categoryName: "Salut", categoryColor: "#ef4444" },
+    ];
+    const page = {
+      items,
+      total: 1,
+      offset: 0,
+      limit: 50,
+      totalAmount: "-30.00",
+      dayTotals: {},
+    };
+    const filters = transactionFiltersSchema.parse({});
+    const markup = String(
+      await Table({ code: "personal", page, groups, filters, canEdit: true }),
+    );
+    expect(markup).toContain("var(--cat-salut)");
+    expect(markup).not.toContain("is-picked");
   });
 
   test("a day has one heading with its total", async () => {

@@ -32,6 +32,7 @@ const normal: TransactionView = {
   merchantName: "Clinica Discreta",
   categoryId: 5,
   categoryName: "Salut",
+  categoryColor: null,
   categorySource: "user",
   categoryConfidence: 1,
   needsReview: false,

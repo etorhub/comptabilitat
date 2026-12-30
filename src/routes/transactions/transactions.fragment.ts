@@ -18,6 +18,7 @@ import {
   Merchant,
   initialOf,
 } from "../../components/ui.ts";
+import { categoryColor } from "../../lib/category-color.ts";
 import { dayHeader } from "../../lib/format.ts";
 import type { CategorySource } from "../../db/schema/index.ts";
 import { Spinner, Pagination } from "../../components/views.ts";
@@ -355,8 +356,10 @@ function Chip(transaction: TransactionView): Html {
   return transaction.categoryName
     ? CategoryChip({
         name: transaction.categoryName,
-        state: transaction.categorySource === "llm" ? "suggested" : "picked",
-        icon: transaction.categorySource === "llm" ? "bulb" : undefined,
+        dot: categoryColor(transaction.categoryColor),
+        ...(transaction.categorySource === "llm"
+          ? ({ state: "suggested", icon: "bulb" } as const)
+          : {}),
       })
     : CategoryChip({ name: "Sense categoria", state: "empty" });
 }
