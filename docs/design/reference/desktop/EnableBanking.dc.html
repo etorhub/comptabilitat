@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Administració · Configura Enable Banking</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ad-tbl td{padding:11px 12px}
+.ad-tbl td:first-child,.ad-tbl th:first-child{padding-left:20px}
+.ad-tbl td:last-child,.ad-tbl th:last-child{padding-right:16px}
+.ad-tbl tbody tr:last-child td{border-bottom:0}
+.ad-tbl .select{height:32px;font-size:13px;width:150px;max-width:100%}
+.ad-rols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 24px;margin:0;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--bg);font:400 13px/18px var(--font-ui)}
+.ad-rols dt{font-weight:600}.ad-rols dd{margin:0;color:var(--ink-2)}
+.ad-marca{display:grid;place-items:center;width:44px;height:44px;margin:0 -12px}
+.ad-dades{flex:1 1 280px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ad-esborra{display:flex;flex-direction:column;gap:12px;padding:16px 20px;background:var(--neg-soft)}
+.ad-esborra:not(.card){border-bottom:1px solid var(--line)}
+.ad-esborra ul{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none;font:400 14px/20px var(--font-ui)}
+.ad-esborra li{display:flex;gap:8px;max-width:68ch}
+.ad-esborra .btn{background:var(--surface)}
+.eb-passos{list-style:none;margin:0;padding:0}
+.eb-pas{display:flex;gap:16px;padding:20px;border-bottom:1px solid var(--line)}
+.eb-pas:last-child{border-bottom:0}
+.eb-pas > div{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;max-width:760px}
+.eb-pas h2,.eb-pas p{margin:0}.eb-pas p{font:400 14px/20px var(--font-ui);color:var(--ink-2)}
+.eb-pas a{color:var(--ink);text-decoration:underline}
+.eb-num{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface-3);font:600 14px/20px var(--font-ui);color:var(--ink)}
+.eb-codi{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg);color:var(--ink);font:400 13px/20px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.ad-espai{display:inline-flex;align-items:center;gap:6px}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #2563EB; --espai-ui: #14161B; min-height: 840px">
+  <div class="shell-side">
+    <dc-import name="Sidebar" mode="admin" active="bancs" espai="Personal" espai-color="#2563EB" espai-meta="" pending="" alerts="" hint-size="100%,960px"></dc-import>
+  </div>
+  <main class="main">
+    <div class="container" style="gap: 20px">
+
+      <div class="page-head">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 class="page-title">Configura Enable Banking</h1>
+          <p class="page-sub">Quatre passos, un sol cop. És el servei que llegeix els moviments del banc.</p>
+        </div>
+      </div>
+
+      <section class="card"><ol class="eb-passos">
+          <li class="eb-pas"><span class="eb-num" aria-hidden="true">1</span><div><h2 class="t-h3">Crea l'aplicació</h2><p>Al <a href="https://enablebanking.com/cp">panell d'Enable Banking</a>, crea una aplicació de tipus <b>Personal use</b> i marca només <b>AIS</b>, la lectura de comptes. No cal res de pagaments.</p>
+            <p>Com a <b>redirect URL</b>, posa-hi exactament:</p><pre class="eb-codi">https://EL-TEU-DOMINI/api/auth/callback</pre></div></li>
+          <li class="eb-pas"><span class="eb-num" aria-hidden="true">2</span><div><h2 class="t-h3">Crea les claus</h2><p>Genera el parell de claus i puja al panell només la <b>pública</b>. La privada no surt mai del servidor.</p><pre class="eb-codi">openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out eb_private_key.pem
+openssl rsa -in eb_private_key.pem -pubout -out eb_public_key.pem</pre></div></li>
+          <li class="eb-pas"><span class="eb-num" aria-hidden="true">3</span><div><h2 class="t-h3">Demana la producció restringida</h2><p>Una aplicació nova només veu bancs simulats. Demana la <b>producció restringida</b> des del mateix panell: és gratuïta i serveix per als teus propis comptes.</p><p>Fes-ho el primer dia, perquè triga a arribar.</p></div></li>
+          <li class="eb-pas"><span class="eb-num" aria-hidden="true">4</span><div><h2 class="t-h3">Posa l'identificador i la clau</h2><p>A la configuració del servidor, posa-hi l'<b>Application ID</b> i la clau privada, i torna a desplegar.</p><pre class="eb-codi">EB_APPLICATION_ID=el-teu-application-id
+EB_PRIVATE_KEY_B64=la-clau-privada-en-base64</pre><p>Ja pots anar a <b>Administració → Bancs</b> i prémer <b>Connecta un banc</b>.</p></div></li>
+        </ol></section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":840}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
