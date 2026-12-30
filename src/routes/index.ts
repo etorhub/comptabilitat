@@ -23,6 +23,7 @@ import { reportsExportRoutes, transactionsExportRoutes } from "./exports/exports
 import { homeRoutes } from "./home/home.routes.ts";
 import { jobsRoutes } from "./jobs/jobs.routes.ts";
 import { recurringRoutes } from "./recurring/recurring.routes.ts";
+import { searchRoutes } from "./search/search.routes.ts";
 import { tagsRoutes } from "./tags/tags.routes.ts";
 import { transactionsRoutes } from "./transactions/transactions.routes.ts";
 import { usersRoutes } from "./users/users.routes.ts";
@@ -99,6 +100,7 @@ export function registerRoutes(app: Hono): void {
   workspace.route("/categories", withAdmin(categoriesRoutes));
   workspace.route("/etiquetes", withAdmin(tagsRoutes));
   workspace.route("/configuracio", withAdmin(workspacesRoutes));
+  workspace.route("/cerca", searchRoutes);
   workspace.route("/moviments", transactionsRoutes);
   workspace.route("/previsio/recurrents", recurringRoutes);
   workspace.route("/recurrents", recurringRoutes);

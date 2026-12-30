@@ -4748,3 +4748,331 @@ dialog.menu-categoria::backdrop {
     grid-column: 1 / -1;
   }
 }
+
+/* --- Cerca ----------------------------------------------------------------- */
+
+dialog.cerca {
+  width: min(940px, calc(100vw - 48px));
+  max-width: none;
+  max-height: min(680px, calc(100vh - 96px));
+  margin: 72px auto auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-overlay);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  box-shadow: var(--shadow-3);
+}
+
+dialog.cerca[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+dialog.cerca::backdrop {
+  background: var(--scrim);
+}
+
+.cerca-cap {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cerca-cap > .ic {
+  flex: none;
+  color: var(--ink-3);
+}
+
+/* The dialog is the frame and the box is always the one with the focus. */
+.app .cerca-cap input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  font: 400 17px/24px var(--font-ui);
+  color: var(--ink);
+}
+
+.cerca-abast {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+#cerca-error {
+  margin: 12px 18px 0;
+}
+
+#cerca-resultats {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cerca-xips {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px 0;
+}
+
+.cerca-xips .filter {
+  cursor: default;
+}
+
+.cerca-grups {
+  flex: none;
+  padding: 4px 18px 0;
+}
+
+.cerca-grups .tab {
+  border-top: 0;
+  border-right: 0;
+  border-left: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.cerca-cos {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  min-height: 0;
+}
+
+.cerca-llista {
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cerca-titol {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 10px 6px;
+}
+
+.cerca-titol > .t-caption {
+  margin-left: auto;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app .cerca-op {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cerca-op .m-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.cerca-op .m-meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cerca-op .m-meta .dot,
+.cerca-espais .dot {
+  display: inline-block;
+}
+
+.app .cerca-op:hover {
+  background: var(--surface-2);
+}
+
+.app .cerca-op[aria-selected="true"] {
+  background: var(--primary-soft);
+}
+
+.cerca-icona {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--ink-3);
+}
+
+.app .cerca-tots {
+  display: block;
+  padding: 12px 10px;
+  font-size: 13px;
+}
+
+.cerca-costat {
+  min-height: 0;
+  padding: 18px;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+}
+
+.cerca-costat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app .cerca-costat > * {
+  margin-block: 0;
+}
+
+.cerca-exemples {
+  margin-inline: -8px;
+}
+
+.cerca-exemple {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cerca-exemple:hover {
+  background: var(--surface-2);
+}
+
+.app .cerca-espais a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 13px;
+}
+
+.cerca-espais .amt {
+  margin-left: auto;
+}
+
+.cerca-res {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px 18px;
+}
+
+.cerca-res p {
+  margin: 0;
+}
+
+.cerca-peu {
+  display: flex;
+  flex: none;
+  gap: 18px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.cerca-privat {
+  margin-left: auto;
+}
+
+@media (max-width: 800px) {
+  dialog.cerca {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .app .cerca-peu {
+    display: none;
+  }
+
+  #cerca-resultats {
+    overflow-y: auto;
+  }
+
+  /* One column that scrolls whole, with the total before the list. */
+  .cerca-cos {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+  }
+
+  .cerca-llista {
+    overflow: visible;
+  }
+
+  .cerca-costat {
+    overflow: visible;
+    border-left: 0;
+  }
+
+  .cerca-costat[aria-label] {
+    order: -1;
+    padding-bottom: 0;
+  }
+
+  .cerca-cap {
+    flex-wrap: wrap;
+  }
+
+  .app .cerca-cap input[type="text"] {
+    height: 44px;
+  }
+
+  .cerca-abast {
+    order: 1;
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .cerca :is(.btn, .cerca-exemple, .cerca-tots) {
+    min-height: 44px;
+  }
+
+  .cerca .pill-treu {
+    width: 32px;
+    height: 32px;
+  }
+
+  .cerca .filter {
+    height: 44px;
+  }
+}

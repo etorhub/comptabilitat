@@ -25,6 +25,7 @@ import { espaiStyle } from "../lib/espai-color.ts";
 import { oobAttributes } from "../lib/oob.ts";
 import { copy } from "../copy.ts";
 import type { SwitcherFacts } from "../lib/switcher.ts";
+import { SearchDialog, searchKeys } from "./search-dialog.ts";
 import { Amount, Button, Icon, initialOf, safeColor, type IconName } from "./ui.ts";
 
 export interface LayoutProps {
@@ -50,6 +51,8 @@ export interface LayoutProps {
   /** The sidebar counters. They are out-of-band targets. */
   toReview?: number;
   newAlerts?: number;
+  /** The browser says it is an Apple one: the shortcuts are ⌘ instead of Ctrl. */
+  apple?: boolean;
   children: unknown;
 }
 
@@ -129,6 +132,7 @@ export function Layout(props: LayoutProps): Html {
     path = "",
     admin = false,
     legacy = true,
+    apple = false,
   } = props;
 
   const theme = parseTheme(user.theme);
@@ -151,6 +155,7 @@ export function Layout(props: LayoutProps): Html {
         <script src="${staticHref("echarts.min.js")}" defer></script>
         <script src="${staticHref("grafics.js")}" defer></script>
         <script src="${staticHref("revisio.js")}" defer></script>
+        ${workspace ? html`<script src="${staticHref("cerca.js")}" defer></script>` : ""}
       </head>
       <body
         class="${admin ? "app is-admin" : "app"}"
@@ -159,7 +164,7 @@ export function Layout(props: LayoutProps): Html {
         <a class="salta" href="#contingut">Ves al contingut</a>
         <div class="shell">
           <div class="shell-side">
-            ${Sidebar({ user, workspaces, workspace, toReview, newAlerts, path, admin, theme })}
+            ${Sidebar({ user, workspaces, workspace, toReview, newAlerts, path, admin, theme, apple })}
           </div>
           <main
             id="contingut"
@@ -172,6 +177,7 @@ export function Layout(props: LayoutProps): Html {
           </main>
         </div>
         ${phoneEspai ? PhoneNav({ user, workspaces, workspace: phoneEspai, path, admin, theme, counted: workspace !== undefined }) : ""}
+        ${workspace ? SearchDialog({ code: workspace.code, apple, hasOthers: workspaces.length > 1 }) : ""}
         <div id="toast" aria-live="polite"></div>
         <script>
           ${SCRIPT_BASE}
@@ -206,6 +212,7 @@ interface SidebarProps {
   path: string;
   admin: boolean;
   theme: ThemeChoice;
+  apple: boolean;
 }
 
 /**
@@ -243,6 +250,7 @@ function Sidebar({
   user,
   workspaces,
   workspace,
+  apple,
   toReview,
   newAlerts,
   path,
@@ -323,7 +331,7 @@ function Sidebar({
             <p class="t-caption nav-nota">Afecta tota la instal·lació, no un espai.</p>
             ${adminLinks.map((item) => NavLink(item, item.href === active))}
           </div>`
-        : html`${code ? EspaiTools(workspaces, workspace) : ""}
+        : html`${code ? EspaiTools(workspaces, workspace, apple) : ""}
           <div class="nav">
             ${links.map((item) => NavLink(item, item.href === active))}
           </div>
@@ -448,6 +456,12 @@ function MoreLink(href: string, icon: IconName, label: string, sub?: string): Ht
   </a>` as Html;
 }
 
+function MoreSearch(base: string): Html {
+  return html`<a class="mes-fila" href="${base}/moviments?cerca=" data-cerca>
+    ${Icon("search")}<span class="mes-text">Cerca</span>${Icon("chev-right", "sm")}
+  </a>` as Html;
+}
+
 /** What has no tab. It shows the links the sidebar would, and no others. */
 function MorePanel({ user, workspaces, workspace, admin, theme }: PhoneNavProps): Html {
   const base = `/e/${workspace.code}`;
@@ -474,6 +488,7 @@ function MorePanel({ user, workspaces, workspace, admin, theme }: PhoneNavProps)
       admin
         ? ""
         : html`<div class="card">
+            ${MoreSearch(base)}
             ${MoreLink(`${base}/informes`, "bars", copy.informes)}
             ${user.isAdmin ? MoreLink(`${base}/avisos`, "bell", copy.avisos) : ""}
             ${
@@ -621,16 +636,20 @@ export function EspaiSwitch(
   </details>` as Html;
 }
 
-function EspaiTools(workspaces: SidebarEspai[], workspace: Ledger | undefined): Html {
+function EspaiTools(
+  workspaces: SidebarEspai[],
+  workspace: Ledger | undefined,
+  apple: boolean,
+): Html {
   const code = workspace?.code;
   return html`<div class="side-tools">
     ${workspaces.length > 0 ? EspaiSwitch(workspaces, workspace) : ""}
     ${
       code
-        ? html`<a class="cmdk" href="/e/${code}/moviments?cerca=">
+        ? html`<a class="cmdk" href="/e/${code}/moviments?cerca=" data-cerca>
             ${Icon("search", "sm")}
             <span>Cerca</span>
-            <span class="kbd">⌘K</span>
+            <span class="kbd">${searchKeys(apple)}</span>
           </a>`
         : ""
     }

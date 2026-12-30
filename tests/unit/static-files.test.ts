@@ -43,6 +43,7 @@ describe("static files", () => {
       "/icons/home.svg",
       "/fonts/inter-latin-400.woff2",
       "/revisio.js",
+      "/cerca.js",
     ]) {
       const res = await app.request(path);
       expect(res.status).toBe(200);

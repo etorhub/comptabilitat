@@ -685,9 +685,28 @@ export function FilterBar({
           tag: "Inclou els traspassos",
           marked: filters.traspassos,
         })}
+        ${Checkbox({
+          name: "recurrents",
+          value: "1",
+          tag: "Només recurrents",
+          marked: filters.recurrents,
+        })}
+        <label class="field">
+          <span class="label">Sentit</span>
+          <select class="select" name="sentit">
+            <option value="">Ingressos i despeses</option>
+            <option value="ingressos" ${filters.sentit === "ingressos" ? raw("selected") : ""}>
+              Només ingressos
+            </option>
+            <option value="despeses" ${filters.sentit === "despeses" ? raw("selected") : ""}>
+              Només despeses
+            </option>
+          </select>
+        </label>
       </div>
     </details>
 
+    ${filters.periode === "tot" ? html`<input type="hidden" name="periode" value="tot" />` : ""}
     ${TagDatalist(knownTags)}
   </form>` as Html;
 }
