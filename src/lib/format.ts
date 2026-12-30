@@ -142,6 +142,32 @@ export function monthSpan(from: string, to: string): string {
     : `${ofMonth(first)} a ${monthName(last)} del ${year}`;
 }
 
+const clock = new Intl.DateTimeFormat("ca-ES", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  ...zone,
+});
+
+/** «avui», «ahir» or «8 des.», in lower case for the middle of a sentence. */
+export function recentDay(day: string, today: string): string {
+  const ago = daysBetween(day, today);
+  return ago === 0 ? "avui" : ago === 1 ? "ahir" : shortDate(day);
+}
+
+/** «avui a les 06:30», «ahir a la 01:15», «8 des. a les 06:30». */
+export function syncedAt(at: Date, today = localDateOf(new Date())): string {
+  const time = clock.format(at);
+  return `${recentDay(localDateOf(at), today)} a ${time.startsWith("01") ? "la" : "les"} ${time}`;
+}
+
+/** The greeting for the local hour. */
+export function greeting(now = new Date()): string {
+  const hour = Number(clock.format(now).slice(0, 2));
+  if (hour >= 6 && hour < 14) return "Bon dia";
+  return hour >= 14 && hour < 20 ? "Bona tarda" : "Bon vespre";
+}
+
 /** ES91····1330. The only form of an IBAN that ever reaches a template. */
 export function maskIban(iban: string): string {
   const compact = iban.replace(/\s/g, "");

@@ -457,6 +457,31 @@ export interface TransactionsPage {
   offset: number;
 }
 
+/** The newest movements up to a day, the way Moviments lists them: without transfers. */
+export async function latestTransactions(
+  ledgerId: number,
+  until: string,
+  limit: number,
+): Promise<TransactionView[]> {
+  const { items } = await listTransactions(ledgerId, {
+    accountId: null,
+    dateFrom: null,
+    dateTo: until,
+    categoryIds: [],
+    merchantId: null,
+    search: "",
+    tag: null,
+    operationType: [],
+    cards: [],
+    onlyReview: false,
+    onlyUnclassified: false,
+    includeTransfers: false,
+    limit,
+    offset: 0,
+  });
+  return items;
+}
+
 export async function listTransactions(
   ledgerId: number,
   filters: TransactionsFilters,

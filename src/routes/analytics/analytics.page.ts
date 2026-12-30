@@ -4,24 +4,37 @@
 
 import { html, raw } from "hono/html";
 
-import { Amount, CategoryChip, Icon, Kpi, PageHead, Tabs } from "../../components/ui.ts";
+import {
+  Amount,
+  CategoryChip,
+  Icon,
+  initialOf,
+  PageHead,
+  safeColor,
+  Tabs,
+  type IconName,
+} from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import {
   balance,
+  dayHeader,
   estimate,
-  money,
+  greeting,
   monthName,
   onDay,
+  recentDay,
   rounded,
   shortDate,
   shortMonth,
+  syncedAt,
 } from "../../lib/format.ts";
 import { money as decimal } from "../../lib/money.ts";
 import { addDays, daysBetween, formatMonth } from "../../lib/time.ts";
 import type { BalancePoint, MonthlyBalanceChanges } from "../../services/balances.ts";
 import type { Forecast } from "../../services/forecast.ts";
+import type { EspaiOverview, PendingAlert } from "../../services/overview.ts";
+import type { TransactionView } from "../../services/transactions.ts";
 import {
-  type IncomeAndExpenses,
   type MonthlyPoint,
   type PeriodFigures,
   type CategoryPart,
@@ -42,67 +55,204 @@ import { reportFiltersToQuery, type ReportFilters } from "./analytics.schema.ts"
 
 export interface DashboardPageProps {
   code: string;
-  workspaceName: string;
-  workspaceColor: string;
-  balance: string;
-  balanceDate: string | null;
-  currentMonth: IncomeAndExpenses;
-  toReview: number;
-  unclassified: number;
-  activeAlerts: number;
-  /** The alerts link only makes sense for installation administrators. */
-  canSeeAlerts: boolean;
+  personName: string;
+  today: string;
+  syncedOn: Date | null;
+  /** Only the espais this person can open. */
+  espais: (EspaiOverview & { canReview: boolean })[];
+  latest: TransactionView[];
   monthly: MonthlyPoint[];
   categories: CategoryPart[];
   balances: BalancePoint[];
   balanceChanges: MonthlyBalanceChanges;
 }
 
+/** An espai's card: how much it holds and whether it needs anything. */
+function EspaiCard(espai: EspaiOverview, current: boolean): Html {
+  return html`<a
+    class="inici-espai${current ? " is-current" : ""}"
+    href="/e/${espai.code}"
+    ${current ? raw('aria-current="page"') : ""}
+  >
+    <span class="inici-espai-nom">
+      <span class="dot dot-lg" style="background:${safeColor(espai.color) ?? ""}"></span>
+      ${espai.name} ${current ? html`<span class="t-caption">Ara mateix</span>` : ""}
+    </span>
+    <span class="t-kpi-sm">${balance(espai.balance)}</span>
+    <span class="inici-espai-estat">
+      ${
+        espai.toReview === 0
+          ? html`<span class="pill pill-ok">${Icon("check")}Tot revisat</span>`
+          : html`<span class="pill pill-info"
+            >${Icon("inbox")}${String(espai.toReview)} per revisar</span
+          >`
+      }
+      ${
+        espai.riskDay === null
+          ? ""
+          : html`<span class="pill pill-neg"
+            >${Icon("alert")}Risc ${shortDate(espai.riskDay)}</span
+          >`
+      }
+    </span>
+  </a>` as Html;
+}
+
+interface Todo {
+  icon: IconName;
+  tone: "info" | "warn" | "neg";
+  title: string;
+  detail: string;
+  href: string;
+  action: string;
+}
+
+function alertTodo(code: string, alert: PendingAlert): Todo {
+  const base = { href: `/e/${code}/avisos`, action: "Mira", detail: "" };
+  if (alert.type === "projected_overdraft") {
+    return {
+      ...base,
+      icon: "alert",
+      tone: "neg",
+      title: alert.day ? `Possible descobert ${onDay(alert.day)}` : alert.title,
+      detail: alert.amount ? `baixaria a ${balance(alert.amount)}` : "",
+    };
+  }
+  if (alert.type === "recurring_missing") {
+    return {
+      ...base,
+      icon: "clock",
+      tone: "warn",
+      title: alert.count === 1 ? alert.title : `${alert.count} rebuts no han arribat`,
+      detail: alert.day ? `des ${onDay(alert.day, "del")}` : "",
+    };
+  }
+  return {
+    ...base,
+    icon: "bell",
+    tone: "warn",
+    title: alert.count === 1 ? alert.title : `${alert.title}, i ${alert.count - 1} més`,
+  };
+}
+
+function todosOf(espai: DashboardPageProps["espais"][number]): Todo[] {
+  const review: Todo = {
+    icon: "inbox",
+    tone: "info",
+    title: `${espai.toReview} ${espai.toReview === 1 ? "moviment" : "moviments"} per revisar`,
+    detail:
+      espai.reviewMerchants === 0
+        ? ""
+        : `${espai.reviewMerchants} ${espai.reviewMerchants === 1 ? "comerç" : "comerços"}`,
+    href: `/e/${espai.code}/moviments?vista=revisar`,
+    action: "Revisa",
+  };
+  return [
+    ...(espai.toReview > 0 && espai.canReview ? [review] : []),
+    ...espai.alerts.map((alert) => alertTodo(espai.code, alert)),
+  ];
+}
+
+function PendingEverywhere(espais: DashboardPageProps["espais"]): Html {
+  const items = espais.flatMap((espai) => todosOf(espai).map((todo) => ({ espai, todo })));
+
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">Pendent</h2>
+      <span class="t-caption">a tots els espais</span>
+    </div>
+    ${
+      items.length === 0
+        ? html`<p class="card-pad t-caption">No hi ha res pendent.</p>`
+        : html`<ul class="inici-llista">
+          ${items.map(
+            ({ espai, todo }) => html`<li class="li">
+              <span class="sev sev-${todo.tone}">${Icon(todo.icon)}</span>
+              <div class="m-body">
+                <span class="inici-pendent">${todo.title}</span>
+                <span class="m-meta">
+                  <span class="dot" style="background:${safeColor(espai.color) ?? ""}"></span>
+                  ${espai.name}${todo.detail ? ` · ${todo.detail}` : ""}
+                </span>
+              </div>
+              <a
+                class="btn btn-sm"
+                href="${todo.href}"
+                aria-label="${todo.action}: ${todo.title}, ${espai.name}"
+                >${todo.action}</a
+              >
+            </li>`,
+          )}
+        </ul>`
+    }
+  </section>` as Html;
+}
+
+function LatestMovements(code: string, latest: TransactionView[], today: string): Html {
+  const day = (value: string) => {
+    const label = recentDay(value, today);
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  };
+
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">Últims moviments</h2>
+      <a class="btn btn-ghost btn-sm" href="/e/${code}/moviments"
+        >Tots${Icon("arrow-right", "sm")}</a
+      >
+    </div>
+    ${
+      latest.length === 0
+        ? html`<p class="card-pad t-caption">Encara no hi ha cap moviment.</p>`
+        : html`<ul class="inici-llista">
+          ${latest.map((movement) => {
+            const name = movement.merchantName ?? movement.description;
+            const meta = [
+              day(movement.bookingDate),
+              movement.categoryName ?? "Sense classificar",
+              ...(movement.last4 ? [`·${movement.last4}`] : []),
+            ];
+            return html`<li class="li">
+              <span class="av" aria-hidden="true">${initialOf(name)}</span>
+              <div class="m-body">
+                <span class="m-name">${name}</span>
+                <span class="m-meta">${meta.join(" · ")}</span>
+              </div>
+              ${Amount(movement.amount)}
+            </li>`;
+          })}
+        </ul>`
+    }
+  </section>` as Html;
+}
+
 export function DashboardPage(props: DashboardPageProps): Html {
-  const {
-    code,
-    workspaceName,
-    balance: amount,
-    balanceDate,
-    currentMonth,
-    toReview,
-    unclassified,
-    activeAlerts,
-    canSeeAlerts,
-    monthly,
-    categories,
-    balances,
-    balanceChanges,
-  } = props;
+  const { code, personName, today, syncedOn, espais, latest } = props;
+  const { monthly, categories, balances, balanceChanges } = props;
+  const firstName = personName.trim().split(/\s+/)[0] ?? "";
 
   return html`
-    ${PageHead({
-      title: "Inici",
-      sub: `A ${workspaceName} el saldo és ${balance(amount)}.`,
-    })}
+    <div class="page-head">
+      <div class="inici-salutacio">
+        <span class="t-small t-muted">${dayHeader(today)}</span>
+        <h1 class="page-title">${greeting()}${firstName ? `, ${firstName}` : ""}</h1>
+      </div>
+      ${
+        syncedOn
+          ? html`<span class="t-small t-muted inici-sincronitzat"
+            >${Icon("refresh", "sm")}Sincronitzat ${syncedAt(syncedOn)}</span
+          >`
+          : ""
+      }
+    </div>
 
-    <div class="xifres">
-      ${Kpi({
-        label: "Saldo",
-        value: balance(amount),
-        sub: balanceDate ? shortDate(balanceDate) : "",
-      })}
-      ${Kpi({
-        label: "Aquest mes",
-        value: money(currentMonth.cleaned),
-        sub: html`${balance(currentMonth.income)} entren · ${balance(currentMonth.expenses)} surten`,
-      })}
-      ${Kpi({
-        label: "Per revisar",
-        value: html`<a href="/e/${code}/moviments?vista=revisar">${String(toReview)}</a>`,
-        sub: unclassified > 0 ? `${String(unclassified)} sense classificar` : "",
-      })}
-      ${Kpi({
-        label: "Avisos",
-        value: canSeeAlerts
-          ? html`<a href="/e/${code}/avisos">${String(activeAlerts)}</a>`
-          : String(activeAlerts),
-      })}
+    <section class="inici-espais" aria-label="Els teus espais">
+      ${espais.map((espai) => EspaiCard(espai, espai.code === code))}
+    </section>
+
+    <div class="inici-cos">
+      <div>${LatestMovements(code, latest, today)}</div>
+      <div>${PendingEverywhere(espais)}</div>
     </div>
 
     ${MonthlyChart(monthly)}
