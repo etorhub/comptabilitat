@@ -59,6 +59,11 @@ const Pages: { resource: string; url: string; what: string }[] = [
   },
   {
     resource: "analytics",
+    url: "/e/personal/informes?tab=categories&mesos=3",
+    what: "informes, categories",
+  },
+  {
+    resource: "analytics",
     url: "/e/pardals/informes?tab=etiquetes",
     what: "informes per etiqueta",
   },
@@ -68,6 +73,11 @@ const Pages: { resource: string; url: string; what: string }[] = [
     resource: "transactions",
     url: "/e/personal/moviments?vista=revisar",
     what: "safata de revisio",
+  },
+  {
+    resource: "transactions",
+    url: "/e/personal/moviments?vista=transferencies",
+    what: "transferencies",
   },
   { resource: "recurring", url: "/e/personal/previsio/recurrents", what: "recurrents" },
   {

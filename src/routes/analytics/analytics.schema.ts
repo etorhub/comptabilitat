@@ -6,7 +6,7 @@
 
 import { z } from "zod/v4";
 
-import { addDays, addMonths } from "../../lib/time.ts";
+import { addDays, addMonths, daysBetween } from "../../lib/time.ts";
 
 export const dashboardSchema = z.object({
   horitzo: z.enum(["30", "90"]).catch("90").transform(Number),
@@ -40,8 +40,16 @@ export const reportFiltersSchema = z
     mesos: z.preprocess(blankToUndefined, z.coerce.number().int().min(1).max(60).default(12)),
     criteri: z.preprocess(blankToUndefined, z.enum(["mesos", "any", "dates"]).optional()),
     desglos: z.enum(["categoria", "comerc"]).catch("categoria"),
+    /** The Categories tab, which shares the period and has two choices of its own. */
+    tab: z.enum(["categories"]).nullable().catch(null).default(null),
+    sentit: z.enum(["despeses", "ingressos"]).catch("despeses"),
+    /** The category whose detail is open. 0 is what has no category. */
+    categoria: z.coerce.number().int().min(0).nullable().catch(null).default(null),
   })
-  .transform(({ des, fins, mesos, criteri, desglos }) => ({
+  .transform(({ des, fins, mesos, criteri, desglos, tab, sentit, categoria }) => ({
+    tab,
+    direction: sentit,
+    category: categoria,
     breakdown: desglos,
     des,
     to: fins,
@@ -61,6 +69,11 @@ export function reportFiltersToQuery(f: ReportFilters): string {
   }
   p.set("criteri", f.criterion);
   if (f.breakdown !== "categoria") p.set("desglos", f.breakdown);
+  if (f.tab) {
+    p.set("tab", f.tab);
+    if (f.direction !== "despeses") p.set("sentit", f.direction);
+    if (f.category !== null) p.set("categoria", String(f.category));
+  }
   const q = p.toString();
   return q ? `?${q}` : "";
 }
@@ -88,6 +101,24 @@ export function reportRange(filters: ReportFilters, today: string): [string, str
   }
   const startMonth = addMonths(endMonth, -(filters.months - 1));
   return [`${startMonth}-01`, addDays(`${addMonths(endMonth, 1)}-01`, -1)];
+}
+
+/**
+ * What a period is compared with: as long, and right before. «Aquest any»
+ * takes the same months of last year instead, so that a January is not
+ * measured against a December.
+ */
+export function previousRange(
+  filters: ReportFilters,
+  [from, to]: [string, string],
+): [string, string] {
+  if (filters.criterion === "dates") {
+    const until = addDays(from, -1);
+    return [addDays(until, -daysBetween(from, to)), until];
+  }
+  const back = filters.criterion === "any" ? 12 : filters.months;
+  const end = addMonths(to.slice(0, 7), -back);
+  return [`${addMonths(from.slice(0, 7), -back)}-01`, addDays(`${addMonths(end, 1)}-01`, -1)];
 }
 
 /**

@@ -19,6 +19,7 @@ import { espaiOverviews, lastSync } from "../../services/overview.ts";
 import {
   monthBounds,
   categoryBreakdown,
+  categoryTrends,
   merchantBreakdown,
   merchantParts,
   monthlySeries,
@@ -30,6 +31,7 @@ import {
 } from "../../services/reports.ts";
 import { latestTransactions } from "../../services/transactions.ts";
 import {
+  CategoriesContent,
   ReportsContent,
   ForecastContent,
   DashboardPage,
@@ -42,9 +44,11 @@ import {
   dashboardSchema,
   forecastSchema,
   openMonth,
+  previousRange,
   reportFiltersSchema,
   reportFiltersToQuery,
   reportRange,
+  type ReportFilters,
 } from "./analytics.schema.ts";
 
 export const analyticsRoutes = new Hono();
@@ -159,6 +163,24 @@ async function reportData(ledgerId: number, query: Record<string, string>) {
   };
 }
 
+/** The Categories tab: the same period, against the one before it. */
+async function categoriesContent(c: Context, filters: ReportFilters) {
+  const workspace = currentWorkspace(c);
+  const range = reportRange(filters, todayLocal());
+  return CategoriesContent({
+    code: workspace.code,
+    filters,
+    range,
+    openMonth: openMonth(filters, todayLocal())?.periode ?? null,
+    trends: await categoryTrends(
+      workspace.id,
+      range,
+      previousRange(filters, range),
+      filters.direction === "despeses",
+    ),
+  });
+}
+
 analyticsRoutes.get("/informes", async (c) => {
   const workspace = currentWorkspace(c);
   const tabQuery = c.req.query("tab");
@@ -175,7 +197,9 @@ analyticsRoutes.get("/informes", async (c) => {
           canRemove: roleAtLeast(currentRole(c), "admin"),
           kept: c.req.queries("mante") ?? [],
         })
-      : ReportsContent({ code, ...(await reportData(workspace.id, c.req.query())) });
+      : tab === "categories"
+        ? await categoriesContent(c, reportFiltersSchema.parse(c.req.query()))
+        : ReportsContent({ code, ...(await reportData(workspace.id, c.req.query())) });
 
   return page(
     c,
@@ -185,17 +209,18 @@ analyticsRoutes.get("/informes", async (c) => {
 
 analyticsRoutes.get("/informes/fragment/contingut", async (c) => {
   const workspace = currentWorkspace(c);
-  const { filters, ...data } = await reportData(workspace.id, c.req.query());
+  const filters = reportFiltersSchema.parse(c.req.query());
+  pushUrl(c, `/e/${workspace.code}/informes${reportFiltersToQuery(filters)}`);
 
-  const tab = c.req.query("tab");
-  const base = `/e/${workspace.code}/informes${reportFiltersToQuery(filters)}`;
-  const withTab =
-    tab === "categories" || tab === "etiquetes"
-      ? `${base}${base.includes("?") ? "&" : "?"}tab=${tab}`
-      : base;
-  pushUrl(c, withTab);
-
-  return fragment(c, ReportsContent({ code: workspace.code, filters, ...data }));
+  return fragment(
+    c,
+    filters.tab
+      ? await categoriesContent(c, filters)
+      : ReportsContent({
+          code: workspace.code,
+          ...(await reportData(workspace.id, c.req.query())),
+        }),
+  );
 });
 
 // --- Forecast --------------------------------------------------------------

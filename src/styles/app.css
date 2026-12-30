@@ -1773,6 +1773,245 @@ tr.exclos {
   gap: 20px;
 }
 
+.tendencia-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tendencia-cap > :first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 72ch;
+}
+
+.tendencia-cap b {
+  color: var(--ink);
+}
+
+.tendencia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.tendencia-llista {
+  flex: 1 1 560px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tendencia-detall {
+  flex: 0 1 380px;
+  min-width: min(300px, 100%);
+  overflow: hidden;
+}
+
+.tendencia-taula :is(tbody, tfoot) th {
+  font: 500 14px/20px var(--font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.tendencia-taula tr > :first-child {
+  padding-left: 20px;
+}
+
+.tendencia-taula tr > :last-child {
+  padding-right: 20px;
+}
+
+.tendencia-taula .num {
+  white-space: nowrap;
+}
+
+.tendencia-taula tr.is-selected > * {
+  background: var(--primary-soft);
+}
+
+.tendencia-taula tr.is-selected > :first-child {
+  box-shadow: inset 3px 0 0 var(--primary-mark);
+}
+
+.tendencia-taula tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.tendencia-taula tfoot > tr > * {
+  border-top: 1px solid var(--line-2);
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+.tendencia-taula th > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.tendencia .tendencia-puja {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.tendencia-curt,
+.tendencia-torna {
+  display: none;
+}
+
+.ritme {
+  display: block;
+}
+
+.tendencia-peu {
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.tendencia-titol {
+  display: flex;
+  gap: 10px;
+  padding: 18px 20px 14px;
+}
+
+.tendencia-titol > .dot {
+  margin-top: 8px;
+}
+
+.tendencia-mitjana {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 20px 16px;
+}
+
+.tendencia-bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.tendencia-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 84px;
+  gap: 12px;
+  align-items: center;
+}
+
+.tendencia-part > .amt {
+  text-align: right;
+}
+
+.tendencia-grafic {
+  display: block;
+  width: 100%;
+  height: auto;
+  font: 400 11px/1 var(--font-ui);
+  fill: var(--ink-3);
+}
+
+.tendencia-grafic .eix {
+  stroke: var(--line-2);
+}
+
+.tendencia-grafic .graella {
+  stroke: var(--chart-grid);
+}
+
+.tendencia-grafic .abans {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.tendencia-llegenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.tendencia-llegenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mostra {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.mostra-ratlla {
+  width: 16px;
+  border-top: 2px dashed var(--ink);
+}
+
+/* A phone has room for one of the two: the list, or the category it opens. */
+@media (max-width: 40rem) {
+  #contingut-informes:not(.is-triada) .tendencia-detall,
+  .is-triada :is(.tendencia-llista, .tendencia-cap),
+  .is-triada .informes-barra,
+  .tendencia-peu,
+  .tendencia-taula thead,
+  .tendencia-taula :is(td:nth-child(2), td:nth-child(4), td:nth-child(5)) {
+    display: none;
+  }
+
+  .tendencia-llista,
+  .tendencia-detall {
+    flex-basis: 100%;
+  }
+
+  .tendencia-taula tr.is-selected > :nth-child(n) {
+    background: none;
+    box-shadow: none;
+  }
+
+  .tendencia-taula tr > :nth-child(3) {
+    padding-right: 16px;
+  }
+
+  .tendencia-taula tr > :first-child {
+    padding-left: 16px;
+    white-space: normal;
+  }
+
+  .tendencia-taula th > a {
+    min-height: 44px;
+  }
+
+  .tendencia-curt {
+    display: block;
+  }
+
+  .tendencia-torna {
+    display: inline-flex;
+    height: 44px;
+    margin: 8px 8px 0;
+  }
+
+  .tendencia-bloc > .btn {
+    height: 44px;
+  }
+
+  .tabs > .tab {
+    padding-inline: 8px;
+  }
+
+  .transferencies .taula-moviments tr.day th:first-child {
+    padding-left: 16px;
+  }
+}
+
 .desglos th[scope="row"] {
   font: 500 14px/20px var(--font-ui);
   letter-spacing: 0;

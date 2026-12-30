@@ -4,6 +4,7 @@ import {
   reportFiltersSchema,
   reportRange,
   openMonth,
+  previousRange,
 } from "../../src/routes/analytics/analytics.schema.ts";
 import { monthsInRange, periodFigures, type MonthlyPoint } from "../../src/services/reports.ts";
 
@@ -34,6 +35,19 @@ describe("report period", () => {
     const filters = reportFiltersSchema.parse({ criteri: "any" });
     expect(reportRange(filters, "2026-12-10")).toEqual(["2026-01-01", "2026-11-30"]);
     expect(monthsInRange(...reportRange(filters, "2026-01-10"))).toBe(0);
+  });
+
+  test("each period is compared with one as long", () => {
+    const compared = (query: Record<string, string>) => {
+      const filters = reportFiltersSchema.parse(query);
+      return previousRange(filters, reportRange(filters, "2026-12-10"));
+    };
+    expect(compared({ mesos: "3" })).toEqual(["2026-06-01", "2026-08-31"]);
+    expect(compared({ criteri: "any" })).toEqual(["2025-01-01", "2025-11-30"]);
+    expect(compared({ des: "2026-07-01", fins: "2026-07-31" })).toEqual([
+      "2026-05-31",
+      "2026-06-30",
+    ]);
   });
 
   test("a custom range replaces the preset", () => {
