@@ -65,7 +65,6 @@ export interface DashboardPageProps {
   espais: (EspaiOverview & { canReview: boolean })[];
   latest: TransactionView[];
   /** Avisos is a 404 for everybody else. */
-  isAdmin: boolean;
   forecast: Forecast;
   month: MonthToDate;
 }
@@ -408,7 +407,7 @@ function NextBills({ code, forecast }: Pick<DashboardPageProps, "code" | "foreca
 }
 
 export function DashboardPage(props: DashboardPageProps): Html {
-  const { code, personName, today, syncedOn, espais, latest, forecast, month, isAdmin } = props;
+  const { code, personName, today, syncedOn, espais, latest, forecast, month } = props;
   const firstName = personName.trim().split(/\s+/)[0] ?? "";
   const here = espais.find((espai) => espai.code === code);
 
@@ -418,16 +417,9 @@ export function DashboardPage(props: DashboardPageProps): Html {
       <a class="btn btn-ghost btn-icon" href="/e/${code}/moviments?cerca=" data-cerca aria-label="Cerca"
         >${Icon("search")}</a
       >
-      ${
-        isAdmin
-          ? html`<a
-            class="btn btn-ghost btn-icon"
-            href="/e/${code}/avisos"
-            aria-label="${copy.avisos}"
-            >${Icon("bell")}</a
-          >`
-          : ""
-      }
+      <a class="btn btn-ghost btn-icon" href="/e/${code}/avisos" aria-label="${copy.avisos}"
+        >${Icon("bell")}</a
+      >
     </div>
     <div class="page-head inici-cap">
       <div class="inici-salutacio">

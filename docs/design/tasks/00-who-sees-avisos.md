@@ -1,6 +1,6 @@
 # 00. Who sees Avisos and Configuració
 
-Status: needs-decision
+Status: done
 Depends: none
 Touches: none
 Screen: Shell
@@ -8,6 +8,10 @@ Screen: Shell
 A person answers this. An agent does not.
 
 `SCREENS.md` §0. Avisos and Configuració are in the sidebar for installation administrators. The checklist says to confirm that before opening them to every member of an espai.
+
+## Decision
+
+Etor, 30 December 2026: by each person's role in the espai. Every member sees Avisos, and only whoever has "Pot configurar" sees Configuració. Administering the installation does not count. A person with "Pot veure" reads alerts and cannot dismiss them.
 
 ## Do
 

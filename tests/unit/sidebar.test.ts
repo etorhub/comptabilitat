@@ -32,7 +32,7 @@ const user = {
 
 const workspace = { id: 7, code: "personal", name: "Personal" } as Ledger;
 const workspaces = [
-  { ...workspace, role: "owner" as LedgerRole } as Ledger & { role: LedgerRole },
+  { ...workspace, role: "admin" as LedgerRole } as Ledger & { role: LedgerRole },
 ];
 
 async function bar(path: string): Promise<string> {
@@ -191,7 +191,7 @@ describe("the sidebar", () => {
         csrfToken: "x",
         workspace,
         workspaces: [
-          { ...workspaces[0], toReview: 4 } as SidebarEspai,
+          { ...workspaces[0], role: "editor", toReview: 4 } as SidebarEspai,
           {
             id: 8,
             code: "pardals",
@@ -216,7 +216,7 @@ describe("the sidebar", () => {
     expect(more).toContain("/e/personal/informes");
     expect(more).not.toContain("/administracio");
     expect(more).not.toContain("/configuracio");
-    expect(more).not.toContain("/avisos");
+    expect(more).toContain("/e/personal/avisos");
     expect(more).toContain('hx-post="/sortida"');
     expect(more).toContain('hx-post="/aparença"');
   });
@@ -246,7 +246,7 @@ describe("the sidebar", () => {
           {
             ...workspace,
             color: "#2563EB",
-            role: "owner" as LedgerRole,
+            role: "admin" as LedgerRole,
             switcher: personal,
           },
           {

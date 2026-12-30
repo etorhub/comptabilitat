@@ -69,10 +69,7 @@ export function groupAlerts(rows: AlertRow[]): PendingAlert[] {
   });
 }
 
-export async function espaiOverviews(
-  workspaces: Ledger[],
-  options: { withAlerts: boolean },
-): Promise<EspaiOverview[]> {
+export async function espaiOverviews(workspaces: Ledger[]): Promise<EspaiOverview[]> {
   const ids = workspaces.map((workspace) => workspace.id);
   if (ids.length === 0) return [];
 
@@ -88,13 +85,11 @@ export async function espaiOverviews(
       .from(transactions)
       .where(and(inArray(transactions.ledgerId, ids), eq(transactions.needsReview, true)))
       .groupBy(transactions.ledgerId),
-    options.withAlerts
-      ? db
-          .select()
-          .from(alerts)
-          .where(and(inArray(alerts.ledgerId, ids), inArray(alerts.status, ["new", "read"])))
-          .orderBy(asc(alerts.id))
-      : [],
+    db
+      .select()
+      .from(alerts)
+      .where(and(inArray(alerts.ledgerId, ids), inArray(alerts.status, ["new", "read"])))
+      .orderBy(asc(alerts.id)),
   ]);
 
   return workspaces.flatMap((workspace, index) => {

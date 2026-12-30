@@ -129,7 +129,7 @@ beforeEach(async () => {
   await db.insert(userLedgerPermissions).values([
     { userId: editor.id, ledgerId: personalId, role: "editor" },
     { userId: viewer.id, ledgerId: personalId, role: "viewer" },
-    { userId: admin.id, ledgerId: personalId, role: "editor" },
+    { userId: admin.id, ledgerId: personalId, role: "admin" },
   ]);
 
   const [connection] = await db
@@ -446,11 +446,11 @@ describe("tag routes", () => {
     expect(html).not.toContain("100,00");
   });
 
-  test("a non-administrator does not see the tag pages", async () => {
+  test("whoever cannot configure the espai does not see the tag pages", async () => {
     const res = await app.request("/e/personal/etiquetes", {
       headers: { Cookie: editorSession.cookie },
     });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(403);
   });
 
   test("a viewer cannot mutate", async () => {

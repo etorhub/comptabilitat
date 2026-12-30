@@ -96,6 +96,13 @@ export function currentRole(c: Context): LedgerRole {
   return c.get("role");
 }
 
+/** The roles as Administració names them. */
+const PERMISSION: Record<LedgerRole, string> = {
+  viewer: "Pot veure",
+  editor: "Pot classificar",
+  admin: "Pot configurar",
+};
+
 /**
  * Demands a minimum role inside the workspace.
  *
@@ -106,7 +113,7 @@ export function currentRole(c: Context): LedgerRole {
 export function requireRole(min: LedgerRole): MiddlewareHandler {
   return async (c, next) => {
     if (!roleAtLeast(c.get("role"), min)) {
-      throw new ForbiddenError(`Cal ser com a mínim ${min} en aquest espai`);
+      throw new ForbiddenError(`Et cal el permís «${PERMISSION[min]}» en aquest espai`);
     }
     await next();
   };
@@ -114,5 +121,5 @@ export function requireRole(min: LedgerRole): MiddlewareHandler {
 
 /** Can categorise and annotate. */
 export const requireEditor = requireRole("editor");
-/** Can configure the workspace: accounts, alert recipients, users. */
+/** Can configure the workspace: name, alerts, categories and tags. */
 export const requireWorkspaceAdmin = requireRole("admin");
