@@ -22,13 +22,13 @@ import { addDays, daysBetween, formatMonth } from "../../lib/time.ts";
 import type { BalancePoint, MonthlyBalanceChanges } from "../../services/balances.ts";
 import type { Forecast } from "../../services/forecast.ts";
 import {
-  describeTransfers,
   type IncomeAndExpenses,
   type MonthlyPoint,
   type PeriodFigures,
   type CategoryPart,
   type MerchantPart,
-  type TransferSummary,
+  type LeftOutTransfer,
+  type LeftOutTransfers,
 } from "../../services/reports.ts";
 import {
   CategoryChart,
@@ -124,7 +124,7 @@ export interface ReportsPageProps {
   expensesPerCategory: CategoryPart[];
   incomeByCategory: CategoryPart[];
   merchantList: MerchantPart[];
-  transfers: TransferSummary;
+  transfers: LeftOutTransfers;
   /** `YYYY-MM` of the open month, when the preset leaves it out of the totals. */
   openMonth: string | null;
   tab?: "resum" | "categories" | "etiquetes";
@@ -207,7 +207,7 @@ export interface ReportsContentProps {
   expensesPerCategory: CategoryPart[];
   incomeByCategory: CategoryPart[];
   merchantList: MerchantPart[];
-  transfers: TransferSummary;
+  transfers: LeftOutTransfers;
   openMonth: string | null;
 }
 
@@ -315,6 +315,49 @@ function PeriodTotals(f: PeriodFigures): Html {
   </section>` as Html;
 }
 
+/** Where the money went, naming only the accounts this espai holds. */
+function transferRoute({ movement, toAccount }: LeftOutTransfer): string {
+  const account = movement.accountName ?? "un compte";
+  if (toAccount !== null) return `De ${account} a ${toAccount}`;
+  return decimal(movement.amount).isNegative() ? `Surt de ${account}` : `Entra a ${account}`;
+}
+
+/** What the totals leave out for being a transfer, and the movements that add up to it. */
+function TransfersNote({ amount, transfers }: LeftOutTransfers): Html | "" {
+  if (transfers.length === 0) return "";
+  return html`<details class="informes-traspassos">
+    <summary class="notice is-info">
+      ${Icon("transfer", "sm")}
+      <span
+        >${balance(amount)} de traspassos entre els teus comptes, fora dels totals.
+        <span class="informes-mostra">Mostra'ls</span></span
+      >
+    </summary>
+    <div class="card tbl-wrap">
+      <table class="tbl" aria-label="Traspassos fora dels totals">
+        <thead>
+          <tr>
+            <th>Dia</th>
+            <th>Moviment</th>
+            <th>Comptes</th>
+            <th class="r">Import</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${transfers.map(
+            (transfer) => html`<tr>
+              <td class="num">${withYear(transfer.movement.reportingDate)}</td>
+              <td>${transfer.movement.merchantName ?? transfer.movement.description}</td>
+              <td>${transferRoute(transfer)}</td>
+              <td class="r">${Amount(transfer.amount, "balance")}</td>
+            </tr>`,
+          )}
+        </tbody>
+      </table>
+    </div>
+  </details>` as Html;
+}
+
 export function ReportsContent(props: ReportsContentProps): Html {
   const {
     code,
@@ -328,7 +371,6 @@ export function ReportsContent(props: ReportsContentProps): Html {
     transfers,
     openMonth,
   } = props;
-  const transferNote = describeTransfers(transfers);
   // Inside the swapped piece, so they follow the filters: what you download is
   // what you are looking at.
   const query = reportFiltersToQuery(filters);
@@ -344,7 +386,7 @@ export function ReportsContent(props: ReportsContentProps): Html {
 
     <p class="t-body t-2">${periodInWords(filters, figures, range, openMonth)}</p>
 
-    ${PeriodTotals(figures)} ${transferNote ? html`<p class="text-suau">${transferNote}</p>` : ""}
+    ${TransfersNote(transfers)} ${PeriodTotals(figures)}
 
     ${MonthlyChart(monthly)} ${MerchantChart(merchantList)}
 

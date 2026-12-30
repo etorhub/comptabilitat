@@ -29,7 +29,9 @@ import {
 } from "../src/db/schema/index.ts";
 import {
   incomeAndExpenses,
+  leftOutTransfers,
   merchantBreakdown,
+  monthlySeries,
   transferSummary,
 } from "../src/services/reports.ts";
 import { seedCategories } from "../src/services/seed.ts";
@@ -473,6 +475,71 @@ describe("what the reports count", () => {
 
     expect(await detectTransfers(ledgerId)).toBe(0);
     expect((await incomeAndExpenses([ledgerId], null, null)).expenses).toBe("400.00");
+  });
+});
+
+/** The note on Informes: its amount, and what «Mostra'ls» lists for it. */
+describe("the transfers Informes leaves out", () => {
+  const from = fewerDays(60);
+
+  test("a pair inside one espai is listed once, for what moved", async () => {
+    const debit = await transaction({ account: accountA, amount: "-250.00" });
+    await transaction({ account: accountB, amount: "250.00" });
+    await detectTransfers(ledgerId);
+
+    const { amount, transfers } = await leftOutTransfers([ledgerId], from, Today);
+    expect(amount).toBe("250.00");
+    expect(transfers.map((t) => [t.movement.id, t.amount, t.toAccount])).toEqual([
+      [debit, "250.00", "uid-b"],
+    ]);
+  });
+
+  test("money in and money out add up, and neither reaches the totals or the months", async () => {
+    const calella = await otherWorkspace("calella");
+    const there = { account: calella.accountId, ledger: calella.ledgerId };
+    await transaction({ account: accountA, amount: "-400.00" });
+    await transaction({ ...there, amount: "400.00" });
+    await transaction({ account: accountA, amount: "100.00" });
+    await transaction({ ...there, amount: "-100.00" });
+    await transaction({ account: accountA, amount: "-30.00" });
+    await detectTransfers(ledgerId);
+    await detectTransfers(calella.ledgerId);
+
+    const { amount, transfers } = await leftOutTransfers([ledgerId], from, Today);
+    expect(amount).toBe("500.00");
+    expect(transfers.map((t) => t.amount).toSorted()).toEqual(["100.00", "400.00"]);
+    // The other espai's account is not named: this reader may have no access to it.
+    expect(transfers.every((t) => t.toAccount === null)).toBe(true);
+    expect(transfers.every((t) => t.movement.accountName === "uid-a")).toBe(true);
+
+    const totals = await incomeAndExpenses([ledgerId], from, Today);
+    expect([totals.income, totals.expenses]).toEqual(["0.00", "30.00"]);
+    const months = await monthlySeries([ledgerId], from, Today);
+    expect(months.map((m) => [m.income, m.expenses])).toEqual([["0.00", "30.00"]]);
+  });
+
+  test("a transfer outside the period is not in the note", async () => {
+    await transaction({ account: accountA, amount: "-80.00", day: fewerDays(90) });
+    await transaction({ account: accountB, amount: "80.00", day: fewerDays(90) });
+    await detectTransfers(ledgerId);
+
+    expect(await leftOutTransfers([ledgerId], from, Today)).toEqual({
+      amount: "0.00",
+      transfers: [],
+    });
+  });
+
+  test("a hidden concept stays hidden in the list", async () => {
+    const debit = await transaction({ account: accountA, amount: "-60.00" });
+    await transaction({ account: accountB, amount: "60.00" });
+    await detectTransfers(ledgerId);
+    await db
+      .update(transactions)
+      .set({ displayDescription: "Regal" })
+      .where(eq(transactions.id, debit));
+
+    const { transfers } = await leftOutTransfers([ledgerId], from, Today);
+    expect(transfers[0]?.movement.description).toBe("Regal");
   });
 });
 

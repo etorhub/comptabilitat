@@ -1679,6 +1679,28 @@ tr.exclos {
   gap: var(--space-3);
 }
 
+.informes-traspassos {
+  margin-block: var(--space-3);
+}
+
+.informes-traspassos > summary {
+  width: fit-content;
+  list-style: none;
+  cursor: pointer;
+}
+
+.informes-traspassos > summary::-webkit-details-marker {
+  display: none;
+}
+
+.informes-traspassos > .card {
+  margin-top: var(--space-3);
+}
+
+.informes-mostra {
+  text-decoration: underline;
+}
+
 .previsio-cos {
   display: flex;
   flex-wrap: wrap;
