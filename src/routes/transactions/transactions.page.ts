@@ -42,6 +42,8 @@ export interface TransactionsPageProps {
   counts?: TabCounts;
   /** The sidebar's Cerca entry arrives as `?cerca=` with an empty value. */
   openSearch?: boolean;
+  /** A movement to open the detail of, from Cerca. */
+  openMovement?: number | undefined;
   menu?: { catalog: CatalogCategory[]; recents: CatalogCategory[] };
 }
 
@@ -92,6 +94,7 @@ export function TransactionsPage(props: TransactionsPageProps): Html {
     toReview = 0,
     counts = { all: 0, transfers: 0 },
     openSearch = false,
+    openMovement,
     merchantList = [],
   } = props;
 
@@ -133,7 +136,18 @@ export function TransactionsPage(props: TransactionsPageProps): Html {
         ${Table({ code, page, groups, filters, canEdit })}
       </div>
       <aside id="detall" class="card card-pad detall" aria-label="Detall del moviment">
-        ${DetailPlaceholder()}
+        ${
+          openMovement === undefined
+            ? DetailPlaceholder()
+            : html`<div
+                hx-get="/e/${code}/moviments/${openMovement}/fragment/detall"
+                hx-trigger="load"
+                hx-target="#detall"
+                hx-swap="innerHTML"
+              >
+                ${DetailPlaceholder()}
+              </div>`
+        }
       </aside>
     </div>
     ${props.menu ? CategoryMenu(props.menu) : ""}

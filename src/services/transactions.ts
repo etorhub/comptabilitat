@@ -13,13 +13,13 @@
  */
 
 import {
+  type AnyColumn,
   type SQL,
   and,
   count,
   desc,
   eq,
   gte,
-  ilike,
   inArray,
   isNotNull,
   isNull,
@@ -34,6 +34,7 @@ import {
 
 import { maskIban } from "../lib/format.ts";
 import { parseDescription, type OperationType } from "./concept.ts";
+import { FOLD, fold } from "./search-query.ts";
 import { hasTag } from "./tags.ts";
 
 import { db } from "../db/client.ts";
@@ -290,6 +291,10 @@ export interface TransactionsFilters {
   onlyReview: boolean;
   onlyUnclassified: boolean;
   includeTransfers: boolean;
+  /** Only money in or only money out. */
+  direction?: "ingressos" | "despeses" | null;
+  /** Only movements linked to a recurrent the person has confirmed. */
+  onlyRecurring?: boolean;
   limit: number;
   offset: number;
 }
@@ -382,6 +387,11 @@ export async function cardsAvailable(
   return [...found].toSorted();
 }
 
+/** Accents and capitals do not matter, on either side. */
+function contains(column: AnyColumn, pattern: string): SQL {
+  return sql`translate(lower(${column}), ${FOLD.from}, ${FOLD.to}) like ${pattern}`;
+}
+
 /**
  * Search over the **visible** text.
  *
@@ -389,19 +399,31 @@ export async function cardsAvailable(
  * counterparty: only by the alias a person has set and by the notes.
  * Otherwise what has been hidden could be guessed by trying words.
  */
-export function searchClause(pattern: string): SQL | undefined {
+export function searchClause(text: string): SQL | undefined {
+  const pattern = `%${fold(text)}%`;
   return or(
     and(
       isNotNull(transactions.displayDescription),
-      or(ilike(transactions.displayDescription, pattern), ilike(transactions.notes, pattern)),
+      or(
+        contains(transactions.displayDescription, pattern),
+        contains(transactions.notes, pattern),
+      ),
     ),
     and(
       isNull(transactions.displayDescription),
       or(
-        ilike(transactions.description, pattern),
-        ilike(transactions.normalizedDescription, pattern),
-        ilike(transactions.counterparty, pattern),
-        ilike(transactions.notes, pattern),
+        contains(transactions.description, pattern),
+        contains(transactions.normalizedDescription, pattern),
+        contains(transactions.counterparty, pattern),
+        // The name a person gave it, which the bank's text does not have.
+        inArray(
+          transactions.merchantId,
+          db
+            .select({ id: merchants.id })
+            .from(merchants)
+            .where(contains(merchants.displayName, pattern)),
+        ),
+        contains(transactions.notes, pattern),
       ),
     ),
   );
@@ -429,18 +451,50 @@ function conditions(ledgerId: number, f: TransactionsFilters): SQL | undefined {
   if (f.accountId !== null) parts.push(eq(transactions.accountId, f.accountId));
   if (f.dateFrom) parts.push(gte(transactions.bookingDate, f.dateFrom));
   if (f.dateTo) parts.push(lte(transactions.bookingDate, f.dateTo));
-  if (f.categoryIds.length > 0) parts.push(inArray(transactions.categoryId, f.categoryIds));
+  if (f.categoryIds.length > 0) {
+    // A parent includes its children.
+    parts.push(
+      inArray(
+        transactions.categoryId,
+        db
+          .select({ id: categories.id })
+          .from(categories)
+          .where(
+            or(
+              inArray(categories.id, f.categoryIds),
+              inArray(categories.parentId, f.categoryIds),
+            ),
+          ),
+      ),
+    );
+  }
   if (f.merchantId !== null) {
     // A masked movement hides its merchant, so filtering by one must not find it.
     parts.push(eq(transactions.merchantId, f.merchantId), unmasked());
   }
   if (f.amountMin) parts.push(sql`abs(${transactions.amount}) >= ${f.amountMin}::numeric`);
   if (f.amountMax) parts.push(sql`abs(${transactions.amount}) <= ${f.amountMax}::numeric`);
-  if (f.search.trim()) parts.push(searchClause(`%${f.search.trim()}%`));
+  if (f.search.trim()) parts.push(searchClause(f.search.trim()));
   if (f.tag) parts.push(hasTag(f.tag));
   parts.push(typeClause(f.operationType));
   parts.push(cardClause(f.cards));
   if (f.onlyReview) parts.push(eq(transactions.needsReview, true));
+  if (f.direction === "ingressos") parts.push(sql`${transactions.amount} > 0`);
+  if (f.direction === "despeses") parts.push(sql`${transactions.amount} < 0`);
+  if (f.onlyRecurring) {
+    parts.push(
+      inArray(
+        transactions.id,
+        db
+          .select({ id: recurringOccurrences.transactionId })
+          .from(recurringOccurrences)
+          .innerJoin(recurringSeries, eq(recurringSeries.id, recurringOccurrences.seriesId))
+          .where(
+            and(eq(recurringSeries.ledgerId, ledgerId), eq(recurringSeries.status, "active")),
+          ),
+      ),
+    );
+  }
   if (f.onlyUnclassified) parts.push(isNull(transactions.categoryId));
   // Transfers between the owner's own accounts are neither income nor
   // expense: by default they are not listed.

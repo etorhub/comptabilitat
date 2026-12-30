@@ -87,9 +87,22 @@ export const transactionFiltersSchema = z
     sense_classificar: checkbox,
     revisio: checkbox,
     traspassos: checkbox,
+    /** Money in or money out. Absent means both. */
+    sentit: z.enum(["ingressos", "despeses"]).nullable().catch(null).default(null),
+    recurrents: checkbox,
+    /** "tot" is all of history, which an address without dates is not. */
+    periode: z.enum(["tot"]).nullable().catch(null).default(null),
     pagina: z.coerce.number().int().min(0).default(0),
   })
   .transform(({ fins, ...rest }) => ({ ...rest, to: fins }));
+
+/** `?moviment=12`: open its detail. Anything else opens nothing. */
+export const openMovementSchema = z.coerce
+  .number()
+  .int()
+  .positive()
+  .optional()
+  .catch(undefined);
 
 /**
  * The query string as the schema reads it: `tipus` and `targeta` are repeated
@@ -119,12 +132,12 @@ export const OPERATION_TYPE_LABELS: { value: OperationType; text: string }[] = [
 
 /**
  * Where the list starts. With no period and no search, the current month; a
- * search looks across all history. This default is never written to the URL,
+ * search looks across all history, and so does `periode=tot`. This default is never written to the URL,
  * so a bookmark of the screen keeps meaning "this month".
  */
 export function periodStart(f: TransactionFilters, today: string): string | null {
   if (f.des !== null) return f.des;
-  if (f.to !== null || f.cerca !== "") return null;
+  if (f.to !== null || f.cerca !== "" || f.periode === "tot") return null;
   return `${today.slice(0, 7)}-01`;
 }
 
@@ -148,6 +161,8 @@ export function listFilters(
     onlyReview: f.revisio,
     onlyUnclassified: f.sense_classificar,
     includeTransfers: f.traspassos,
+    direction: f.sentit,
+    onlyRecurring: f.recurrents,
   };
 }
 
@@ -167,6 +182,10 @@ export function transactionFiltersToQuery(f: TransactionFilters): string {
   if (f.sense_classificar) p.set("sense_classificar", "1");
   if (f.revisio) p.set("revisio", "1");
   if (f.traspassos) p.set("traspassos", "1");
+  if (f.sentit) p.set("sentit", f.sentit);
+  if (f.recurrents) p.set("recurrents", "1");
+  // Said only while it changes something: a date or a search already say more.
+  if (f.periode && !f.des && !f.to) p.set("periode", f.periode);
   if (f.pagina > 0) p.set("pagina", String(f.pagina));
   const q = p.toString();
   return q ? `?${q}` : "";
