@@ -11,12 +11,7 @@ import { join } from "node:path";
 
 import { describe, expect, test } from "bun:test";
 
-import {
-  BalanceChart,
-  CategoryChart,
-  ForecastChart,
-  MonthlyChart,
-} from "../../src/routes/analytics/analytics.fragment.ts";
+import { ForecastChart, MonthlyChart } from "../../src/routes/analytics/analytics.fragment.ts";
 import type { Forecast } from "../../src/services/forecast.ts";
 
 const graficsJs = readFileSync(join(import.meta.dir, "../../public/grafics.js"), "utf8");
@@ -59,24 +54,7 @@ describe("grafics contract", () => {
     expect(graficsJs).not.toContain("d.despesesFixes");
   });
 
-  test("balance and forecast chart keys are the ones grafics.js reads", () => {
-    const balances = payloadOf(
-      BalanceChart(
-        [
-          { day: "2026-01-01", balance: "12.50" },
-          { day: "2026-01-02", balance: "14.50" },
-        ],
-        { lastMonth: null, average: null },
-      ),
-    ) as Record<string, number | string>[];
-    expect(balances[0]).toEqual({ day: "2026-01-01", balance: 12.5, trend: 12.5 });
-    expect(balances[1]).toEqual({ day: "2026-01-02", balance: 14.5, trend: 14.5 });
-    expect(graficsJs).toContain("d.day");
-    expect(graficsJs).toContain("d.balance");
-    expect(graficsJs).toContain("d.trend");
-    expect(graficsJs).not.toContain("d.dia");
-    expect(graficsJs).not.toContain("d.saldo");
-
+  test("the forecast chart keys are the ones grafics.js reads", () => {
     const forecast: Forecast = {
       ledgerId: 1,
       ledgerName: "Personal",
@@ -116,26 +94,5 @@ describe("grafics contract", () => {
     expect(graficsJs).toContain("dades.billDays");
     expect(graficsJs).not.toContain("dades.historic");
     expect(graficsJs).not.toContain("dades.punts");
-  });
-
-  test("the category chart shares its keys", () => {
-    const categories = payloadOf(
-      CategoryChart([
-        {
-          categoryId: 1,
-          categoryName: "Habitatge",
-          color: "#0ea5e9",
-          amount: "10.00",
-          share: 1,
-          transactions: 1,
-        },
-      ]),
-    ) as Record<string, unknown>[];
-    expect(categories[0]).toMatchObject({
-      categoryName: "Habitatge",
-      color: "#0ea5e9",
-      amount: 10,
-    });
-    expect(graficsJs).toContain("d.categoryName");
   });
 });

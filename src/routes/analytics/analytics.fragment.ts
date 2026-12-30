@@ -14,29 +14,10 @@ import { Icon } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import { jsonScript } from "../../lib/http.ts";
 import { categoryColor } from "../../lib/category-color.ts";
-import {
-  balance,
-  money,
-  monthSpan,
-  onDay,
-  rounded,
-  shortDate,
-  tick,
-} from "../../lib/format.ts";
+import { balance, money, monthSpan, onDay, rounded, tick } from "../../lib/format.ts";
 import { money as decimal, toChartNumber } from "../../lib/money.ts";
-import { formatMonth } from "../../lib/time.ts";
-import {
-  AVERAGE_MONTHS,
-  type BalancePoint,
-  type MonthlyBalanceChanges,
-} from "../../services/balances.ts";
-import { leastSquaresLine, type Forecast } from "../../services/forecast.ts";
-import type {
-  MonthlyPoint,
-  CategoryPart,
-  SpendPart,
-  TagReport,
-} from "../../services/reports.ts";
+import type { Forecast } from "../../services/forecast.ts";
+import type { MonthlyPoint, SpendPart, TagReport } from "../../services/reports.ts";
 
 /**
  * A chart's wrapper.
@@ -52,7 +33,6 @@ function Chart({
   description,
   data,
   height = 260,
-  header = "",
 }: {
   type: string;
   id: string;
@@ -60,12 +40,9 @@ function Chart({
   description: string;
   data: unknown;
   height?: number;
-  /** What goes between the title and the chart: the figures that sum it up. */
-  header?: Html | "";
 }): Html {
   return html`<section class="superficie targeta">
     <h2>${title}</h2>
-    ${header}
     <div
       data-grafic="${type}"
       id="${id}"
@@ -82,7 +59,7 @@ function Chart({
 /**
  * Amounts are converted to `number` here, not in the services.
  *
- * `MonthlyPoint`, `CategoryPart`, `BalancePoint` and `ForecastPoint` are
+ * `MonthlyPoint`, `SpendPart` and `ForecastPoint` are
  * `MoneyString`: the same row serves both the tables (`PartsTable`, the
  * forecast page) and the
  * chart. Changing the service's type to keep the chart happy would have
@@ -107,96 +84,18 @@ export function MonthlyChart(data: MonthlyPoint[]): Html {
   });
 }
 
-export function CategoryChart(data: CategoryPart[]): Html {
-  return Chart({
-    type: "categories",
-    id: "grafic-categories",
-    title: "On van les despeses",
-    description: "Repartiment de la despesa per categoria",
-    data: data.map((d) => ({
-      categoryName: d.categoryName,
-      color: d.color,
-      amount: toChartNumber(d.amount),
-    })),
-  });
-}
-
-/**
- * The balance day by day, its least-squares line over the same days, and two
- * figures: how much it moved in the last closed month and in an average month.
- *
- * The line follows what is drawn (`?days=` changes it); the figures do not,
- * they always look at whole calendar months.
- */
-export function BalanceChart(data: BalancePoint[], changes: MonthlyBalanceChanges): Html {
-  const trend = leastSquaresLine(data.map((d) => decimal(d.balance)));
-  return Chart({
-    type: "saldos",
-    id: "grafic-saldos",
-    title: "Evolució del saldo",
-    description:
-      "Saldo dia a dia, reconstruit cap enrere des del saldo d'avui, i la seva tendència",
-    header: BalanceChanges(changes),
-    data: data.map((d, i) => ({
-      day: d.day,
-      balance: toChartNumber(d.balance),
-      trend: toChartNumber(trend[i] ?? decimal(d.balance)),
-    })),
-  });
-}
-
-function signed(amount: string): string {
-  return money(amount);
-}
-
-function signOf(amount: string): "positiu" | "negatiu" {
-  return amount.startsWith("-") ? "negatiu" : "positiu";
-}
-
-export function BalanceChanges({ lastMonth, average }: MonthlyBalanceChanges): Html {
-  return html`<div class="xifres xifres-compactes">
-    ${
-      lastMonth
-        ? Stat({
-            tag: "Últim mes",
-            value: signed(lastMonth.change),
-            to: signOf(lastMonth.change),
-            detail: formatMonth(lastMonth.period),
-          })
-        : Stat({ tag: "Últim mes", value: "—", detail: "encara no hi ha cap mes sencer" })
-    }
-    ${
-      average
-        ? Stat({
-            tag: "Mitjana mensual",
-            value: signed(average.change),
-            to: signOf(average.change),
-            detail:
-              average.months >= AVERAGE_MONTHS
-                ? `últims ${String(AVERAGE_MONTHS)} mesos`
-                : average.months === 1
-                  ? "mitjana d'1 mes"
-                  : `mitjana de ${String(average.months)} mesos`,
-          })
-        : Stat({ tag: "Mitjana mensual", value: "—", detail: "encara no hi ha cap mes sencer" })
-    }
-  </div>` as Html;
-}
-
-export function ForecastChart(forecast: Forecast): Html {
+/** The drawing alone, for the card of Previsió and the one of Inici. */
+export function ForecastGraph(forecast: Forecast, height = 320): Html {
   const { lowPoint, horizonDays } = forecast;
   const lowest = lowPoint
     ? ` El punt més baix previst és d'uns ${rounded(lowPoint.amount)}, ${onDay(lowPoint.day)}.`
     : "";
 
-  return html`<section class="card">
-    <div class="card-head"><h2 class="t-h2">Saldo, real i previst</h2></div>
-    <div class="card-pad">
-      <div
+  return html`<div
         data-grafic="previsio"
         id="grafic-previsio"
         class="grafic"
-        style="--alçada:320px"
+        style="--alçada:${String(height)}px"
         role="img"
         aria-label="Saldo real fins avui i saldo previst a ${horizonDays} dies, amb el rang entre només rebuts i despesa alta.${lowest}"
       >
@@ -214,29 +113,14 @@ export function ForecastChart(forecast: Forecast): Html {
           threshold: toChartNumber(forecast.threshold),
           billDays: [...new Set(forecast.events.map((e) => e.day))],
         })}
-      </div>
-    </div>
+      </div>` as Html;
+}
+
+export function ForecastChart(forecast: Forecast): Html {
+  return html`<section class="card">
+    <div class="card-head"><h2 class="t-h2">Saldo, real i previst</h2></div>
+    <div class="card-pad">${ForecastGraph(forecast)}</div>
   </section>` as Html;
-}
-
-// --- Figures ---------------------------------------------------------------
-
-export interface StatProps {
-  tag: string;
-  value: string;
-  detail?: Html | string;
-  to?: "positiu" | "negatiu" | "";
-  href?: string;
-}
-
-export function Stat({ tag, value, detail, to = "", href }: StatProps): Html {
-  const body = html`<span class="xifra-etiqueta">${tag}</span>
-    <strong class="xifra-valor ${to}">${value}</strong>
-    ${detail ? html`<small class="text-suau">${detail}</small>` : ""}`;
-
-  return href
-    ? (html`<a class="xifra xifra-enllac" href="${href}">${body}</a>` as Html)
-    : (html`<div class="xifra">${body}</div>` as Html);
 }
 
 // --- Breakdowns ------------------------------------------------------------
@@ -420,31 +304,4 @@ export function TagCard({ code, tag, canRemove, kept }: TagCardProps): Html {
             </div>`
     }
   </article>` as Html;
-}
-
-/**
- * The balance in the dashboard header.
- *
- * **It is not an out-of-band target**, even though `AGENTS.md` used to say
- * so: synchronizing is done from `/connexions`, an administration page with
- * no particular workspace, and the balance lives in a workspace's dashboard
- * (`/e/:codi`) —two pages that never coexist in the browser's DOM. There is
- * no mutation in the dashboard itself that has to refresh it without a
- * reload. It stays up to date because **it is recomputed every time the
- * dashboard is loaded**.
- */
-export function HeaderBalance({
-  balance: amount,
-  date,
-}: {
-  balance: string;
-  date: string | null;
-}): Html {
-  return html`<div id="saldo-capcalera" class="xifra">
-    <span class="xifra-etiqueta">Saldo</span>
-    <strong class="xifra-valor">${balance(amount)}</strong>
-    <small class="text-suau">
-      ${date ? html`a ${shortDate(date)}` : "encara no s'ha importat cap saldo"}
-    </small>
-  </div>` as Html;
 }

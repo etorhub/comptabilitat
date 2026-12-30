@@ -9,12 +9,14 @@ import {
   CategoryChip,
   Icon,
   initialOf,
+  Kpi,
   PageHead,
   safeColor,
   Tabs,
   type IconName,
 } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
+import { categoryColor } from "../../lib/category-color.ts";
 import {
   balance,
   dayHeader,
@@ -30,12 +32,12 @@ import {
 } from "../../lib/format.ts";
 import { money as decimal } from "../../lib/money.ts";
 import { addDays, daysBetween, formatMonth } from "../../lib/time.ts";
-import type { BalancePoint, MonthlyBalanceChanges } from "../../services/balances.ts";
 import type { Forecast } from "../../services/forecast.ts";
 import type { EspaiOverview, PendingAlert } from "../../services/overview.ts";
 import type { TransactionView } from "../../services/transactions.ts";
 import {
   type MonthlyPoint,
+  type MonthToDate,
   type PeriodFigures,
   type CategoryPart,
   type SpendPart,
@@ -44,10 +46,9 @@ import {
   type LeftOutTransfers,
 } from "../../services/reports.ts";
 import {
-  CategoryChart,
   MonthlyChart,
   ForecastChart,
-  BalanceChart,
+  ForecastGraph,
   PartsTable,
   TagCard,
 } from "./analytics.fragment.ts";
@@ -61,10 +62,8 @@ export interface DashboardPageProps {
   /** Only the espais this person can open. */
   espais: (EspaiOverview & { canReview: boolean })[];
   latest: TransactionView[];
-  monthly: MonthlyPoint[];
-  categories: CategoryPart[];
-  balances: BalancePoint[];
-  balanceChanges: MonthlyBalanceChanges;
+  forecast: Forecast;
+  month: MonthToDate;
 }
 
 /** An espai's card: how much it holds and whether it needs anything. */
@@ -226,9 +225,184 @@ function LatestMovements(code: string, latest: TransactionView[], today: string)
   </section>` as Html;
 }
 
+const HOME_HORIZONS = [30, 90];
+
+const smallFigure = (label: string, value: Html | string) =>
+  html`<div class="kpi"><span class="kpi-label">${label}</span>${value}</div>`;
+
+const spendLegend = (label: string, amount: string, token: string) =>
+  html`<span
+    ><span class="dot" style="background:var(${token})"></span>${label}
+    <span class="num t-2">${balance(amount)}</span></span
+  >`;
+
+/** Previsió in one card: its sentence, its drawing and its four figures. */
+export function ExpectedBalance({
+  code,
+  forecast,
+}: Pick<DashboardPageProps, "code" | "forecast">): Html {
+  const { horizonDays, lowPoint, nextIncome } = forecast;
+  const answer = forecastAnswer(forecast);
+
+  return html`<section class="card" id="saldo-previst">
+    <div class="card-head">
+      <h2 class="t-h2">Saldo previst</h2>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Horitzó">
+          ${HOME_HORIZONS.map(
+            (days) => html`<button
+              type="button"
+              class="${days === horizonDays ? "is-active" : ""}"
+              aria-pressed="${days === horizonDays ? "true" : "false"}"
+              hx-get="/e/${code}/fragment/saldo-previst?horitzo=${days}"
+              hx-target="#saldo-previst"
+              hx-swap="outerHTML"
+            >
+              ${days} dies
+            </button>`,
+          )}
+        </div>
+        <a
+          class="btn btn-ghost btn-sm"
+          href="/e/${code}/previsio${horizonDays === 90 ? "" : `?horitzo=${horizonDays}`}"
+          >Obre${Icon("arrow-right", "sm")}</a
+        >
+      </div>
+    </div>
+    <div class="card-pad inici-previsio">
+      ${answer ? html`<p>${answer}</p>` : ""} ${laterBreach(forecast)}
+      ${ForecastGraph(forecast, 230)}
+    </div>
+    <div class="card-foot inici-xifres">
+      ${smallFigure("Saldo d'avui", Amount(forecast.openingBalance, "balance"))}
+      ${
+        lowPoint
+          ? smallFigure(
+              `Punt més baix · ${shortDate(lowPoint.day)}`,
+              Amount(lowPoint.amount, "estimate"),
+            )
+          : ""
+      }
+      ${
+        nextIncome
+          ? smallFigure(
+              `Propera nòmina · ${shortDate(nextIncome.day)}`,
+              Amount(nextIncome.amount),
+            )
+          : ""
+      }
+      ${smallFigure(`D'aquí a ${horizonDays} dies`, Amount(forecast.finalBalance, "estimate"))}
+    </div>
+  </section>` as Html;
+}
+
+const TOP_CATEGORIES = 5;
+
+/** The top categories, and the others in one line that says how many they are. */
+function topCategories(parts: CategoryPart[]) {
+  // One left over is named: «1 més» would take the same line and say less.
+  const shown = parts.length === TOP_CATEGORIES + 1 ? parts.length : TOP_CATEGORIES;
+  const rest = parts.slice(shown);
+  const amount = rest.reduce((acc, part) => acc.plus(decimal(part.amount)), decimal("0"));
+  return [
+    ...parts.slice(0, shown).map((part) => ({ ...part, name: part.categoryName })),
+    ...(rest.length > 0
+      ? [{ name: `${rest.length} més`, color: null, amount: amount.toFixed(2) }]
+      : []),
+  ];
+}
+
+function MonthSoFar({ code, month }: Pick<DashboardPageProps, "code" | "month">): Html {
+  const [first, today] = month.range;
+  const spent = decimal(month.expenses);
+  const lines = topCategories(month.categories);
+  const longest = Math.max(1, ...lines.map((line) => decimal(line.amount).toNumber()));
+  const share = (amount: string) =>
+    spent.isZero() ? "0" : decimal(amount).dividedBy(spent).times(100).toFixed(1);
+
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">${capitalized(monthName(first))}, fins avui</h2>
+      <a
+        class="btn btn-ghost btn-sm"
+        href="/e/${code}/informes?criteri=dates&amp;des=${first}&amp;fins=${today}"
+        >Informes${Icon("arrow-right", "sm")}</a
+      >
+    </div>
+    <div class="card-pad inici-mes">
+      <div>
+        ${Kpi({
+          label: "Has gastat",
+          value: balance(month.expenses),
+          sub: html`Mitjana mensual: <span class="num">${balance(month.monthlyAverage)}</span>`,
+        })}
+        <div class="inici-repartiment" aria-hidden="true">
+          <span
+            style="width:${share(month.fixedExpenses)}%;background:var(--chart-fixed)"
+          ></span>
+          <span
+            style="width:${share(month.variableExpenses)}%;background:var(--chart-variable)"
+          ></span>
+        </div>
+        <div class="inici-fixes t-caption">
+          ${spendLegend("Fixes", month.fixedExpenses, "--chart-fixed")}
+          ${spendLegend("Variables", month.variableExpenses, "--chart-variable")}
+        </div>
+      </div>
+      ${
+        lines.length === 0
+          ? html`<p class="t-caption">Encara no hi ha cap despesa aquest mes.</p>`
+          : html`<ul>
+            ${lines.map(
+              (line) => html`<li>
+                <span class="t-small"
+                  ><span class="dot" style="background:${categoryColor(line.color)}"></span
+                  >${line.name}</span
+                >
+                <div class="bar" aria-hidden="true">
+                  <span
+                    style="width:${String(Math.round((decimal(line.amount).toNumber() / longest) * 100))}%;background:${categoryColor(line.color)}"
+                  ></span>
+                </div>
+                <span class="amt t-small">${balance(line.amount)}</span>
+              </li>`,
+            )}
+          </ul>`
+      }
+    </div>
+  </section>` as Html;
+}
+
+function NextBills({ code, forecast }: Pick<DashboardPageProps, "code" | "forecast">): Html {
+  const next = forecast.events.slice(0, 4);
+
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">Propers rebuts</h2>
+      <a class="btn btn-ghost btn-sm" href="/e/${code}/previsio">Tots</a>
+    </div>
+    ${
+      next.length === 0
+        ? html`<p class="card-pad t-caption">No hi ha cap rebut previst.</p>`
+        : html`<ul class="inici-llista">
+          ${next.map(
+            (event) => html`<li class="li">
+              <div class="m-body">
+                <span class="m-name">${event.label}</span>
+                <span class="m-meta"
+                  >${[shortDate(event.day), event.categoryName].filter(Boolean).join(" · ")}</span
+                >
+              </div>
+              ${Amount(event.amount)}
+            </li>`,
+          )}
+        </ul>`
+    }
+  </section>` as Html;
+}
+
 export function DashboardPage(props: DashboardPageProps): Html {
-  const { code, personName, today, syncedOn, espais, latest } = props;
-  const { monthly, categories, balances, balanceChanges } = props;
+  const { code, personName, today, syncedOn, espais, latest, forecast, month } = props;
   const firstName = personName.trim().split(/\s+/)[0] ?? "";
 
   return html`
@@ -251,15 +425,11 @@ export function DashboardPage(props: DashboardPageProps): Html {
     </section>
 
     <div class="inici-cos">
-      <div>${LatestMovements(code, latest, today)}</div>
-      <div>${PendingEverywhere(espais)}</div>
-    </div>
-
-    ${MonthlyChart(monthly)}
-
-    <div class="dues-columnes">
-      ${CategoryChart(categories)}
-      ${BalanceChart(balances, balanceChanges)}
+      <div>
+        ${ExpectedBalance({ code, forecast })} ${MonthSoFar({ code, month })}
+        ${LatestMovements(code, latest, today)}
+      </div>
+      <div>${PendingEverywhere(espais)} ${NextBills({ code, forecast })}</div>
     </div>
   ` as Html;
 }

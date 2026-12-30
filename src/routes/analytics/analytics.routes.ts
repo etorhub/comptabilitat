@@ -9,14 +9,10 @@ import { Hono, type Context } from "hono";
 import { workspacePage } from "../../components/workspace-page.ts";
 import { roleAtLeast } from "../../db/schema/index.ts";
 import { fragment, page, pushUrl } from "../../lib/http.ts";
-import { addDays, todayLocal } from "../../lib/time.ts";
+import { todayLocal } from "../../lib/time.ts";
 import { currentUser } from "../../middleware/session.ts";
 import { currentRole, currentWorkspace, myWorkspaces } from "../../middleware/workspace.ts";
-import {
-  balanceSeries,
-  monthlyBalanceChanges,
-  switcherFacts,
-} from "../../services/balances.ts";
+import { switcherFacts } from "../../services/balances.ts";
 import { listSeries } from "../../services/recurring-list.ts";
 import { buildForecast } from "../../services/forecast.ts";
 import { espaiOverviews, lastSync } from "../../services/overview.ts";
@@ -26,6 +22,7 @@ import {
   merchantBreakdown,
   merchantParts,
   monthlySeries,
+  monthToDate,
   periodFigures,
   leftOutTransfers,
   tagReports,
@@ -36,6 +33,7 @@ import {
   ReportsContent,
   ForecastContent,
   DashboardPage,
+  ExpectedBalance,
   ForecastPage,
   ReportsPage,
   TagsReport,
@@ -55,23 +53,20 @@ export const analyticsRoutes = new Hono();
 
 analyticsRoutes.get("/", async (c) => {
   const workspace = currentWorkspace(c);
-  const { days } = dashboardSchema.parse(c.req.query());
+  const { horitzo } = dashboardSchema.parse(c.req.query());
 
   const user = currentUser(c);
   const today = todayLocal();
   const espais = await myWorkspaces(user.id);
 
-  const [overviews, syncedOn, latest, monthly, categories, balances, balanceChanges] =
-    await Promise.all([
-      // Avisos only opens for an administrator, so only one is told about them.
-      espaiOverviews(espais, { withAlerts: user.isAdmin }),
-      lastSync(workspace.id),
-      latestTransactions(workspace.id, today, 3),
-      monthlySeries([workspace.id], addDays(today, -365), today),
-      categoryBreakdown([workspace.id], null, null, true, 9),
-      balanceSeries([workspace.id], addDays(today, -days), today),
-      monthlyBalanceChanges([workspace.id], today),
-    ]);
+  const [overviews, syncedOn, latest, month, forecast] = await Promise.all([
+    // Avisos only opens for an administrator, so only one is told about them.
+    espaiOverviews(espais, { withAlerts: user.isAdmin }),
+    lastSync(workspace.id),
+    latestTransactions(workspace.id, today, 3),
+    monthToDate(workspace.id, today),
+    buildForecast(workspace, horitzo),
+  ]);
   const canReview = new Set(
     espais.filter((espai) => roleAtLeast(espai.role, "editor")).map((espai) => espai.id),
   );
@@ -88,14 +83,22 @@ analyticsRoutes.get("/", async (c) => {
         syncedOn,
         espais: overviews.map((espai) => ({ ...espai, canReview: canReview.has(espai.id) })),
         latest,
-        monthly,
-        categories,
-        balances,
-        balanceChanges,
+        month,
+        forecast,
       }),
       { legacy: false },
     ),
   );
+});
+
+analyticsRoutes.get("/fragment/saldo-previst", async (c) => {
+  const workspace = currentWorkspace(c);
+  const { horitzo } = dashboardSchema.parse(c.req.query());
+  const forecast = await buildForecast(workspace, horitzo);
+
+  pushUrl(c, `/e/${workspace.code}${horitzo === 90 ? "" : `?horitzo=${horitzo}`}`);
+
+  return fragment(c, ExpectedBalance({ code: workspace.code, forecast }));
 });
 
 // --- Reports ---------------------------------------------------------------

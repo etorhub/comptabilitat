@@ -9,7 +9,7 @@ import { z } from "zod/v4";
 import { addDays, addMonths } from "../../lib/time.ts";
 
 export const dashboardSchema = z.object({
-  days: z.coerce.number().int().min(7).max(1095).default(180),
+  horitzo: z.enum(["30", "90"]).catch("90").transform(Number),
 });
 
 const isoDate = z

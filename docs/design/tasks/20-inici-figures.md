@@ -1,6 +1,6 @@
 # 20. Inici uses the same figures as Previsió and Informes
 
-Status: ready
+Status: done
 Depends: 13, 16, 17, 19
 Touches: src/routes/analytics/, src/services/forecast.ts, src/services/reports.ts
 Screen: Inici

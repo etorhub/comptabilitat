@@ -571,6 +571,40 @@ export async function tagReports(ledgerId: number): Promise<TagReports> {
   return summariseTags(rows);
 }
 
+export interface MonthToDate {
+  /** `YYYY-MM-DD`, the first day of the month and today. */
+  range: [string, string];
+  expenses: MoneyString;
+  fixedExpenses: MoneyString;
+  variableExpenses: MoneyString;
+  /** What an average month cost, over the last twelve complete ones. */
+  monthlyAverage: MoneyString;
+  categories: CategoryPart[];
+}
+
+/** The open month so far. The same queries as Informes, over the same days. */
+export async function monthToDate(ledgerId: number, today: string): Promise<MonthToDate> {
+  const [first] = monthBounds(today);
+  const averageFrom = `${addMonths(today.slice(0, 7), -12)}-01`;
+  const averageTo = addDays(first, -1);
+  const [open, closed, parts] = await Promise.all([
+    monthlySeries([ledgerId], first, today),
+    monthlySeries([ledgerId], averageFrom, averageTo),
+    categoryBreakdown([ledgerId], first, today, true, Number.MAX_SAFE_INTEGER),
+  ]);
+  const figures = periodFigures(open, first, today);
+  const year = periodFigures(closed, averageFrom, averageTo);
+
+  return {
+    range: [first, today],
+    expenses: figures.expenses,
+    fixedExpenses: figures.fixedExpenses,
+    variableExpenses: figures.variableExpenses,
+    monthlyAverage: toMoneyString(decimal(year.expenses).dividedBy(year.months)),
+    categories: parts,
+  };
+}
+
 export interface TransferSummary {
   /**
    * Cross-workspace transfers only, signed. Positive means money arrived

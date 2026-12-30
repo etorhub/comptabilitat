@@ -12,7 +12,7 @@ import { and, eq, min } from "drizzle-orm";
 import { db } from "../db/client.ts";
 import { categories, recurringSeries, transactions, type Ledger } from "../db/schema/index.ts";
 import { config } from "../lib/config.ts";
-import { Decimal, money, toMoneyString, ZERO, type MoneyString } from "../lib/money.ts";
+import { Decimal, money, toMoneyString, type MoneyString } from "../lib/money.ts";
 import { addDays, daysBetween, todayLocal } from "../lib/time.ts";
 import { createAlert, resolveAlert } from "./alerts.ts";
 import { notifyAlerts } from "./notify.ts";
@@ -274,38 +274,6 @@ export async function buildForecast(
     firstOverdraft,
     firstOverdraftAmount,
   };
-}
-
-export function leastSquaresLine(values: Decimal[]): Decimal[] {
-  const n = values.length;
-  if (n === 0) return [];
-  if (n === 1) return [values[0] ?? ZERO];
-
-  let sumX = ZERO;
-  let sumY = ZERO;
-  let sumXY = ZERO;
-  let sumXX = ZERO;
-
-  for (let i = 0; i < n; i += 1) {
-    const x = new Decimal(i);
-    const y = values[i] ?? ZERO;
-    sumX = sumX.plus(x);
-    sumY = sumY.plus(y);
-    sumXY = sumXY.plus(x.times(y));
-    sumXX = sumXX.plus(x.times(x));
-  }
-
-  const nDec = new Decimal(n);
-  const denominator = nDec.times(sumXX).minus(sumX.times(sumX));
-  if (denominator.isZero()) {
-    const average = sumY.dividedBy(nDec);
-    return values.map(() => average.toDecimalPlaces(2));
-  }
-
-  const slope = nDec.times(sumXY).minus(sumX.times(sumY)).dividedBy(denominator);
-  const origin = sumY.minus(slope.times(sumX)).dividedBy(nDec);
-
-  return values.map((_, i) => origin.plus(slope.times(i)).toDecimalPlaces(2));
 }
 
 export async function checkOverdrafts(

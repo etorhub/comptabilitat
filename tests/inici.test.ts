@@ -22,7 +22,9 @@ import {
   users,
 } from "../src/db/schema/index.ts";
 import { balance, shortDate } from "../src/lib/format.ts";
+import { todayLocal } from "../src/lib/time.ts";
 import { fillForTests } from "../src/services/demo.ts";
+import { monthBounds, monthToDate } from "../src/services/reports.ts";
 import { espaiOverviews } from "../src/services/overview.ts";
 import { app } from "../src/server.ts";
 import { signIn } from "./helpers.ts";
@@ -116,5 +118,55 @@ describe("the espai cards", () => {
         .set({ needsReview: true })
         .where(eq(transactions.id, row.id));
     }
+  });
+});
+
+/** What the screen says, without the markup. */
+const words = (html: string) =>
+  html
+    .replaceAll(/<[^>]*>/g, " ")
+    .replaceAll("&#39;", "'")
+    .replaceAll(/\s+/g, " ");
+
+describe("the figures", () => {
+  test.each([30, 90])("the forecast at %i dies is the one of Previsió", async (days) => {
+    const home = await read("demo", `/e/personal?horitzo=${days}`);
+    const forecast = await read("demo", `/e/personal/previsio?horitzo=${days}`);
+
+    const answer = /inici-previsio">\s*<p>([^<]+)<\/p>/.exec(home)?.[1];
+    expect(answer).toBeDefined();
+    expect(forecast).toContain(`<p>${answer ?? ""}</p>`);
+
+    const after = (html: string, label: string) =>
+      new RegExp(`${label}[^≈]*(≈ [\\d.−]+\\s€)`).exec(words(html))?.[1];
+    for (const label of ["Punt més baix", `D'aquí a ${days} dies`]) {
+      expect(after(home, label)).toBeDefined();
+      expect(after(home, label)).toBe(after(forecast, label));
+    }
+  });
+
+  test("the horizon swaps the card alone", async () => {
+    const res = await app.request("/e/personal/fragment/saldo-previst?horitzo=30", {
+      headers: { Cookie: cookies.demo, "HX-Request": "true" },
+    });
+    const html = await res.text();
+    expect(html).toContain('id="saldo-previst"');
+    expect(html).not.toContain("<main");
+    expect(res.headers.get("HX-Push-Url")).toBe("/e/personal?horitzo=30");
+  });
+
+  test("the month matches Informes over the same days", async () => {
+    const today = todayLocal();
+    const [first] = monthBounds(today);
+    const { id } = await ledger("personal");
+    const month = await monthToDate(id, today);
+
+    const home = await read("demo", "/e/personal");
+    const link = `/e/personal/informes?criteri=dates&des=${first}&fins=${today}`;
+    expect(home).toContain(link.replaceAll("&", "&amp;"));
+    expect(home).toContain(balance(month.expenses));
+    expect(await read("demo", link)).toContain(balance(month.expenses));
+    // Informes opens on the twelve complete months the average comes from.
+    expect(Number(month.monthlyAverage)).toBeGreaterThan(0);
   });
 });
