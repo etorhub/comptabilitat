@@ -11,7 +11,7 @@
 import { and, asc, eq, gt, gte, inArray, lte, max, sum } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
-import { accounts, balances, transactions } from "../db/schema/index.ts";
+import { accounts, balances, bankConnections, transactions } from "../db/schema/index.ts";
 import { Decimal, money, toMoneyString, type MoneyString } from "../lib/money.ts";
 import { summariseSwitcher, type SwitcherFacts } from "../lib/switcher.ts";
 import { addDays } from "../lib/time.ts";
@@ -60,6 +60,39 @@ export interface WorkspaceBalance {
   total: MoneyString;
   /** The date of the most recent balance used. */
   date: string | null;
+}
+
+export interface AccountFacts {
+  name: string;
+  bank: string;
+  iban: string;
+  isActive: boolean;
+  balance: MoneyString | null;
+}
+
+/** A workspace's accounts, each with its bank and its last balance. */
+export async function workspaceAccounts(ledgerId: number): Promise<AccountFacts[]> {
+  const rows = await db
+    .select({
+      id: accounts.id,
+      name: accounts.name,
+      product: accounts.product,
+      iban: accounts.iban,
+      isActive: accounts.isActive,
+      bank: bankConnections.aspspName,
+    })
+    .from(accounts)
+    .innerJoin(bankConnections, eq(bankConnections.id, accounts.connectionId))
+    .where(eq(accounts.ledgerId, ledgerId))
+    .orderBy(asc(accounts.name));
+
+  return Promise.all(
+    rows.map(async ({ id, name, product, ...rest }) => ({
+      name: name.trim() || product.trim() || "Compte",
+      ...rest,
+      balance: (await lastBalance(id))?.amount ?? null,
+    })),
+  );
 }
 
 /** Sum of the last known balances of a workspace's active accounts. */

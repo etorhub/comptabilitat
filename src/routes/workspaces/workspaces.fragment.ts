@@ -8,8 +8,9 @@ import { Field, fieldError, type FieldErrors } from "../../components/form.ts";
 import { CategoryChip, Icon, Notice } from "../../components/ui.ts";
 import { colorNearState, espaiStyle, espaiUi } from "../../lib/espai-color.ts";
 import { LEDGER_ROLES, type Ledger, type LedgerRole } from "../../db/schema/index.ts";
-import { DataTable } from "../../components/views.ts";
+import { balance, maskIban } from "../../lib/format.ts";
 import type { Html } from "../../lib/html.ts";
+import type { MoneyString } from "../../lib/money.ts";
 import { oobAttributes } from "../../lib/oob.ts";
 import type { WorkspaceUpdate } from "./workspaces.schema.ts";
 
@@ -259,28 +260,77 @@ export function SettingsTitle(workspace: Ledger, oob = false): Html {
   >` as Html;
 }
 
-export function MembersTable({ members }: { members: MemberView[] }): Html {
-  return html`<section class="superficie targeta">
-    <h2>Qui hi entra</h2>
-    <p class="text-suau nota">
-      L'accés es dona des de <a href="/administracio">Accés</a>, que és on hi ha
-      tots els espais alhora.
-    </p>
-    ${DataTable({
-      columns: html`<th>Persona</th>
-        <th>Acces</th>` as Html,
-      rows: members.map(
-        (m) =>
-          html`<tr>
-            <td>
-              <span class="nom">${m.fullName || m.email}</span><br />
-              <small class="text-suau">${m.email}</small>
-            </td>
-            <td>${ROLE_NAMES[m.role]}</td>
-          </tr>` as Html,
-      ),
-      empty: "Encara no hi entra ningu mes.",
+function SectionHead(props: { title: string; href: string; link: string }): Html {
+  return html`<div class="configuracio-llista-cap">
+    <h2 class="t-h2">${props.title}</h2>
+    <a class="t-small" href="${props.href}">${props.link}</a>
+  </div>` as Html;
+}
+
+export interface AccountView {
+  name: string;
+  bank: string;
+  iban: string;
+  isActive: boolean;
+  /** `null` while the bank has not given one. */
+  balance: MoneyString | null;
+}
+
+/** Read only: banks and accounts are set up in Administració. */
+export function AccountsList({ accounts }: { accounts: AccountView[] }): Html {
+  return html`<section class="card card-pad configuracio-llista">
+    ${SectionHead({
+      title: "Comptes",
+      href: "/administracio/bancs",
+      link: "Gestiona a Administració",
     })}
+    ${
+      accounts.length === 0
+        ? html`<p class="t-muted">Encara no hi ha cap compte en aquest espai.</p>`
+        : html`<ul class="llista-neta">
+            ${accounts.map(
+              (account) =>
+                html`<li class="li">
+                  <span class="sev sev-neutral">${Icon("bank")}</span>
+                  <div class="m-body">
+                    <span class="m-name">${account.name}</span>
+                    <span class="m-meta"
+                      >${[account.bank, maskIban(account.iban), account.isActive ? "" : "inactiu"].filter(Boolean).join(" · ")}</span
+                    >
+                  </div>
+                  ${
+                    account.balance === null
+                      ? html`<span class="t-muted">Sense saldo</span>`
+                      : html`<span class="amt">${balance(account.balance)}</span>`
+                  }
+                </li>`,
+            )}
+          </ul>`
+    }
+  </section>` as Html;
+}
+
+/** Read only: who gets in is decided in Administració. */
+export function MembersList(props: { members: MemberView[]; userId: number }): Html {
+  return html`<section class="card card-pad configuracio-llista">
+    ${SectionHead({ title: "Membres", href: "/administracio", link: "Gestiona l'accés" })}
+    <ul class="llista-neta">
+      ${props.members.map((member) => {
+        const name = member.fullName || member.email;
+        return html`<li class="li">
+          <span class="av av-round av-membre" aria-hidden="true"
+            >${name.slice(0, 1).toLocaleUpperCase("ca")}</span
+          >
+          <div class="m-body">
+            <span class="m-name"
+              >${name}${member.userId === props.userId ? " (tu)" : ""}</span
+            >
+            <span class="m-meta">${member.email}</span>
+          </div>
+          <span class="pill pill-neutral">${ROLE_NAMES[member.role]}</span>
+        </li>`;
+      })}
+    </ul>
   </section>` as Html;
 }
 

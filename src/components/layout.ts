@@ -43,14 +43,10 @@ export interface LayoutProps {
   admin?: boolean;
   /**
    * Unmigrated page bodies. `components.css` zeroes heading margins and
-   * restyles every link; `.legacy` puts the old ones back.
+   * restyles every link; `.legacy` puts the old ones back. They stay light,
+   * whatever was chosen. The shell around them does not.
    */
   legacy?: boolean;
-  /**
-   * A body drawn with the old palette stays light, whatever was chosen. The
-   * shell around it does not. Defaults to `legacy`.
-   */
-  lightBody?: boolean;
   /** The sidebar counters. They are out-of-band targets. */
   toReview?: number;
   newAlerts?: number;
@@ -133,7 +129,6 @@ export function Layout(props: LayoutProps): Html {
     path = "",
     admin = false,
     legacy = true,
-    lightBody = legacy,
   } = props;
 
   const theme = parseTheme(user.theme);
@@ -166,8 +161,8 @@ export function Layout(props: LayoutProps): Html {
           </div>
           <main
             id="contingut"
-            class="${lightBody ? "main is-light" : "main"}"
-            ${lightBody ? raw('data-theme="light"') : ""}
+            class="${legacy ? "main is-light" : "main"}"
+            ${legacy ? raw('data-theme="light"') : ""}
           >
             <div class="container">
               ${legacy ? html`<div class="legacy">${props.children}</div>` : props.children}

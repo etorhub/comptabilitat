@@ -3559,6 +3559,24 @@ dialog.menu-categoria::backdrop {
   flex: 1;
 }
 
+@media (max-width: 640px) {
+  /* The name takes the line, and what can be done with it goes under it. */
+  .configuracio-llista .li:has(> button) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 12px;
+  }
+
+  .configuracio-llista .li:has(> button) > .m-body {
+    flex-basis: calc(100% - 44px);
+  }
+}
+
+.av-membre {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
 .configuracio-llista .empty > p {
   max-width: 420px;
   margin: 0;

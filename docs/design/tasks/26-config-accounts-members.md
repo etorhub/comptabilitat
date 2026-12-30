@@ -1,6 +1,6 @@
 # 26. Comptes and membres, read only
 
-Status: ready
+Status: done
 Depends: 22
 Touches: src/routes/workspaces/
 Screen: Configuració

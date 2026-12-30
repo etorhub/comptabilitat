@@ -8,21 +8,13 @@
 
 import { and, asc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { html } from "hono/html";
 
 import { zodErrors } from "../../components/form.ts";
 import { espaiUi } from "../../lib/espai-color.ts";
 import { EspaiColor, EspaiSwitch } from "../../components/layout.ts";
 import { sidebarEspais, workspacePage } from "../../components/workspace-page.ts";
 import { db } from "../../db/client.ts";
-import {
-  accounts,
-  ledgers,
-  roleAtLeast,
-  userLedgerPermissions,
-  users,
-} from "../../db/schema/index.ts";
-import { maskIban } from "../../lib/format.ts";
+import { ledgers, roleAtLeast, userLedgerPermissions, users } from "../../db/schema/index.ts";
 import { AppError, fragment, page, toast, withOob } from "../../lib/http.ts";
 import { currentUser } from "../../middleware/session.ts";
 import {
@@ -30,6 +22,7 @@ import {
   currentWorkspace,
   requireWorkspaceAdmin,
 } from "../../middleware/workspace.ts";
+import { workspaceAccounts } from "../../services/balances.ts";
 import { categoryTree } from "../../services/categories.ts";
 import { listTags } from "../../services/tags.ts";
 import { CategoriesPage } from "../categories/categories.page.ts";
@@ -38,12 +31,13 @@ import { TagsList } from "../tags/tags.fragment.ts";
 import {
   ColorPreview,
   Recipients,
-  MembersTable,
+  AccountsList,
+  MembersList,
   Setting,
   SettingsTitle,
   type MemberView,
 } from "./workspaces.fragment.ts";
-import { SETTINGS, WorkspacePage, seccioOf } from "./workspaces.page.ts";
+import { WorkspacePage, seccioOf } from "./workspaces.page.ts";
 import {
   colorPreviewSchema,
   recipientSchema,
@@ -89,34 +83,12 @@ workspacesRoutes.get("/", async (c) => {
       canEdit,
     });
   } else if (seccio === "comptes") {
-    const rows = await db
-      .select({
-        name: accounts.name,
-        product: accounts.product,
-        iban: accounts.iban,
-        currency: accounts.currency,
-      })
-      .from(accounts)
-      .where(eq(accounts.ledgerId, workspace.id))
-      .orderBy(asc(accounts.name));
-    children = html`<section>
-      <h2>Comptes</h2>
-      <ul>
-        ${
-          rows.length === 0
-            ? html`<li>Encara no hi ha cap compte en aquest espai.</li>`
-            : rows.map(
-                (row) =>
-                  html`<li>
-                    ${row.name || row.product}
-                    <small>${maskIban(row.iban)} · ${row.currency}</small>
-                  </li>`,
-              )
-        }
-      </ul>
-    </section>`;
+    children = AccountsList({ accounts: await workspaceAccounts(workspace.id) });
   } else if (seccio === "membres") {
-    children = MembersTable({ members: await members(workspace.id) });
+    children = MembersList({
+      members: await members(workspace.id),
+      userId: currentUser(c).id,
+    });
   }
 
   return page(
@@ -125,8 +97,7 @@ workspacesRoutes.get("/", async (c) => {
       c,
       "Configuració",
       WorkspacePage({ workspace, seccio, canConfigure, children }),
-      // The sections that keep a page of their own are still drawn with the old palette.
-      { legacy: false, lightBody: SETTINGS[seccio] === undefined },
+      { legacy: false },
     ),
   );
 });
