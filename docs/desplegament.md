@@ -108,7 +108,7 @@ Què fa cada servei:
 | `app`         | interna + externa | Servidor web. Aplica les migracions i sembra els espais i les seves categories en arrencar |
 | `worker`      | interna + externa | Feines programades; necessita sortida per parlar amb el banc i l'SMTP                      |
 | `cloudflared` | interna + externa | Túnel                                                                                      |
-| `backup`      | interna           | `pg_dump` diari a `deploy/backups/`                                                        |
+| `backup`      | interna           | `pg_dump` diari a `BACKUP_DIR`                                                             |
 
 La xarxa `interna` està marcada com a `internal: true`: la base de dades no té sortida a
 internet.

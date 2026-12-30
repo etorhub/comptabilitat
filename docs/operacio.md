@@ -86,30 +86,71 @@ un compte té una línia de crèdit, posa-hi el número negatiu que correspongui
 
 ## Còpies de seguretat
 
-El servei `backup` fa un `pg_dump` comprimit diari a `deploy/backups/` i esborra els de
-més de `BACKUP_RETENTION_DAYS` dies (30 per defecte).
+El servei `backup` fa un `pg_dump` comprimit en arrencar i després un cada dia, i esborra
+els de més de `BACKUP_RETENTION_DAYS` dies (30 per defecte). Una còpia només es desa si és
+sencera, i les antigues només s'esborren després d'una de bona. Si falla, ho torna a provar
+al cap d'una hora.
 
 **Això no és opcional.** Un cop passa la finestra que ofereix el banc (12-24 mesos), la
-base de dades és l'única còpia que queda de l'històric. Convé que `deploy/backups/` estigui
-dins d'un volum del NAS que ja tinguis replicat fora de casa.
+base de dades és l'única còpia que queda de l'històric.
 
-Comprovar que la còpia serveix (val la pena fer-ho un cop):
+Les còpies van a la carpeta que digui `BACKUP_DIR`, a les variables de l'stack. Ha de ser una
+ruta absoluta del NAS, i convé que sigui una carpeta que ja tinguis replicada fora de casa.
+Sense `BACKUP_DIR`, amb Portainer van al volum `comptabilitat_backups`, que és al mateix
+disc que la base de dades; amb `deploy/docker-compose.yml`, a `deploy/backups/`.
+
+Les ordres són per a l'stack de Portainer, on els contenidors es diuen `comptabilitat-…-1`.
+
+Mirar si es fan. El contenidor surt com a `unhealthy` quan no hi ha cap còpia de les últimes
+26 hores:
 
 ```bash
-ls -lh deploy/backups/
-gunzip -c deploy/backups/comptabilitat-XXXXXXXX-XXXXXX.sql.gz | head -20
+docker ps --filter name=comptabilitat-backup
+docker logs --tail 20 comptabilitat-backup-1
+docker exec comptabilitat-backup-1 ls -lh /backups
 ```
 
-Restaurar:
+Fer-ne una ara:
 
 ```bash
-docker compose stop app worker
-gunzip -c deploy/backups/comptabilitat-XXXXXXXX-XXXXXX.sql.gz \
-  | docker compose exec -T db psql -U comptabilitat -d comptabilitat
-docker compose start app worker
+docker exec comptabilitat-backup-1 sh /backup.sh once
 ```
+
+### Restaurar
+
+La còpia es carrega en una base de dades nova, al costat de la que hi ha. Carregar-la al
+damunt de la que ja té dades no restaura res: les taules ja hi són i cada ordre falla.
+
+Primer, sense aturar l'aplicació. Si això falla, la base de dades en ús no s'ha tocat:
+
+```bash
+docker exec comptabilitat-db-1 createdb -U comptabilitat restaurada
+docker exec comptabilitat-backup-1 gunzip -c /backups/comptabilitat-XXXXXXXX-XXXXXX.sql.gz \
+  | docker exec -i comptabilitat-db-1 psql -q -U comptabilitat -d restaurada \
+      -v ON_ERROR_STOP=1 --single-transaction
+docker exec comptabilitat-db-1 psql -U comptabilitat -d restaurada \
+  -c "select count(*), max(booking_date) from transactions;"
+```
+
+Fer només aquesta part ja comprova que la còpia serveix (val la pena fer-ho un cop). Per
+deixar-ho com estava: `docker exec comptabilitat-db-1 dropdb -U comptabilitat restaurada`.
+
+Després, el canvi. La base de dades d'abans es conserva amb el nom `abans`:
+
+```bash
+docker stop comptabilitat-app-1 comptabilitat-worker-1
+docker exec comptabilitat-db-1 psql -U comptabilitat -d postgres -v ON_ERROR_STOP=1 \
+  -c "alter database comptabilitat rename to abans" \
+  -c "alter database restaurada rename to comptabilitat"
+docker start comptabilitat-app-1 comptabilitat-worker-1
+```
+
+Per desfer-ho, repeteix el canvi amb els noms a l'inrevés.
 
 ## Actualitzar
+
+Amb Portainer, segueix [`PORTAINER.md`](PORTAINER.md#actualitzacions). Sense Portainer, des
+de `deploy/`:
 
 ```bash
 git pull

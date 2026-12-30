@@ -67,9 +67,10 @@ services:
 
   # Copia de seguretat diaria de la base de dades.
   backup:
-    image: postgres:16-alpine
+    build:
+      context: ..
+      dockerfile: deploy/backup.Dockerfile
     restart: unless-stopped
-    entrypoint: ["/bin/sh", "/backup.sh"]
     environment:
       PGHOST: db
       PGUSER: ${POSTGRES_USER:-comptabilitat}
@@ -77,8 +78,7 @@ services:
       PGDATABASE: ${POSTGRES_DB:-comptabilitat}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
     volumes:
-      - ./backups:/backups
-      - ./backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
     depends_on:
       db:
         condition: service_healthy
