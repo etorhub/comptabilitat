@@ -1,6 +1,6 @@
 # 28. Bank cards and the consent countdown
 
-Status: ready
+Status: done
 Depends: none
 Touches: src/routes/connections/, src/services/consent.ts, src/services/alerts.ts
 Screen: Administració

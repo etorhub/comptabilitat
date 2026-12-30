@@ -71,7 +71,7 @@ Si el Santander rebutja la finestra de 24 mesos, l'aplicació la va escurçant s
 ## 5. El consentiment caduca cada 90 dies
 
 És normativa PSD2 i no hi ha manera d'evitar-ho: cada 90 dies cal tornar a fer
-l'autenticació al banc. L'aplicació avisa **7, 3 i 1 dia abans** amb un avís i un correu.
+l'autenticació al banc. L'aplicació avisa **15, 7, 3 i 1 dia abans** amb un avís i un correu.
 
 Per renovar-lo: **Administració → Bancs** → **Renova el consentiment** a la connexió que toqui. Es
 conserven els comptes, l'espai que tinguessin assignat i tot l'històric importat.

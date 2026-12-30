@@ -182,14 +182,18 @@ export async function finishAuthorization(
   return updated ?? connection;
 }
 
+/** Days before the end when the alert opens, or gets worse. Smallest first. */
+const CONSENT_STEPS = [1, 3, 7, 15];
+
 /**
  * Warns about consents about to expire and marks the ones that already have.
  *
  * Under PSD2 they expire every 90 days and there is no way around it: all
- * that can be done is to warn in time, 7, 3 and 1 day before.
+ * that can be done is to warn in time. The alert opens at 15 days and gets
+ * worse, which is what mails it again, at 7, 3 and 1. A night the job did not
+ * run does not skip a step.
  */
-export async function checkConsents(): Promise<number> {
-  const today = todayLocal();
+export async function checkConsents(today = todayLocal()): Promise<number> {
   let created = 0;
 
   const connections = await db
@@ -213,10 +217,9 @@ export async function checkConsents(): Promise<number> {
       continue;
     }
 
-    // Still inside the window, but not one of the three warning days: keep
-    // the row that 7, 3 or 1 already opened. Past a week out, it has cleared.
-    if (![7, 3, 1].includes(days)) {
-      if (days > 7) await resolveAlert(expiringKey);
+    const step = CONSENT_STEPS.find((limit) => days <= limit);
+    if (step === undefined) {
+      await resolveAlert(expiringKey);
       continue;
     }
 
@@ -224,12 +227,16 @@ export async function checkConsents(): Promise<number> {
       type: "consent_expiring",
       ledgerId: null,
       dedupKey: expiringKey,
-      title: `${connection.aspspName}: el consentiment caduca en ${days} ${days === 1 ? "dia" : "dies"}`,
+      title:
+        days === 0
+          ? `${connection.aspspName}: el consentiment caduca avui`
+          : `${connection.aspspName}: el consentiment caduca en ${days} ${days === 1 ? "dia" : "dies"}`,
       body: "Cal tornar a autoritzar el banc des de Connexions abans que caduqui, o la importació s'aturarà.",
       severity: days <= 1 ? "critical" : "warning",
       situation: {
         day: connection.validUntil.toISOString().slice(0, 10),
-        amount: String(days),
+        // The step and not the day: a new day alone must not mail again.
+        amount: String(step),
       },
       payload: { connection_id: connection.id, days_left: days },
     });
