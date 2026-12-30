@@ -9,15 +9,22 @@
  * it is the only part called from a route and not from a scheduled job.
  */
 
-import { eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
-import { accounts, bankConnections, type BankConnection } from "../db/schema/index.ts";
+import {
+  accounts,
+  bankConnections,
+  type Account,
+  type BankConnection,
+} from "../db/schema/index.ts";
 import { config, ebRedirectUrl } from "../lib/config.ts";
 import { EnableBankingClient } from "../lib/enablebanking/client.ts";
-import { parseAccount } from "../lib/enablebanking/parsing.ts";
+import { parseAccount, type AccountAnalyzed } from "../lib/enablebanking/parsing.ts";
 import { daysBetween, todayLocal } from "../lib/time.ts";
 import { createAlert, resolveAlert } from "./alerts.ts";
+import { openConnections } from "./connections.ts";
+import { NotFoundError } from "../lib/http.ts";
 
 // --- Authorization -----------------------------------------------------------
 
@@ -49,11 +56,9 @@ export async function beginAuthorization(options: {
   let connection: BankConnection | undefined;
 
   if (options.connectionId != null) {
-    [connection] = await db
-      .select()
-      .from(bankConnections)
-      .where(eq(bankConnections.id, options.connectionId))
-      .limit(1);
+    connection = (await openConnections()).find((row) => row.id === options.connectionId);
+    // A deleted one does not come back by renewing it, nor as a new one.
+    if (!connection) throw new NotFoundError("Aquesta connexió no existeix");
   }
 
   if (connection) {
@@ -99,10 +104,47 @@ export async function beginAuthorization(options: {
 }
 
 /**
+ * The stored account this one is, if it is here already.
+ *
+ * The bank's uid only lasts as long as its session, so a renewed consent, or
+ * a bank deleted and connected again, can bring the same account under
+ * another one. Then the IBAN and the currency say it. Two candidates, a card
+ * and its account, say nothing, and an account another open connection feeds
+ * is not taken from it.
+ */
+async function storedAccount(
+  data: AccountAnalyzed,
+  connectionId: number,
+  taken: Set<number>,
+): Promise<Account | undefined> {
+  const [byUid] = await db
+    .select()
+    .from(accounts)
+    .where(eq(accounts.ebAccountUid, data.ebAccountUid))
+    .limit(1);
+  if (byUid || !data.iban) return byUid;
+
+  const rows = await db
+    .select()
+    .from(accounts)
+    .where(
+      and(
+        eq(accounts.iban, data.iban),
+        eq(accounts.currency, data.currency),
+        eq(accounts.cashAccountType, data.cashAccountType),
+        or(eq(accounts.connectionId, connectionId), eq(accounts.isActive, false)),
+      ),
+    );
+  const candidates = rows.filter((row) => !taken.has(row.id));
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+/**
  * Closes the authorization with the code the bank returns.
  *
- * The accounts are inserted or updated by `eb_account_uid`, so renewing the
- * consent **keeps the assigned workspace and the history**.
+ * An account that is already here is updated, not inserted, so renewing the
+ * consent, or connecting a deleted bank again, **keeps the assigned workspace
+ * and the history**.
  */
 export async function finishAuthorization(
   code: string,
@@ -134,22 +176,21 @@ export async function finishAuthorization(
     .where(eq(bankConnections.id, connection.id))
     .returning();
 
+  const taken = new Set<number>();
   for (const raw of session.accounts ?? []) {
     const data = parseAccount(raw);
     if (!data.ebAccountUid) continue;
 
-    const [ja] = await db
-      .select()
-      .from(accounts)
-      .where(eq(accounts.ebAccountUid, data.ebAccountUid))
-      .limit(1);
+    const ja = await storedAccount(data, connection.id, taken);
 
     if (ja) {
+      taken.add(ja.id);
       // `ledgerId` is not touched: the assigned workspace is kept.
       await db
         .update(accounts)
         .set({
           connectionId: connection.id,
+          ebAccountUid: data.ebAccountUid,
           name: data.name || ja.name,
           product: data.product,
           iban: data.iban || ja.iban,

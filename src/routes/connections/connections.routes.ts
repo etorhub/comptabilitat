@@ -19,7 +19,7 @@
  */
 
 import { desc, eq } from "drizzle-orm";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 
 import { Layout } from "../../components/layout.ts";
 import { sidebarEspais } from "../../components/workspace-page.ts";
@@ -49,26 +49,36 @@ import { daysBetween, todayLocal } from "../../lib/time.ts";
 import { currentUser } from "../../middleware/session.ts";
 import { moveAccountToWorkspace, type TransactionSummary } from "../../services/accounts.ts";
 import { lastBalance } from "../../services/balances.ts";
+import {
+  connectionsToDelete,
+  deleteConnections,
+  openConnections,
+} from "../../services/connections.ts";
 import { finishAuthorization, beginAuthorization } from "../../services/consent.ts";
 import { startJob } from "../../services/job-runs.ts";
 import { alreadySyncing, openImport, runTheImport } from "../../services/sync.ts";
-import { SyncState, AccountRow, List, type ConnectionView } from "./connections.fragment.ts";
+import {
+  SyncState,
+  AccountRow,
+  DeleteConfirm,
+  DeleteSlot,
+  List,
+  type ConnectionView,
+} from "./connections.fragment.ts";
 import { ConnectionsPage } from "./connections.page.ts";
 import { attemptFromQuery, ATTEMPT_PARAM } from "../../lib/polling.ts";
 import {
   assignSchema,
   authorizeSchema,
   callbackSchema,
+  deleteSchema,
   syncSchema,
 } from "./connections.schema.ts";
 
 export const connectionsRoutes = new Hono();
 
 async function listConnections(): Promise<ConnectionView[]> {
-  const connections = await db
-    .select()
-    .from(bankConnections)
-    .orderBy(desc(bankConnections.createdAt));
+  const connections = await openConnections();
 
   const today = todayLocal();
   const result: ConnectionView[] = [];
@@ -257,6 +267,47 @@ connectionsRoutes.get("/:id/fragment/sync", async (c) => {
   // holds it, not the client. See `lib/polling.ts`.
   const attempt = attemptFromQuery(c.req.query(ATTEMPT_PARAM));
   return fragment(c, SyncState({ connectionId: id, run: await lastRun(id), attempt }));
+});
+
+// --- Deleting ---------------------------------------------------------------
+
+function idsToDelete(values: unknown): number[] {
+  const parsed = deleteSchema.safeParse(values);
+  if (!parsed.success) throw new NotFoundError("Aquesta connexió no existeix");
+  return parsed.data.id;
+}
+
+/** `targeta` names the card the question opens in; without it, above the list. */
+const cardFromQuery = (c: Context): number | null =>
+  c.req.query("targeta") === undefined
+    ? null
+    : idFromRoute(c.req.query("targeta"), "Aquesta connexió no existeix");
+
+/** The question before deleting. With nothing chosen, the empty slot back. */
+connectionsRoutes.get("/fragment/esborra", async (c) => {
+  const card = cardFromQuery(c);
+  const ids = idsToDelete({ id: c.req.queries("id") });
+  if (ids.length === 0) return fragment(c, DeleteSlot({ card }));
+  return fragment(c, DeleteConfirm({ card, targets: await connectionsToDelete(ids) }));
+});
+
+connectionsRoutes.post("/esborra", async (c) => {
+  const ids = idsToDelete(await c.req.parseBody({ all: true }));
+  if (ids.length === 0) return toastOnly(c, "Tria quina connexió vols esborrar", 422);
+
+  const deleted = await deleteConnections(ids);
+  const [connections, workspaces] = await Promise.all([listConnections(), activeWorkspaces()]);
+  const what =
+    deleted.length === 1
+      ? `Connexió amb ${deleted[0]?.aspspName} esborrada`
+      : `${deleted.length} connexions esborrades`;
+  const kept = deleted.some((connection) => connection.movements > 0)
+    ? ". Els moviments es conserven"
+    : "";
+  return fragment(
+    c,
+    await withOob(List({ connections, workspaces }), toast(`${what}${kept}`, "success")),
+  );
 });
 
 // --- Accounts --------------------------------------------------------------

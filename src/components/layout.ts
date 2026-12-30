@@ -320,7 +320,7 @@ function Sidebar({
                 : ""
             }
             <div class="nav-label">Administració</div>
-            <p class="t-caption">Afecta tota la instal·lació, no un espai.</p>
+            <p class="t-caption nav-nota">Afecta tota la instal·lació, no un espai.</p>
             ${adminLinks.map((item) => NavLink(item, item.href === active))}
           </div>`
         : html`${code ? EspaiTools(workspaces, workspace) : ""}

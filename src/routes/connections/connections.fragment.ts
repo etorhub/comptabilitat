@@ -9,6 +9,7 @@ import { isSyncFinished } from "../../db/schema/index.ts";
 import { Amount, EmptyState, Icon, StatusPill, type IconName } from "../../components/ui.ts";
 import { config } from "../../lib/config.ts";
 import type { Html } from "../../lib/html.ts";
+import type { ConnectionToDelete } from "../../services/connections.ts";
 import { syncedAt, untilDay } from "../../lib/format.ts";
 import { oobAttributes } from "../../lib/oob.ts";
 import { poll, pollExhausted } from "../../lib/polling.ts";
@@ -56,29 +57,162 @@ export interface ListProps {
 }
 
 export function List({ connections, workspaces, oob = false }: ListProps): Html {
+  const several = connections.length > 1;
   return html`<div ${oobAttributes("llista-connexions", oob)} class="bancs">
+    ${several ? SelectionBar() : ""} ${DeleteSlot({ card: null })}
     ${
       connections.length === 0
         ? html`<section class="card card-pad">
             ${EmptyState({ title: "Encara no hi ha cap banc connectat." })}
           </section>`
-        : connections.map((connection) => Card({ connection, workspaces }))
+        : connections.map((connection) => Card({ connection, workspaces, selectable: several }))
     }
   </div>` as Html;
+}
+
+/**
+ * What to do with the marked cards. The checkboxes live in the cards, which
+ * have forms of their own, so they join this one through `form`. It shows
+ * itself when one is marked, in CSS.
+ */
+function SelectionBar(): Html {
+  return html`<form
+    id="bancs-seleccio"
+    class="bulkbar bancs-barra"
+    aria-label="Connexions seleccionades"
+    hx-get="/connexions/fragment/esborra"
+    hx-target="#esborra-bancs"
+    hx-swap="outerHTML show:window:top"
+  >
+    <span>Connexions marcades</span>
+    <button type="submit" class="btn btn-danger btn-sm">
+      ${Icon("trash", "sm")}Esborra les marcades
+    </button>
+    <button type="reset" class="btn btn-ghost btn-sm">Desmarca-les</button>
+  </form>` as Html;
+}
+
+const slotId = (card: number | null) => (card === null ? "esborra-bancs" : `esborra-${card}`);
+
+/** Where the question opens: inside one card, or above the list for several. */
+export function DeleteSlot({ card }: { card: number | null }): Html {
+  return html`<div id="${slotId(card)}" hidden></div>` as Html;
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const movementsText = (n: number) =>
+  n === 0 ? "cap moviment" : count(n, "moviment importat", "moviments importats");
+
+/** The question before deleting: what goes, and above all what stays. */
+export function DeleteConfirm({
+  card,
+  targets,
+}: {
+  card: number | null;
+  targets: ConnectionToDelete[];
+}): Html {
+  const id = slotId(card);
+  const only = targets.length === 1 ? targets[0] : undefined;
+  const withAccounts = targets.some((target) => target.accounts > 0);
+  const query = card === null ? "" : `?targeta=${card}`;
+
+  return html`<form
+    id="${id}"
+    class="banc-esborra${card === null ? " card" : ""}"
+    aria-labelledby="${id}-titol"
+    hx-post="/connexions/esborra"
+    hx-target="#llista-connexions"
+    hx-swap="outerHTML"
+    hx-disabled-elt="find button[type=submit]"
+  >
+    <h3 class="t-h3" id="${id}-titol">
+      ${only ? `Esborrar la connexió amb ${only.aspspName}?` : `Esborrar ${targets.length} connexions?`}
+    </h3>
+    <ul class="banc-esborra-llista">
+      ${targets.map(
+        (target) =>
+          html`<li>
+            <input type="hidden" name="id" value="${target.id}" />
+            <b>${target.aspspName}</b>:
+            ${
+              target.accounts === 0
+                ? "sense cap compte"
+                : `${count(target.accounts, "compte", "comptes")}, ${movementsText(target.movements)}`
+            }
+          </li>`,
+      )}
+    </ul>
+    ${
+      withAccounts
+        ? html`<ul class="banc-esborra-efectes">
+            <li>
+              ${Icon("check", "sm")}<span
+                ><b>Els moviments es conserven</b> al seu espai, amb les categories, les
+                etiquetes i les notes.</span
+              >
+            </li>
+            <li>
+              ${Icon("alert", "sm")}<span
+                >No s'hi importarà res més. El saldo d'aquests comptes deixa de sumar al total de
+                l'espai, i els seus rebuts surten de la previsió.</span
+              >
+            </li>
+            <li>
+              ${Icon("refresh", "sm")}<span
+                >Si tornes a connectar el banc, els comptes recuperen l'espai i l'històric.</span
+              >
+            </li>
+          </ul>`
+        : html`<p class="t-small t-2">No s'hi ha importat res, així que no es perd res.</p>`
+    }
+    <div class="toolbar">
+      <button type="submit" class="btn btn-danger btn-sm">
+        ${only ? "Esborra la connexió" : `Esborra ${targets.length} connexions`}
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        autofocus
+        hx-disabled-elt="this"
+        hx-get="/connexions/fragment/esborra${query}"
+        hx-params="none"
+        hx-target="#${id}"
+        hx-swap="outerHTML"
+      >
+        Cancel·la
+      </button>
+    </div>
+  </form>` as Html;
 }
 
 export function Card({
   connection,
   workspaces,
+  selectable = false,
 }: {
   connection: ConnectionView;
   workspaces: Ledger[];
+  selectable?: boolean;
 }): Html {
   const state = STATES[connection.status];
   const base = `/connexions/${connection.id}`;
+  const pending = connection.status === "pending";
 
   return html`<section id="connexio-${connection.id}" class="card admin-taula">
     <div class="banc-cap">
+      ${
+        selectable
+          ? html`<label class="banc-marca"
+              ><input
+                type="checkbox"
+                name="id"
+                value="${connection.id}"
+                form="bancs-seleccio"
+                autocomplete="off"
+                aria-label="Marca ${connection.aspspName}"
+            /></label>`
+          : ""
+      }
       <span class="av av-lg" aria-hidden="true"
         >${connection.aspspName.slice(0, 1).toLocaleUpperCase("ca")}</span
       >
@@ -96,8 +230,11 @@ export function Card({
         </div>
         ${Consent(connection)}
       </div>
-      <div class="toolbar">
-        <form
+      <div class="toolbar banc-accions">
+        ${
+          pending
+            ? ""
+            : html`<form
           hx-post="${base}/sincronitza"
           hx-target="#sync-${connection.id}"
           hx-swap="outerHTML"
@@ -111,13 +248,27 @@ export function Card({
           >
             ${Icon("refresh", "sm")}Sincronitza
           </button>
-        </form>
+        </form>`
+        }
         <form hx-post="/connexions/autoritza" hx-swap="none" hx-disabled-elt="find button">
           <input type="hidden" name="connection_id" value="${connection.id}" />
-          <button type="submit" class="btn btn-ghost btn-sm">Renova el consentiment</button>
+          <button type="submit" class="btn btn-ghost btn-sm">
+            ${pending ? "Continua l'autorització" : "Renova el consentiment"}
+          </button>
         </form>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm banc-treu"
+          aria-label="Esborra la connexió amb ${connection.aspspName}"
+          hx-get="/connexions/fragment/esborra?targeta=${connection.id}&id=${connection.id}"
+          hx-target="#esborra-${connection.id}"
+          hx-swap="outerHTML"
+        >
+          ${Icon("trash", "sm")}Esborra
+        </button>
       </div>
     </div>
+    ${DeleteSlot({ card: connection.id })}
     ${
       connection.lastError
         ? html`<p class="banc-error" role="alert">${connection.lastError}</p>`
@@ -164,7 +315,6 @@ export function AccountsTable({
       <thead>
         <tr>
           <th scope="col">Compte</th>
-          <th scope="col">IBAN</th>
           <th scope="col" class="r">Saldo</th>
           <th scope="col">Espai</th>
         </tr>
@@ -186,8 +336,10 @@ export function AccountRow({
   // Moving an account is the longest request in the application, hundreds of
   // reclassified movements, so the select stays disabled while it lasts.
   return html`<tr id="compte-${account.id}">
-    <td><span class="m-name">${account.name}</span></td>
-    <td class="num t-2">${account.ibanMasked}</td>
+    <td class="banc-compte">
+      <span class="m-name">${account.name}</span>
+      <span class="m-meta num">${account.ibanMasked}</span>
+    </td>
     <td class="r">
       ${
         account.balance === null

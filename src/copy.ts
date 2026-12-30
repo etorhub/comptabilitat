@@ -32,6 +32,8 @@ export const copy = {
   desa: "Desa",
   senseCategoria: "Sense categoria",
   /** Both rules of the administration pages. */
+  bancsSub:
+    "Els bancs de tota la instal·lació. Cada compte va a un espai, i només el veu qui hi té accés.",
   administracioSub:
     "Afecta tota la instal·lació. Ser administrador no dona accés a cap espai: l'accés es concedeix espai per espai.",
 } as const;

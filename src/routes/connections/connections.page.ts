@@ -24,7 +24,7 @@ export function ConnectionsPage({
   return html`
     ${PageHead({
       title: copy.bancaries,
-      sub: copy.administracioSub,
+      sub: copy.bancsSub,
       actions: ConnectForm(),
     })}
     ${callbackResult ? CallbackResult(callbackResult) : ""}

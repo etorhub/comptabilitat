@@ -79,6 +79,21 @@ conserven els comptes, l'espai que tinguessin assignat i tot l'històric importa
 Si el consentiment caduca abans d'hora, la sincronització ho detecta (`EXPIRED_SESSION`),
 marca la connexió com a caducada i genera un avís urgent, en lloc de fallar en silenci.
 
+### Esborrar una connexió
+
+**Administració → Bancs** → **Esborra**, a la targeta del banc. Per esborrar-ne unes quantes,
+marca-les i prem **Esborra les marcades**. La pregunta diu quants comptes i moviments hi ha.
+
+- Els moviments importats **es conserven** al seu espai, amb categories, etiquetes i notes.
+- No s'hi importa res més, i l'aplicació demana al banc que tanqui el consentiment.
+- El saldo d'aquells comptes deixa de sumar al total de l'espai, i els seus rebuts surten de
+  la previsió i no generen avisos.
+- No hi ha cap botó per desfer-ho, però si tornes a connectar el banc els comptes es
+  reconeixen (per l'identificador o per l'IBAN) i recuperen l'espai i l'històric.
+
+Una autorització que es va quedar a mitges, sense cap compte, s'esborra del tot. Mentre una
+importació està en marxa, la connexió no es pot esborrar.
+
 ## 6. Límits de crides
 
 Sota PSD2 el Santander limita les consultes **sense l'usuari present** (habitualment 4 al

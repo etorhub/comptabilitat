@@ -3908,6 +3908,273 @@ dialog.menu-categoria::backdrop {
   }
 }
 
+/* What each role can do, before the table that hands them out. */
+.admin-rols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 24px;
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.admin-rols dt {
+  font: 600 13px/18px var(--font-ui);
+}
+
+.admin-rols dd {
+  margin: 0;
+  font: 400 13px/18px var(--font-ui);
+  color: var(--ink-2);
+}
+
+.admin-estat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.admin-acces .is-inactiu :is(.av, .m-name, .m-meta) {
+  opacity: 0.6;
+}
+
+.admin-cel-espai {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .admin-acces.is-molts .tbl-wrap {
+    overflow-x: auto;
+  }
+}
+
+/* Too narrow for a column per espai: each person is a block, with the name of
+   the espai beside its select, and nothing scrolls sideways. */
+@media (max-width: 1099.98px) {
+  .admin-acces .tbl-wrap,
+  .admin-acces .tbl-wrap:has(.accions-fila[open]) {
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .admin-acces .tbl,
+  .admin-acces .tbl tbody {
+    display: block;
+  }
+
+  .admin-acces .tbl thead {
+    display: none;
+  }
+
+  .admin-acces .tbl tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px 16px;
+    position: relative;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .admin-acces .tbl tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .admin-acces .tbl tbody td,
+  .admin-acces .tbl tbody td:is(:first-child, :last-child) {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .admin-acces .tbl tbody tr:hover td {
+    background: none;
+  }
+
+  .admin-acces .tbl tbody td:is(.admin-persona, [colspan]) {
+    grid-column: 1 / -1;
+  }
+
+  .admin-acces .tbl tbody td.admin-persona:first-child {
+    padding-right: 52px;
+  }
+
+  .admin-acces .admin-accions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+  }
+
+  .admin-acces .tbl .admin-cel {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .admin-acces .admin-cel-espai {
+    display: inline-flex;
+    font: 500 13px/18px var(--font-ui);
+    color: var(--ink-2);
+  }
+
+  .admin-acces td .select {
+    width: 100%;
+    height: 44px;
+  }
+
+  .admin-acces .admin-accions .btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.banc-marca {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -12px;
+  cursor: pointer;
+}
+
+.bancs-barra {
+  display: none;
+  position: sticky;
+  top: 12px;
+  z-index: 5;
+}
+
+.bancs:has(.banc-marca input:checked) > .bancs-barra {
+  display: flex;
+}
+
+.bancs-barra > span {
+  flex: 1;
+}
+
+.banc-treu {
+  color: var(--neg);
+}
+
+.banc-compte .m-name,
+.banc-compte .m-meta {
+  display: block;
+}
+
+.banc-esborra {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--neg-soft);
+}
+
+.banc-esborra:not(.card) {
+  border-bottom: 1px solid var(--line);
+}
+
+.banc-esborra ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 400 14px/20px var(--font-ui);
+}
+
+.banc-esborra-efectes li {
+  display: flex;
+  gap: 8px;
+  max-width: 68ch;
+}
+
+.banc-esborra-efectes .ic {
+  flex: none;
+  margin-top: 2px;
+}
+
+.banc-esborra .btn {
+  background: var(--surface);
+}
+
+@media (max-width: 40rem) {
+  .admin-acces .tbl .admin-cel {
+    flex-direction: row;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .admin-acces .tbl .admin-cel .select {
+    width: 170px;
+  }
+
+  .bancs .banc-dades {
+    flex-basis: 0;
+  }
+
+  .banc-accions {
+    flex: 1 1 100%;
+  }
+
+  .banc-accions > * {
+    flex: 1 1 auto;
+  }
+
+  .banc-accions form > .btn {
+    width: 100%;
+  }
+
+  .bancs :is(.banc-accions, .banc-esborra, .bancs-barra) .btn {
+    min-height: 44px;
+  }
+
+  /* The account and its balance on one line, and its espai under them. */
+  .bancs .tbl,
+  .bancs .tbl tbody {
+    display: block;
+  }
+
+  .bancs .tbl thead {
+    display: none;
+  }
+
+  .bancs .tbl tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+    align-items: center;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .bancs .tbl tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .bancs .tbl tbody td:nth-child(n) {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .bancs .tbl tbody tr:hover td {
+    background: none;
+  }
+
+  .bancs .tbl tbody td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .bancs .admin-taula td .select {
+    width: 100%;
+    height: 44px;
+  }
+}
+
 .bancs {
   display: flex;
   flex-direction: column;
@@ -4153,4 +4420,10 @@ dialog.menu-categoria::backdrop {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
+}
+
+/* Lines up with the label over it, not with the edge of the sidebar. */
+.nav-nota {
+  margin: 0;
+  padding: 0 10px 6px;
 }

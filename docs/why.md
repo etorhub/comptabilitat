@@ -279,3 +279,18 @@ account. Only a person rewrites it: by changing a transaction by hand, or by
 deleting a category and choosing where its transactions go. Until they choose,
 deleting it is a 409.
 New transactions, with no category, are the only ones that get a suggestion.
+
+## Why deleting a bank does not delete its row
+
+Accounts hang from the connection and movements from the account, and every one
+of those foreign keys cascades. A `DELETE` on the connection would take years
+of categorized history with it. So a connection with accounts is closed:
+`revoked`, no session, accounts inactive. It leaves the list, and nothing
+imported moves. Only an authorization that never got an account is removed.
+
+Closed is read from what was already there, `revoked` with no active account,
+so it needed no migration, and going back to an older version still works.
+
+An inactive account's balance no longer counts, so a bill that was paid from it
+cannot count either: subtracting it from what is left would announce an
+overdraft that is not coming. Those series are neither forecast nor awaited.

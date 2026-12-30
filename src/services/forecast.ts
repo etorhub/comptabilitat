@@ -22,6 +22,7 @@ import {
   impliedOpening,
   type BalancePoint,
 } from "./balances.ts";
+import { seriesOfClosedAccounts } from "./connections.ts";
 import { variableSpendRate } from "./reports.ts";
 
 /**
@@ -124,7 +125,10 @@ export async function eventsExpected(
       ),
     );
 
+  const closed = await seriesOfClosedAccounts(ledgerId);
+
   for (const series of activeSeries) {
+    if (closed.has(series.id)) continue;
     const interval = Math.max(series.intervalDays, 1);
     let occurrence = series.nextExpectedDate ?? addDays(series.lastSeenDate, interval);
 
