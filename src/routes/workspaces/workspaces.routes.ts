@@ -6,7 +6,7 @@
  * rest of the installation admins with access can see it.
  */
 
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { html } from "hono/html";
 
@@ -36,13 +36,18 @@ import { CategoriesPage } from "../categories/categories.page.ts";
 import { TagsPage } from "../tags/tags.page.ts";
 import {
   ColorPreview,
+  Recipients,
   MembersTable,
   Setting,
   SettingsTitle,
   type MemberView,
 } from "./workspaces.fragment.ts";
 import { SETTINGS, WorkspacePage, seccioOf } from "./workspaces.page.ts";
-import { colorPreviewSchema, workspaceUpdateSchema } from "./workspaces.schema.ts";
+import {
+  colorPreviewSchema,
+  recipientSchema,
+  workspaceUpdateSchema,
+} from "./workspaces.schema.ts";
 
 export const workspacesRoutes = new Hono();
 
@@ -161,7 +166,6 @@ workspacesRoutes.post("/", requireWorkspaceAdmin, async (c) => {
       color: data.color,
       colorUi: data.color === undefined ? undefined : espaiUi(data.color),
       overdraftThreshold: data.overdraft_threshold,
-      alertRecipients: data.alert_recipients,
     })
     .where(eq(ledgers.id, workspace.id))
     .returning();
@@ -182,6 +186,71 @@ workspacesRoutes.post("/", requireWorkspaceAdmin, async (c) => {
       Setting({ name, workspace: updated }),
       ...shell,
       toast("S'ha desat.", "success"),
+    ),
+  );
+});
+
+workspacesRoutes.post("/destinataris", requireWorkspaceAdmin, async (c) => {
+  const workspace = currentWorkspace(c);
+  const body = await c.req.parseBody();
+  const typed = typeof body.correu === "string" ? body.correu : "";
+  // Leaving the field empty is not an attempt to add somebody.
+  if (typed.trim() === "") return fragment(c, Recipients({ workspace }));
+
+  const parsed = recipientSchema.safeParse(body);
+  if (!parsed.success) {
+    return fragment(
+      c,
+      await withOob(
+        Recipients({ workspace, typed, errors: zodErrors(parsed.error) }),
+        toast("No s'ha afegit. Revisa l'adreça."),
+      ),
+      422,
+    );
+  }
+
+  const address = parsed.data.correu;
+  // In one statement, so two people adding at once do not lose an address.
+  const [updated] = await db
+    .update(ledgers)
+    .set({ alertRecipients: sql`array_append(${ledgers.alertRecipients}, ${address})` })
+    .where(
+      and(
+        eq(ledgers.id, workspace.id),
+        sql`not exists (
+          select 1 from unnest(${ledgers.alertRecipients}) as r(address)
+          where lower(r.address) = lower(${address})
+        )`,
+      ),
+    )
+    .returning();
+
+  return fragment(
+    c,
+    await withOob(
+      Recipients({ workspace: updated ?? workspace }),
+      updated
+        ? toast(`S'ha afegit ${address}.`, "success")
+        : toast(`${address} ja hi era.`, "info"),
+    ),
+  );
+});
+
+workspacesRoutes.post("/destinataris/treu", requireWorkspaceAdmin, async (c) => {
+  const workspace = currentWorkspace(c);
+  const { adreca } = await c.req.parseBody();
+  const address = typeof adreca === "string" ? adreca : "";
+  const [updated] = await db
+    .update(ledgers)
+    .set({ alertRecipients: sql`array_remove(${ledgers.alertRecipients}, ${address})` })
+    .where(eq(ledgers.id, workspace.id))
+    .returning();
+
+  return fragment(
+    c,
+    await withOob(
+      Recipients({ workspace: updated ?? workspace }),
+      toast(`S'ha tret ${address}.`, "success"),
     ),
   );
 });

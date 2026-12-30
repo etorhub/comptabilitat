@@ -7,7 +7,7 @@ import { html } from "hono/html";
 import { Icon, PageHead, Tabs } from "../../components/ui.ts";
 import type { Ledger } from "../../db/schema/index.ts";
 import type { Html } from "../../lib/html.ts";
-import { Setting, SettingsTitle, type SettingName } from "./workspaces.fragment.ts";
+import { Recipients, Setting, SettingsTitle, type SettingName } from "./workspaces.fragment.ts";
 
 export const SECCIONS = [
   "general",
@@ -32,7 +32,7 @@ const SECCIO_LABEL: Record<Seccio, string> = {
 /** The sections made of settings that save on their own. */
 export const SETTINGS: Partial<Record<Seccio, SettingName[]>> = {
   general: ["name", "color", "description"],
-  avisos: ["overdraft_threshold", "alert_recipients"],
+  avisos: ["overdraft_threshold"],
 };
 
 export function seccioOf(value: string | undefined): Seccio {
@@ -77,7 +77,8 @@ export function WorkspacePage(props: WorkspacePageProps): Html {
             <h2 class="t-h2">${SECCIO_LABEL[seccio]}</h2>
             ${
               canConfigure
-                ? settings.map((name) => Setting({ name, workspace }))
+                ? html`${settings.map((name) => Setting({ name, workspace }))}
+                  ${seccio === "avisos" ? Recipients({ workspace }) : ""}`
                 : html`<p class="t-muted">
                     Cal ser administrador d'aquest espai per canviar-ne la configuració.
                   </p>`

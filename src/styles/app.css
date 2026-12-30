@@ -3324,6 +3324,36 @@ dialog.menu-categoria::backdrop {
   }
 }
 
+.camp-llindar {
+  width: 160px;
+}
+
+.field.is-invalid :is(.input-affix, .chipbox) {
+  border-color: var(--neg);
+}
+
+.pill-treu {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pill-treu:hover {
+  background: var(--line-2);
+}
+
+.chipbox .pill {
+  max-width: 100%;
+}
+
 .es-desa-sol,
 .color-propi {
   display: inline-flex;

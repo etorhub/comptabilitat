@@ -75,7 +75,6 @@ describe("saving one setting", () => {
       [{ description: "" }, { description: "" }],
       [{ color: "#0E9384" }, { color: "#0E9384", colorUi: espaiUi("#0E9384") }],
       [{ overdraft_threshold: "-120,5" }, { overdraftThreshold: "-120.50" }],
-      [{ alert_recipients: "" }, { alertRecipients: [] }],
     ] as const;
 
     for (const [sent, changed] of cases) {
@@ -111,6 +110,52 @@ describe("saving one setting", () => {
   test("a request with no setting in it, or from whoever cannot configure, changes nothing", async () => {
     expect((await save({ code: "altre" })).status).toBe(422);
     expect((await save({ name: "Casa" }, viewer)).status).toBe(403);
+    expect(await stored()).toMatchObject(STORED);
+  });
+});
+
+describe("who gets the alerts", () => {
+  const add = (correu: string, session = admin) =>
+    requestAs(session, `${URL}/destinataris`, {
+      method: "POST",
+      body: new URLSearchParams({ correu }),
+    });
+  const remove = (adreca: string, session = admin) =>
+    requestAs(session, `${URL}/destinataris/treu`, {
+      method: "POST",
+      body: new URLSearchParams({ adreca }),
+    });
+
+  test("an address is added once, and removed on its own", async () => {
+    expect((await add(" parella@exemple.cat ")).status).toBe(200);
+    await add("PARELLA@exemple.cat");
+    expect((await stored())?.alertRecipients).toEqual([
+      "avisos@exemple.cat",
+      "parella@exemple.cat",
+    ]);
+
+    await remove("avisos@exemple.cat");
+    expect((await stored())?.alertRecipients).toEqual(["parella@exemple.cat"]);
+  });
+
+  test("what is not an address stays in the field, with the error", async () => {
+    const res = await add("no-es-un-correu");
+    expect(res.status).toBe(422);
+    const html = await res.text();
+    expect(html).toContain('value="no-es-un-correu"');
+    expect(html).toContain("no és una adreça");
+    expect(await stored()).toMatchObject(STORED);
+  });
+
+  test("with nobody, it says who gets them instead", async () => {
+    const html = await (await remove("avisos@exemple.cat")).text();
+    expect(html).toContain("els avisos van als destinataris generals");
+    expect((await stored())?.alertRecipients).toEqual([]);
+  });
+
+  test("a viewer changes nothing", async () => {
+    expect((await add("altre@exemple.cat", viewer)).status).toBe(403);
+    expect((await remove("avisos@exemple.cat", viewer)).status).toBe(403);
     expect(await stored()).toMatchObject(STORED);
   });
 });
