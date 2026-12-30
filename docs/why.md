@@ -136,7 +136,7 @@ no live region left for anyone.
 ### The header balance is not an out-of-band target
 
 It was in an earlier version of this document. Synchronizing is done from
-`/connexions`, an administration page with no particular workspace; the balance
+`/administracio/bancs`, an administration page with no particular workspace; the balance
 lives in a workspace's dashboard (`/e/:codi`). They are two pages that **never
 coexist in the DOM** with this kind of navigation — no web socket, no SSE — and
 there is no mutation in the dashboard itself that has to refresh it without a

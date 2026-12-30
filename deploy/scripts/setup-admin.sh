@@ -37,5 +37,5 @@ if [[ "${GENERATED:-false}" == true ]]; then
   echo "Contrasenya generada: ${PASSWORD}"
 fi
 echo "1. Entra a \${PUBLIC_BASE_URL:-la URL publica} amb ${EMAIL}"
-echo "2. Ves a Connexions → Connecta un banc"
+echo "2. Ves a Administració → Bancs → Connecta un banc"
 echo "3. Assigna cada compte al seu espai i prem Sincronitza"

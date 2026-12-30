@@ -90,8 +90,9 @@ A Portainer → **Stacks** → **Add stack**:
 
 - **Build method**: _Repository_
 - **Repository URL**: el d'aquest projecte
-- **Compose path**: `deploy/docker-compose.yml`
-- Carrega les variables des de `deploy/.env`
+- **Compose path**: `docker-compose.yml`
+- Carrega les variables des de `deploy/.env` i afegeix-hi `EB_PRIVATE_KEY_B64`
+  (vegeu [`PORTAINER.md`](PORTAINER.md))
 
 O per línia d'ordres:
 
@@ -124,7 +125,7 @@ docker compose exec app bun run cli crea-usuari \
 ```
 
 La contrasenya ha de tenir un mínim de 10 caràcters. Per a la resta de la família, des de
-**Usuaris** o bé:
+**Administració → Accés** o bé:
 
 ```bash
 docker compose exec app bun run cli crea-usuari \
@@ -152,7 +153,7 @@ curl -s https://comptes.el-teu-domini/salut
 docker compose logs worker | head -20  # les feines programades i els seus horaris
 ```
 
-Després, al navegador: entra, ves a **Connexions** i segueix
+Després, al navegador: entra, ves a **Administració → Bancs** i segueix
 [la posada en marxa d'Enable Banking](enable-banking.md). En connectar el banc hauràs
 d'assignar cada compte al seu espai.
 

@@ -55,7 +55,7 @@ com a secret de només lectura. Aquest directori està ignorat pel git.
 
 ## 4. Connectar el banc
 
-1. Entra a l'aplicació com a administrador i ves a **Connexions**.
+1. Entra a l'aplicació com a administrador i ves a **Administració → Bancs**.
 2. **Connecta un banc** → et porta al Santander, hi fas l'autenticació forta (SCA) i
    tries quins comptes comparteixes.
 3. En tornar, els comptes apareixen **sense espai assignat**. Assigna cada compte al seu
@@ -70,7 +70,7 @@ Si el Santander rebutja la finestra de 24 mesos, l'aplicació la va escurçant s
 És normativa PSD2 i no hi ha manera d'evitar-ho: cada 90 dies cal tornar a fer
 l'autenticació al banc. L'aplicació avisa **7, 3 i 1 dia abans** amb un avís i un correu.
 
-Per renovar-lo: **Connexions** → **Renova el consentiment** a la connexió que toqui. Es
+Per renovar-lo: **Administració → Bancs** → **Renova el consentiment** a la connexió que toqui. Es
 conserven els comptes, l'espai que tinguessin assignat i tot l'històric importat.
 
 Si el consentiment caduca abans d'hora, la sincronització ho detecta (`EXPIRED_SESSION`),

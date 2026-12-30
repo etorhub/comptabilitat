@@ -67,7 +67,7 @@ MERCADONA, BARCELONA` i companyia), repartides pels tres espais:
 
 - **El selector d'espai** a dalt de tot de la barra lateral: tot el que hi ha a sota és
   d'un sol espai, mai barrejat.
-- **Panell**: saldo, ingressos i despeses del mes, evolució i repartiment per categoria.
+- **Inici**: saldo, ingressos i despeses del mes, evolució i repartiment per categoria.
 - **Moviments**: uns 300 apunts per espai amb filtres, edició de categoria i exportació a
   CSV i Excel. El comptador de revisió no és zero: queden uns quants moviments d'un comerç
   que encara no s'ha confirmat. També n'hi ha de pendents de liquidar al banc.
@@ -130,7 +130,7 @@ export EB_PRIVATE_KEY="$(cat /on/tinguis/la/clau.pem)"
 make up
 ```
 
-Després, a **Connexions** → **Connecta un banc**. Amb el sandbox pots recórrer
+Després, a **Administració → Bancs** → **Connecta un banc**. Amb el sandbox pots recórrer
 l'autorització, el retorn i la importació sense tocar dades reals.
 
 > Nota: `demo` i les dades reals no es barregen bé. Si has fet `make demo` i després vols
