@@ -2548,10 +2548,6 @@ textarea:focus {
   gap: 6px;
 }
 
-.mes-panel .aparença {
-  padding: var(--space-3);
-}
-
 .side-name {
   font: 500 13px/18px var(--font-ui);
   overflow: hidden;
@@ -2649,6 +2645,10 @@ a.cmdk .kbd {
   display: none;
 }
 
+.tabbar.tabbar-live {
+  background: var(--surface);
+}
+
 .tabbar-live label {
   position: relative;
   display: flex;
@@ -2656,35 +2656,94 @@ a.cmdk .kbd {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-height: 44px;
+  min-height: 56px;
   font: 500 11px/14px var(--font-ui);
   color: var(--ink-3);
   cursor: pointer;
 }
 
-.mes-panel {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 84px;
-  z-index: 30;
-  padding: var(--space-3);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+.tabbar-live label.is-active {
+  color: var(--primary-mark);
 }
 
-.mes-panel a,
-.mes-panel label {
+.mes-panel {
+  position: fixed;
+  inset: 0 0 84px;
+  z-index: 30;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 16px;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.mes-panel > * {
+  flex: none;
+}
+
+.mes-panel .card {
+  overflow: hidden;
+}
+
+.mes-panel .t-overline {
+  margin: 0 4px 8px;
+}
+
+.app .mes-fila {
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 var(--space-3);
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  font: 500 15px/20px var(--font-ui);
   color: var(--ink);
   text-decoration: none;
 }
 
-#mes-obert:checked ~ .mes-panel {
-  display: block;
+.app .mes-fila:last-child {
+  border-bottom: 0;
+}
+
+.app .mes-fila.is-actual {
+  background: var(--primary-soft);
+}
+
+.mes-fila > .ic {
+  color: var(--ink-3);
+}
+
+.mes-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mes-fila .amt {
+  font-size: 13px;
+}
+
+.mes-marca {
+  display: inline-flex;
+  width: 18px;
+  color: var(--primary-mark);
+}
+
+.mes-panel .aparença {
+  padding: 0 4px;
+}
+
+.mes-panel .seg button {
+  min-height: 44px;
+}
+
+.mes-qui {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px;
+  font: 500 15px/20px var(--font-ui);
 }
 
 /* Per revisar: one row per comerç, the answer, and what accepting will do. */
@@ -2871,8 +2930,46 @@ dialog.menu-categoria::backdrop {
 }
 
 @media (max-width: 800px) {
+  /* Out of sight and out of the way, but not `display: none`: the pending
+     count is in here, and it is the only one. It is shown on the Revisa tab,
+     the third of five, so its middle is the middle of the screen. */
   .shell-side {
-    display: none;
+    position: absolute;
+    z-index: 31;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+
+  .shell-side #comptador-revisio {
+    position: fixed;
+    bottom: 61px;
+    left: calc(50% + 6px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    background: var(--primary);
+    font-size: 10px;
+    color: var(--on-primary);
+    pointer-events: none;
+    visibility: visible;
+  }
+
+  #mes-obert:checked ~ .mes-panel {
+    display: flex;
+  }
+
+  #mes-obert:checked ~ .tabbar-live a {
+    color: var(--ink-3);
+  }
+
+  #mes-obert:checked ~ .tabbar-live label {
+    color: var(--primary-mark);
+  }
+
+  #mes-obert:focus-visible ~ .tabbar-live label {
+    box-shadow: inset var(--focus);
   }
 
   .tabbar-live {

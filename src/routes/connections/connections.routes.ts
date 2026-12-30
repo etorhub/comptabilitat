@@ -22,6 +22,7 @@ import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { Layout } from "../../components/layout.ts";
+import { sidebarEspais } from "../../components/workspace-page.ts";
 import { db } from "../../db/client.ts";
 import {
   accounts,
@@ -46,7 +47,6 @@ import {
 import { maskIban } from "../../lib/format.ts";
 import { daysBetween, todayLocal } from "../../lib/time.ts";
 import { currentUser } from "../../middleware/session.ts";
-import { myWorkspaces } from "../../middleware/workspace.ts";
 import { moveAccountToWorkspace, type TransactionSummary } from "../../services/accounts.ts";
 import { lastBalance } from "../../services/balances.ts";
 import { finishAuthorization, beginAuthorization } from "../../services/consent.ts";
@@ -122,7 +122,7 @@ connectionsRoutes.get("/", async (c) => {
   const [connections, workspaces, mine] = await Promise.all([
     listConnections(),
     activeWorkspaces(),
-    myWorkspaces(user.id),
+    sidebarEspais(user.id),
   ]);
 
   const state = c.req.query("estat");

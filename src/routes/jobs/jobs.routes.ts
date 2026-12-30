@@ -12,6 +12,7 @@
 import { Hono } from "hono";
 
 import { Layout } from "../../components/layout.ts";
+import { sidebarEspais } from "../../components/workspace-page.ts";
 import {
   ConflictError,
   fragment,
@@ -24,7 +25,6 @@ import {
   withOob,
 } from "../../lib/http.ts";
 import { currentUser } from "../../middleware/session.ts";
-import { myWorkspaces } from "../../middleware/workspace.ts";
 import {
   lastRunPerJob,
   startJob,
@@ -119,7 +119,7 @@ jobsRoutes.get("/", async (c) => {
     return moved(c, "/administracio/tasques");
   }
   const me = currentUser(c);
-  const mine = await myWorkspaces(me.id);
+  const mine = await sidebarEspais(me.id);
   const filters = historyFiltersSchema.parse(c.req.query());
   const data = await pageData(filters);
 

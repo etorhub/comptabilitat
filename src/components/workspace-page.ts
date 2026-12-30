@@ -11,15 +11,22 @@ import type { Context } from "hono";
 import { Layout, type SidebarEspai } from "./layout.ts";
 import type { Html } from "../lib/html.ts";
 import { switcherFacts } from "../services/balances.ts";
-import { counters } from "../services/counters.ts";
+import { counters, countToReview } from "../services/counters.ts";
 import { currentUser } from "../middleware/session.ts";
 import { currentWorkspace, myWorkspaces } from "../middleware/workspace.ts";
 
-/** The espais in the sidebar's picker, each with its balance. */
+/** The espais in the sidebar's picker, each with its balance and what it has to review. */
 export async function sidebarEspais(userId: number): Promise<SidebarEspai[]> {
   const workspaces = await myWorkspaces(userId);
-  const facts = await switcherFacts(workspaces.map((e) => e.id));
-  return workspaces.map((e) => ({ ...e, switcher: facts.get(e.id) }));
+  const [facts, pending] = await Promise.all([
+    switcherFacts(workspaces.map((e) => e.id)),
+    Promise.all(workspaces.map((e) => countToReview(e.id))),
+  ]);
+  return workspaces.map((e, i) => ({
+    ...e,
+    switcher: facts.get(e.id),
+    toReview: pending[i] ?? 0,
+  }));
 }
 
 export async function workspacePage(

@@ -132,6 +132,8 @@ export function Layout(props: LayoutProps): Html {
   } = props;
 
   const theme = parseTheme(user.theme);
+  // Administration is inside no espai, but its tabs still have to go somewhere.
+  const phoneEspai = workspace ?? workspaces[0];
 
   return html`<!doctype html>
     <html lang="ca" ${raw(themeAttribute(theme))}>
@@ -169,8 +171,7 @@ export function Layout(props: LayoutProps): Html {
             </div>
           </main>
         </div>
-        ${workspace ? TabBar(workspace.code, path) : ""}
-        ${workspace ? MorePanel(workspace.code, user.isAdmin, theme) : ""}
+        ${phoneEspai ? PhoneNav({ user, workspaces, workspace: phoneEspai, path, admin, theme, counted: workspace !== undefined }) : ""}
         <div id="toast" aria-live="polite"></div>
         <script>
           ${SCRIPT_BASE}
@@ -189,7 +190,12 @@ export function EspaiColor(workspace: Ledger, oob = false): Html {
   </style>` as Html;
 }
 
-export type SidebarEspai = Ledger & { role: LedgerRole; switcher?: SwitcherFacts };
+export type SidebarEspai = Ledger & {
+  role: LedgerRole;
+  switcher?: SwitcherFacts;
+  /** Movements to review in it. */
+  toReview?: number;
+};
 
 interface SidebarProps {
   user: User;
@@ -357,51 +363,166 @@ function Sidebar({
   </nav>` as Html;
 }
 
-function tabLink(href: string, icon: IconName, label: string, active: boolean): Html {
+function tabLink(
+  href: string,
+  icon: IconName,
+  label: string,
+  active: boolean,
+  describedBy?: string,
+): Html {
   return html`<a
     href="${href}"
     class="${active ? "is-active" : ""}"
     ${active ? raw('aria-current="page"') : ""}
+    ${describedBy ? raw(`aria-describedby="${describedBy}"`) : ""}
   >
     ${Icon(icon)}
     <span>${label}</span>
   </a>` as Html;
 }
 
+interface PhoneNavProps {
+  user: User;
+  workspaces: SidebarEspai[];
+  workspace: Ledger;
+  path: string;
+  admin: boolean;
+  theme: ThemeChoice;
+  /** Whether this page drew the pending count. */
+  counted: boolean;
+}
+
 /**
- * Phone navigation. The sidebar stays for wide screens; under 800px the
- * stylesheet hides it and shows this bar. "Més" opens a panel of the links
- * that do not fit. No second copy of the review counter: that id lives once,
- * on the sidebar.
+ * Phone navigation: four jobs with a tab each, and the rest under Més.
+ *
+ * Under 800px the stylesheet hides the sidebar and shows this. Més opens over
+ * the page with a checkbox, so it needs no script and no route.
+ *
+ * The pending count is not drawn here. Its node is the sidebar's, the only
+ * one there is, and the stylesheet sets it on Revisa: a second copy would keep
+ * the old number after a swap.
  */
-function TabBar(code: string, path: string): Html {
-  const base = `/e/${code}`;
-  const revisa = path.includes("vista=revisar");
-  const moviments = path.startsWith(`${base}/moviments`) && !revisa;
-  const inici = path === base || path === `${base}/`;
-  const previsio = path.startsWith(`${base}/previsio`);
+function PhoneNav(props: PhoneNavProps): Html {
+  return html`<input type="checkbox" id="mes-obert" class="visualment-ocult" />
+    ${MorePanel(props)} ${TabBar(props)}` as Html;
+}
+
+function TabBar({ workspace, path, admin, counted }: PhoneNavProps): Html {
+  const base = `/e/${workspace.code}`;
+  const at = path.split("?")[0] ?? "";
+  const revisa = !admin && path.includes("vista=revisar");
+  const moviments = at.startsWith(`${base}/moviments`) && !revisa;
+  const inici = at === base || at === `${base}/`;
+  const previsio = at.startsWith(`${base}/previsio`);
+  const more = !(revisa || moviments || inici || previsio);
 
   return html`<nav class="tabbar tabbar-live" aria-label="Navegació">
     ${tabLink(base, "home", copy.inici, inici)}
     ${tabLink(`${base}/moviments`, "list", copy.moviments, moviments)}
-    ${tabLink(`${base}/moviments?vista=revisar`, "inbox", copy.revisa, revisa)}
+    ${tabLink(`${base}/moviments?vista=revisar`, "inbox", copy.revisa, revisa, counted ? "comptador-revisio" : undefined)}
     ${tabLink(`${base}/previsio`, "trend", copy.previsio, previsio)}
-    <label for="mes-obert">
+    <label for="mes-obert" class="${more ? "is-active" : ""}">
       ${Icon("grid")}
       <span>Més</span>
     </label>
   </nav>` as Html;
 }
 
-function MorePanel(code: string, isAdmin: boolean, theme: ThemeChoice): Html {
-  return html`<input type="checkbox" id="mes-obert" class="visualment-ocult" />
-    <nav class="mes-panel" aria-label="Més">
-      <a href="/e/${code}/informes">Informes</a>
-      ${isAdmin ? html`<a href="/e/${code}/avisos">Avisos</a>` : ""}
-      ${isAdmin ? html`<a href="/e/${code}/configuracio">Configuració</a>` : ""}
-      ${isAdmin ? html`<a href="/administracio">Administració</a>` : ""}
-      ${ThemeSwitch(theme, "aparença-mes")}
-    </nav>` as Html;
+function MoreLink(href: string, icon: IconName, label: string, sub?: string): Html {
+  return html`<a class="mes-fila" href="${href}">
+    ${Icon(icon)}
+    <span class="mes-text">
+      ${label}${sub ? html`<span class="t-caption">${sub}</span>` : ""}
+    </span>
+    ${Icon("chev-right", "sm")}
+  </a>` as Html;
+}
+
+/** What has no tab. It shows the links the sidebar would, and no others. */
+function MorePanel({ user, workspaces, workspace, admin, theme }: PhoneNavProps): Html {
+  const base = `/e/${workspace.code}`;
+  const name = user.fullName || user.email;
+
+  return html`<nav class="mes-panel" aria-label="Més">
+    <h2 class="t-h1">Més</h2>
+    ${
+      admin
+        ? html`<div class="card">
+            ${MoreLink("/administracio", "users", copy.acces)}
+            ${MoreLink("/administracio/bancs", "bank", copy.bancs)}
+            ${MoreLink("/administracio/tasques", "clock", copy.tasques)}
+          </div>`
+        : ""
+    }
+    <section aria-label="Espais">
+      <h3 class="t-overline">Espai</h3>
+      <div class="card">
+        ${workspaces.map((espai) => MoreEspai(espai, !admin && espai.code === workspace.code))}
+      </div>
+    </section>
+    ${
+      admin
+        ? ""
+        : html`<div class="card">
+            ${MoreLink(`${base}/informes`, "bars", copy.informes)}
+            ${user.isAdmin ? MoreLink(`${base}/avisos`, "bell", copy.avisos) : ""}
+            ${
+              user.isAdmin
+                ? MoreLink(
+                    `${base}/configuracio`,
+                    "sliders",
+                    `${copy.configuracio} de ${workspace.name}`,
+                  )
+                : ""
+            }
+          </div>
+          ${
+            user.isAdmin
+              ? html`<div class="card">
+                  ${MoreLink(
+                    "/administracio",
+                    "shield",
+                    copy.administracio,
+                    "Bancs, accés i tasques",
+                  )}
+                </div>`
+              : ""
+          }`
+    }
+    ${ThemeSwitch(theme, "aparença-mes")}
+    <div class="mes-qui">
+      <span class="av av-round av-membre" aria-hidden="true">${initialOf(name)}</span>
+      <span class="mes-text">
+        ${name}${user.fullName ? html`<span class="t-caption">${user.email}</span>` : ""}
+      </span>
+      <form hx-post="/sortida" hx-swap="none" hx-disabled-elt="find button">
+        ${Button({ type: "submit", variant: "ghost", size: "lg", icon: "logout", label: copy.surt })}
+      </form>
+    </div>
+  </nav>` as Html;
+}
+
+/**
+ * The open espai has no count: it is on the Revisa tab, which a swap updates.
+ * The others can only change by going to them.
+ */
+function MoreEspai(espai: SidebarEspai, current: boolean): Html {
+  const { toReview = 0, switcher } = espai;
+  return html`<a
+    class="mes-fila${current ? " is-actual" : ""}"
+    href="/e/${espai.code}"
+    ${current ? raw('aria-current="true"') : ""}
+  >
+    ${Dot(espai.color, true)}
+    <span class="mes-text">${espai.name}</span>
+    ${
+      !current && toReview > 0
+        ? html`<span class="count" aria-label="${reviewLabel(toReview)}">${String(toReview)}</span>`
+        : ""
+    }
+    ${switcher && switcher.total !== null ? Amount(switcher.total, "balance") : ""}
+    <span class="mes-marca">${current ? Icon("check") : ""}</span>
+  </a>` as Html;
 }
 
 /**
@@ -412,7 +533,8 @@ function MorePanel(code: string, isAdmin: boolean, theme: ThemeChoice): Html {
  * returns it, and that is all. See `AGENTS.md`.
  *
  * Each id is drawn once. A second copy, on a phone tab for instance, would
- * leave the other one stuck with the old number.
+ * leave the other one stuck with the old number. On a phone the stylesheet
+ * moves the review one onto its tab.
  */
 export function ReviewCounter(n: number, oob = false) {
   return html`<span

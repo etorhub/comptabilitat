@@ -12,6 +12,7 @@ import { Hono } from "hono";
 
 import { zodErrors } from "../../components/form.ts";
 import { Layout } from "../../components/layout.ts";
+import { sidebarEspais } from "../../components/workspace-page.ts";
 import { db } from "../../db/client.ts";
 import { ledgers, userLedgerPermissions, users } from "../../db/schema/index.ts";
 import { destroyAllSessions, destroyOtherSessions, hashPassword } from "../../lib/auth.ts";
@@ -27,7 +28,6 @@ import {
   withOob,
 } from "../../lib/http.ts";
 import { currentUser } from "../../middleware/session.ts";
-import { myWorkspaces } from "../../middleware/workspace.ts";
 import {
   CreateForm,
   CreateSlot,
@@ -90,7 +90,7 @@ usersRoutes.get("/", async (c) => {
   const [userList, workspaces, mine] = await Promise.all([
     listUsers(),
     activeWorkspaces(),
-    myWorkspaces(me.id),
+    sidebarEspais(me.id),
   ]);
 
   return page(

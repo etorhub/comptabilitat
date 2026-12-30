@@ -1,6 +1,6 @@
 # 31. Més
 
-Status: ready
+Status: done
 Depends: 30
 Touches: src/components/layout.ts
 Screen: Phone
