@@ -43,15 +43,7 @@ import { maintenanceJob } from "../../workers/jobs/maintenance.ts";
 import { alertsJob, urgentAlertsJob } from "../../workers/jobs/notify.ts";
 import { dailyPass, passAll } from "../../workers/jobs/pipelines.ts";
 import { syncJob } from "../../workers/jobs/sync.ts";
-import {
-  ScheduleHealth,
-  RunDetail,
-  Running,
-  scheduleEntries,
-  type JobEntry,
-  JobsList,
-  HistoryList,
-} from "./jobs.fragment.ts";
+import { HistoryList, JobsTable, RunDetail, Running, type JobEntry } from "./jobs.fragment.ts";
 import { JobsPage } from "./jobs.page.ts";
 import { attemptFromQuery, ATTEMPT_PARAM } from "../../lib/polling.ts";
 import {
@@ -66,55 +58,17 @@ import {
 
 export const jobsRoutes = new Hono();
 
-function catalog(): { passes: JobEntry[]; individuals: JobEntry[] } {
-  const passes: JobEntry[] = [
-    {
-      id: "passada-diaria",
-      title: "Passada diaria",
-      description: "Sincronitza, classifica i analitza, en aquest ordre.",
-    },
-    {
-      id: "totes",
-      title: "Totes les tasques",
-      description: "Passada diaria, avisos i manteniment.",
-    },
-  ];
-
-  const individuals: JobEntry[] = [
-    {
-      id: "sync",
-      title: "Sincronitzacio",
-      description: "Importa els moviments de totes les connexions actives.",
-    },
-    {
-      id: "classify",
-      title: "Classificacio",
-      description: "Aparella traspassos i classifica els moviments pendents.",
-    },
-    {
-      id: "analyze",
-      title: "Analisi",
-      description: "Recalcula recurrents, rebuts que falten i descoberts.",
-    },
-    {
-      id: "notify",
-      title: "Avisos",
-      description: "Envia per correu tots els avisos pendents.",
-    },
-    {
-      id: "notify-urgents",
-      title: "Avisos urgents",
-      description: "Envia nomes els avisos critics pendents.",
-    },
-    {
-      id: "maintenance",
-      title: "Manteniment",
-      description: "Esborra sessions caducades, tanca importacions penjades i reassigna.",
-    },
-  ];
-
-  return { passes, individuals };
-}
+/** The catalogue, in the order of the table. Their names are in `JOB_LABELS`. */
+const CATALOG: JobEntry[] = [
+  { id: "passada-diaria", description: "Sincronització → Classificació → Anàlisi" },
+  { id: "sync", description: "Importa els moviments de tots els bancs actius" },
+  { id: "classify", description: "Aparella traspassos i classifica el que està pendent" },
+  { id: "analyze", description: "Recurrents, rebuts que falten i descoberts" },
+  { id: "notify", description: "Envia per correu els avisos pendents" },
+  { id: "notify-urgents", description: "Envia només els avisos crítics" },
+  { id: "maintenance", description: "Tanca sessions caducades i importacions encallades" },
+  { id: "totes", description: "Passada diària → Avisos → Manteniment" },
+];
 
 function resolveJob(id: JobId): () => Promise<string> {
   switch (id) {
@@ -138,35 +92,22 @@ function resolveJob(id: JobId): () => Promise<string> {
 }
 
 async function pageData(filters = historyFiltersSchema.parse({})) {
-  const { passes, individuals } = catalog();
-  const names = [...new Set([...passes, ...individuals].map((f) => f.id))];
-  const [latest, runningJobs, runningNames, health, history] = await Promise.all([
-    lastRunPerJob([...names, ...JOBS]),
+  const [latest, runningJobs, running, { failed24h }, history] = await Promise.all([
+    lastRunPerJob([...JOBS]),
     readRunning(),
     runningJobNames(),
     summaryHealth(),
     readHistory(filtersToService(filters)),
   ]);
-  return { passes, individuals, latest, runningJobs, runningNames, health, history, filters };
+  return { jobs: CATALOG, latest, runningJobs, running, failed24h, history, filters };
 }
 
-async function oobMonitor(filters = historyFiltersSchema.parse({})) {
-  const data = await pageData(filters);
-  const entries = scheduleEntries(data.latest);
+type PageData = Awaited<ReturnType<typeof pageData>>;
+
+/** What changes besides `#en-curs` when a run starts or ends. */
+function oobTables(data: PageData) {
   return [
-    ScheduleHealth({
-      health: data.health,
-      oob: true,
-    }),
-    Running({ runs: data.runningJobs, oob: true }),
-    JobsList({
-      passes: data.passes,
-      individuals: data.individuals,
-      latest: data.latest,
-      running: data.runningNames,
-      entries,
-      oob: true,
-    }),
+    JobsTable({ ...data, oob: true }),
     HistoryList({ page: data.history, filters: data.filters, oob: true }),
   ];
 }
@@ -212,29 +153,9 @@ jobsRoutes.get("/fragment/en-curs", async (c) => {
   // holds it, not the client. See `lib/polling.ts`.
   const attempt = attemptFromQuery(c.req.query(ATTEMPT_PARAM));
   // The main target is `#en-curs` (no oob); the rest goes out of band.
-  const entries = scheduleEntries(data.latest);
   return fragment(
     c,
-    await withOob(
-      Running({ runs: data.runningJobs, attempt }),
-      ScheduleHealth({
-        health: data.health,
-        oob: true,
-      }),
-      JobsList({
-        passes: data.passes,
-        individuals: data.individuals,
-        latest: data.latest,
-        running: data.runningNames,
-        entries,
-        oob: true,
-      }),
-      HistoryList({
-        page: data.history,
-        filters: data.filters,
-        oob: true,
-      }),
-    ),
+    await withOob(Running({ runs: data.runningJobs, attempt }), ...oobTables(data)),
   );
 });
 
@@ -266,14 +187,19 @@ jobsRoutes.post("/", async (c) => {
   const id = parsed.data.feina;
 
   if (await jobRunning(id)) {
-    throw new ConflictError("Aquesta tasca ja esta corrent");
+    throw new ConflictError("Aquesta tasca ja està en marxa");
   }
 
   await startJob(id, "manual", resolveJob(id));
 
   c.header("HX-Reswap", "none");
+  const data = await pageData();
   return fragment(
     c,
-    await withOob(toast("La tasca ha començat", "success"), ...(await oobMonitor())),
+    await withOob(
+      toast("La tasca ha començat", "success"),
+      Running({ runs: data.runningJobs, oob: true }),
+      ...oobTables(data),
+    ),
   );
 });

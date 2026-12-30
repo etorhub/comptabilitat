@@ -318,49 +318,23 @@ export async function lastRunPerJob(names: string[]): Promise<Map<string, JobRun
 }
 
 export interface HealthSummary {
-  running: number;
+  /** Runs that failed, or ended with errors, in the last 24 hours. */
   failed24h: number;
-  lastDailyPass: JobRun | null;
 }
 
 export async function summaryHealth(): Promise<HealthSummary> {
   const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const limit = new Date(Date.now() - HOURS_UNTIL_PRESUMED_DEAD * 60 * 60 * 1000);
-
-  const [{ running } = { running: 0 }] = await db
-    .select({ running: count() })
-    .from(jobRuns)
-    .where(
-      and(
-        eq(jobRuns.status, "running"),
-        isNull(jobRuns.parentId),
-        gte(jobRuns.startedAt, limit),
-      ),
-    );
-
   const [{ failed24h } = { failed24h: 0 }] = await db
     .select({ failed24h: count() })
     .from(jobRuns)
     .where(
       and(
-        eq(jobRuns.status, "failed"),
+        inArray(jobRuns.status, ["failed", "partial"]),
         isNull(jobRuns.parentId),
         gte(jobRuns.startedAt, last24h),
       ),
     );
-
-  const [lastDailyPass = null] = await db
-    .select()
-    .from(jobRuns)
-    .where(and(eq(jobRuns.jobName, "passada-diaria"), isNull(jobRuns.parentId)))
-    .orderBy(desc(jobRuns.startedAt))
-    .limit(1);
-
-  return {
-    running: Number(running),
-    failed24h: Number(failed24h),
-    lastDailyPass,
-  };
+  return { failed24h: Number(failed24h) };
 }
 
 /** Bank imports overlapping with a sync run. */

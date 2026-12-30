@@ -138,7 +138,7 @@ export const OOB_TARGETS = {
   },
   "llista-feines": {
     owner: "routes/jobs",
-    when: "a job's configuration changes",
+    when: "a job starts or finishes",
     mode: "outerHTML",
   },
   "historial-feines": {
@@ -149,11 +149,6 @@ export const OOB_TARGETS = {
   "en-curs": {
     owner: "routes/jobs",
     when: "a job starts or finishes",
-    mode: "outerHTML",
-  },
-  "agenda-salut": {
-    owner: "routes/jobs",
-    when: "the scheduler's state changes",
     mode: "outerHTML",
   },
 } as const satisfies Record<string, OobTarget>;

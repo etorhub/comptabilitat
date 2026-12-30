@@ -7,6 +7,7 @@
 
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
+import { checkDocument, formatViolations } from "htmx-contract";
 
 import { app } from "../src/server.ts";
 import { PASSWORD, signIn } from "./helpers.ts";
@@ -20,6 +21,7 @@ import {
   userSessions,
 } from "../src/db/schema/index.ts";
 import { hashPassword } from "../src/lib/auth.ts";
+import { JOBS } from "../src/routes/jobs/jobs.schema.ts";
 import { lastRunPerJob, runJob, startJob } from "../src/services/job-runs.ts";
 import { seedCategories } from "../src/services/seed.ts";
 import { espaiUi } from "../src/lib/espai-color.ts";
@@ -92,20 +94,26 @@ beforeEach(async () => {
 });
 
 describe("the jobs screen", () => {
-  test("an administrator gets in and sees the schedule, passes and history", async () => {
+  test("an administrator gets in and sees one table with every job", async () => {
     const { cookie } = await signIn("arrel@exemple.cat");
     const res = await app.request("/administracio/tasques", { headers: { Cookie: cookie } });
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain("Passada diaria");
-    expect(html).toContain("Estat");
-    expect(html).toContain("Engegar");
-    expect(html).toContain("Registre");
-    expect(html).toContain("Historial");
+    expect(html).toContain("Passada diària");
+    expect(html).toContain("Cap error en 24 h");
+    expect(html).toContain("Mai executada");
+    // Once each: the table does not repeat a job.
+    for (const job of JOBS) {
+      expect(html.split(`name="feina" value="${job}"`)).toHaveLength(2);
+    }
+    const sub = /class="page-sub">([^<]*)</.exec(html)?.[1];
+    expect(sub).toContain("Afecta tota la instal·lació");
+    expect(sub).not.toContain("bun run");
+    const violations = await checkDocument(html);
+    expect(violations, formatViolations(violations)).toEqual([]);
     expect(html).toContain('id="en-curs"');
     expect(html).toContain('name="feina" value="maintenance"');
     expect(html).toContain('hx-post="/feines"');
-    expect(html).toContain("feines-pipeline");
     expect(html).not.toContain('hx-trigger="every 2s"');
   });
 
@@ -202,7 +210,7 @@ describe("the jobs screen", () => {
       body: new URLSearchParams({ feina: "maintenance" }).toString(),
     });
     expect(res.status).toBe(409);
-    expect(await res.text()).toContain("ja esta corrent");
+    expect(await res.text()).toContain("ja està en marxa");
   });
 
   test("the in-progress fragment carries a poll only if there is one", async () => {
@@ -229,7 +237,7 @@ describe("the jobs screen", () => {
     });
     const html = await running.text();
     expect(html).toContain('hx-trigger="every 2s"');
-    expect(html).toContain("Analisi");
+    expect(html).toContain("Anàlisi");
   });
 
   test("the history fragment respects the filters and does a push-url", async () => {
@@ -265,10 +273,31 @@ describe("the jobs screen", () => {
       "/administracio/tasques?feina=sync&estat=failed",
     );
     const html = await res.text();
-    expect(html).toContain("Sincronitzacio");
+    expect(html).toContain("Sincronització");
     expect(html).toContain("boom");
     expect(html).toContain("1–1 de 1");
     expect(html).not.toContain(">Manteniment</a>");
+  });
+
+  test("the 24-hour line counts what went wrong, and not what is older", async () => {
+    const { cookie } = await signIn("arrel@exemple.cat");
+    const run = (status: "failed" | "partial" | "success", hoursAgo: number) => ({
+      jobName: "sync",
+      trigger: "manual" as const,
+      status,
+      parentId: null,
+      startedAt: new Date(Date.now() - hoursAgo * 60 * 60 * 1000),
+      finishedAt: new Date(),
+      summary: "",
+      error: "",
+    });
+    const line = async () =>
+      (await app.request("/administracio/tasques", { headers: { Cookie: cookie } })).text();
+
+    await db.insert(jobRuns).values([run("failed", 25), run("success", 1)]);
+    expect(await line()).toContain("Cap error en 24 h");
+    await db.insert(jobRuns).values([run("failed", 2), run("partial", 3)]);
+    expect(await line()).toContain("2 errors en 24 h");
   });
 });
 
