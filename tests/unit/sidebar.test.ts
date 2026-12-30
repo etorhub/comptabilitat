@@ -316,6 +316,7 @@ describe("Cerca opens the existing search", () => {
     const open = String(
       await TransactionsPage({
         code: "personal",
+        espai: { name: "Personal", color: "#2563eb" },
         page,
         groups: [],
         accountList: [],
@@ -327,6 +328,7 @@ describe("Cerca opens the existing search", () => {
     const closed = String(
       await TransactionsPage({
         code: "personal",
+        espai: { name: "Personal", color: "#2563eb" },
         page,
         groups: [],
         accountList: [],

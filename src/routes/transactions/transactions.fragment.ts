@@ -23,8 +23,8 @@ import { dayHeader } from "../../lib/format.ts";
 import type { CategorySource } from "../../db/schema/index.ts";
 import { Spinner, Pagination } from "../../components/views.ts";
 import type { Html } from "../../lib/html.ts";
-import { monthName, shortDate } from "../../lib/format.ts";
-import { addDays, addMonths, todayLocal } from "../../lib/time.ts";
+import { monthName, recentDay, shortDate } from "../../lib/format.ts";
+import { addDays, addMonths, daysBetween, todayLocal } from "../../lib/time.ts";
 import { oobAttributes, oobWrapper } from "../../lib/oob.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import {
@@ -134,10 +134,17 @@ export function MovementList(props: ListProps): Html {
   </section>` as Html;
 }
 
+/** "Avui", "Ahir", then the whole date. */
+function dayName(day: string, today: string): string {
+  const ago = daysBetween(day, today);
+  return ago === 0 || ago === 1 ? capitalized(recentDay(day, today)) : dayHeader(day);
+}
+
 /** One header per calendar day, with its total, then the rows of that day. */
 function rowsByDay(props: ListProps): Html[] {
   const { code, page, canEdit } = props;
   const rows: Html[] = [];
+  const today = todayLocal();
   let last = "";
   for (const transaction of page.items) {
     if (transaction.bookingDate !== last) {
@@ -145,7 +152,7 @@ function rowsByDay(props: ListProps): Html[] {
       const total = page.dayTotals[last];
       rows.push(
         html`<tr class="day">
-          <th scope="colgroup" colspan="${canEdit ? 3 : 2}">${dayHeader(last)}</th>
+          <th scope="colgroup" colspan="${canEdit ? 3 : 2}">${dayName(last, today)}</th>
           <th class="r">${total === undefined ? "" : Amount(total)}</th>
         </tr>` as Html,
       );
@@ -404,12 +411,14 @@ export function Row({ code, transaction, canEdit }: RowProps): Html {
     ${
       canEdit
         ? html`<td class="tria">
-          <input
-            type="checkbox"
-            name="moviment"
-            value="${transaction.id}"
-            aria-label="Tria el moviment de ${title}"
-          />
+          <label class="tria-zona">
+            <input
+              type="checkbox"
+              name="moviment"
+              value="${transaction.id}"
+              aria-label="Tria el moviment de ${title}"
+            />
+          </label>
         </td>`
         : ""
     }
@@ -535,9 +544,9 @@ export function ExportLink({
   const query = transactionFiltersToQuery({ ...filters, pagina: 0 });
   return html`<a
     ${oobAttributes("exporta-moviments", oob)}
-    class="btn"
+    class="btn moviments-exporta"
     href="/e/${code}/moviments/moviments.csv${query}"
-    >${Icon("download", "sm")}Exporta</a
+    >${Icon("download", "sm")}<span>Exporta</span></a
   >` as Html;
 }
 

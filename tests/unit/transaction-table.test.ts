@@ -16,6 +16,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { Detail, Table } from "../../src/routes/transactions/transactions.fragment.ts";
+import { dayHeader } from "../../src/lib/format.ts";
+import { addDays, todayLocal } from "../../src/lib/time.ts";
 import type { CategoryGroup } from "../../src/services/categories.ts";
 import type { TransactionView } from "../../src/services/transactions.ts";
 import { transactionFiltersSchema } from "../../src/routes/transactions/transactions.schema.ts";
@@ -271,6 +273,26 @@ describe("the row", () => {
     );
     expect(markup).toContain("var(--cat-salut)");
     expect(markup).not.toContain("is-picked");
+  });
+
+  test("the days are Avui, Ahir and then the date", async () => {
+    const today = todayLocal();
+    const days = [today, addDays(today, -1), addDays(today, -2)];
+    const items = days.map((bookingDate, i) => ({ ...transaction(i + 1), bookingDate }));
+    const page = {
+      items,
+      total: 3,
+      offset: 0,
+      limit: 50,
+      totalAmount: "-90.00",
+      dayTotals: {},
+    };
+    const filters = transactionFiltersSchema.parse({});
+    const markup = String(
+      await Table({ code: "personal", page, groups, filters, canEdit: false }),
+    );
+    const heads = [...markup.matchAll(/scope="colgroup"[^>]*>([^<]+)</g)].map((m) => m[1]);
+    expect(heads).toEqual(["Avui", "Ahir", dayHeader(days[2] ?? "")]);
   });
 
   test("a day has one heading with its total", async () => {

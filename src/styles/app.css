@@ -1424,9 +1424,8 @@ tr.exclos {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    column-gap: 0.5rem;
     border-bottom: 1px solid var(--line);
-    padding: 0.5rem 0;
+    padding: 4px 0;
   }
 
   .taula-moviments tr.day {
@@ -1458,8 +1457,26 @@ tr.exclos {
   }
 
   .taula-moviments td.tria {
-    grid-column: 1;
-    padding-left: 12px;
+    grid-row: 1 / 3;
+    width: 44px;
+    padding: 0;
+  }
+
+  .tria-zona {
+    display: grid;
+    place-items: center;
+    min-height: 88px;
+  }
+
+  .taula-moviments .m-body {
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .taula-moviments .menu-obre {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
 
   .taula-moviments .mv-qui {
@@ -1472,12 +1489,13 @@ tr.exclos {
   .taula-moviments .mv-import {
     grid-column: 3;
     grid-row: 1;
-    padding-right: 12px;
+    padding: 0 12px 0 8px;
   }
 
   .taula-moviments .mv-categoria {
     grid-column: 2 / -1;
-    padding-top: 4px;
+    margin-top: -6px;
+    padding-left: 44px;
   }
 }
 
@@ -2982,7 +3000,7 @@ dialog.menu-categoria::backdrop {
   }
 
   .main {
-    padding-bottom: 96px;
+    padding: 16px 16px 96px;
   }
 
   /* Above the tab bar, and short enough to leave the rows in view. */
@@ -3091,6 +3109,11 @@ dialog.menu-categoria::backdrop {
 
   dialog.menu-categoria::backdrop {
     background: var(--scrim);
+  }
+
+  dialog.menu-categoria input[type="search"] {
+    flex: none;
+    height: 44px;
   }
 }
 
@@ -3262,6 +3285,113 @@ dialog.menu-categoria::backdrop {
   .inici-mes > ul > li {
     grid-template-columns: max-content minmax(0, 1fr) 74px;
     gap: 10px;
+  }
+}
+
+@media (max-width: 800px) {
+  .main:has(#filtres) .page-head {
+    position: relative;
+    gap: 10px;
+  }
+
+  .main:has(#filtres) .page-title {
+    line-height: 44px;
+  }
+
+  .main:has(#filtres) .page-sub {
+    display: none;
+  }
+
+  .main:has(#filtres) .page-head > .toolbar {
+    width: 100%;
+  }
+
+  .page-head .m-espai {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 44px;
+    font-size: 14px;
+  }
+
+  .moviments-cerca {
+    flex: 1;
+    width: auto;
+  }
+
+  .moviments-cerca,
+  .moviments-cerca input {
+    height: 44px;
+  }
+
+  .moviments-exporta {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .moviments-exporta > span:not(.ic) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabs > .tab {
+    height: 44px;
+  }
+
+  /* One line of chips, and the only thing here that moves sideways. */
+  .filtres {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scrollbar-width: none;
+  }
+
+  .filtres > * {
+    flex: none;
+  }
+
+  .filtres .filter {
+    height: 44px;
+  }
+
+  /* What a chip opens comes from the bottom, like the category menu. Its
+     backdrop is part of the chip, so touching it closes the chip. */
+  .filtre-mes[open] > summary::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: var(--scrim);
+  }
+
+  .filtre-caixa {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 56;
+    width: auto;
+    padding: 20px 16px 28px;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .filtre-caixa .input,
+  .filtre-caixa .check,
+  .moviments-resum .check {
+    min-height: 44px;
+  }
+
+  /* Too small for a finger. The panel the row opens has the same link. */
+  .taula-moviments a.badge {
+    pointer-events: none;
+  }
+
+  .moviments-abans .btn,
+  .passos .boto {
+    min-height: 44px;
   }
 }
 

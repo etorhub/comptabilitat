@@ -1,6 +1,6 @@
 # 33. Moviments on a phone
 
-Status: ready
+Status: done
 Depends: 10, 12, 30, 34
 Touches: src/routes/transactions/, src/components/layout.ts
 Screen: Phone
