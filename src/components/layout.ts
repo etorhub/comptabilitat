@@ -356,7 +356,7 @@ function Sidebar({
       </div>
       ${ThemeSwitch(theme, "aparença-menu")}
       <form hx-post="/sortida" hx-swap="none" hx-disabled-elt="find button">
-        ${Button({ variant: "ghost", size: "sm", block: true, label: "Tanca la sessió" })}
+        ${Button({ type: "submit", variant: "ghost", size: "sm", block: true, label: "Tanca la sessió" })}
       </form>
     </div>
   </nav>` as Html;

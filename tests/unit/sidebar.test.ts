@@ -127,6 +127,12 @@ describe("the sidebar", () => {
     expect(page).toContain("Sistema");
   });
 
+  test("the leave button sends its form", async () => {
+    // `Button` is `type="button"` unless told otherwise, and that sends nothing.
+    const form = /<form hx-post="\/sortida"[\s\S]*?<\/form>/.exec(await bar("/e/personal"));
+    expect(form?.[0]).toContain('type="submit"');
+  });
+
   test("Sistema sets no theme, and Fosc pins the page", async () => {
     const open = async (theme: User["theme"] | undefined) =>
       String(
