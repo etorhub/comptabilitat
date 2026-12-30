@@ -17,7 +17,7 @@
 import { html, raw } from "hono/html";
 import type { Html } from "../lib/html.ts";
 
-import type { Ledger, LedgerRole, User } from "../db/schema/index.ts";
+import { roleAtLeast, type Ledger, type LedgerRole, type User } from "../db/schema/index.ts";
 import { CSRF_HEADER } from "../lib/csrf.ts";
 import { staticHref } from "../lib/static-files.ts";
 import { parseTheme, themeAttribute, themeHead, type ThemeChoice } from "../lib/appearance.ts";
@@ -227,6 +227,12 @@ function activeLink(routes: string[], url: string): string | undefined {
   return paths.toSorted((a, b) => b.length - a.length)[0];
 }
 
+/** Configuració asks for the role in that espai, so its link does too. */
+function canConfigure(workspaces: SidebarEspai[], code: string): boolean {
+  const role = workspaces.find((espai) => espai.code === code)?.role;
+  return role !== undefined && roleAtLeast(role, "admin");
+}
+
 interface NavItem {
   href: string;
   text: string;
@@ -271,21 +277,17 @@ function Sidebar({
         },
         { href: `/e/${code}/previsio`, text: copy.previsio, icon: "trend" },
         { href: `/e/${code}/informes`, text: "Informes", icon: "bars" },
-        ...(user.isAdmin
-          ? [
-              {
-                href: `/e/${code}/avisos`,
-                text: copy.avisos,
-                icon: "bell" as const,
-                counter: AlertCounter(newAlerts),
-              },
-            ]
-          : []),
+        {
+          href: `/e/${code}/avisos`,
+          text: copy.avisos,
+          icon: "bell",
+          counter: AlertCounter(newAlerts),
+        },
       ]
     : [];
 
   const espaiLinks: NavItem[] =
-    code && user.isAdmin
+    code && canConfigure(workspaces, code)
       ? [
           {
             href: `/e/${code}/configuracio`,
@@ -490,9 +492,9 @@ function MorePanel({ user, workspaces, workspace, admin, theme }: PhoneNavProps)
         : html`<div class="card">
             ${MoreSearch(base)}
             ${MoreLink(`${base}/informes`, "bars", copy.informes)}
-            ${user.isAdmin ? MoreLink(`${base}/avisos`, "bell", copy.avisos) : ""}
+            ${MoreLink(`${base}/avisos`, "bell", copy.avisos)}
             ${
-              user.isAdmin
+              canConfigure(workspaces, workspace.code)
                 ? MoreLink(
                     `${base}/configuracio`,
                     "sliders",

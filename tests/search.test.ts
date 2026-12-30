@@ -25,6 +25,7 @@ import { PASSWORD, requestAs, signIn, type Session } from "./helpers.ts";
 let admin: Session;
 let guest: Session;
 const id = { personal: 0, pardals: 0 };
+let guestId = 0;
 
 beforeAll(async () => {
   await db.delete(alerts);
@@ -52,6 +53,7 @@ beforeAll(async () => {
       isActive: true,
     })
     .returning();
+  guestId = person?.id ?? 0;
   await db
     .insert(userLedgerPermissions)
     .values({ userId: person?.id ?? 0, ledgerId: id.pardals, role: "viewer" });
@@ -200,11 +202,31 @@ describe("privacy", () => {
       .where(inArray(transactions.id, ids));
   });
 
-  test("administration and settings only for administrators", async () => {
+  test("administration and settings not for a viewer", async () => {
     expect(await search("convida")).toContain("/administracio");
     expect(await search("llindar")).toContain("seccio=avisos");
     expect(await search("convida", {}, guest, "pardals")).not.toContain("/administracio");
     expect(await search("llindar", {}, guest, "pardals")).not.toContain("configuracio");
+  });
+});
+
+describe("what the role opens", () => {
+  const settings = "/e/pardals/configuracio?seccio=avisos";
+
+  test("Avisos for every member, settings only for whoever can configure", async () => {
+    const set = (role: "viewer" | "admin") =>
+      db
+        .update(userLedgerPermissions)
+        .set({ role })
+        .where(eq(userLedgerPermissions.userId, guestId));
+
+    expect(await search("avisos", {}, guest, "pardals")).toContain("/e/pardals/avisos");
+    expect(await search("llindar", {}, guest, "pardals")).not.toContain(settings);
+    await set("admin");
+    const html = await search("llindar", {}, guest, "pardals");
+    expect(html).toContain(settings);
+    expect(await search("convida", {}, guest, "pardals")).not.toContain("/administracio");
+    await set("viewer");
   });
 });
 

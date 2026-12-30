@@ -7,12 +7,12 @@
 
 import { Hono, type Context } from "hono";
 
-import type { Ledger } from "../../db/schema/index.ts";
+import { roleAtLeast, type Ledger, type LedgerRole } from "../../db/schema/index.ts";
 import { fragment } from "../../lib/http.ts";
 import { money, toMoneyString } from "../../lib/money.ts";
 import { todayLocal } from "../../lib/time.ts";
 import { currentUser } from "../../middleware/session.ts";
-import { currentWorkspace, myWorkspaces } from "../../middleware/workspace.ts";
+import { currentRole, currentWorkspace, myWorkspaces } from "../../middleware/workspace.ts";
 import { parseQuery, targetEspai, type Chip } from "../../services/search-query.ts";
 import { byName, searchNames, searchVocabulary } from "../../services/search.ts";
 import { listTransactions } from "../../services/transactions.ts";
@@ -30,7 +30,7 @@ export const searchRoutes = new Hono();
 const IN_ALL = 5;
 const IN_GROUP = 25;
 
-type Espai = Pick<Ledger, "id" | "code" | "name" | "color">;
+type Espai = Pick<Ledger, "id" | "code" | "name" | "color"> & { role: LedgerRole };
 
 async function searchEspai(
   espai: Espai,
@@ -58,7 +58,7 @@ async function searchEspai(
     }),
     parsed.chips.length > 0 || parsed.text === ""
       ? null
-      : searchNames(espai.id, parsed.text, { limit: IN_GROUP, today, withAlerts: isAdmin }),
+      : searchNames(espai.id, parsed.text, { limit: IN_GROUP, today }),
   ]);
 
   return {
@@ -75,10 +75,16 @@ async function searchEspai(
     places:
       parsed.chips.length > 0
         ? []
-        : byName(places({ ...espai, isAdmin, today }), parsed.text, ({ label, words }) => [
-            label,
-            ...words,
-          ]),
+        : byName(
+            places({
+              ...espai,
+              isAdmin,
+              canConfigure: roleAtLeast(espai.role, "admin"),
+              today,
+            }),
+            parsed.text,
+            ({ label, words }) => [label, ...words],
+          ),
   };
 }
 
@@ -101,14 +107,23 @@ searchRoutes.get("/", async (c: Context) => {
         category: categories.findLast(({ name }) => !name.includes(" "))?.name,
         tag: tags[0],
         other: mine.find(({ id }) => id !== workspace.id)?.name,
-        places: places({ ...workspace, isAdmin: user.isAdmin, today }).slice(0, 4),
+        places: places({
+          ...workspace,
+          isAdmin: user.isAdmin,
+          canConfigure: roleAtLeast(currentRole(c), "admin"),
+          today,
+        }).slice(0, 4),
       }),
     );
   }
 
   const target = targetEspai(q, mine);
   const query = target?.chip.without ?? q;
-  const scope: Espai[] = target ? [target.espai] : abast ? mine : [workspace];
+  const scope: Espai[] = target
+    ? [target.espai]
+    : abast
+      ? mine
+      : [{ ...workspace, role: currentRole(c) }];
   const results = await Promise.all(
     scope.map((espai) =>
       searchEspai(espai, query, { group: grup, today, isAdmin: user.isAdmin }),

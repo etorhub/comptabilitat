@@ -1,10 +1,9 @@
 /**
  * Alert routes.
  *
- * Whoever sees this page can dismiss an alert, a `viewer` too: it is how it
- * was in the Python application, and tightening it is a decision of its own
- * (noted in `AGENTS.md`). An answer that touches a recurrent is not that: it
- * changes the forecast, so it needs the editor role as it does in Recurrents.
+ * Every member of the espai reads this page. Any answer, dismissing included,
+ * needs the editor role: an alert belongs to the espai, so putting it away
+ * puts it away for everybody.
  *
  * Nothing here sends mail, and nothing here clears `notifiedAt`.
  */
@@ -14,6 +13,7 @@ import { Hono, type Context } from "hono";
 import { AlertCounter } from "../../components/layout.ts";
 import { workspacePage } from "../../components/workspace-page.ts";
 import { config, smtpConfigured } from "../../lib/config.ts";
+import { roleAtLeast } from "../../db/schema/index.ts";
 import { onDay } from "../../lib/format.ts";
 import {
   AppError,
@@ -53,7 +53,7 @@ export const alertsRoutes = new Hono();
 
 const LIMIT = 100;
 
-const canEdit = (c: Context) => currentRole(c) !== "viewer";
+const canEdit = (c: Context) => roleAtLeast(currentRole(c), "editor");
 
 async function view(c: Context): Promise<InboxProps> {
   const workspace = currentWorkspace(c);
@@ -70,6 +70,7 @@ async function view(c: Context): Promise<InboxProps> {
     pending,
     resolved,
     canEdit: canEdit(c),
+    canConfigure: roleAtLeast(currentRole(c), "admin"),
     schedule: {
       hour: config.notifyCronHour,
       recipients: recipientsOf(workspace.alertRecipients).length,
@@ -127,12 +128,12 @@ alertsRoutes.post("/:id/obre", async (c) => {
 });
 
 // Before `/:id/descarta`, which would take it for an id.
-alertsRoutes.post("/no-arribats/descarta", async (c) => {
+alertsRoutes.post("/no-arribats/descarta", requireEditor, async (c) => {
   await dismissMissing(currentWorkspace(c).id);
   return answered(c);
 });
 
-alertsRoutes.post("/:id/descarta", async (c) => {
+alertsRoutes.post("/:id/descarta", requireEditor, async (c) => {
   await dismissAlert(await alertFromRoute(c));
   return answered(c);
 });

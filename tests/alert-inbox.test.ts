@@ -504,16 +504,37 @@ describe("the bills that have not arrived", () => {
 });
 
 describe("a viewer", () => {
-  test("can dismiss, but not answer for a recurrent", async () => {
+  test("reads, and answers nothing", async () => {
     const { id, seriesId } = await missingBill();
     const html = await screen("", viewer);
+    expect(html).toContain("no ha arribat");
     expect(html).not.toContain("Ja ha arribat");
+    expect(html).not.toContain("/descarta");
+    expect(html).not.toContain("/configuracio");
 
-    for (const what of ["import-nou", "puntual", "arribat", "espera", "no-recurrent"]) {
+    for (const what of [
+      "descarta",
+      "import-nou",
+      "puntual",
+      "arribat",
+      "espera",
+      "no-recurrent",
+    ]) {
       const res = await answer(id, what, "moviment=1", viewer);
       expect([what, res.status]).toEqual([what, 403]);
     }
     expect((await seriesRow(seriesId))?.status).toBe("active");
-    expect((await answer(id, "descarta", "", viewer)).status).toBe(200);
+    const all = await requestAs(viewer, "/e/casa/avisos/no-arribats/descarta", {
+      method: "POST",
+    });
+    expect(all.status).toBe(403);
+    expect((await read(id))?.status).toBe("new");
+  });
+
+  test("sees an overdraft with its way to Previsió, and no dismiss", async () => {
+    const id = await alert("projected_overdraft", "Descobert", {});
+    const html = await screen("", viewer);
+    expect(html).toContain(`/avisos/${id}/obre`);
+    expect(html).not.toContain(`/avisos/${id}/descarta`);
   });
 });

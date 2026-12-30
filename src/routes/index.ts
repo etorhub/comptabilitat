@@ -29,17 +29,21 @@ import { transactionsRoutes } from "./transactions/transactions.routes.ts";
 import { usersRoutes } from "./users/users.routes.ts";
 import { workspacesRoutes } from "./workspaces/workspaces.routes.ts";
 import { requireAdmin, requireUser } from "../middleware/session.ts";
-import { currentWorkspace, workspaceMiddleware } from "../middleware/workspace.ts";
+import {
+  currentWorkspace,
+  requireWorkspaceAdmin,
+  workspaceMiddleware,
+} from "../middleware/workspace.ts";
 
 /** The written reports lived at `/resums`. They went with the local model. */
 function toInformes(c: Context) {
   return moved(c, `/e/${currentWorkspace(c).code}/informes`);
 }
 
-/** Hangs some routes behind the installation-administrator guard. */
-function withAdmin(routes: Hono): Hono {
+/** Hangs some routes behind the espai's own "Pot configurar" role. */
+function withConfigure(routes: Hono): Hono {
   const sub = new Hono();
-  sub.use("*", requireAdmin);
+  sub.use("*", requireWorkspaceAdmin);
   sub.route("/", routes);
   return sub;
 }
@@ -93,13 +97,14 @@ export function registerRoutes(app: Hono): void {
   workspace.use("*", requireUser);
   workspace.use("*", workspaceMiddleware);
 
-  // Workspace configuration: installation administrators only.
+  // Every member reads Avisos. Configuring is for whoever has the role in
+  // this espai: administering the installation is neither needed nor enough.
   // The guard goes on each sub-program, not on the whole `espai`: a `use("*")`
   // here would close off Dashboard, Transactions and the rest.
-  workspace.route("/avisos", withAdmin(alertsRoutes));
-  workspace.route("/categories", withAdmin(categoriesRoutes));
-  workspace.route("/etiquetes", withAdmin(tagsRoutes));
-  workspace.route("/configuracio", withAdmin(workspacesRoutes));
+  workspace.route("/avisos", alertsRoutes);
+  workspace.route("/categories", withConfigure(categoriesRoutes));
+  workspace.route("/etiquetes", withConfigure(tagsRoutes));
+  workspace.route("/configuracio", withConfigure(workspacesRoutes));
   workspace.route("/cerca", searchRoutes);
   workspace.route("/moviments", transactionsRoutes);
   workspace.route("/previsio/recurrents", recurringRoutes);

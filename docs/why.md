@@ -164,14 +164,18 @@ The category plan is two levels and that is exactly what an `<optgroup>` knows
 how to do: keyboard, type-ahead and accessibility, for free. It replaces the 372
 lines of the React application's `SelectorCategoria`.
 
-### `alerts` lets a `viewer` mark as read
+### Avisos and Configuració follow the role in the espai
 
-Unlike the rest of the mutations, which require `editor`. It is kept as it was in
-the Python (`routes/alerts.py:39,47`). It looks like an oversight, but tightening
-it is a behavior change and has to be decided separately. **Still to be
-decided.** The answers that move a recurrent ("És el nou import", "Ja ha
-arribat…", "Espera una setmana més", "Ja no és recurrent") do require `editor`,
-like the same changes in Recurrents.
+Until December 2026 both asked for an installation administrator, so the role
+"Pot configurar" could save settings on a page it could not open. Now every
+member of an espai reads Avisos, and Configuració, categories and tags ask for
+"Pot configurar" there. Administering the installation is neither needed nor
+enough: it grants nothing inside an espai. Who has too low a role gets a 403,
+not a 404, because they already know the espai exists.
+
+An alert belongs to the espai, so dismissing it hides it for everybody. That
+needs `editor`, like the answers that move a recurrent. A `viewer` can only
+open one, which marks it as read.
 
 ---
 

@@ -23,10 +23,13 @@ export interface Place {
 export function places(espai: {
   code: string;
   name: string;
+  /** Administers the installation. */
   isAdmin: boolean;
+  /** "Pot configurar" in this espai. */
+  canConfigure: boolean;
   today: string;
 }): Place[] {
-  const { code, name, isAdmin, today } = espai;
+  const { code, name, isAdmin, canConfigure, today } = espai;
   const base = `/e/${code}`;
   const settings = `${base}/configuracio?seccio=`;
   const setting = `${copy.configuracio} de ${name}`;
@@ -85,6 +88,7 @@ export function places(espai: {
       href: `${base}/informes`,
       words: ["despeses per categoria", "estalvi"],
     },
+    { label: copy.avisos, meta: name, icon: "bell", href: `${base}/avisos`, words: [] },
     {
       label: "Contrasenya",
       meta: "El teu compte",
@@ -93,11 +97,7 @@ export function places(espai: {
       words: ["canvia la contrasenya"],
     },
   ];
-  if (!isAdmin) return own;
-
-  return [
-    ...own,
-    { label: copy.avisos, meta: name, icon: "bell", href: `${base}/avisos`, words: [] },
+  const configure: Place[] = [
     {
       label: "Nova categoria",
       meta: `Acció · ${setting} › Categories`,
@@ -147,6 +147,8 @@ export function places(espai: {
       href: `${settings}etiquetes`,
       words: ["reanomena una etiqueta"],
     },
+  ];
+  const administer: Place[] = [
     {
       label: "Convida algú",
       meta: `Acció · ${copy.administracio} › ${copy.acces}`,
@@ -169,4 +171,6 @@ export function places(espai: {
       words: ["execucions", "historial"],
     },
   ];
+
+  return [...own, ...(canConfigure ? configure : []), ...(isAdmin ? administer : [])];
 }

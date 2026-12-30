@@ -118,33 +118,64 @@ describe("the administration guard does not close off the rest of the program", 
   });
 });
 
-describe("the workspace configuration, administrators only", () => {
+describe("Avisos and Configuració follow the role in the espai", () => {
   const configPaths = [
     "/e/personal/configuracio",
     "/e/personal/configuracio?seccio=categories",
     "/e/personal/configuracio?seccio=etiquetes",
-    "/e/personal/avisos",
   ];
+  const alertsPath = "/e/personal/avisos";
 
-  test("whoever is not gets a 404 on every route", async () => {
-    const { cookie } = await signIn("pau@exemple.cat");
+  async function give(email: string, role: "viewer" | "editor" | "admin") {
+    const [who] = await db.select().from(users).where(eq(users.email, email));
+    const userId = who?.id ?? 0;
+    await db.delete(userLedgerPermissions).where(eq(userLedgerPermissions.userId, userId));
+    await db.insert(userLedgerPermissions).values({ userId, ledgerId: idPersonal, role });
+  }
 
-    for (const path of configPaths) {
-      const res = await app.request(path, { headers: { Cookie: cookie } });
-      expect({ path, state: res.status }).toEqual({ path, state: 404 });
-    }
+  async function visit(email: string) {
+    const { cookie } = await signIn(email);
+    const get = (path: string) => app.request(path, { headers: { Cookie: cookie } });
+    const html = await (await get("/e/personal")).text();
+    return {
+      alerts: (await get(alertsPath)).status,
+      config: await Promise.all(configPaths.map(async (path) => (await get(path)).status)),
+      bar: html.slice(0, html.indexOf('id="contingut"')),
+      html,
+    };
+  }
+
+  for (const role of ["viewer", "editor"] as const) {
+    test(`a ${role} reads Avisos and cannot open Configuració`, async () => {
+      await give("pau@exemple.cat", role);
+      const { alerts, config, bar, html } = await visit("pau@exemple.cat");
+      expect(alerts).toBe(200);
+      // A 403 and not a 404: they already know the espai exists.
+      expect(config).toEqual([403, 403, 403]);
+      expect(bar).toContain(alertsPath);
+      expect(html).not.toContain("/e/personal/configuracio");
+      expect(html).not.toContain("/administracio");
+    });
+  }
+
+  test("whoever can configure gets in without administering the installation", async () => {
+    await give("pau@exemple.cat", "admin");
+    const { alerts, config, bar, html } = await visit("pau@exemple.cat");
+    expect(alerts).toBe(200);
+    expect(config).toEqual([200, 200, 200]);
+    expect(bar).toContain("/e/personal/configuracio");
+    expect(html).not.toContain("/administracio");
   });
 
-  test("does not see the Configuracio section in the sidebar", async () => {
-    const { cookie } = await signIn("pau@exemple.cat");
-    const html = await (
-      await app.request("/e/personal", { headers: { Cookie: cookie } })
-    ).text();
-    const bar = html.slice(0, html.indexOf('id="contingut"'));
+  test("administering the installation opens neither", async () => {
+    const outside = await visit("arrel@exemple.cat");
+    expect([outside.alerts, ...outside.config]).toEqual([404, 404, 404, 404]);
 
-    expect(bar).not.toContain("/e/personal/configuracio");
-    expect(bar).not.toContain("/administracio");
-    expect(bar).not.toContain("/e/personal/avisos");
+    await give("arrel@exemple.cat", "viewer");
+    const inside = await visit("arrel@exemple.cat");
+    expect([inside.alerts, ...inside.config]).toEqual([200, 403, 403, 403]);
+    expect(inside.html).not.toContain("/e/personal/configuracio");
+    expect(inside.html).toContain("/administracio");
   });
 
   test("an administrator with access gets in and sees the sections", async () => {
@@ -157,7 +188,7 @@ describe("the workspace configuration, administrators only", () => {
 
     const { cookie } = await signIn("arrel@exemple.cat");
 
-    for (const path of configPaths) {
+    for (const path of [...configPaths, alertsPath]) {
       const res = await app.request(path, { headers: { Cookie: cookie } });
       expect({ path, state: res.status }).toEqual({ path, state: 200 });
     }

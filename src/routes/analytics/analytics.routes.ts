@@ -60,8 +60,7 @@ analyticsRoutes.get("/", async (c) => {
   const espais = await myWorkspaces(user.id);
 
   const [overviews, syncedOn, latest, month, forecast] = await Promise.all([
-    // Avisos only opens for an administrator, so only one is told about them.
-    espaiOverviews(espais, { withAlerts: user.isAdmin }),
+    espaiOverviews(espais),
     lastSync(workspace.id),
     latestTransactions(workspace.id, today, 3),
     monthToDate(workspace.id, today),
@@ -83,7 +82,6 @@ analyticsRoutes.get("/", async (c) => {
         syncedOn,
         espais: overviews.map((espai) => ({ ...espai, canReview: canReview.has(espai.id) })),
         latest,
-        isAdmin: user.isAdmin,
         month,
         forecast,
       }),
@@ -173,8 +171,8 @@ analyticsRoutes.get("/informes", async (c) => {
           code,
           ...(await tagReports(workspace.id)),
           // Managing tags lives behind the same gate as Configuració.
-          canManage: currentUser(c).isAdmin,
-          canRemove: currentUser(c).isAdmin && roleAtLeast(currentRole(c), "editor"),
+          canManage: roleAtLeast(currentRole(c), "admin"),
+          canRemove: roleAtLeast(currentRole(c), "admin"),
           kept: c.req.queries("mante") ?? [],
         })
       : ReportsContent({ code, ...(await reportData(workspace.id, c.req.query())) });

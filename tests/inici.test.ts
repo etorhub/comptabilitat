@@ -76,7 +76,6 @@ describe("the espai cards", () => {
 
     const overviews = await espaiOverviews(
       await Promise.all(["personal", "calella", "pardals"].map(ledger)),
-      { withAlerts: true },
     );
     for (const espai of overviews) {
       expect(html).toContain(balance(espai.balance));
@@ -95,8 +94,9 @@ describe("the espai cards", () => {
     expect(html).not.toContain("Calella");
     expect(html).not.toContain("/e/calella");
     expect(html).not.toContain("/e/personal");
-    // Avisos is a 404 for them, so nothing sends them there.
-    expect(html).not.toContain("/avisos");
+    // Every member reads Avisos, and only their own.
+    expect(html).toContain("/e/pardals/avisos");
+    expect(html).not.toContain("/configuracio");
   });
 
   test("a viewer is not asked to review", async () => {

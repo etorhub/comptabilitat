@@ -32,11 +32,11 @@ These hold on every screen. The task that closes each one is in the queue; the o
 **Was.** The sidebar changed shape on Connexions bancàries, Tasques and Usuaris: the main navigation disappeared and only Administració was left, yet the espai selector stayed. Admin pages turned teal while the selector still said Personal. Espais looked alike: the selector was a plain select with no colour or balance.
 
 **Now.**
-- Espai mode: the mark and "Comptabilitat"; the espai switcher (colour dot, name, account and balance); "Cerca ⌘K"; Inici, Moviments (pending count), Previsió, Informes, Avisos (alert count); an "Espai" group with Configuració; Administració for admins; the person at the foot (name, role). The xat was removed in #41.
+- Espai mode: the mark and "Comptabilitat"; the espai switcher (colour dot, name, account and balance); "Cerca ⌘K"; Inici, Moviments (pending count), Previsió, Informes, Avisos (alert count); an "Espai" group with Configuració for whoever has "Pot configurar" in that espai; Administració for admins; the person at the foot (name, role). The xat was removed in #41.
 - Admin mode: "Torna a {espai}" at the top, "Administració · Afecta tota la instal·lació, no un espai.", then Accés, Bancs, Tasques. Neutral ink accent, no espai switcher.
 - Old URLs redirect (301) to the routes in `HANDOFF.md`.
 
-The sidebar, the admin mode and the redirects are in the code. Still open: who sees Avisos and Configuració ([`00-who-sees-avisos.md`](tasks/00-who-sees-avisos.md), a person decides) and the two counts ([`01-sidebar-counts.md`](tasks/01-sidebar-counts.md)). The search palette is designed (`reference/shared/CercaSpec.dc.html`) and is task [`43-search-palette.md`](tasks/43-search-palette.md); until it ships, the entry opens the search that exists. The xat was removed in #41.
+The sidebar, the admin mode and the redirects are in the code. Every member of an espai sees Avisos, and Configuració follows the role ([`00-who-sees-avisos.md`](tasks/00-who-sees-avisos.md)). The search palette is in the code too ([`43-search-palette.md`](tasks/43-search-palette.md)). The xat was removed in #41.
 
 ## 1. Per revisar
 

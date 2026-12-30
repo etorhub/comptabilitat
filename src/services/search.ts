@@ -88,16 +88,16 @@ export interface NamesFound {
 export async function searchNames(
   ledgerId: number,
   text: string,
-  options: { limit: number; today: string; withAlerts: boolean },
+  options: { limit: number; today: string },
 ): Promise<NamesFound> {
-  const { limit, today, withAlerts } = options;
+  const { limit, today } = options;
   const [found, foundCategories, tags, series, foundAlerts, ownAccounts, cards] =
     await Promise.all([
       merchantsNamed(ledgerId, text, limit, `${today.slice(0, 4)}-01-01`),
       categoriesNamed(ledgerId, text, limit, `${today.slice(0, 7)}-01`),
       listTags(ledgerId),
       listSeries(ledgerId, { statuses: ["active"] }),
-      withAlerts ? alertsNamed(ledgerId, text, limit) : [],
+      alertsNamed(ledgerId, text, limit),
       db
         .select({ id: accounts.id, name: accounts.name, iban: accounts.iban })
         .from(accounts)

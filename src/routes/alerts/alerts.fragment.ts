@@ -34,8 +34,10 @@ export interface InboxProps {
   pending: number;
   resolved: InboxAlert[];
   schedule: Schedule;
-  /** Answers that touch a recurrent need the editor role. */
+  /** Any answer, dismissing included, needs the editor role. */
   canEdit: boolean;
+  /** Whether Configuració opens for them. */
+  canConfigure: boolean;
 }
 
 const VIEWS: { view: AlertView; label: string }[] = [
@@ -54,7 +56,7 @@ const EMPTY: Record<AlertView, { title: string; body?: string }> = {
 };
 
 export function Inbox(props: InboxProps): Html {
-  const { workspace, filters, alertList, pending, resolved, schedule } = props;
+  const { workspace, filters, alertList, pending, resolved, schedule, canConfigure } = props;
   const base = `/e/${workspace.code}/avisos`;
   // Only what waits is grouped: a list of what has passed is read by date.
   const waiting = filters.vista === "pendents";
@@ -80,9 +82,15 @@ export function Inbox(props: InboxProps): Html {
               >`,
           )}
         </span>
-        <a class="btn btn-ghost" href="/e/${workspace.code}/configuracio?seccio=avisos"
-          >${Icon("sliders", "sm")}Configura</a
-        >`,
+        ${
+          canConfigure
+            ? html`<a
+                class="btn btn-ghost"
+                href="/e/${workspace.code}/configuracio?seccio=avisos"
+                >${Icon("sliders", "sm")}Configura</a
+              >`
+            : ""
+        }`,
     })}
     <div class="safata-cos">
       <div class="safata-llista">
@@ -109,7 +117,7 @@ export function Inbox(props: InboxProps): Html {
         ${missing.length === 0 ? "" : MissingGroup({ ...props, missing })}
       </div>
       <aside class="safata-costat">
-        ${HowWeTell({ code: workspace.code, name: workspace.name, schedule })}
+        ${HowWeTell({ code: workspace.code, name: workspace.name, schedule, canConfigure })}
         ${resolved.length === 0 ? "" : ResolvedList(resolved)}
       </aside>
     </div>
@@ -254,14 +262,18 @@ function Answers(props: { alert: Alert; url: string; query: string; canEdit: boo
           </button>`
       : ""
   }
-    <button
-      type="button"
-      class="btn btn-ghost btn-sm btn-icon"
-      aria-label="Descarta «${alert.title}»"
-      hx-post="${url}/descarta${query}"
-    >
-      ${Icon("x", "sm")}
-    </button>` as Html;
+  ${
+    canEdit
+      ? html`<button
+          type="button"
+          class="btn btn-ghost btn-sm btn-icon"
+          aria-label="Descarta «${alert.title}»"
+          hx-post="${url}/descarta${query}"
+        >
+          ${Icon("x", "sm")}
+        </button>`
+      : ""
+  }` as Html;
 }
 
 // --- Missing bills ---------------------------------------------------------
@@ -288,17 +300,21 @@ function MissingGroup(props: InboxProps & { missing: InboxAlert[] }): Html {
     <ul class="llista-neta">
       ${missing.map((item) => MissingRow({ code: workspace.code, item, canEdit }))}
     </ul>
-    <div class="card-foot">
-      <button
-        type="button"
-        class="btn btn-ghost btn-sm"
-        hx-post="/e/${workspace.code}/avisos/no-arribats/descarta"
-        hx-target="#llista-avisos"
-        hx-swap="outerHTML"
-      >
-        ${one ? "Descarta'l" : "Descarta'ls tots"}
-      </button>
-    </div>
+    ${
+      canEdit
+        ? html`<div class="card-foot">
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              hx-post="/e/${workspace.code}/avisos/no-arribats/descarta"
+              hx-target="#llista-avisos"
+              hx-swap="outerHTML"
+            >
+              ${one ? "Descarta'l" : "Descarta'ls tots"}
+            </button>
+          </div>`
+        : ""
+    }
   </section>` as Html;
 }
 
@@ -389,8 +405,13 @@ function Candidates({ url, candidates }: { url: string; candidates: TransactionV
 
 // --- Beside the list -------------------------------------------------------
 
-function HowWeTell(props: { code: string; name: string; schedule: Schedule }): Html {
-  const { code, name, schedule } = props;
+function HowWeTell(props: {
+  code: string;
+  name: string;
+  schedule: Schedule;
+  canConfigure: boolean;
+}): Html {
+  const { code, name, schedule, canConfigure } = props;
   const { recipients, general } = schedule;
   const people = recipients === 1 ? "1 persona" : `${recipients} persones`;
   const who = !schedule.canSend
@@ -409,7 +430,11 @@ function HowWeTell(props: { code: string; name: string; schedule: Schedule }): H
       <li>${Icon("bell", "sm")}Els urgents que encara no han sortit, cada hora</li>
       <li>${Icon("users", "sm")}${who}</li>
     </ul>
-    <a class="btn btn-sm" href="/e/${code}/configuracio?seccio=avisos">Canvia-ho</a>
+    ${
+      canConfigure
+        ? html`<a class="btn btn-sm" href="/e/${code}/configuracio?seccio=avisos">Canvia-ho</a>`
+        : ""
+    }
   </section>` as Html;
 }
 

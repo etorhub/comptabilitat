@@ -179,8 +179,11 @@ describe("the page", () => {
     }
   });
 
-  test("whoever cannot configure sees no field", async () => {
-    const html = await (await requestAs(viewer, URL)).text();
+  test("whoever cannot configure does not open it", async () => {
+    const res = await requestAs(viewer, URL);
+    expect(res.status).toBe(403);
+    const html = await res.text();
+    expect(html).toContain("Pot configurar");
     expect(html).not.toContain('name="color"');
     expect(html).not.toContain("Els canvis es desen sols");
   });
