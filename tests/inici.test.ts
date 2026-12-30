@@ -170,3 +170,15 @@ describe("the figures", () => {
     expect(Number(month.monthlyAverage)).toBeGreaterThan(0);
   });
 });
+
+describe("the phone head", () => {
+  test("says the espai, and opens Més instead of a second list", async () => {
+    const html = await read("demo", "/e/personal");
+    const head = /<div class="inici-mobil.*?<\/div>/s.exec(html)?.[0] ?? "";
+    expect(head).toContain('for="mes-obert"');
+    expect(words(head)).toContain("Personal");
+    expect(head).toContain('href="/e/personal/moviments?cerca="');
+    expect(head).toContain('href="/e/personal/avisos"');
+    expect(html).toContain("Veure la previsió");
+  });
+});

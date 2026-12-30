@@ -3094,6 +3094,177 @@ dialog.menu-categoria::backdrop {
   }
 }
 
+/* --- The same pages at 800px and under ---------------------------------------
+
+   One markup for both widths. These two say which words or blocks belong to
+   one of them; the figures are the same nodes. */
+
+.app .nomes-mobil {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .app .nomes-gran {
+    display: none;
+  }
+
+  .app .nomes-mobil {
+    display: inline-flex;
+  }
+
+  .app .m-espai {
+    height: 44px;
+    cursor: pointer;
+  }
+
+  .app .inici-mobil {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .inici-mobil > .m-espai {
+    margin-right: auto;
+  }
+
+  .inici-mobil .btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Read out, not drawn: the espai takes the place of the greeting. */
+  .inici-cap,
+  #saldo-previst h2,
+  .inici-tot-pendent > .card-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .inici-cos,
+  .inici-cos > div {
+    gap: 12px;
+  }
+
+  /* The month goes last, after what is pending. */
+  .inici-cos > div {
+    display: contents;
+  }
+
+  .inici-cos > div > .card {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .inici-aquest-mes {
+    order: 1;
+  }
+
+  /* Balance, sentence, chart and the link, in that order. */
+  #saldo-previst {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding: 18px 18px 6px;
+  }
+
+  #saldo-previst > .inici-xifres {
+    order: -1;
+    padding: 0;
+    border: 0;
+  }
+
+  #saldo-previst .kpi:not(:first-child),
+  #saldo-previst .seg {
+    display: none;
+  }
+
+  #saldo-previst .inici-xifres .amt {
+    font: 600 36px/40px var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  #saldo-previst > .inici-previsio {
+    padding: 10px 0 0;
+    gap: 10px;
+  }
+
+  #saldo-previst .inici-previsio > p:first-child {
+    font: 500 15px/21px var(--font-ui);
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+
+  #saldo-previst .grafic {
+    height: 108px;
+    min-height: 0;
+  }
+
+  #saldo-previst > .card-head {
+    order: 1;
+    justify-content: flex-start;
+    padding: 0;
+    border: 0;
+  }
+
+  #saldo-previst .card-head .btn {
+    height: 44px;
+    margin-left: -10px;
+  }
+
+  /* The whole row is the link. */
+  .inici-tot-pendent .li {
+    position: relative;
+    min-height: 60px;
+    padding: 8px 0;
+  }
+
+  .inici-tot-pendent .btn {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--ink-3);
+  }
+
+  .inici-tot-pendent .btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .inici-llista {
+    padding: 0 16px;
+  }
+
+  .inici-aquest-mes .btn,
+  .inici-repartiment,
+  .inici-fixes {
+    display: none;
+  }
+
+  .inici-aquest-mes > .card-head {
+    padding: 16px 16px 0;
+    border: 0;
+  }
+
+  .inici-mes {
+    gap: 12px;
+    padding: 8px 16px 16px;
+  }
+
+  .inici-mes > div,
+  .inici-mes > ul {
+    flex: 1 1 100%;
+  }
+
+  .inici-mes > ul > li {
+    grid-template-columns: max-content minmax(0, 1fr) 74px;
+    gap: 10px;
+  }
+}
+
 /* --- Recurrents ------------------------------------------------------------ */
 
 .rc-answer {

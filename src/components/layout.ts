@@ -403,8 +403,18 @@ interface PhoneNavProps {
  * the old number after a swap.
  */
 function PhoneNav(props: PhoneNavProps): Html {
-  return html`<input type="checkbox" id="mes-obert" class="visualment-ocult" />
+  return html`<input type="checkbox" id="mes-obert" class="visualment-ocult" aria-label="Més" />
     ${MorePanel(props)} ${TabBar(props)}` as Html;
+}
+
+/**
+ * The espai in the head of a phone page. It opens Més, where the espais are:
+ * a second list of them here would be a second switcher.
+ */
+export function PhoneEspai({ name, color }: { name: string; color: string }): Html {
+  return html`<label for="mes-obert" class="m-espai nomes-mobil">
+    ${Dot(color)}${name}${Icon("chev-down", "sm")}
+  </label>` as Html;
 }
 
 function TabBar({ workspace, path, admin, counted }: PhoneNavProps): Html {
