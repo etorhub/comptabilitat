@@ -110,11 +110,8 @@ Si el polling no està actiu, actualitza a mà:
 
 **Stacks → comptabilitat → Pull and redeploy**
 
-O amb SSH:
-
-```bash
-bash deploy/scripts/nas-deploy.sh --build
-```
+`deploy/scripts/nas-deploy.sh` és per a una instal·lació sense Portainer. Si troba
+l'stack de Portainer, s'atura: n'aixecaria un altre amb una base de dades buida.
 
 ## Comprovacions
 

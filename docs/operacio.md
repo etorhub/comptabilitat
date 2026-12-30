@@ -149,6 +149,9 @@ Per desfer-ho, repeteix el canvi amb els noms a l'inrevés.
 
 ## Actualitzar
 
+Amb Portainer, segueix [`PORTAINER.md`](PORTAINER.md#actualitzacions). Sense Portainer, des
+de `deploy/`:
+
 ```bash
 git pull
 docker compose up -d --build
