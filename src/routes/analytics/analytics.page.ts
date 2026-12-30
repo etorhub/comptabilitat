@@ -901,7 +901,7 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
               ([month, events], index) => html`<tbody>
                 <tr class="day">
                   <th colspan="4" scope="rowgroup">${capitalized(formatMonth(month))}</th>
-                  <th class="r">${index === 0 ? "Saldo després" : ""}</th>
+                  <th class="r nomes-gran">${index === 0 ? "Saldo després" : ""}</th>
                 </tr>
                 ${events.map(
                   (event) => html`<tr>
@@ -920,7 +920,9 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
                       }
                     </td>
                     <td class="r previsio-import">${Amount(event.amount)}</td>
-                    <td class="r num previsio-saldo">${balance(event.balanceAfter)}</td>
+                    <td class="r num previsio-saldo">
+                      <span class="nomes-mobil">després:</span> ${balance(event.balanceAfter)}
+                    </td>
                   </tr>`,
                 )}
               </tbody>`,
@@ -984,11 +986,12 @@ export function ForecastContent(props: ForecastPageProps): Html {
             type="button"
             class="${days === forecast.horizonDays ? "is-active" : ""}"
             aria-pressed="${days === forecast.horizonDays ? "true" : "false"}"
+            aria-label="${days} dies"
             hx-get="/e/${code}/previsio/fragment/grafic?horitzo=${days}"
             hx-target="#previsio-contingut"
             hx-swap="outerHTML"
           >
-            ${days} dies
+            ${days} <span class="nomes-gran">dies</span><span class="nomes-mobil">d</span>
           </button>`,
         )}
       </div>`,

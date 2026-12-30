@@ -2017,6 +2017,25 @@ tr.exclos {
   gap: var(--space-5);
 }
 
+/* Side by side with the calculation, five columns need the tighter cells. */
+@media (min-width: 40.01rem) {
+  .previsio-rebuts .tbl :is(td, th) {
+    padding-inline: 8px;
+  }
+
+  .previsio-rebuts .tbl :is(td, th):first-child {
+    padding-left: 16px;
+  }
+
+  .previsio-rebuts .tbl :is(td, th):last-child {
+    padding-right: 16px;
+  }
+}
+
+.previsio .seg button {
+  gap: 4px;
+}
+
 .previsio-calcul {
   display: flex;
   flex-direction: column;
@@ -3392,6 +3411,70 @@ dialog.menu-categoria::backdrop {
   .moviments-abans .btn,
   .passos .boto {
     min-height: 44px;
+  }
+}
+
+@media (max-width: 800px) {
+  .previsio > .page-head {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .previsio .seg button {
+    height: 44px;
+  }
+
+  .previsio-resposta > p:first-child {
+    font: 600 21px/28px var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  /* The chart goes before the figures that explain it. Neither takes focus. */
+  .previsio > .previsio-xifres,
+  .previsio > .previsio-cos {
+    order: 1;
+  }
+
+  .previsio-xifres {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .previsio-xifres > .kpi {
+    padding: 12px 14px;
+  }
+
+  .previsio-xifres > .kpi:nth-child(even) {
+    border-right: 0;
+  }
+
+  .previsio-xifres > .kpi:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  .previsio-xifres .t-kpi-sm {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .previsio .card-pad {
+    padding: 14px;
+  }
+
+  .previsio .card-head {
+    padding: 8px 14px;
+  }
+
+  .previsio-cos :is(.card-head, .previsio-llindar) .btn {
+    min-height: 44px;
+  }
+
+  .previsio-rebuts,
+  .previsio-costat {
+    flex: 1 1 100%;
+  }
+
+  .previsio-rebuts .previsio-dia {
+    white-space: nowrap;
   }
 }
 
