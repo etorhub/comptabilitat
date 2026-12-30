@@ -93,7 +93,7 @@ export async function notifyAlerts(
   pending: readonly Alert[],
   options: NotifyOptions = {},
 ): Promise<string> {
-  if (pending.length === 0) return "Cap avis pendent d'enviar";
+  if (pending.length === 0) return "Cap avís pendent d'enviar";
 
   const byWorkspace = new Map<number | null, Alert[]>();
   for (const alert of pending) {

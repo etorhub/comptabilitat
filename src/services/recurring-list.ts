@@ -110,7 +110,7 @@ export async function seriesInWorkspace(id: number, ledgerId: number) {
     .from(recurringSeries)
     .where(and(eq(recurringSeries.id, id), eq(recurringSeries.ledgerId, ledgerId)))
     .limit(1);
-  if (!series) throw new NotFoundError("Aquesta serie no existeix");
+  if (!series) throw new NotFoundError("Aquesta sèrie no existeix");
   return series;
 }
 
@@ -125,7 +125,7 @@ export async function seriesView(id: number, ledgerId: number): Promise<SeriesVi
     .innerJoin(categories, eq(categories.id, recurringSeries.categoryId))
     .where(and(eq(recurringSeries.id, id), eq(recurringSeries.ledgerId, ledgerId)))
     .limit(1);
-  if (!row) throw new NotFoundError("Aquesta serie no existeix");
+  if (!row) throw new NotFoundError("Aquesta sèrie no existeix");
   return toView(row.series, row.categoryName, row.categoryColor);
 }
 

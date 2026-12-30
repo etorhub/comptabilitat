@@ -291,7 +291,7 @@ export const tagMutationSchema = z.object({
     .string({ error: "Cal un nom d'etiqueta" })
     .trim()
     .min(1, "Cal un nom d'etiqueta")
-    .max(40, "L'etiqueta pot tenir com a molt 40 caracters")
+    .max(40, "L'etiqueta pot tenir com a molt 40 caràcters")
     .refine((v) => !v.includes(","), "L'etiqueta no pot dur comes")
     .transform((v) => v.replace(/\s+/g, " ")),
 });
@@ -302,7 +302,7 @@ export const tagAddRowSchema = z.object({
     .string({ error: "Cal un nom d'etiqueta" })
     .trim()
     .min(1, "Cal un nom d'etiqueta")
-    .max(40, "L'etiqueta pot tenir com a molt 40 caracters")
+    .max(40, "L'etiqueta pot tenir com a molt 40 caràcters")
     .refine((v) => !v.includes(","), "L'etiqueta no pot dur comes")
     .transform((v) => v.replace(/\s+/g, " ")),
 });
@@ -323,7 +323,7 @@ export const bulkTagSchema = z.object({
     .string({ error: "Cal un nom d'etiqueta" })
     .trim()
     .min(1, "Cal un nom d'etiqueta")
-    .max(40, "L'etiqueta pot tenir com a molt 40 caracters")
+    .max(40, "L'etiqueta pot tenir com a molt 40 caràcters")
     .refine((v) => !v.includes(","), "L'etiqueta no pot dur comes")
     .transform((v) => v.replace(/\s+/g, " ")),
 });
@@ -333,7 +333,7 @@ export const maskSchema = z.object({
   display_description: z
     .string()
     .trim()
-    .max(200, "Com a molt 200 carácters")
+    .max(200, "Com a molt 200 caràcters")
     .transform((v) => (v === "" ? null : v)),
 });
 
@@ -359,7 +359,7 @@ export const reportingDateSchema = z.object({
     .pipe(
       z
         .string()
-        .regex(/^\d{4}-\d{2}-\d{2}$/, "La data no es valida")
+        .regex(/^\d{4}-\d{2}-\d{2}$/, "La data no és vàlida")
         .nullable(),
     ),
 });

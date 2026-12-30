@@ -31,7 +31,7 @@ export function normalizeTag(raw: string): string {
     throw new AppError("Cal un nom d'etiqueta", 422);
   }
   if (cleaned.length > MAX_LENGTH) {
-    throw new AppError(`L'etiqueta pot tenir com a molt ${MAX_LENGTH} caracters`, 422);
+    throw new AppError(`L'etiqueta pot tenir com a molt ${MAX_LENGTH} caràcters`, 422);
   }
   if (cleaned.includes(",")) {
     throw new AppError("L'etiqueta no pot dur comes", 422);
@@ -315,7 +315,7 @@ export function parseTagList(raw: string): string[] {
     const cleaned = part.trim().replace(/\s+/g, " ");
     if (!cleaned) continue;
     if (cleaned.length > MAX_LENGTH) {
-      throw new AppError(`Cada etiqueta pot tenir com a molt ${MAX_LENGTH} caracters`, 422);
+      throw new AppError(`Cada etiqueta pot tenir com a molt ${MAX_LENGTH} caràcters`, 422);
     }
     const key = cleaned.toLocaleLowerCase("ca");
     if (views.has(key)) continue;

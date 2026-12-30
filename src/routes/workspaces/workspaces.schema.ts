@@ -15,9 +15,9 @@ export const workspaceCreateSchema = base.pick({ name: true }).extend({
     .string()
     .trim()
     .min(1, "Cal un codi")
-    .max(50, "El codi es massa llarg")
-    .regex(/^[a-z0-9_-]+$/, "Nomes lletres minuscules, numeros, guions i guions baixos"),
-  name: z.string().trim().min(1, "Cal un nom").max(120, "El nom es massa llarg"),
+    .max(50, "El codi és massa llarg")
+    .regex(/^[a-z0-9_-]+$/, "Només lletres minúscules, números, guions i guions baixos"),
+  name: z.string().trim().min(1, "Cal un nom").max(120, "El nom és massa llarg"),
   description: z.string().trim().max(500).default(""),
   color: z
     .string()

@@ -149,7 +149,7 @@ recurringRoutes.get("/fragment/detall", async (c) => {
 
 recurringRoutes.get("/:id/fragment/detall", async (c) => {
   const workspace = currentWorkspace(c);
-  const id = idFromRoute(c.req.param("id"), "Aquesta serie no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta sèrie no existeix");
   await seriesInWorkspace(id, workspace.id);
   pushUrl(c, `/e/${workspace.code}/previsio/recurrents?serie=${id}`);
   return fragment(
@@ -216,10 +216,10 @@ recurringRoutes.post("/", requireEditor, async (c) => {
 
 recurringRoutes.post("/:id/previsio", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
-  const id = idFromRoute(c.req.param("id"), "Aquesta serie no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta sèrie no existeix");
   const series = await seriesInWorkspace(id, workspace.id);
   if (series.status !== "active") {
-    throw new ConflictError("Nomes es pot canviar la previsio d'una serie activa");
+    throw new ConflictError("Només es pot canviar la previsió d'una sèrie activa");
   }
   const body = await c.req.parseBody();
   const { inclou } = forecastSwitchSchema.parse(body);
@@ -235,10 +235,10 @@ recurringRoutes.post("/:id/previsio", requireEditor, async (c) => {
 
 recurringRoutes.post("/:id/ajusta", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
-  const id = idFromRoute(c.req.param("id"), "Aquesta serie no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta sèrie no existeix");
   const series = await seriesInWorkspace(id, workspace.id);
   if (series.status !== "active") {
-    throw new ConflictError("Nomes es pot editar una serie activa");
+    throw new ConflictError("Només es pot editar una sèrie activa");
   }
   const data = settingsSchema.parse(await c.req.parseBody());
   await updateSeriesSettings(id, { cadence: data.cadence, amountMode: data.amount_mode });
@@ -254,10 +254,10 @@ recurringRoutes.post("/:id/ajusta", requireEditor, async (c) => {
 
 recurringRoutes.post("/:id/import", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
-  const id = idFromRoute(c.req.param("id"), "Aquesta serie no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta sèrie no existeix");
   const series = await seriesInWorkspace(id, workspace.id);
   if (series.status !== "active") {
-    throw new ConflictError("Nomes es pot editar l'import d'una serie activa");
+    throw new ConflictError("Només es pot editar l'import d'una sèrie activa");
   }
 
   const body = await c.req.parseBody();
@@ -286,10 +286,10 @@ recurringRoutes.post("/:id/import", requireEditor, async (c) => {
 
 recurringRoutes.post("/:id/confirma", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
-  const id = idFromRoute(c.req.param("id"), "Aquesta serie no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta sèrie no existeix");
   const series = await seriesInWorkspace(id, workspace.id);
   if (series.status !== "suggested") {
-    throw new ConflictError("Aquesta serie ja no es una proposta");
+    throw new ConflictError("Aquesta sèrie ja no és una proposta");
   }
 
   await confirmSeries(id, { cadence: series.cadence, amountMode: "exact" });
@@ -305,7 +305,7 @@ recurringRoutes.post("/:id/confirma", requireEditor, async (c) => {
 
 recurringRoutes.post("/:id/descarta", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
-  const id = idFromRoute(c.req.param("id"), "Aquesta serie no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta sèrie no existeix");
   await seriesInWorkspace(id, workspace.id);
   await dismissSeries(id);
 

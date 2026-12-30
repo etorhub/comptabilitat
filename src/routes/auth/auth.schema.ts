@@ -16,7 +16,7 @@ export const loginSchema = z.object({
     .string()
     .trim()
     .min(1, "Cal el correu")
-    .email("Aixo no sembla una adreça de correu")
+    .email("Això no sembla una adreça de correu")
     .toLowerCase(),
   password: z.string().min(1, "Cal la contrasenya"),
   /**
@@ -35,7 +35,7 @@ export const passwordChangeSchema = z
     current_password: z.string().min(1, "Cal la contrasenya actual"),
     new_password: z
       .string()
-      .min(MIN_PASSWORD, `La contrasenya nova ha de tenir ${MIN_PASSWORD} carácters o mes`),
+      .min(MIN_PASSWORD, `La contrasenya nova ha de tenir ${MIN_PASSWORD} caràcters o més`),
     confirm_password: z.string().min(1, "Cal repetir la contrasenya nova"),
   })
   .refine((d) => d.new_password === d.confirm_password, {

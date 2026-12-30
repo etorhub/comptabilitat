@@ -170,7 +170,7 @@ describe("the sending", () => {
     await createAlert();
     await notifyPending();
 
-    expect(await notifyPending()).toBe("Cap avis pendent d'enviar");
+    expect(await notifyPending()).toBe("Cap avís pendent d'enviar");
     expect(sent.length).toBe(1);
   });
 
@@ -191,7 +191,7 @@ describe("the sending", () => {
     await createAlert();
     await db.update(alerts).set({ status: "dismissed" });
 
-    expect(await notifyPending()).toBe("Cap avis pendent d'enviar");
+    expect(await notifyPending()).toBe("Cap avís pendent d'enviar");
   });
 
   test("a server error breaks nothing", async () => {

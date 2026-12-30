@@ -40,7 +40,7 @@ export const csrfMiddleware: MiddlewareHandler = async (c, next) => {
   }
 
   if (!originAllowed(c)) {
-    return toastOnly(c, "La peticio ve d'un lloc que no toca", 403);
+    return toastOnly(c, "La petició ve d'un lloc que no toca", 403);
   }
 
   /**
@@ -49,7 +49,7 @@ export const csrfMiddleware: MiddlewareHandler = async (c, next) => {
    */
   const seed = c.get("sessionTokenHash") ?? getCookie(c, CSRF_SEED_COOKIE) ?? null;
   if (seed === null) {
-    return toastOnly(c, "La sessio s'ha tancat. Torna a carregar la pagina.", 403);
+    return toastOnly(c, "La sessió s'ha tancat. Torna a carregar la pàgina.", 403);
   }
 
   // The header comes from the `<body>`'s `hx-headers`; the hidden field comes
@@ -68,7 +68,7 @@ export const csrfMiddleware: MiddlewareHandler = async (c, next) => {
   }
 
   if (!(await csrfTokenValid(seed, presented))) {
-    return toastOnly(c, "El formulari ha caducat. Torna a carregar la pagina.", 403);
+    return toastOnly(c, "El formulari ha caducat. Torna a carregar la pàgina.", 403);
   }
 
   await next();

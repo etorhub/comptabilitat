@@ -586,7 +586,7 @@ export async function createSeriesManual(
 
   if (existing) {
     if (existing.status !== "dismissed") {
-      throw new ConflictError("Ja hi ha una serie amb la mateixa categoria, comerç i sentit");
+      throw new ConflictError("Ja hi ha una sèrie amb la mateixa categoria, comerç i sentit");
     }
 
     await connection

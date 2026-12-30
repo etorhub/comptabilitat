@@ -86,7 +86,7 @@ export async function beginAuthorization(options: {
     connection = created;
   }
 
-  if (!connection) throw new Error("No s'ha pogut crear la connexio");
+  if (!connection) throw new Error("No s'ha pogut crear la connexió");
 
   const client = new EnableBankingClient();
   const response = await client.startAuthorization({
@@ -98,7 +98,7 @@ export async function beginAuthorization(options: {
   });
 
   const url = response.url ?? response.authorization_url;
-  if (!url) throw new Error("El banc no ha tornat cap adreça d'autoritzacio");
+  if (!url) throw new Error("El banc no ha tornat cap adreça d'autorització");
 
   return { authorizationUrl: url, connectionId: connection.id };
 }
@@ -156,7 +156,7 @@ export async function finishAuthorization(
     .where(eq(bankConnections.ebAuthState, state))
     .limit(1);
 
-  if (!connection) throw new Error("Estat d'autoritzacio desconegut");
+  if (!connection) throw new Error("Estat d'autorització desconegut");
 
   const client = new EnableBankingClient();
   const session = await client.createSession(code);

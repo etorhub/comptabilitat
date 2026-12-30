@@ -70,7 +70,7 @@ async function transactionsToExport(
 
   if (page.total > MAX_ROWS) {
     throw new AppError(
-      `Son ${page.total} moviments i el limit es ${MAX_ROWS}. Acota les dates.`,
+      `Són ${page.total} moviments i el límit és ${MAX_ROWS}. Acota les dates.`,
       422,
     );
   }

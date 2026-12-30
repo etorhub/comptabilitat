@@ -53,7 +53,7 @@ import {
 
 /** Where the category came from, in Catalan. */
 const Origin: Record<CategorySource, { text: string; title: string }> = {
-  none: { text: "sense classificar", title: "Encara no te categoria" },
+  none: { text: "sense classificar", title: "Encara no té categoria" },
   merchant: { text: "comerç", title: "De la memoria de comerços d'aquest espai" },
   rule: { text: "regla", title: "L'ha posat una regla" },
   llm: { text: "model", title: "Ho proposa el model local; cal confirmar-ho" },
