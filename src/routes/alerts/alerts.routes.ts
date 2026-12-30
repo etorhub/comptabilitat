@@ -1,151 +1,169 @@
 /**
  * Alert routes.
  *
- * This is the first workspace resource to be migrated and therefore the one
- * that introduces three things: the middleware that checks workspace access,
- * the split between page and fragment, and out-of-band swaps.
+ * Whoever sees this page can dismiss an alert, a `viewer` too: it is how it
+ * was in the Python application, and tightening it is a decision of its own
+ * (noted in `AGENTS.md`). An answer that touches a recurrent is not that: it
+ * changes the forecast, so it needs the editor role as it does in Recurrents.
  *
- * NOTE ON PERMISSIONS. In the Python application, marking an alert as read
- * and dismissing it could be done by **any member of the workspace, even a
- * `viewer`** (`backend/app/api/routes/alerts.py:39,47`), unlike the rest of
- * the endpoints that change something, which require `editor`. It looks like
- * an oversight rather than a decision. It is kept as it was, because
- * tightening it is a behavior change that should not be slipped in; it is
- * noted here and in `AGENTS.md` to be decided separately.
+ * Nothing here sends mail, and nothing here clears `notifiedAt`.
  */
 
-import { and, desc, eq, inArray } from "drizzle-orm";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 
 import { AlertCounter } from "../../components/layout.ts";
 import { workspacePage } from "../../components/workspace-page.ts";
-import { db } from "../../db/client.ts";
-import { alerts } from "../../db/schema/index.ts";
+import { config, smtpConfigured } from "../../lib/config.ts";
+import { onDay } from "../../lib/format.ts";
 import {
-  NotFoundError,
+  AppError,
   clearToast,
   fragment,
   idFromRoute,
   page,
-  pushUrl,
+  redirect,
+  toast,
   withOob,
 } from "../../lib/http.ts";
-import { currentWorkspace } from "../../middleware/workspace.ts";
+import { currentRole, currentWorkspace, requireEditor } from "../../middleware/workspace.ts";
+import {
+  acceptNewAmount,
+  alertInWorkspace,
+  arrivalCandidates,
+  billArrived,
+  countPending,
+  dismissAlert,
+  dismissMissing,
+  inbox,
+  inboxItem,
+  keepAmount,
+  markRead,
+  missingSeriesId,
+  resolvedThisWeek,
+  waitForBill,
+} from "../../services/alert-inbox.ts";
 import { countNewAlerts } from "../../services/counters.ts";
-import { AlertsList, AlertCard } from "./alerts.fragment.ts";
+import { recipientsOf } from "../../services/notify.ts";
+import { dismissSeries } from "../../services/recurring.ts";
+import { Inbox, MissingRow, type InboxProps } from "./alerts.fragment.ts";
 import { AlertsPage } from "./alerts.page.ts";
-import { alertFiltersSchema, alertFiltersToQuery } from "./alerts.schema.ts";
+import { alertFiltersSchema, arrivalSchema } from "./alerts.schema.ts";
 
 export const alertsRoutes = new Hono();
 
-/** The workspace's alerts, newest first. */
-async function readAlerts(ledgerId: number, descartats: boolean, limit: number) {
-  const statuses = descartats
-    ? (["new", "read", "dismissed"] as const)
-    : (["new", "read"] as const);
+const LIMIT = 100;
 
-  return db
-    .select()
-    .from(alerts)
-    .where(and(eq(alerts.ledgerId, ledgerId), inArray(alerts.status, [...statuses])))
-    .orderBy(desc(alerts.createdAt))
-    .limit(limit);
+const canEdit = (c: Context) => currentRole(c) !== "viewer";
+
+async function view(c: Context): Promise<InboxProps> {
+  const workspace = currentWorkspace(c);
+  const filters = alertFiltersSchema.parse(c.req.query());
+  const [alertList, pending, resolved] = await Promise.all([
+    inbox(workspace.id, filters.vista, LIMIT),
+    countPending(workspace.id),
+    resolvedThisWeek(workspace.id),
+  ]);
+  return {
+    workspace,
+    filters,
+    alertList,
+    pending,
+    resolved,
+    canEdit: canEdit(c),
+    schedule: {
+      hour: config.notifyCronHour,
+      recipients: recipientsOf(workspace.alertRecipients).length,
+      general: workspace.alertRecipients.length === 0,
+      canSend: smtpConfigured(),
+    },
+  };
 }
 
-/**
- * An alert of this workspace, or 404.
- *
- * Checking it here is what stops someone dismissing another workspace's
- * alert by guessing its id.
- */
-async function alertInWorkspace(id: number, ledgerId: number) {
-  const [alert] = await db
-    .select()
-    .from(alerts)
-    .where(and(eq(alerts.id, id), eq(alerts.ledgerId, ledgerId)))
-    .limit(1);
-  if (!alert) throw new NotFoundError("Aquest avis no existeix");
-  return alert;
+/** After an answer: the inbox, the sidebar's count, and what was done. */
+async function answered(c: Context, message?: string) {
+  return fragment(
+    c,
+    await withOob(
+      Inbox(await view(c)),
+      AlertCounter(await countNewAlerts(currentWorkspace(c).id), true),
+      message === undefined ? clearToast() : toast(message, "success"),
+    ),
+  );
+}
+
+function alertFromRoute(c: Context) {
+  const id = idFromRoute(c.req.param("id"), "Aquest avís no existeix");
+  return alertInWorkspace(id, currentWorkspace(c).id);
 }
 
 // --- Page ------------------------------------------------------------------
 
-alertsRoutes.get("/", async (c) => {
-  const workspace = currentWorkspace(c);
-  const filters = alertFiltersSchema.parse(c.req.query());
-  const alertList = await readAlerts(workspace.id, filters.descartats, filters.limit);
-
-  return page(
-    c,
-    await workspacePage(c, "Avisos", AlertsPage({ code: workspace.code, alertList, filters }), {
-      legacy: false,
-    }),
-  );
-});
+alertsRoutes.get("/", async (c) =>
+  page(c, await workspacePage(c, "Avisos", AlertsPage(await view(c)), { legacy: false })),
+);
 
 // --- Fragments -------------------------------------------------------------
 
-alertsRoutes.get("/fragment/llista", async (c) => {
+alertsRoutes.get("/:id/fragment/fila", async (c) => {
   const workspace = currentWorkspace(c);
-  const filters = alertFiltersSchema.parse(c.req.query());
-  const alertList = await readAlerts(workspace.id, filters.descartats, filters.limit);
-
-  // The URL that should stay in the address bar and the history is the page's.
-  pushUrl(c, `/e/${workspace.code}/avisos${alertFiltersToQuery(filters)}`);
-
-  return fragment(c, AlertsList({ code: workspace.code, alertList, filters }));
+  const item = await inboxItem(await alertFromRoute(c));
+  return fragment(c, MissingRow({ code: workspace.code, item, canEdit: canEdit(c) }));
 });
 
-// --- Mutations -------------------------------------------------------------
-
-alertsRoutes.post("/:id/llegit", async (c) => {
+alertsRoutes.get("/:id/fragment/arribat", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
-  const id = idFromRoute(c.req.param("id"), "Aquest avis no existeix");
+  const alert = await alertFromRoute(c);
+  const candidates = await arrivalCandidates(alert, workspace.id);
+  const item = await inboxItem(alert);
+  return fragment(c, MissingRow({ code: workspace.code, item, canEdit: true, candidates }));
+});
 
-  const alert = await alertInWorkspace(id, workspace.id);
+// --- Any alert -------------------------------------------------------------
 
-  // Only makes sense on a new alert; if it was already read, we touch nothing.
-  const updatedOne =
-    alert.status === "new"
-      ? ((
-          await db.update(alerts).set({ status: "read" }).where(eq(alerts.id, id)).returning()
-        )[0] ?? alert)
-      : alert;
+/** Opening it is reading it. */
+alertsRoutes.post("/:id/obre", async (c) => {
+  await markRead(await alertFromRoute(c));
+  return redirect(c, `/e/${currentWorkspace(c).code}/previsio`);
+});
 
-  return fragment(
-    c,
-    // The piece that changed, the sidebar counter out of band, and a clean
-    // `#toast` to wipe any error that might be there.
-    await withOob(
-      AlertCard({
-        code: workspace.code,
-        alert: updatedOne,
-        filters: alertFiltersSchema.parse(c.req.query()),
-      }),
-      AlertCounter(await countNewAlerts(workspace.id), true),
-      clearToast(),
-    ),
-  );
+// Before `/:id/descarta`, which would take it for an id.
+alertsRoutes.post("/no-arribats/descarta", async (c) => {
+  await dismissMissing(currentWorkspace(c).id);
+  return answered(c);
 });
 
 alertsRoutes.post("/:id/descarta", async (c) => {
-  const workspace = currentWorkspace(c);
-  const id = idFromRoute(c.req.param("id"), "Aquest avis no existeix");
+  await dismissAlert(await alertFromRoute(c));
+  return answered(c);
+});
 
-  await alertInWorkspace(id, workspace.id);
-  await db.update(alerts).set({ status: "dismissed" }).where(eq(alerts.id, id));
+// --- A changed amount ------------------------------------------------------
 
-  // The whole list and not just the card: dismissing the last pending alert
-  // has to show that none are left.
-  const filters = alertFiltersSchema.parse(c.req.query());
-  const alertList = await readAlerts(workspace.id, filters.descartats, filters.limit);
+alertsRoutes.post("/:id/import-nou", requireEditor, async (c) => {
+  await acceptNewAmount(await alertFromRoute(c), currentWorkspace(c).id);
+  return answered(c, "La previsió ja compta amb el nou import");
+});
 
-  return fragment(
-    c,
-    await withOob(
-      AlertsList({ code: workspace.code, alertList, filters: filters }),
-      AlertCounter(await countNewAlerts(workspace.id), true),
-      clearToast(),
-    ),
-  );
+alertsRoutes.post("/:id/puntual", requireEditor, async (c) => {
+  await keepAmount(await alertFromRoute(c), currentWorkspace(c).id);
+  return answered(c, "L'import habitual es queda com estava");
+});
+
+// --- Missing bills ---------------------------------------------------------
+
+alertsRoutes.post("/:id/arribat", requireEditor, async (c) => {
+  const parsed = arrivalSchema.safeParse(await c.req.parseBody());
+  if (!parsed.success) throw new AppError("Tria quin moviment és", 422);
+  await billArrived(await alertFromRoute(c), currentWorkspace(c).id, parsed.data.moviment);
+  return answered(c, "Fet. El proper ja s'espera a partir d'aquest");
+});
+
+alertsRoutes.post("/:id/espera", requireEditor, async (c) => {
+  const until = await waitForBill(await alertFromRoute(c), currentWorkspace(c).id);
+  return answered(c, `Si no arriba, tornarà a sortir ${onDay(until)}`);
+});
+
+alertsRoutes.post("/:id/no-recurrent", requireEditor, async (c) => {
+  await dismissSeries(await missingSeriesId(await alertFromRoute(c), currentWorkspace(c).id));
+  return answered(c, "Ja no s'espera ni surt a la previsió");
 });

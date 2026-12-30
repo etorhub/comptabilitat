@@ -213,6 +213,34 @@ export async function createAlert(
   return { row, created: false, notify };
 }
 
+/**
+ * Whether somebody asked this alert to wait and the day has not come yet.
+ *
+ * Once it has, the alert is back in the list. `notifiedAt` stays as it was:
+ * what was mailed is not mailed again because somebody waited.
+ */
+export async function stillWaiting(
+  dedupKey: string,
+  today: string,
+  connection: Transactor = db,
+): Promise<boolean> {
+  const [existing] = await connection
+    .select()
+    .from(alerts)
+    .where(eq(alerts.dedupKey, dedupKey.slice(0, 200)))
+    .limit(1);
+  const until = existing?.payload.wait_until;
+  if (existing?.status !== "dismissed" || typeof until !== "string") return false;
+  if (until > today) return true;
+
+  const { wait_until: _, ...payload } = existing.payload;
+  await connection
+    .update(alerts)
+    .set({ status: "new", payload })
+    .where(eq(alerts.id, existing.id));
+  return false;
+}
+
 /** The condition is gone. The row stays, so its history stays, and no mail goes out. */
 export async function resolveAlert(
   dedupKey: string,

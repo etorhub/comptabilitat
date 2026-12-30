@@ -1,6 +1,6 @@
 # 21. One alert per situation
 
-Status: ready
+Status: done
 Depends: none
 Touches: src/routes/alerts/, src/services/alerts.ts
 Screen: Avisos
