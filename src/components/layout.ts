@@ -136,7 +136,6 @@ export function Layout(props: LayoutProps): Html {
     lightBody = legacy,
   } = props;
 
-  const espai = workspace ? espaiStyle(workspace.color, workspace.colorUi) : "";
   const theme = parseTheme(user.theme);
 
   return html`<!doctype html>
@@ -150,6 +149,7 @@ export function Layout(props: LayoutProps): Html {
         <link rel="stylesheet" href="${staticHref("tokens.css")}" />
         <link rel="stylesheet" href="${staticHref("components.css")}" />
         <link rel="stylesheet" href="${staticHref("app.css")}" />
+        ${workspace ? EspaiColor(workspace) : ""}
         <script src="${staticHref("htmx.min.js")}" defer></script>
         <script src="${staticHref("echarts.min.js")}" defer></script>
         <script src="${staticHref("grafics.js")}" defer></script>
@@ -157,7 +157,6 @@ export function Layout(props: LayoutProps): Html {
       </head>
       <body
         class="${admin ? "app is-admin" : "app"}"
-        style="${espai}"
         hx-headers='{"${raw(CSRF_HEADER)}": "${csrfToken}"}'
       >
         <a class="salta" href="#contingut">Ves al contingut</a>
@@ -183,6 +182,16 @@ export function Layout(props: LayoutProps): Html {
         </script>
       </body>
     </html>` as Html;
+}
+
+/**
+ * The espai colour, for the whole page. A `<style>` and not the `<body>`'s
+ * `style` attribute, because a swap can replace the first and not the second.
+ */
+export function EspaiColor(workspace: Ledger, oob = false): Html {
+  return html`<style ${oobAttributes("color-espai", oob)}>
+    body{${raw(espaiStyle(workspace.color, workspace.colorUi))}}
+  </style>` as Html;
 }
 
 export type SidebarEspai = Ledger & { role: LedgerRole; switcher?: SwitcherFacts };
@@ -457,34 +466,38 @@ function switcherMeta(facts: SwitcherFacts | undefined): Html {
  * The closed control shows the current espai. The list shows every espai the
  * person can open, each with its own dot, name and balance.
  */
+export function EspaiSwitch(
+  workspaces: SidebarEspai[],
+  workspace: Ledger | undefined,
+  oob = false,
+): Html {
+  return html`<details ${oobAttributes("selector-espai", oob)} class="espai-switch">
+    <summary>
+      ${Dot("var(--espai)", true)}
+      <span class="espai-id">
+        ${workspace ? workspace.name : "Tria un espai"}
+        ${workspace ? switcherMeta(workspaces.find((e) => e.code === workspace.code)?.switcher) : ""}
+      </span>
+      ${Icon("chev-down", "sm")}
+    </summary>
+    <div class="espai-menu">
+      ${workspaces.map(
+        (e) => html`<a href="/e/${e.code}">
+          ${Dot(e.color)}
+          <span class="espai-id">
+            ${e.name}
+            ${switcherMeta(e.switcher)}
+          </span>
+        </a>`,
+      )}
+    </div>
+  </details>` as Html;
+}
+
 function EspaiTools(workspaces: SidebarEspai[], workspace: Ledger | undefined): Html {
   const code = workspace?.code;
   return html`<div class="side-tools">
-    ${
-      workspaces.length > 0
-        ? html`<details class="espai-switch">
-            <summary>
-              ${Dot("var(--espai)", true)}
-              <span class="espai-id">
-                ${workspace ? workspace.name : "Tria un espai"}
-                ${workspace ? switcherMeta(workspaces.find((e) => e.code === workspace.code)?.switcher) : ""}
-              </span>
-              ${Icon("chev-down", "sm")}
-            </summary>
-            <div class="espai-menu">
-              ${workspaces.map(
-                (e) => html`<a href="/e/${e.code}">
-                  ${Dot(e.color)}
-                  <span class="espai-id">
-                    ${e.name}
-                    ${switcherMeta(e.switcher)}
-                  </span>
-                </a>`,
-              )}
-            </div>
-          </details>`
-        : ""
-    }
+    ${workspaces.length > 0 ? EspaiSwitch(workspaces, workspace) : ""}
     ${
       code
         ? html`<a class="cmdk" href="/e/${code}/moviments?cerca=">

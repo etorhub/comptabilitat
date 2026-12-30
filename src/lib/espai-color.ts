@@ -141,29 +141,25 @@ export function espaiStyle(color: string | null | undefined, colorUi?: string | 
 //   espaiUiDark('#7F1D1D') === '#A8443F'   wine
 // Floating-point details can move a result by one step; test with contrast() >= 4.6 rather than exact hex if that bites.
 
-/** Fixed state colours from tokens.css. A picked espai colour should not sit on top of these. */
-const STATE_COLORS = {
-  neg: "#B42318",
-  pos: "#0D7A4F",
-  warn: "#946200",
-} as const;
-
 /**
- * When the colour someone picked is close to a state colour, the settings
- * form says so. Distance is Euclidean in sRGB, on a 0–1 scale.
+ * The hues, in OKLab degrees, that read as a state colour (`--neg`, `--warn`
+ * and `--pos` in tokens.css). By hue and not by distance, so a bright red counts
+ * as much as a dark one. Red stops short of the design's own Rovell (38°), and
+ * green short of its Verd blavós (182°).
  */
-export function colorNearState(picked: string): keyof typeof STATE_COLORS | null {
-  const rgb = hexToRgb(picked);
-  if (rgb.some((channel) => Number.isNaN(channel))) return null;
-  let closest: keyof typeof STATE_COLORS | null = null;
-  let best = 0.22;
-  for (const name of Object.keys(STATE_COLORS) as (keyof typeof STATE_COLORS)[]) {
-    const other = hexToRgb(STATE_COLORS[name]);
-    const distance = Math.hypot(rgb[0] - other[0], rgb[1] - other[1], rgb[2] - other[2]);
-    if (distance < best) {
-      best = distance;
-      closest = name;
-    }
+const STATE_HUES = { neg: [10, 36], warn: [60, 100], pos: [130, 172] } as const;
+
+/** Below this chroma a colour reads as grey, whatever its hue. */
+const GREY = 0.06;
+
+/** Which state colour a picked colour could be taken for, if any. */
+export function colorNearState(picked: string): keyof typeof STATE_HUES | null {
+  const [, a, b] = toOklab(hexToRgb(picked));
+  if (Math.hypot(a, b) < GREY) return null;
+  const hue = (Math.atan2(b, a) * 180) / Math.PI;
+  for (const name of ["neg", "warn", "pos"] as const) {
+    const [from, to] = STATE_HUES[name];
+    if (hue >= from && hue <= to) return name;
   }
-  return closest;
+  return null;
 }

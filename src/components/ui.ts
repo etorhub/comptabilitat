@@ -185,7 +185,11 @@ export function Field(props: FieldProps): Html {
   </div>` as Html;
 }
 
-export function PageHead(props: { title: string; sub?: unknown; actions?: unknown }): Html {
+export function PageHead(props: {
+  title: string | Html;
+  sub?: unknown;
+  actions?: unknown;
+}): Html {
   return html`<div class="page-head">
     <div>
       <h1 class="page-title">${props.title}</h1>

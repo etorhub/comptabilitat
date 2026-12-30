@@ -4,10 +4,10 @@
 
 import { html } from "hono/html";
 
-import { PageHead, Tabs } from "../../components/ui.ts";
+import { Icon, PageHead, Tabs } from "../../components/ui.ts";
 import type { Ledger } from "../../db/schema/index.ts";
 import type { Html } from "../../lib/html.ts";
-import { WorkspaceForm, MembersTable, type MemberView } from "./workspaces.fragment.ts";
+import { Setting, SettingsTitle, type SettingName } from "./workspaces.fragment.ts";
 
 export const SECCIONS = [
   "general",
@@ -29,11 +29,17 @@ const SECCIO_LABEL: Record<Seccio, string> = {
   etiquetes: "Etiquetes",
 };
 
+/** The sections made of settings that save on their own. */
+export const SETTINGS: Partial<Record<Seccio, SettingName[]>> = {
+  general: ["name", "color", "description"],
+  avisos: ["overdraft_threshold", "alert_recipients"],
+};
+
 export function seccioOf(value: string | undefined): Seccio {
   return (SECCIONS as readonly string[]).includes(value ?? "") ? (value as Seccio) : "general";
 }
 
-export function SectionNav(props: { code: string; seccio: Seccio }): Html {
+function SectionNav(props: { code: string; seccio: Seccio }): Html {
   return Tabs(
     SECCIONS.map((seccio) => ({
       href: `/e/${props.code}/configuracio?seccio=${seccio}`,
@@ -45,24 +51,39 @@ export function SectionNav(props: { code: string; seccio: Seccio }): Html {
 
 export interface WorkspacePageProps {
   workspace: Ledger;
-  members: MemberView[];
+  seccio: Seccio;
   canConfigure: boolean;
+  /** The section, when it is one of those with a page of its own. */
+  children?: unknown;
 }
 
-export function WorkspacePage({ workspace, members, canConfigure }: WorkspacePageProps): Html {
+export function WorkspacePage(props: WorkspacePageProps): Html {
+  const { workspace, seccio, canConfigure, children } = props;
+  const settings = SETTINGS[seccio];
+
   return html`
     ${PageHead({
-      title: "Configuració",
-      sub: "El que hi ha aquí val només per a aquest espai.",
+      title: SettingsTitle(workspace),
+      sub: "Tot el que hi ha aquí només afecta aquest espai.",
+      actions:
+        settings && canConfigure
+          ? html`<span class="es-desa-sol">${Icon("check", "sm")}Els canvis es desen sols</span>`
+          : undefined,
     })}
-
+    ${SectionNav({ code: workspace.code, seccio })}
     ${
-      canConfigure
-        ? WorkspaceForm({ workspace })
-        : html`<p class="text-suau">
-          Cal ser administrador d'aquest espai per canviar-ne la configuracio.
-        </p>`
+      settings
+        ? html`<section class="card card-pad configuracio-camps">
+            <h2 class="t-h2">${SECCIO_LABEL[seccio]}</h2>
+            ${
+              canConfigure
+                ? settings.map((name) => Setting({ name, workspace }))
+                : html`<p class="t-muted">
+                    Cal ser administrador d'aquest espai per canviar-ne la configuració.
+                  </p>`
+            }
+          </section>`
+        : children
     }
-    ${MembersTable({ members })}
   ` as Html;
 }

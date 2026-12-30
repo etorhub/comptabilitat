@@ -8,12 +8,19 @@
 
 import type { Context } from "hono";
 
-import { Layout } from "./layout.ts";
+import { Layout, type SidebarEspai } from "./layout.ts";
 import type { Html } from "../lib/html.ts";
 import { switcherFacts } from "../services/balances.ts";
 import { counters } from "../services/counters.ts";
 import { currentUser } from "../middleware/session.ts";
 import { currentWorkspace, myWorkspaces } from "../middleware/workspace.ts";
+
+/** The espais in the sidebar's picker, each with its balance. */
+export async function sidebarEspais(userId: number): Promise<SidebarEspai[]> {
+  const workspaces = await myWorkspaces(userId);
+  const facts = await switcherFacts(workspaces.map((e) => e.id));
+  return workspaces.map((e) => ({ ...e, switcher: facts.get(e.id) }));
+}
 
 export async function workspacePage(
   c: Context,
@@ -25,17 +32,16 @@ export async function workspacePage(
   const workspace = currentWorkspace(c);
 
   const [workspaces, { toReview, newAlerts }] = await Promise.all([
-    myWorkspaces(user.id),
+    sidebarEspais(user.id),
     counters(workspace.id),
   ]);
-  const facts = await switcherFacts(workspaces.map((e) => e.id));
 
   return Layout({
     title,
     user,
     csrfToken: c.get("csrfToken") ?? "",
     path: c.req.path + new URL(c.req.url).search,
-    workspaces: workspaces.map((e) => ({ ...e, switcher: facts.get(e.id) })),
+    workspaces,
     workspace,
     toReview,
     newAlerts,

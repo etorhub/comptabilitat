@@ -12,7 +12,8 @@ import { html } from "hono/html";
 
 import { zodErrors } from "../../components/form.ts";
 import { espaiUi } from "../../lib/espai-color.ts";
-import { workspacePage } from "../../components/workspace-page.ts";
+import { EspaiColor, EspaiSwitch } from "../../components/layout.ts";
+import { sidebarEspais, workspacePage } from "../../components/workspace-page.ts";
 import { db } from "../../db/client.ts";
 import {
   accounts,
@@ -22,7 +23,8 @@ import {
   users,
 } from "../../db/schema/index.ts";
 import { maskIban } from "../../lib/format.ts";
-import { fragment, page, toast, withOob } from "../../lib/http.ts";
+import { AppError, fragment, page, toast, withOob } from "../../lib/http.ts";
+import { currentUser } from "../../middleware/session.ts";
 import {
   currentRole,
   currentWorkspace,
@@ -32,9 +34,15 @@ import { categoryOptions, categoryTree } from "../../services/categories.ts";
 import { listTags } from "../../services/tags.ts";
 import { CategoriesPage } from "../categories/categories.page.ts";
 import { TagsPage } from "../tags/tags.page.ts";
-import { WorkspaceForm, MembersTable, type MemberView } from "./workspaces.fragment.ts";
-import { SectionNav, WorkspacePage, seccioOf } from "./workspaces.page.ts";
-import { workspaceUpdateSchema } from "./workspaces.schema.ts";
+import {
+  ColorPreview,
+  MembersTable,
+  Setting,
+  SettingsTitle,
+  type MemberView,
+} from "./workspaces.fragment.ts";
+import { SETTINGS, WorkspacePage, seccioOf } from "./workspaces.page.ts";
+import { colorPreviewSchema, workspaceUpdateSchema } from "./workspaces.schema.ts";
 
 export const workspacesRoutes = new Hono();
 
@@ -59,15 +67,15 @@ workspacesRoutes.get("/", async (c) => {
   const canEdit = roleAtLeast(currentRole(c), "editor");
   const canConfigure = roleAtLeast(currentRole(c), "admin");
 
-  let body;
+  let children;
   if (seccio === "categories") {
     const [tree, groups] = await Promise.all([
       categoryTree(workspace.id),
       categoryOptions(workspace.id),
     ]);
-    body = CategoriesPage({ code: workspace.code, tree, groups, canEdit });
+    children = CategoriesPage({ code: workspace.code, tree, groups, canEdit });
   } else if (seccio === "etiquetes") {
-    body = TagsPage({
+    children = TagsPage({
       code: workspace.code,
       tags: await listTags(workspace.id),
       canEdit,
@@ -83,8 +91,8 @@ workspacesRoutes.get("/", async (c) => {
       .from(accounts)
       .where(eq(accounts.ledgerId, workspace.id))
       .orderBy(asc(accounts.name));
-    body = html`<section>
-      <h1>Comptes</h1>
+    children = html`<section>
+      <h2>Comptes</h2>
       <ul>
         ${
           rows.length === 0
@@ -100,22 +108,7 @@ workspacesRoutes.get("/", async (c) => {
       </ul>
     </section>`;
   } else if (seccio === "membres") {
-    body = MembersTable({ members: await members(workspace.id) });
-  } else if (seccio === "avisos") {
-    body = html`<section>
-      <h1>Avisos</h1>
-      <p class="text-suau">
-        El llindar i qui rep el correu quan la previsió el travessa. La safata
-        dels avisos és a Avisos.
-      </p>
-      ${canConfigure ? WorkspaceForm({ workspace }) : html`<p>Cal ser administrador d'aquest espai.</p>`}
-    </section>`;
-  } else {
-    body = WorkspacePage({
-      workspace,
-      members: await members(workspace.id),
-      canConfigure,
-    });
+    children = MembersTable({ members: await members(workspace.id) });
   }
 
   return page(
@@ -123,45 +116,72 @@ workspacesRoutes.get("/", async (c) => {
     await workspacePage(
       c,
       "Configuració",
-      html`${SectionNav({ code: workspace.code, seccio })}${body}`,
-      { legacy: false, lightBody: true },
+      WorkspacePage({ workspace, seccio, canConfigure, children }),
+      // The sections that keep a page of their own are still drawn with the old palette.
+      { legacy: false, lightBody: SETTINGS[seccio] === undefined },
     ),
   );
 });
 
+workspacesRoutes.get("/fragment/previa-color", (c) => {
+  const parsed = colorPreviewSchema.safeParse(c.req.query());
+  if (!parsed.success) throw new AppError("El color no és vàlid", 422);
+  return fragment(c, ColorPreview(parsed.data.color));
+});
+
 workspacesRoutes.post("/", requireWorkspaceAdmin, async (c) => {
   const workspace = currentWorkspace(c);
-  const parsed = workspaceUpdateSchema.safeParse(await c.req.parseBody());
+  const body = await c.req.parseBody();
+  const name = workspaceUpdateSchema.keyof().options.find((key) => key in body);
+  if (name === undefined) throw new AppError("No hi ha res per desar", 422);
 
+  const parsed = workspaceUpdateSchema.safeParse(body);
   if (!parsed.success) {
     return fragment(
       c,
       await withOob(
-        WorkspaceForm({ workspace, errors: zodErrors(parsed.error) }),
-        toast("Revisa el formulari"),
+        Setting({
+          name,
+          workspace,
+          typed: String(body[name]),
+          errors: zodErrors(parsed.error),
+        }),
+        toast("No s'ha desat. Revisa el camp."),
       ),
       422,
     );
   }
 
+  const { data } = parsed;
   const [updatedOne] = await db
     .update(ledgers)
     .set({
-      name: parsed.data.name,
-      description: parsed.data.description,
-      color: parsed.data.color,
-      colorUi: espaiUi(parsed.data.color),
-      overdraftThreshold: parsed.data.overdraft_threshold,
-      alertRecipients: parsed.data.alert_recipients,
+      name: data.name,
+      description: data.description,
+      color: data.color,
+      colorUi: data.color === undefined ? undefined : espaiUi(data.color),
+      overdraftThreshold: data.overdraft_threshold,
+      alertRecipients: data.alert_recipients,
     })
     .where(eq(ledgers.id, workspace.id))
     .returning();
+  const updated = updatedOne ?? workspace;
+
+  const shell =
+    data.name === undefined && data.color === undefined
+      ? []
+      : [
+          SettingsTitle(updated, true),
+          EspaiColor(updated, true),
+          EspaiSwitch(await sidebarEspais(currentUser(c).id), updated, true),
+        ];
 
   return fragment(
     c,
     await withOob(
-      WorkspaceForm({ workspace: updatedOne ?? workspace, done: true }),
-      toast("Configuracio desada", "success"),
+      Setting({ name, workspace: updated }),
+      ...shell,
+      toast("S'ha desat.", "success"),
     ),
   );
 });
