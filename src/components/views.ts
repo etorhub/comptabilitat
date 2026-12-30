@@ -94,7 +94,7 @@ export function Pagination({
   const from = page.total === 0 ? 0 : page.offset + 1;
   const to = Math.min(page.offset + page.limit, page.total);
 
-  return html`<nav class="paginacio" aria-label="Paginacio">
+  return html`<nav class="paginacio" aria-label="Paginació">
     <span class="text-suau">
       ${String(from)}–${String(to)} de ${String(page.total)}${summary}
     </span>

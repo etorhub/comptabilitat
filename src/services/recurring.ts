@@ -10,7 +10,7 @@
  * regular intervals (or an already existing active/suggested series refreshed).
  */
 
-import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, max } from "drizzle-orm";
 
 import { countableTransactions } from "./filters.ts";
 import { db, type Transactor } from "../db/client.ts";
@@ -22,11 +22,12 @@ import {
   transactions,
   type AmountMode,
   type Cadence,
+  type RecurringSeries,
 } from "../db/schema/index.ts";
-import { ConflictError } from "../lib/http.ts";
+import { ConflictError, NotFoundError } from "../lib/http.ts";
 import { addDays, daysBetween, todayLocal } from "../lib/time.ts";
 import { Decimal, money, toMoneyString, type MoneyString } from "../lib/money.ts";
-import { createAlert, resolveAlert } from "./alerts.ts";
+import { createAlert, resolveAlert, stillWaiting } from "./alerts.ts";
 import { categoryInWorkspace } from "./categories.ts";
 import { seriesOfClosedAccounts } from "./connections.ts";
 
@@ -206,8 +207,11 @@ async function evaluateGroup(
   // Active series: refreshed with the cadence it already has (no need to re-detect).
   if (existing?.status === "active") {
     const roundedInterval = existing.intervalDays;
-    const lastDate = dates[dates.length - 1] as string;
     const last = items[items.length - 1] as TransactionSeries;
+    // A charge somebody linked by hand may be of another merchant or category,
+    // so it is not in the group. It still is the last one.
+    const linked = await lastLinked(existing.id);
+    const lastDate = linked !== null && linked > last.bookingDate ? linked : last.bookingDate;
     const detectedAmount = medianAmount(items.map((i) => i.amount)).toDecimalPlaces(2);
     const expectedAmount =
       existing.amountMode === "average"
@@ -344,6 +348,59 @@ function recentAmounts(items: TransactionSeries[]): string[] {
   const des = addDays(todayLocal(), -AVERAGE_MONTHS * 31);
   const recent = items.filter((i) => i.bookingDate >= des).map((i) => i.amount);
   return recent.length > 0 ? recent : items.map((i) => i.amount);
+}
+
+async function lastLinked(seriesId: number): Promise<string | null> {
+  const [row] = await db
+    .select({ day: max(recurringOccurrences.occurredOn) })
+    .from(recurringOccurrences)
+    .where(eq(recurringOccurrences.seriesId, seriesId));
+  return row?.day ?? null;
+}
+
+/**
+ * Links a movement the detector did not recognise as this series' bill, and
+ * expects the next one an interval later. The movement itself is not touched.
+ */
+export async function recordArrival(
+  series: RecurringSeries,
+  transactionId: number,
+): Promise<void> {
+  const [movement] = await db
+    .select({
+      id: transactions.id,
+      day: transactions.bookingDate,
+      amount: transactions.amount,
+      linkedTo: recurringOccurrences.seriesId,
+    })
+    .from(transactions)
+    .leftJoin(recurringOccurrences, eq(recurringOccurrences.transactionId, transactions.id))
+    .where(and(eq(transactions.id, transactionId), eq(transactions.ledgerId, series.ledgerId)))
+    .limit(1);
+  if (!movement) throw new NotFoundError("Aquest moviment no existeix");
+  if (
+    movement.linkedTo !== null ||
+    money(movement.amount).isNegative() !== money(series.expectedAmount).isNegative()
+  ) {
+    throw new ConflictError("Aquest moviment no pot ser el d'aquest recurrent");
+  }
+
+  await db.transaction(async (tx) => {
+    await tx.insert(recurringOccurrences).values({
+      seriesId: series.id,
+      transactionId: movement.id,
+      occurredOn: movement.day,
+      amount: movement.amount,
+    });
+    await tx
+      .update(recurringSeries)
+      .set({
+        lastSeenDate: movement.day,
+        nextExpectedDate: addDays(movement.day, series.intervalDays),
+        occurrencesCount: series.occurrencesCount + 1,
+      })
+      .where(eq(recurringSeries.id, series.id));
+  });
 }
 
 async function linkOccurrences(seriesId: number, items: TransactionSeries[]): Promise<void> {
@@ -529,7 +586,7 @@ export async function createSeriesManual(
 
   if (existing) {
     if (existing.status !== "dismissed") {
-      throw new ConflictError("Ja hi ha una serie amb la mateixa categoria, comerç i sentit");
+      throw new ConflictError("Ja hi ha una sèrie amb la mateixa categoria, comerç i sentit");
     }
 
     await connection
@@ -652,6 +709,7 @@ export async function checkMissingBills(
       await resolveAlert(`missing:${series.id}`);
       continue;
     }
+    if (await stillWaiting(`missing:${series.id}`, today)) continue;
 
     if (daysLate > series.intervalDays + MISSING_GRACE_DAYS) {
       // Confirmed exact ones stay active; average ones can end.

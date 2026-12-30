@@ -197,7 +197,7 @@ authRoutes.post("/contrasenya", requireUser, async (c) => {
   if (!stored || !(await verifyPassword(parsed.data.current_password, stored.passwordHash))) {
     return fragment(
       c,
-      PasswordForm({ errors: { current_password: ["La contrasenya actual no es correcta"] } }),
+      PasswordForm({ errors: { current_password: ["La contrasenya actual no és correcta"] } }),
       422,
     );
   }

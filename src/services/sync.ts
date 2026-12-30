@@ -219,7 +219,7 @@ export async function closeStuckImports(): Promise<number> {
     .set({
       status: "failed",
       finishedAt: new Date(),
-      error: "La importacio es va quedar a mitges (el servidor es va aturar).",
+      error: "La importació es va quedar a mitges (el servidor es va aturar).",
     })
     .where(and(eq(syncRuns.status, "running"), lt(syncRuns.startedAt, limit)))
     .returning({ id: syncRuns.id });
@@ -260,7 +260,7 @@ export async function closeOpenImports(): Promise<number> {
     .set({
       status: "failed",
       finishedAt: new Date(),
-      error: "El servidor s'ha aturat enmig de la importacio.",
+      error: "El servidor s'ha aturat enmig de la importació.",
     })
     .where(eq(syncRuns.status, "running"))
     .returning({ id: syncRuns.id });

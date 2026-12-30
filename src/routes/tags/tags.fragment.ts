@@ -198,7 +198,7 @@ export function DetailTable({
         ? html`<p class="buit text-suau">Cap moviment amb aquesta etiqueta.</p>`
         : html`
           ${MovementList({ code, page, canEdit })}
-          <nav class="paginacio" aria-label="Paginacio">
+          <nav class="paginacio" aria-label="Paginació">
             <span class="text-suau">
               ${String(from)}–${String(to)} de ${String(page.total)} · suma
               ${money(page.totalAmount)}

@@ -178,7 +178,7 @@ export async function assignCategory(
       .from(categories)
       .where(and(eq(categories.id, categoryId), eq(categories.ledgerId, ledgerId)))
       .limit(1);
-    if (!category) throw new AppError("La categoria no es d'aquest espai", 422);
+    if (!category) throw new AppError("La categoria no és d'aquest espai", 422);
   }
 
   await rememberMerchantChoice(merchant, categoryId);

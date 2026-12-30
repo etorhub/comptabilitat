@@ -1,6 +1,6 @@
 # 36. Catalan accents
 
-Status: ready
+Status: done
 Depends: 37
 Touches: src/copy.ts, src/, tests/unit/copy.test.ts
 Screen: Copy

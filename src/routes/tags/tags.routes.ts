@@ -56,7 +56,7 @@ function validName(value: string | undefined): string {
     return normalizeTag(name);
   } catch (err) {
     if (err instanceof AppError) throw err;
-    throw new AppError("L'etiqueta no es valida", 422);
+    throw new AppError("L'etiqueta no és vàlida", 422);
   }
 }
 

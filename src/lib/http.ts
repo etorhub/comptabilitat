@@ -44,7 +44,7 @@ export class NotFoundError extends AppError {
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message = "No tens permis per fer aixo") {
+  constructor(message = "No tens permis per fer això") {
     super(message, 403);
   }
 }
@@ -159,7 +159,7 @@ export function toast(message: string, tone: ToastTone = "error", detail?: strin
       <button
         type="button"
         class="toast-tanca"
-        aria-label="Tanca l'avis"
+        aria-label="Tanca l'avís"
         onclick="this.closest('#toast').replaceChildren()"
       >
         &times;

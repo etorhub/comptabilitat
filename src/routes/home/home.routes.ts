@@ -37,12 +37,12 @@ homeRoutes.get("/sense-espais", requireUser, async (c) => {
         <header class="capçalera"><h1>Encara no tens cap espai</h1></header>
         <p class="text-suau">
           Els espais es concedeixen un per un. Ser administrador de la
-          instal·lacio no en dona cap:
+          instal·lació no en dona cap:
           ${
             user.isAdmin
-              ? html`pots crear-ne un o donar-te acces des de
+              ? html`pots crear-ne un o donar-te accés des de
               <a href="/administracio">Accés</a>.`
-              : html`demana-ho a qui administri la instal·lacio.`
+              : html`demana-ho a qui administri la instal·lació.`
           }
         </p>
       `,

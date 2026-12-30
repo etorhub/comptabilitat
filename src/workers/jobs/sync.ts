@@ -41,5 +41,5 @@ export async function syncJob(
   const consents = await checkConsents();
   if (consents > 0) lines.push(`${consents} avisos de consentiment`);
 
-  return lines.length > 0 ? lines.join("\n") : "no hi ha cap connexio activa";
+  return lines.length > 0 ? lines.join("\n") : "no hi ha cap connexió activa";
 }

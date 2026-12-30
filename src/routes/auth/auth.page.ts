@@ -30,7 +30,7 @@ export function PasswordPage(props: PasswordPageProps): Html {
     <header class="capçalera">
       <h1>La teva contrasenya</h1>
       <p class="text-suau">
-        Canviar-la tanca la resta de sessions obertes, aqui i a qualsevol altre
+        Canviar-la tanca la resta de sessions obertes, aquí i a qualsevol altre
         aparell.
       </p>
     </header>

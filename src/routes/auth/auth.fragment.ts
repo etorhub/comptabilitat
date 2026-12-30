@@ -98,7 +98,7 @@ export function PasswordForm(props: PasswordFormProps): Html {
       errors,
       required: true,
       autocomplete: "new-password",
-      help: "Com a minim 10 carácters.",
+      help: "Com a mínim 10 caràcters.",
     })}
     ${Field({
       name: "confirm_password",

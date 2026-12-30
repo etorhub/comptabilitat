@@ -106,7 +106,7 @@ export function currentRole(c: Context): LedgerRole {
 export function requireRole(min: LedgerRole): MiddlewareHandler {
   return async (c, next) => {
     if (!roleAtLeast(c.get("role"), min)) {
-      throw new ForbiddenError(`Cal ser com a minim ${min} en aquest espai`);
+      throw new ForbiddenError(`Cal ser com a mínim ${min} en aquest espai`);
     }
     await next();
   };

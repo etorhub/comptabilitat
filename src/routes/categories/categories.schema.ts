@@ -18,7 +18,7 @@ const optionalId = z
   .transform((v) => (v === "" || v === undefined ? null : v));
 
 const base = createInsertSchema(categories, {
-  name: (s) => s.trim().min(1, "Cal un nom").max(120, "El nom es massa llarg"),
+  name: (s) => s.trim().min(1, "Cal un nom").max(120, "El nom és massa llarg"),
   color: (s) =>
     s.regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/, "El color ha de ser un codi hexadecimal"),
 });
@@ -68,5 +68,5 @@ export const categoryCreateSchema = base.pick({ name: true }).extend({
 
 /** Rename from the table row. */
 export const categoryUpdateSchema = z.object({
-  name: z.string().trim().min(1, "Cal un nom").max(120, "El nom es massa llarg"),
+  name: z.string().trim().min(1, "Cal un nom").max(120, "El nom és massa llarg"),
 });

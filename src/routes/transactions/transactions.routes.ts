@@ -361,9 +361,9 @@ transactionsRoutes.post("/:id/categoria", requireEditor, async (c) => {
   const body = await c.req.parseBody();
   const parsed = categorizeSchema.safeParse(body);
 
-  if (!parsed.success) return toastOnly(c, "La categoria no es valida", 422);
+  if (!parsed.success) return toastOnly(c, "La categoria no és vàlida", 422);
   if (!(await validCategory(parsed.data.category_id, workspace.id))) {
-    return toastOnly(c, "La categoria no es d'aquest espai", 422);
+    return toastOnly(c, "La categoria no és d'aquest espai", 422);
   }
 
   const row = await transactionRow(id, workspace.id);
@@ -463,7 +463,7 @@ transactionsRoutes.post("/bloc", requireEditor, async (c) => {
     return toastOnly(c, "No hi ha cap moviment triat", 422);
   }
   if (!(await validCategory(parsed.data.category_id, workspace.id))) {
-    return toastOnly(c, "La categoria no es d'aquest espai", 422);
+    return toastOnly(c, "La categoria no és d'aquest espai", 422);
   }
 
   // The service does all of it or none, and throws a 404 if any id does not
@@ -519,7 +519,7 @@ transactionsRoutes.post("/bloc/etiquetes", requireEditor, async (c) => {
     const message =
       parsed.error.issues[0]?.message === "No hi ha cap moviment triat"
         ? "No hi ha cap moviment triat"
-        : "L'etiqueta no es valida";
+        : "L'etiqueta no és vàlida";
     return toastOnly(c, message, 422);
   }
 
@@ -625,7 +625,7 @@ transactionsRoutes.post("/:id/etiquetes/treure", requireEditor, async (c) => {
   const parsed = tagMutationSchema.safeParse(body);
 
   if (!parsed.success) {
-    return toastOnly(c, "L'etiqueta no es valida", 422);
+    return toastOnly(c, "L'etiqueta no és vàlida", 422);
   }
 
   await removeTag(id, workspace.id, parsed.data.etiqueta);

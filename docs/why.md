@@ -169,7 +169,9 @@ lines of the React application's `SelectorCategoria`.
 Unlike the rest of the mutations, which require `editor`. It is kept as it was in
 the Python (`routes/alerts.py:39,47`). It looks like an oversight, but tightening
 it is a behavior change and has to be decided separately. **Still to be
-decided.**
+decided.** The answers that move a recurrent ("És el nou import", "Ja ha
+arribat…", "Espera una setmana més", "Ja no és recurrent") do require `editor`,
+like the same changes in Recurrents.
 
 ---
 

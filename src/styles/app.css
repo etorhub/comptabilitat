@@ -1010,64 +1010,6 @@ tr.editant td {
   background: var(--paper-raised);
 }
 
-/* --- Avisos --------------------------------------------------------------- */
-
-.avisos {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.avis {
-  border-top: 1px solid var(--rule-soft);
-  border-left: 3px solid var(--rule-control);
-  padding: var(--space-4) 0 var(--space-4) var(--space-4);
-}
-
-.avis-nou {
-  border-left-color: var(--accent);
-}
-
-.avis-critic {
-  border-left-color: var(--alert);
-}
-.avis-atencio {
-  border-left-color: var(--ink);
-}
-.avis-info {
-  border-left-color: var(--accent);
-}
-
-.avis-cap {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.avis-titol {
-  margin: 0;
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-}
-
-.avis-cos {
-  margin: 0.5rem 0 0;
-  color: var(--ink-55);
-}
-
-.avis-accions {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.avis-fora {
-  display: none;
-}
-
 /* --- Barra lateral, restes ------------------------------------------------ */
 
 .barra-cap {
@@ -4426,4 +4368,383 @@ dialog.menu-categoria::backdrop {
 .nav-nota {
   margin: 0;
   padding: 0 10px 6px;
+}
+
+/* --- Avisos --------------------------------------------------------------- */
+
+.safata,
+.safata-llista,
+.safata-costat {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.safata-cos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.safata-llista {
+  flex: 1 1 560px;
+  min-width: 0;
+}
+
+.safata-costat {
+  flex: 1 1 260px;
+  max-width: 100%;
+}
+
+@media (min-width: 1200px) {
+  .safata-costat {
+    flex: 0 1 320px;
+  }
+}
+
+.avis {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.avis:last-child {
+  border-bottom: 0;
+}
+
+.avis-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.avis-text :is(h3, p),
+.avis-grup :is(h2, p) {
+  margin: 0;
+}
+
+.avis-punt {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--primary-mark);
+  vertical-align: middle;
+}
+
+.avis-historia {
+  display: flex;
+  gap: 6px;
+  font: 400 12px/16px var(--font-ui);
+  color: var(--ink-3);
+}
+
+.avis-accions,
+.avis-grup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avis-grup {
+  gap: 12px;
+}
+
+.avis-falta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 110px minmax(146px, auto);
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 16px 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.avis-falta-import {
+  text-align: right;
+}
+
+.avis-falta-accions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.avis-candidats {
+  grid-column: 1 / -1;
+  margin: 4px 0;
+  padding: 8px;
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+
+.avis-candidats > p {
+  margin: 0 0 4px;
+  padding: 0 8px;
+}
+
+.avis-candidat {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.avis-candidat:hover {
+  background: var(--surface-3);
+}
+
+.safata-bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.safata-bloc h2 {
+  margin: 0;
+}
+
+.safata-bloc .btn {
+  align-self: flex-start;
+}
+
+.safata-bloc li {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0;
+  font: 400 13px/18px var(--font-ui);
+  color: var(--ink-2);
+}
+
+.safata-bloc li > .ic {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ink-3);
+}
+
+.safata-bloc li > .t-caption {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .avis {
+    grid-template-columns: 32px minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  .avis-accions {
+    grid-column: 1 / -1;
+  }
+
+  .avis-accions .btn:not(.btn-icon) {
+    flex: 1;
+  }
+
+  .avis-falta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px 16px;
+  }
+
+  .avis-falta > .t-small {
+    grid-row: 2;
+  }
+
+  .avis-falta-import {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .avis-falta-accions {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .safata .btn,
+  .safata .seg a,
+  .safata .accions-menu button,
+  .avis-candidat {
+    min-height: 44px;
+  }
+
+  .safata .btn-icon {
+    width: 44px;
+  }
+}
+
+/* --- Every screen at phone width -------------------------------------------
+
+   One rule for the size of what is touched, instead of one per screen. It is
+   `min-height`, so the ones that are already larger stay as they are. */
+
+@media (max-width: 40rem) {
+  .app
+    main
+    :is(
+      .btn,
+      .boto,
+      .input,
+      .select,
+      .input-affix,
+      .seg a,
+      .seg button,
+      .accions-menu a,
+      .accions-menu button,
+      .arbre-reanomena,
+      .rc-open,
+      label:has(> input[type="checkbox"]),
+      details > summary
+    ) {
+    min-height: 44px;
+  }
+
+  .app main .btn-icon {
+    min-width: 44px;
+  }
+
+  .app main .configuracio-llista a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .app main .swatch {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* The switch keeps its size: what grows is what answers to the finger. */
+  .app main .sw::before {
+    content: "";
+    position: absolute;
+    inset: -12px -5px;
+  }
+
+  .app main .boto {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Six sections do not fit, and the ones that hang off the edge look missing. */
+  .app main .tabs:has(> :nth-child(5)) {
+    flex-wrap: wrap;
+  }
+
+  .informes-xifres > .kpi {
+    border-right: 0;
+  }
+
+  .informes-xifres > .kpi + .kpi {
+    border-top: 1px solid var(--line);
+  }
+
+  /* The bar repeats the percentage, and the name needs its room. */
+  .desglos :is(th, td):is(:nth-child(2), :nth-child(5)) {
+    display: none;
+  }
+
+  .desglos th[scope="row"] {
+    white-space: normal;
+  }
+
+  .desglos td {
+    white-space: nowrap;
+  }
+
+  .desglos :is(th, td):nth-child(4) {
+    padding-right: 20px;
+  }
+
+  .arbre-categories .tbl :is(th, td) {
+    padding-inline: 8px;
+  }
+
+  .arbre-categories .tbl thead th:first-child {
+    width: 60%;
+  }
+
+  .arbre-categories .tbl :is(th, td):last-child:not(:first-child) {
+    width: 52px;
+    padding-inline: 0 8px;
+  }
+
+  .desglos :is(th, td) {
+    padding-inline: 6px;
+  }
+
+  /* When, how often and the last ones are in the detail that a row opens. */
+  .rc-tbl :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(5)) {
+    display: none;
+  }
+
+  .rc-tbl :is(th, td) {
+    padding-inline: 6px;
+  }
+
+  .rc-tbl .av {
+    display: none;
+  }
+
+  .rc-tbl .m-name,
+  .taula-blocs .m-meta {
+    white-space: normal;
+  }
+
+  /* Tables whose rows say too much for a line: each row is a block. */
+  .taula-blocs,
+  .taula-blocs tbody {
+    display: block;
+  }
+
+  .taula-blocs thead {
+    display: none;
+  }
+
+  .taula-blocs tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    align-items: center;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .taula-blocs tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .card .taula-blocs tbody td:nth-child(n) {
+    height: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .taula-blocs tbody tr:hover td {
+    background: none;
+  }
+
+  /* Tasques: the name and its button, and under them how it went. */
+  .taula-blocs.feines-taula tbody td:last-child {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .taula-blocs :is(.cel-ample, .feines-resultat) {
+    grid-column: 1 / -1;
+  }
 }

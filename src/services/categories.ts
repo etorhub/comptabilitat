@@ -193,7 +193,7 @@ export async function createCategory(
     parent = await categoryInWorkspace(data.parentId, ledgerId);
     // Two levels only: a category with a parent cannot have children.
     if (parent.parentId !== null) {
-      throw new AppError("Nomes s'admeten dos nivells de categories", 422);
+      throw new AppError("Només s'admeten dos nivells de categories", 422);
     }
   }
 

@@ -293,7 +293,8 @@ export async function checkOverdrafts(
   }
 
   const viewDays = daysBetween(start, forecast.firstOverdraft);
-  const cause = forecast.events.find(
+  // The last bill up to that day is the one that takes the balance under.
+  const cause = forecast.events.findLast(
     (e) => e.day <= (forecast.firstOverdraft as string) && money(e.amount).isNegative(),
   );
 
@@ -302,7 +303,7 @@ export async function checkOverdrafts(
     `previstos confirmats i una despesa variable de ${money(forecast.dailySpend).toFixed(2)} EUR al dia, ` +
     `el saldo baixaria a ${money(forecast.firstOverdraftAmount).toFixed(2)} EUR el ` +
     `${forecast.firstOverdraft}.`;
-  if (cause) body += ` El primer rebut important previst és ${cause.label}.`;
+  if (cause) body += ` El rebut que el fa baixar és ${cause.label}.`;
 
   const written = await createAlert({
     type: "projected_overdraft",
@@ -320,6 +321,7 @@ export async function checkOverdrafts(
       breach_day: forecast.firstOverdraft,
       breach_amount: forecast.firstOverdraftAmount,
       starting_balance: forecast.openingBalance,
+      cause: cause?.label ?? null,
     },
   });
 
