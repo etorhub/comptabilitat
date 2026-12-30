@@ -2345,6 +2345,130 @@ textarea:focus {
   color: var(--neg);
 }
 
+/* --- Entrada --------------------------------------------------------------- */
+
+.brand-mark > svg {
+  width: 57%;
+  height: 57%;
+}
+
+.entrada {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 32px 16px;
+}
+
+.entrada-cos {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 400px;
+}
+
+.entrada-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.entrada .brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.entrada .card {
+  padding: 28px;
+}
+
+.entrada form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.entrada .input,
+.entrada .input-affix {
+  height: 44px;
+}
+
+.entrada :is(.input, .input-affix input) {
+  padding-inline: 12px;
+  font-size: 15px;
+}
+
+.entrada .input-affix .btn {
+  height: 100%;
+  border-radius: 0;
+}
+
+.entrada .form-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-color: var(--neg-line);
+  border-radius: var(--r-md);
+  background: var(--neg-soft);
+  color: var(--neg);
+}
+
+.entrada .field.is-invalid :is(.input, .input-affix) {
+  border-color: var(--neg);
+}
+
+/* The ring goes around the whole control, button included. */
+.entrada .input-affix input:focus-visible {
+  box-shadow: none;
+}
+
+.entrada .input-affix:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+.entrada-ajuda {
+  text-align: center;
+}
+
+@media (max-width: 40rem) {
+  .entrada {
+    place-items: start stretch;
+    padding: 96px 20px 40px;
+    background: var(--surface);
+  }
+
+  .entrada-cos {
+    gap: 28px;
+    max-width: none;
+  }
+
+  .entrada-marca {
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .entrada .card {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  /* 16px, or the phone zooms in on the field. */
+  .entrada :is(.input, .input-affix input) {
+    font-size: 16px;
+  }
+
+  .entrada :is(.input, .input-affix, .btn-primary) {
+    height: 48px;
+  }
+
+  .entrada-ajuda {
+    text-align: left;
+  }
+}
+
 .moviments-cos {
   display: flex;
   flex-wrap: wrap;

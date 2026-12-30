@@ -13,7 +13,7 @@
 import { html, raw } from "hono/html";
 import type { Html } from "../../lib/html.ts";
 
-import { Field, FormError, type FieldErrors } from "../../components/form.ts";
+import { Field, fieldError, FormError, type FieldErrors } from "../../components/form.ts";
 import { Button } from "../../components/ui.ts";
 import { CSRF_FIELD } from "../../lib/csrf.ts";
 
@@ -28,31 +28,68 @@ export interface LoginFormProps {
 export function LoginForm(props: LoginFormProps): Html {
   const { csrfToken, target = "/", email = "", errors } = props;
 
-  return html`<form method="post" action="/entrada" class="form">
+  const failed = fieldError(errors, "_");
+  const invalid = (field: string) => {
+    const message = fieldError(errors, field);
+    return {
+      state: message || failed ? raw('aria-invalid="true"') : "",
+      described: message ? raw(`aria-describedby="${field}-error"`) : "",
+      help: message
+        ? html`<p class="help is-invalid" id="${field}-error" role="alert">${message}</p>`
+        : "",
+    };
+  };
+  const mail = invalid("email");
+  const secret = invalid("password");
+
+  return html`<form method="post" action="/entrada">
     <input type="hidden" name="${raw(CSRF_FIELD)}" value="${csrfToken}" />
     <input type="hidden" name="desti" value="${target}" />
 
     ${FormError(errors)}
-    ${Field({
-      name: "email",
-      tag: "Correu",
-      type: "email",
-      value: email,
-      errors,
-      required: true,
-      autocomplete: "username",
-      autofocus: true,
-    })}
-    ${Field({
-      name: "password",
-      tag: "Contrasenya",
-      type: "password",
-      errors,
-      required: true,
-      autocomplete: "current-password",
-    })}
+    <div class="field${mail.state ? " is-invalid" : ""}">
+      <label class="label" for="email">Correu</label>
+      <input
+        class="input"
+        type="email"
+        name="email"
+        id="email"
+        value="${email}"
+        autocomplete="username"
+        required
+        ${email === "" ? raw("autofocus") : ""}
+        ${mail.state}
+        ${mail.described}
+      />
+      ${mail.help}
+    </div>
+    <div class="field${secret.state ? " is-invalid" : ""}">
+      <label class="label" for="password">Contrasenya</label>
+      <span class="input-affix">
+        <input
+          type="password"
+          name="password"
+          id="password"
+          autocomplete="current-password"
+          required
+          ${email === "" ? "" : raw("autofocus")}
+          ${secret.state}
+          ${secret.described}
+        />
+        <button
+          type="button"
+          class="btn btn-ghost"
+          aria-controls="password"
+          aria-label="Mostra la contrasenya"
+          onclick="var c=document.getElementById('password'),v=c.type==='password';c.type=v?'text':'password';this.textContent=v?'Amaga':'Mostra';this.setAttribute('aria-label',(v?'Amaga':'Mostra')+' la contrasenya')"
+        >
+          Mostra
+        </button>
+      </span>
+      ${secret.help}
+    </div>
 
-    ${Button({ label: "Entra", type: "submit", variant: "primary" })}
+    <button type="submit" class="btn btn-primary btn-block btn-lg">Entra</button>
   </form>` as Html;
 }
 
