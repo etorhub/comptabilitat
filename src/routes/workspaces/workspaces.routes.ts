@@ -30,9 +30,10 @@ import {
   currentWorkspace,
   requireWorkspaceAdmin,
 } from "../../middleware/workspace.ts";
-import { categoryOptions, categoryTree } from "../../services/categories.ts";
+import { categoryTree } from "../../services/categories.ts";
 import { listTags } from "../../services/tags.ts";
 import { CategoriesPage } from "../categories/categories.page.ts";
+import { treeViewSchema } from "../categories/categories.schema.ts";
 import { TagsPage } from "../tags/tags.page.ts";
 import {
   ColorPreview,
@@ -74,11 +75,12 @@ workspacesRoutes.get("/", async (c) => {
 
   let children;
   if (seccio === "categories") {
-    const [tree, groups] = await Promise.all([
-      categoryTree(workspace.id),
-      categoryOptions(workspace.id),
-    ]);
-    children = CategoriesPage({ code: workspace.code, tree, groups, canEdit });
+    children = CategoriesPage({
+      code: workspace.code,
+      tree: await categoryTree(workspace.id),
+      view: treeViewSchema.parse(c.req.query()),
+      canEdit,
+    });
   } else if (seccio === "etiquetes") {
     children = TagsPage({
       code: workspace.code,

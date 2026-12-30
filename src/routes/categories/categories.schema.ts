@@ -24,6 +24,35 @@ const base = createInsertSchema(categories, {
 });
 
 /**
+ * What the tree is showing. The keys are the wire format, and every request
+ * made from inside it carries them, so the answer is drawn the same way.
+ */
+export const treeViewSchema = z
+  .object({
+    tipus: z.enum(["despeses", "ingressos"]).catch("despeses"),
+    buides: z.literal("1").optional().catch(undefined),
+    /** The parents folded by hand. One id, or a list of them. */
+    plegada: z
+      .union([z.string(), z.array(z.string())])
+      .optional()
+      .transform((v) => [v ?? []].flat().map(Number)),
+  })
+  .transform(({ tipus, buides, plegada }) => ({
+    kind: tipus === "ingressos" ? ("income" as const) : ("expense" as const),
+    showEmpty: buides === "1",
+    folded: plegada,
+  }));
+
+export type TreeView = z.infer<typeof treeViewSchema>;
+
+export function treeViewToQuery({ kind, showEmpty }: Omit<TreeView, "folded">): string {
+  return `${kind === "income" ? "&tipus=ingressos" : ""}${showEmpty ? "&buides=1" : ""}`;
+}
+
+/** Where the movements of a deleted category go. */
+export const categoryDeleteSchema = z.object({ destinacio: optionalId });
+
+/**
  * Creation. `kind` is only used when there is no parent: a subcategory always
  * inherits the parent's type, as the Python did.
  */

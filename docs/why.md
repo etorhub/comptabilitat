@@ -275,6 +275,7 @@ holds one concern.
 A transaction that already has a category is never edited again by anything
 automatic or bulk: not the merchant memory, not `classifyPending`, not the
 nightly model, not `detectTransfers`, not `reassignNormalization`, not moving an
-account, not deleting a category (it is a 409 while it has transactions). Only a
-person changing one transaction by hand rewrites its category.
+account. Only a person rewrites it: by changing a transaction by hand, or by
+deleting a category and choosing where its transactions go. Until they choose,
+deleting it is a 409.
 New transactions, with no category, are the only ones that get a suggestion.

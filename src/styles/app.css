@@ -3324,12 +3324,231 @@ dialog.menu-categoria::backdrop {
   }
 }
 
+.arbre-categories .card-head {
+  flex-wrap: wrap;
+}
+
+/* The row menus open over the edge of the table. */
+.arbre-categories .tbl-wrap {
+  overflow: visible;
+}
+
+.arbre-categories .tbl {
+  width: 100%;
+}
+
+.arbre-categories tbody th {
+  font: 600 14px/20px var(--font-ui);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.arbre-categories tbody .filla th {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.arbre-categories .filla .amt {
+  font-weight: 400;
+}
+
+.arbre-categories :is(th, td):first-child {
+  padding-left: 20px;
+}
+
+.arbre-categories :is(th, td):last-child {
+  padding-right: 16px;
+}
+
+.arbre-categories tbody tr:hover th {
+  background: var(--surface-2);
+}
+
+.arbre-nom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 32px;
+}
+
+.arbre-nom:has(.arbre-plega) {
+  padding-left: 0;
+}
+
+.filla .arbre-nom {
+  padding-left: 50px;
+}
+
+.arbre-plega {
+  display: inline-grid;
+  position: relative;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.arbre-plega:hover {
+  background: var(--surface-3);
+}
+
+.arbre-plega:has(:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+.arbre-plega :checked + .ic {
+  transform: rotate(-90deg);
+}
+
+.arbre-categories tbody:has(.arbre-plega :checked) .filla {
+  display: none;
+}
+
+.arbre-reanomena {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: text;
+}
+
+.arbre-reanomena:hover {
+  text-decoration: underline;
+}
+
+.arbre-categories td.arbre-buides:first-child {
+  padding-left: 70px;
+  font: 400 13px/18px var(--font-ui);
+  color: var(--ink-3);
+}
+
+@media (max-width: 640px) {
+  /* The count is the one that can go: deleting says it again. */
+  .arbre-categories :is(th, td).r:nth-child(2):not(:last-child) {
+    display: none;
+  }
+
+  .arbre-categories :is(th, td),
+  .arbre-categories :is(th, td):last-child {
+    padding-inline: 4px;
+  }
+
+  .arbre-categories :is(th, td):first-child {
+    padding-left: 8px;
+  }
+
+  .arbre-categories .amt {
+    font-size: 13px;
+  }
+
+  .arbre-nom {
+    gap: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  .arbre-categories tbody th {
+    white-space: normal;
+  }
+
+  .arbre-categories .filla .arbre-nom {
+    padding-left: 32px;
+  }
+
+  .arbre-categories td.arbre-buides:first-child {
+    padding-left: 44px;
+  }
+}
+
+.arbre-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.arbre-form > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.arbre-nova {
+  align-items: flex-start;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.arbre-nova > .btn {
+  margin-top: 24px;
+}
+
+.accions-fila {
+  display: inline-block;
+  position: relative;
+}
+
+.accions-fila > summary {
+  list-style: none;
+}
+
+.accions-fila > summary::-webkit-details-marker {
+  display: none;
+}
+
+.accions-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  text-align: left;
+}
+
+.accions-menu > * {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: 400 14px/20px var(--font-ui);
+  color: var(--ink);
+  text-align: left;
+}
+
+.accions-menu > button {
+  cursor: pointer;
+}
+
+.accions-menu > button:hover {
+  background: var(--surface-3);
+}
+
 .camp-llindar {
   width: 160px;
 }
 
 .field.is-invalid :is(.input-affix, .chipbox) {
   border-color: var(--neg);
+}
+
+.chipbox input:focus {
+  box-shadow: none;
+}
+
+.chipbox:focus-within {
+  box-shadow: var(--focus);
 }
 
 .pill-treu {
