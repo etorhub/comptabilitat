@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Entrada, amb error</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+
+</style>
+</helmet>
+<div class="app phone" style="box-sizing: border-box; display: flex; flex-direction: column; padding: 96px 20px 40px">
+  <main style="flex: 1; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-direction: column; gap: 16px"><span class="brand-mark" style="width: 44px; height: 44px; border-radius: 12px"><svg width="24" height="24" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h4" stroke-width="2" stroke-linecap="round" fill="none" style="stroke: var(--surface)"/></svg></span><h1 class="t-h1">Comptabilitat</h1></div>
+    <form style="display: flex; flex-direction: column; gap: 16px">
+      <div role="alert" class="notice" style="background: var(--neg-soft); border-color: var(--neg-line); color: var(--neg)"><span class="ic ic-sm ic-alert" aria-hidden="true" style="color: var(--neg)"></span><span>El correu o la contrasenya no són correctes.</span></div>
+      <div class="field"><label class="label" for="en-correu">Correu</label><input class="input" id="en-correu" type="email" autocomplete="username" value="demo@exemple.cat" aria-invalid="true" style="height: 48px; font-size: 16px"></div>
+      <div class="field"><label class="label" for="en-clau">Contrasenya</label><span class="input-affix" style="height: 48px"><input id="en-clau" type="password" autocomplete="current-password" aria-invalid="true" style="font-size: 16px; padding: 0 12px"><button type="button" class="btn btn-ghost" style="height: 100%; border-radius: 0" aria-pressed="false">Mostra</button></span></div>
+      <button type="submit" class="btn btn-primary btn-block btn-xl">Entra</button>
+    </form>
+    <p class="t-small t-2">Has oblidat la contrasenya? Demana'n una de nova a qui administra la instal·lació.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

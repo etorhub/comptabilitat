@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Transferències</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mm-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line);color:var(--ink)}
+.app a.mm-row{color:var(--ink);text-decoration:none}
+.mm-group{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.mm-group .mm-row:last-child{border-bottom:0}
+.mm-day{display:flex;justify-content:space-between;align-items:center;padding:14px 4px 6px;font:600 12px/16px var(--font-ui);color:var(--ink-3)}
+.mm-seg.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:0 16px 14px}
+.mm-seg.seg button,.mm-seg.seg a{height:44px;justify-content:center;padding:0 6px}
+</style>
+</helmet>
+<div class="app phone" style="--espai: #2563EB">
+  <div class="m-top" style="padding-bottom: 10px"><h1 class="t-h1">Moviments</h1><button type="button" class="m-espai" aria-label="Canvia d'espai" style="font-size: 14px; height: 44px"><span class="dot" style="background: var(--espai-personal)"></span>Personal</button></div>
+  <div class="seg mm-seg"><a href="MMoviments.dc.html">Tots</a><a href="#transferencies" class="is-active" aria-current="page">Transferències</a></div>
+  <div class="m-scroll" style="gap: 0">
+    <button type="button" class="filter is-set" style="height: 44px; align-self: flex-start"><span class="ic  ic-calendar" aria-hidden="true"></span>Aquest any<span class="ic  ic-chev-down" aria-hidden="true"></span></button>
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 18px 4px 10px"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h2 class="t-h3">Entre els teus comptes</h2><span class="amt">400,00 €</span></div><p class="t-caption">Queden fora dels totals.</p></div>
+    <div class="mm-group"><a class="mm-row" href="#t"><span class="av"><span class="ic ic-sm ic-transfer" aria-hidden="true"></span></span><span class="m-body" style="flex: 1"><span class="m-name">Personal a Estalvi</span><span class="m-meta">12 nov. · dins de Personal</span></span><span class="amt">150,00 €</span></a><a class="mm-row" href="#t"><span class="av"><span class="ic ic-sm ic-transfer" aria-hidden="true"></span></span><span class="m-body" style="flex: 1"><span class="m-name">Personal a Estalvi</span><span class="m-meta">14 set. · dins de Personal</span></span><span class="amt">150,00 €</span></a><a class="mm-row" href="#t"><span class="av"><span class="ic ic-sm ic-transfer" aria-hidden="true"></span></span><span class="m-body" style="flex: 1"><span class="m-name">Personal a Calella</span><span class="m-meta">2 juny · espai Calella</span></span><span class="amt">100,00 €</span></a></div>
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 20px 4px 10px"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h2 class="t-h3">A altres persones</h2><span class="amt">−4.200,00 €</span></div><p class="t-caption">Compten com a despesa. 12 moviments.</p></div>
+    <div class="mm-group"><a class="mm-row" href="#t"><span class="av">M</span><span class="m-body" style="flex: 1"><span class="m-name">Maria Garcia Lopez</span><span class="m-meta">1 des. · <span class="dot" style="background: var(--cat-habitatge)"></span>Lloguer o hipoteca</span></span><span class="amt">−350,00 €</span></a><a class="mm-row" href="#t"><span class="av">M</span><span class="m-body" style="flex: 1"><span class="m-name">Maria Garcia Lopez</span><span class="m-meta">2 nov. · <span class="dot" style="background: var(--cat-habitatge)"></span>Lloguer o hipoteca</span></span><span class="amt">−350,00 €</span></a><a class="mm-row" href="#t"><span class="av">M</span><span class="m-body" style="flex: 1"><span class="m-name">Maria Garcia Lopez</span><span class="m-meta">1 oct. · <span class="dot" style="background: var(--cat-habitatge)"></span>Lloguer o hipoteca</span></span><span class="amt">−350,00 €</span></a></div>
+  </div>
+  <dc-import name="MTabBar" active="moviments" pending="7" hint-size="390px,84px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

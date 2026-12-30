@@ -63,7 +63,8 @@ Tasks, in order: [`03-review-one-merchant.md`](tasks/03-review-one-merchant.md),
 **Was.** Concepte and Comerç repeated the same text in almost every row. A "+" tag box and a pencil on every row: two hooks per line, all the time. No filters; "Cerca" sat 2,000 px from the table and CSV export was the most prominent control. The date repeated on every row. "recurrent" (a system flag) and "transferència" (a type) looked like the person's own tags.
 
 **Now.**
-- Tabs: Tots (count), Per revisar (count), Transferències (count). The Transferències view isn't designed yet.
+- Tabs: Tots (count), Per revisar (count), Transferències (count).
+- Transferències (`reference/desktop/MovimentsTransferencies.dc.html`) starts in January and has its own lists. "Entre els teus comptes" is one line a pair, out of the totals, and opens both sides and why it does not count. "A altres persones" and "D'altres persones" are ordinary movements. An account in an espai the person cannot open is "Un altre compte", with no name.
 - Filter bar: period ("Desembre 2026"), Categoria, Comerç, Compte, Etiqueta, Import. "Exporta" is a secondary button in the header.
 - A summary line: "13 moviments · −719,74 €".
 - Grouped by day, with the day's total in the group heading.
@@ -72,7 +73,7 @@ Tasks, in order: [`03-review-one-merchant.md`](tasks/03-review-one-merchant.md),
 - Wide screens: a detail panel (`hx-get`), with merchant, date, account and amount; Categoria, Etiquetes ("Afegeix"), Nota; the rule in words ("Tots els moviments d'Amazon EU SARL van a Electrònica, en aquest espai." · "Canvia la regla"); the bank's own data (Concepte, masked IBAN); and three actions: "Divideix en parts", "És una transferència entre comptes", "Deixa'l fora dels informes".
 - Multi-select uses `BulkBar` from the design system ("3 seleccionats", total, Categoria). It isn't drawn on this board.
 
-Tasks: [`09-moviments-rows.md`](tasks/09-moviments-rows.md), [`10-moviments-filters.md`](tasks/10-moviments-filters.md), [`11-moviments-detail.md`](tasks/11-moviments-detail.md), [`12-moviments-chip.md`](tasks/12-moviments-chip.md). Not designed, do not build: the Transferències view ([`41-moviments-transfers-view.md`](tasks/41-moviments-transfers-view.md)) and "Divideix en parts" ([`42-split-dialog.md`](tasks/42-split-dialog.md)). Waiting on a rule: marking a transfer by hand ([`45-mark-a-transfer.md`](tasks/45-mark-a-transfer.md)).
+Tasks: [`09-moviments-rows.md`](tasks/09-moviments-rows.md), [`10-moviments-filters.md`](tasks/10-moviments-filters.md), [`11-moviments-detail.md`](tasks/11-moviments-detail.md), [`12-moviments-chip.md`](tasks/12-moviments-chip.md). [`41-moviments-transfers-view.md`](tasks/41-moviments-transfers-view.md). Designed, waiting for its migration: "Divideix en parts" ([`42-split-dialog.md`](tasks/42-split-dialog.md)). Waiting on a rule: marking a transfer by hand ([`45-mark-a-transfer.md`](tasks/45-mark-a-transfer.md)).
 
 ## 3. Previsió and Recurrents
 
@@ -123,19 +124,25 @@ Tasks: [`19-inici-cards.md`](tasks/19-inici-cards.md), [`20-inici-figures.md`](t
 
 **Now: Resum.**
 - Presets 3 mesos / 12 mesos / Aquest any / Tria; "Exporta".
-- Tabs Resum, Categories (not designed yet), Etiquetes.
+- Tabs Resum, Categories, Etiquetes.
 - The period in words: "Des. 2025 – nov. 2026 · 12 mesos complets. Desembre, en curs, no entra als totals."
 - The transfers note: "400,00 € de traspassos entre els teus comptes, fora dels totals. Mostra'ls".
 - Four figures: Ingressos, Despeses (fixed and variable), Estalvi (monthly average), Taxa d'estalvi.
 - "Mes a mes": income, fixed and variable spending, savings.
 - "On va la despesa", one module with a Categoria / Comerç toggle: Categoria, Part, Import, %, Moviments, and a total row.
 
+**Now: Categories** (`reference/desktop/InformesCategories.dc.html`).
+- Answers what changed, not how the total splits: Resum has that. The sentence names the category that grew the most.
+- One row per category: small bars on their own scale, monthly average, change and total. Despeses or Ingressos.
+- The change is against a period as long, right before; "Aquest any" takes the same months of last year. When the history does not reach that far there is no comparison, and the page says so.
+- A panel for one category: its months with the earlier average as a line, its subcategories, a link to Moviments. A phone shows the list, or the category it opens.
+
 **Now: Etiquetes.**
 - "4 etiquetes sumen 26.393,81 € de despesa"; one line on what a tag is; "Gestiona les etiquetes" goes to Configuració.
 - One card per tag: name, moviment count and period, total, monthly bars, the top two categories plus Altres, "Veure els N moviments".
 - A tag whose moviments all come from one merchant gets a suggestion: "Per seguir un comerç no cal una etiqueta: el filtre Comerç ho fa sol." · "Filtra per …" · "Treu l'etiqueta" · "Mantén-la".
 
-Tasks: [`16-informes-period.md`](tasks/16-informes-period.md), [`17-informes-transfers.md`](tasks/17-informes-transfers.md), [`18-informes-breakdown.md`](tasks/18-informes-breakdown.md). The Categories tab is not designed ([`40-informes-categories.md`](tasks/40-informes-categories.md)).
+Tasks: [`16-informes-period.md`](tasks/16-informes-period.md), [`17-informes-transfers.md`](tasks/17-informes-transfers.md), [`18-informes-breakdown.md`](tasks/18-informes-breakdown.md), [`40-informes-categories.md`](tasks/40-informes-categories.md).
 
 ## 6. Avisos
 

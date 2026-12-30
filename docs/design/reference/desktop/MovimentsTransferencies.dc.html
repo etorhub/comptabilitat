@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Moviments · Transferències</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.tr-tbl td{padding:10px 12px}
+.tr-tbl td:first-child{padding-left:20px}
+.tr-tbl td:last-child{padding-right:20px}
+.tr-tbl tbody tr:last-child td{border-bottom:0}
+.app a.tr-par{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.tr-sec{display:flex;flex-direction:column;gap:10px;padding:16px 20px;border-top:1px solid var(--line)}
+.tr-cama{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #2563EB; min-height: 960px">
+  <div class="shell-side"><dc-import name="Sidebar" active="moviments" espai="Personal" espai-color="#2563EB" espai-meta="Compte Personal · 2.840 €" pending="" alerts="" hint-size="100%,960px"></dc-import></div>
+  <main class="main">
+    <div class="container" style="gap: 16px">
+      <div class="page-head">
+        <h1 class="page-title">Moviments</h1>
+        <div class="toolbar">
+          <div class="search" style="width: 320px; max-width: 100%"><span class="ic ic-sm ic-search" aria-hidden="true"></span><input aria-label="Cerca moviments" placeholder="Comerç, concepte o import"><span class="kbd">/</span></div>
+          <button type="button" class="btn"><span class="ic ic-sm ic-download" aria-hidden="true"></span>Exporta</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <a class="tab" href="Moviments.dc.html">Tots <span class="count">13</span></a>
+        <a class="tab" href="Revisio.dc.html">Per revisar</a>
+        <a class="tab is-active" aria-current="page" href="MovimentsTransferencies.dc.html">Transferències <span class="count">1</span></a>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="filter is-set"><span class="ic  ic-calendar" aria-hidden="true"></span>Aquest any<span class="ic  ic-chev-down" aria-hidden="true"></span></button>
+        <button type="button" class="filter">Compte<span class="ic  ic-chev-down" aria-hidden="true"></span></button>
+        <button type="button" class="filter">Import<span class="ic  ic-chev-down" aria-hidden="true"></span></button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+          <section class="card" style="overflow: hidden">
+            <div class="card-head"><div><h2 class="t-h2">Entre els teus comptes</h2><p class="t-small t-2">No són ni despesa ni ingrés: queden fora dels totals.</p></div><span class="t-small t-2"><span class="num">3</span> traspassos · <span class="amt">400,00 €</span></span></div>
+            <div class="tbl-wrap"><table class="tbl tr-tbl" aria-label="Traspassos entre els teus comptes"><tbody><tr class="is-selected"><td style="width: 14%"><span class="num t-2">12 nov.</span></td><td><a class="tr-par" href="#traspas" aria-current="true"><span class="m-name">Compte Personal</span><span class="ic ic-sm ic-arrow-right" aria-hidden="true" style="color: var(--ink-3)"></span><span class="m-name">Compte Estalvi</span></a><span class="m-meta">Dins de Personal</span></td><td class="r" style="width: 20%"><span class="amt">150,00 €</span></td></tr><tr><td style="width: 14%"><span class="num t-2">14 set.</span></td><td><a class="tr-par" href="#traspas"><span class="m-name">Compte Personal</span><span class="ic ic-sm ic-arrow-right" aria-hidden="true" style="color: var(--ink-3)"></span><span class="m-name">Compte Estalvi</span></a><span class="m-meta">Dins de Personal</span></td><td class="r" style="width: 20%"><span class="amt">150,00 €</span></td></tr><tr><td style="width: 14%"><span class="num t-2">2 juny</span></td><td><a class="tr-par" href="#traspas"><span class="m-name">Compte Personal</span><span class="ic ic-sm ic-arrow-right" aria-hidden="true" style="color: var(--ink-3)"></span><span class="m-name">Compte Calella</span></a><span class="m-meta"><span class="dot" style="background: var(--espai-calella)"></span>Espai Calella</span></td><td class="r" style="width: 20%"><span class="amt">100,00 €</span></td></tr></tbody></table></div>
+          </section>
+          <section class="card" style="overflow: hidden">
+            <div class="card-head"><div><h2 class="t-h2">A altres persones</h2><p class="t-small t-2">Compten com qualsevol altra despesa, a la seva categoria.</p></div><span class="t-small t-2"><span class="num">12</span> moviments · <span class="amt">−4.200,00 €</span></span></div>
+            <div class="tbl-wrap"><table class="tbl tr-tbl" aria-label="Transferències a altres persones"><tbody><tr><td style="width: 14%"><span class="num t-2">1 des.</span></td><td><div class="m"><span class="av">M</span><div class="m-body"><span class="m-name">Maria Garcia Lopez</span><span class="m-meta"><span class="badge"><span class="ic  ic-repeat" aria-hidden="true"></span>Recurrent</span></span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-habitatge)"></span>Lloguer o hipoteca</span></td><td class="r" style="width: 20%"><span class="amt">−350,00 €</span></td></tr><tr><td style="width: 14%"><span class="num t-2">2 nov.</span></td><td><div class="m"><span class="av">M</span><div class="m-body"><span class="m-name">Maria Garcia Lopez</span><span class="m-meta"><span class="badge"><span class="ic  ic-repeat" aria-hidden="true"></span>Recurrent</span></span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-habitatge)"></span>Lloguer o hipoteca</span></td><td class="r" style="width: 20%"><span class="amt">−350,00 €</span></td></tr><tr><td style="width: 14%"><span class="num t-2">1 oct.</span></td><td><div class="m"><span class="av">M</span><div class="m-body"><span class="m-name">Maria Garcia Lopez</span><span class="m-meta"><span class="badge"><span class="ic  ic-repeat" aria-hidden="true"></span>Recurrent</span></span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-habitatge)"></span>Lloguer o hipoteca</span></td><td class="r" style="width: 20%"><span class="amt">−350,00 €</span></td></tr><tr><td style="width: 14%"><span class="num t-2">1 set.</span></td><td><div class="m"><span class="av">M</span><div class="m-body"><span class="m-name">Maria Garcia Lopez</span><span class="m-meta"><span class="badge"><span class="ic  ic-repeat" aria-hidden="true"></span>Recurrent</span></span></div></div></td><td style="width: 28%"><span class="cat"><span class="dot" style="background: var(--cat-habitatge)"></span>Lloguer o hipoteca</span></td><td class="r" style="width: 20%"><span class="amt">−350,00 €</span></td></tr></tbody></table></div>
+            <div style="display: flex; justify-content: center; padding: 12px; border-top: 1px solid var(--line)"><button type="button" class="btn btn-ghost btn-sm">Mostra'n 8 més<span class="ic ic-sm ic-chev-down" aria-hidden="true"></span></button></div>
+          </section>
+        </div>
+        <aside class="card" style="flex: 0 1 360px; min-width: 300px; overflow: hidden" aria-label="Detall del traspàs">
+          <div style="display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 16px"><span class="av av-lg"><span class="ic ic-lg ic-transfer" aria-hidden="true"></span></span><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><h2 class="t-h3" style="font-size: 16px">Traspàs entre comptes</h2><span class="t-caption">12 de novembre</span></div><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Tanca el detall"><span class="ic ic-sm ic-x" aria-hidden="true"></span></button></div>
+          <div style="padding: 0 20px 18px"><span class="t-kpi">150,00 €</span></div>
+          <div class="tr-sec"><div class="tr-cama"><span class="sev sev-neutral"><span class="ic ic-sm ic-arrow-right" aria-hidden="true"></span></span><div class="m-body"><span class="t-caption">Surt</span><span class="m-name">Compte Personal</span><span class="t-caption">12 nov. · Traspas a estalvi</span></div><span class="amt">−150,00 €</span></div><div class="tr-cama"><span class="sev sev-neutral"><span class="ic ic-sm ic-wallet" aria-hidden="true"></span></span><div class="m-body"><span class="t-caption">Entra</span><span class="m-name">Compte Estalvi</span><span class="t-caption">13 nov. · Traspas rebut</span></div><span class="amt pos">+150,00 €</span></div></div>
+          <div class="tr-sec"><h3 class="t-overline">Per què no compta</h3><p class="t-small t-2">El mateix import surt d'un compte teu i entra en un altre, amb un dia de diferència. Els diners no han marxat, i per això no surten a Informes.</p></div>
+          <div class="tr-sec" style="padding: 12px 20px 16px"><a class="t-small" href="Moviments.dc.html">Obre la sortida a Moviments</a></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
