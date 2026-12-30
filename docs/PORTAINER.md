@@ -1,7 +1,7 @@
 # Desplegament via Portainer (UGREEN NAS)
 
 Guia pas a pas per desplegar l'stack al NAS sense SSH. El repositori ja inclou
-`deploy/docker-compose.yml` amb el perfil `tunnel` opcional per reutilitzar el teu
+`docker-compose.yml` amb el perfil `tunnel` opcional per reutilitzar el teu
 `cloudflared` existent.
 
 ## 1. Cloudflare (abans de Enable Banking)
@@ -45,12 +45,21 @@ openssl rand -base64 24       # POSTGRES_PASSWORD
 
 **Stacks → Add stack** → nom `comptabilitat`
 
-| Camp                  | Valor                                      |
-| --------------------- | ------------------------------------------ |
-| Build method          | Repository                                 |
-| Repository URL        | `https://github.com/etorhub/comptabilitat` |
-| Compose path          | `deploy/docker-compose.yml`                |
-| Environment variables | Contingut de `deploy/.env`                 |
+| Camp                  | Valor                                             |
+| --------------------- | ------------------------------------------------- |
+| Build method          | Repository                                        |
+| Repository URL        | `https://github.com/etorhub/comptabilitat`        |
+| Compose path          | `docker-compose.yml`                              |
+| Environment variables | Contingut de `deploy/.env` i `EB_PRIVATE_KEY_B64` |
+
+`EB_PRIVATE_KEY_B64` és la clau privada en base64, en una sola línia:
+
+```bash
+base64 < deploy/secrets/eb_private_key.pem | tr -d '\n'
+```
+
+El compose de l'arrel no munta el fitxer `.pem`: això només ho fa
+`deploy/docker-compose.yml`, que és el de la línia d'ordres.
 
 Portainer clona el repositori i fa `docker compose build` al NAS. La primera
 vegada pot trigar uns minuts: la imatge instal·la les dependències i compila el
@@ -60,7 +69,7 @@ full d'estil.
 
 ## 5. Connectar cloudflared
 
-Després que tots els contenidors estiguin `healthy`:
+Després que `db` i `app` estiguin `healthy` (la resta no tenen comprovació de salut):
 
 ```bash
 cd ~/code/comptabilitat/deploy
@@ -72,7 +81,7 @@ Actualitza el Service URL del hostname de Cloudflare amb el que indica l'script.
 ## 6. Primer usuari
 
 ```bash
-bash scripts/setup-admin.sh etorius@gmail.com "El teu nom"
+bash scripts/setup-admin.sh tu@example.com "El teu nom"
 ```
 
 La contrasenya es genera automàticament si no en passes una de tercer argument.
@@ -80,7 +89,7 @@ La contrasenya es genera automàticament si no en passes una de tercer argument.
 ## 7. Connectar Santander
 
 1. Entra a `https://comptes.el-teu-domini`
-2. **Connexions** → **Connecta un banc**
+2. **Administració → Bancs** → **Connecta un banc**
 3. Assigna cada compte al seu espai
 4. **Sincronitza**
 

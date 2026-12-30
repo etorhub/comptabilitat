@@ -56,8 +56,9 @@ Your mother-in-law classifying in Calella touches nothing in your Personal.
 
 **Forecast.** The detector looks at the categorized history and **only proposes**
 series (`suggested`). The person confirms them (`active`) or dismisses them under
-**Recurrents**. The balance forecast only looks at the active series with
-`include_in_forecast`; there is no residual variable-expense drift.
+**Recurrents**. The balance forecast starts from today's balance, adds the active
+series with `include_in_forecast`, and subtracts the average daily non-recurring
+spending.
 
 **Transfers.** Within one workspace, moving money between two of its accounts is
 neither income nor expense: opposite amounts within three days are paired and stay

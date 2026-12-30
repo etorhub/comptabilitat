@@ -62,7 +62,7 @@ traspassos. L'informe diu quant s'ha deixat fora.
 
 ## Moure un compte d'espai
 
-Es fa des de **Connexions bancàries** (cal ser administrador de l'aplicació). Arrossega
+Es fa des de **Administració → Bancs** (cal ser administrador de l'aplicació). Arrossega
 tot l'historial del compte a l'espai nou.
 
 Compte: com que les categories, els comerços i les regles són de cada espai, les
@@ -92,6 +92,6 @@ docker compose exec app bun run cli crea-espai \
 ```
 
 Es crea amb el seu pla de categories sencer, però **sense ningú a dins**: l'accés es dona
-a part, amb `dona-acces`. Després només cal assignar-hi un compte des de Connexions. El
+a part, amb `dona-acces`. Després només cal assignar-hi un compte des de **Administració → Bancs**. El
 llindar de descobert i els destinataris dels avisos es configuren des de la pantalla de
 **Configuració** de l'espai.

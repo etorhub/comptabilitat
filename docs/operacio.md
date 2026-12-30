@@ -134,10 +134,11 @@ docker compose exec db psql -U comptabilitat -d comptabilitat \
   `SameSite=Lax`; a la base de dades només hi ha el resum del testimoni.
 - Cada ruta de dades penja d'un espai i el middleware que el resol comprova l'accés abans
   que el codi vegi res. Qui no hi té accés rep un 404, no un 403. El mateix a
-  **Connexions** i **Usuaris**: qui no és administrador no en veu ni que hi són.
+  **Bancs** i **Accés**: qui no és administrador no en veu ni que hi són.
 - Ser administrador de l'aplicació no dona accés a cap espai: s'ha de concedir un per un.
-- La clau privada d'Enable Banking es munta com a secret de només lectura i no és mai al
-  repositori.
+- La clau privada d'Enable Banking no és mai al repositori. Amb Portainer arriba com a
+  variable de l'stack (`EB_PRIVATE_KEY_B64`); amb `deploy/docker-compose.yml` es munta com a
+  secret de només lectura.
 - Canviar la contrasenya tanca la resta de sessions obertes; la que fas servir en aquell
   moment es manté.
 - Tota petició que canvia alguna cosa duu un testimoni CSRF lligat a la sessió, i es
