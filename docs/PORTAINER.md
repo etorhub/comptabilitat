@@ -69,7 +69,7 @@ full d'estil.
 
 ## 5. Connectar cloudflared
 
-Després que tots els contenidors estiguin `healthy`:
+Després que `db` i `app` estiguin `healthy` (la resta no tenen comprovació de salut):
 
 ```bash
 cd ~/code/comptabilitat/deploy

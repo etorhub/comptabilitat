@@ -147,7 +147,7 @@ docker compose exec app bun run cli dona-acces --email tu@example.com --espai pa
 ## 5. Comprovacions després de desplegar
 
 ```bash
-docker compose ps                      # tots amb estat healthy
+docker compose ps                      # db i app amb estat healthy
 docker compose logs -f app             # migracions aplicades i servidor amunt
 curl -s https://comptes.el-teu-domini/salut
 docker compose logs worker | head -20  # les feines programades i els seus horaris

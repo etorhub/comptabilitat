@@ -50,8 +50,11 @@ EB_CONSENT_DAYS=90
 EB_INITIAL_HISTORY_MONTHS=24
 ```
 
-I la clau privada a `deploy/secrets/eb_private_key.pem`, que el `docker-compose.yml` munta
+I la clau privada a `deploy/secrets/eb_private_key.pem`, que `deploy/docker-compose.yml` munta
 com a secret de només lectura. Aquest directori està ignorat pel git.
+
+Amb Portainer el fitxer no es munta: la clau va a la variable de l'stack
+`EB_PRIVATE_KEY_B64` (vegeu [`PORTAINER.md`](PORTAINER.md)).
 
 ## 4. Connectar el banc
 
@@ -89,10 +92,10 @@ dia per compte). Per això:
 
 ## 7. Quan alguna cosa falla
 
-| Símptoma                          | Què vol dir                                | Què fer                                                                         |
-| --------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------- |
-| `No s'ha trobat la clau privada`  | El secret no està muntat                   | Comprova `deploy/secrets/eb_private_key.pem` i torna a desplegar l'stack        |
-| `Falta EB_APPLICATION_ID`         | Variable buida                             | Omple-la a `deploy/.env`                                                        |
-| Retorn amb `estat=error`          | El banc ha cancel·lat l'autorització       | Torna a començar; si diu `access_denied`, és que s'ha denegat el permís al banc |
-| `Estat d'autorització desconegut` | El `state` ja s'ha fet servir o ha caducat | Torna a prémer «Connecta un banc»: cada intent en genera un de nou              |
-| Consentiment caducat              | Han passat els 90 dies                     | «Renova el consentiment»                                                        |
+| Símptoma                          | Què vol dir                                | Què fer                                                                                                                          |
+| --------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `No s'ha trobat la clau privada`  | L'aplicació no troba la clau               | Comprova `EB_PRIVATE_KEY_B64` a Portainer, o `deploy/secrets/eb_private_key.pem` per línia d'ordres, i torna a desplegar l'stack |
+| `Falta EB_APPLICATION_ID`         | Variable buida                             | Omple-la a `deploy/.env`                                                                                                         |
+| Retorn amb `estat=error`          | El banc ha cancel·lat l'autorització       | Torna a començar; si diu `access_denied`, és que s'ha denegat el permís al banc                                                  |
+| `Estat d'autorització desconegut` | El `state` ja s'ha fet servir o ha caducat | Torna a prémer «Connecta un banc»: cada intent en genera un de nou                                                               |
+| Consentiment caducat              | Han passat els 90 dies                     | «Renova el consentiment»                                                                                                         |

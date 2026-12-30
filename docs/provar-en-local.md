@@ -74,7 +74,7 @@ MERCADONA, BARCELONA` i companyia), repartides pels tres espais:
 - **Etiquetes**: unes quantes a cada espai (`vacances` a Personal, `casa` a Calella,
   `casament` a Pardals). Informes → Etiquetes les ensenya.
 - **Recurrents**: propostes del detector per confirmar (import fix o mitjana).
-- **Previsió**: projecció a 90 dies amb els rebuts previstos confirmats.
+- **Previsió**: projecció a 90 dies amb els rebuts confirmats i la despesa habitual.
 - **Avisos**: un rebut que no ha arribat (Personal), un import que ha canviat (Calella) i un
   possible descobert a Calella.
 - **Informes**: comparativa mes a mes i exportació a Excel i PDF. Calella i Pardals també
