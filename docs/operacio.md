@@ -2,13 +2,13 @@
 
 ## Què passa sol i quan
 
-| Hora      | Feina          | Què fa                                                                                |
-| --------- | -------------- | ------------------------------------------------------------------------------------- |
-| 04:45     | Anàlisi        | Recalcula recurrents, previsions i avisos de descobert                                |
-| 06:30     | Sincronització | Baixa els moviments del banc, els classifica, aparella traspassos i torna a analitzar |
-| 08:00     | Resum d'avisos | Un correu amb tots els avisos nous                                                    |
-| cada hora | Avisos urgents | Correu immediat per als crítics (descobert imminent, consentiment caducat)            |
-| 04:30     | Manteniment    | Esborra les sessions caducades                                                        |
+| Hora      | Feina          | Què fa                                                                                        |
+| --------- | -------------- | --------------------------------------------------------------------------------------------- |
+| 04:45     | Anàlisi        | Recalcula recurrents, previsions i avisos de descobert, i posa els segells d'Estalvi pendents |
+| 06:30     | Sincronització | Baixa els moviments del banc, els classifica, aparella traspassos i torna a analitzar         |
+| 08:00     | Resum d'avisos | Un correu amb tots els avisos nous                                                            |
+| cada hora | Avisos urgents | Correu immediat per als crítics (descobert imminent, consentiment caducat)                    |
+| 04:30     | Manteniment    | Esborra les sessions caducades                                                                |
 
 Els horaris es canvien amb `SYNC_CRON_HOUR`, `ANALYSIS_CRON_HOUR` i `NOTIFY_CRON_HOUR` a
 `deploy/.env`.

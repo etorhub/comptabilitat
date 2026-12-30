@@ -109,7 +109,7 @@ export interface MonthlyPoint {
 }
 
 /** The transaction has at least one occurrence in `recurring_occurrences`. */
-const isFixedExpense = sql`exists (
+export const isFixedExpense = sql`exists (
   select 1 from recurring_occurrences
   where recurring_occurrences.transaction_id = ${transactions.id}
 )`;
@@ -223,6 +223,8 @@ function daysInMonth(month: string): number {
 export async function variableSpendRate(
   ledgerIds: number[],
   today: string,
+  /** Narrows it further. Estalvi leaves out what goes to an investment. */
+  only?: SQL,
 ): Promise<VariableSpendRate> {
   if (ledgerIds.length === 0) return NO_VARIABLE_SPEND;
 
@@ -239,7 +241,7 @@ export async function variableSpendRate(
       total: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 and not ${isFixedExpense} then -${transactions.amount} else 0 end), 0)`,
     })
     .from(transactions)
-    .where(baseFilter(ledgerIds, dateFrom, dateTo))
+    .where(and(baseFilter(ledgerIds, dateFrom, dateTo), only))
     .groupBy(periode);
 
   const byMonth = new Map(rows.map((row) => [row.periode, decimal(row.total)]));
@@ -640,6 +642,13 @@ function pairedTransfers(
   );
 }
 
+/** The other leg of the pair is in another workspace. */
+export const otherWorkspace = sql`exists (
+  select 1 from transactions as altre
+  where altre.transfer_group_id = ${transactions.transferGroupId}
+    and altre.ledger_id <> ${transactions.ledgerId}
+)`;
+
 /**
  * How much paired transfers took out of this report, and the cross-workspace
  * part of that, which the downloads name on its own.
@@ -654,12 +663,6 @@ export async function transferSummary(
   dateTo: string | null,
 ): Promise<TransferSummary> {
   if (ledgerIds.length === 0) return EMPTY_TRANSFERS;
-
-  const otherWorkspace = sql`exists (
-    select 1 from transactions as altre
-    where altre.transfer_group_id = ${transactions.transferGroupId}
-      and altre.ledger_id <> ${transactions.ledgerId}
-  )`;
 
   const [row] = await db
     .select({

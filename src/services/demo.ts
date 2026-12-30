@@ -30,7 +30,7 @@ import {
 } from "../db/schema/index.ts";
 import { hashPassword } from "../lib/auth.ts";
 import { Decimal, toMoneyString } from "../lib/money.ts";
-import { addDays, todayLocal } from "../lib/time.ts";
+import { addDays, addMonths, todayLocal } from "../lib/time.ts";
 import { classifyPending } from "./classification.ts";
 import { resolveCounterparty } from "./contraparts.ts";
 import { checkOverdrafts } from "./forecast.ts";
@@ -38,6 +38,7 @@ import { rememberMerchantChoice } from "./merchants.ts";
 import { normalizeDescription } from "./normalization.ts";
 import { checkMissingBills, confirmSeries, detectRecurring } from "./recurring.ts";
 import { addTag } from "./tags.ts";
+import { placeDueStamps, setChallenge, setGoal } from "./savings.ts";
 import { seedLedgers } from "./seed.ts";
 import { detectTransfers } from "./transfers.ts";
 
@@ -718,6 +719,23 @@ export async function fillForTests(
     }
 
     await checkOverdrafts(workspace);
+  }
+
+  // A goal with a year behind it, so that Estalvi opens with a book of stamps.
+  // Last month's, when it reached the goal, is left for whoever tries it.
+  if (personal) {
+    const start = `${addMonths(today.slice(0, 7), -11)}-01`;
+    await setGoal(personal.ledgerId, "1100.00", start);
+    for (const [slug, limit] of [
+      ["restauracio", "100.00"],
+      ["compres", "150.00"],
+    ] as const) {
+      const categoryId = perSlug.get(`${personal.ledgerId}:${slug}`);
+      if (categoryId !== undefined) {
+        await setChallenge(personal.ledgerId, categoryId, limit, start);
+      }
+    }
+    await placeDueStamps(personal.ledgerId, today);
   }
 
   return {

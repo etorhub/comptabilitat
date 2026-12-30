@@ -123,8 +123,14 @@ export function monthName(value: Date | string): string {
   return monthLong.format(asDate(value));
 }
 
+/** «al novembre», «a l'octubre». */
+export function inMonth(value: string): string {
+  const name = monthName(value);
+  return /^[aeiou]/.test(name) ? `a l'${name}` : `al ${name}`;
+}
+
 /** «de març», «d'abril». */
-function ofMonth(value: string): string {
+export function ofMonth(value: string): string {
   const name = monthName(value);
   return /^[aeiou]/.test(name) ? `d'${name}` : `de ${name}`;
 }

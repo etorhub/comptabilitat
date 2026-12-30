@@ -37,6 +37,7 @@
       variable: token("--chart-variable", "#E8873A"),
       altres: token("--cat-altres", "#8A919E"),
       alerta: token("--neg", "#B42318"),
+      positiu: token("--pos", "#0E7C50"),
       paper: token("--surface", "#FFFFFF"),
       onInk: token("--on-ink", "#FFFFFF"),
     };
@@ -69,6 +70,10 @@
   }
   function iniciDeMes(_, dia) {
     return dia.slice(8) === "01";
+  }
+
+  function diaDelMes(dia) {
+    return String(Number(dia.slice(8)));
   }
 
   function linia(nom, color, tipus, data) {
@@ -323,6 +328,133 @@
         opcions.grid = { left: 14, right: 14, top: 18, bottom: 22 };
         llindar.endLabel.show = false;
       }
+      return opcions;
+    },
+
+    /** What a month has saved so far, day by day, and what it is heading for. */
+    estalvi: function (dades, c) {
+      var opcions = base(c);
+      var punts = dades.points;
+      var avui = null;
+      punts.forEach(function (p) {
+        if (p.real != null) avui = p.day;
+      });
+      var final = punts[punts.length - 1].day;
+
+      function camp(nom) {
+        return punts.map(function (p) {
+          return p[nom];
+        });
+      }
+
+      opcions.legend = {
+        top: 0,
+        selectedMode: false,
+        itemGap: 20,
+        textStyle: { color: c.suau },
+        data: [
+          { name: "Real", icon: "path://M0 4h18v2H0z" },
+          { name: "Previst", icon: "path://M0 4h5v2H0zM7 4h5v2H7zM14 4h4v2h-4z" },
+          { name: "Rang", icon: "roundRect" },
+        ],
+      };
+      opcions.grid.top = 44;
+      opcions.grid.right = 16;
+      opcions.tooltip.trigger = "axis";
+      opcions.tooltip.formatter = function (items) {
+        var p = punts[items[0].dataIndex];
+        var linies = [dataCurta(p.day, { day: "numeric", month: "long", timeZone: "UTC" })];
+        if (p.real != null) {
+          linies.push("Estalviat: " + euros(p.real));
+        } else {
+          linies.push("Previst: " + euros(p.expected));
+          linies.push("Rang: " + euros(p.low) + " – " + euros(p.high));
+        }
+        return linies.join("<br>");
+      };
+      opcions.xAxis = {
+        type: "category",
+        boundaryGap: false,
+        data: camp("day"),
+        axisLine: { onZero: false, lineStyle: { color: c.vora } },
+        axisTick: { show: false },
+        axisLabel: {
+          color: c.suau,
+          interval: function (_, d) {
+            return (
+              d === final || (Number(d.slice(8)) % 5 === 0 && d < final) || diaDelMes(d) === "1"
+            );
+          },
+          hideOverlap: true,
+          formatter: diaDelMes,
+        },
+      };
+      opcions.yAxis = {
+        type: "value",
+        splitNumber: 4,
+        splitLine: { lineStyle: { color: c.vora } },
+        axisLabel: { color: c.suau, formatter: euros },
+      };
+
+      // The same two stacked areas as in the forecast.
+      function banda(nom, data, opacitat) {
+        return {
+          name: nom,
+          type: "line",
+          stack: "rang",
+          stackStrategy: "all",
+          showSymbol: false,
+          silent: true,
+          lineStyle: { opacity: 0 },
+          itemStyle: { color: c.forecast, opacity: opacitat * 2 },
+          areaStyle: { color: c.forecast, opacity: opacitat },
+          data: data,
+        };
+      }
+
+      var real = linia("Real", c.text, "solid", camp("real"));
+      real.z = 4;
+      real.markLine = {
+        silent: true,
+        symbol: "none",
+        data: [
+          {
+            xAxis: avui,
+            lineStyle: { color: c.fluix, type: "dashed", width: 1 },
+            label: { formatter: "Avui", color: c.text, position: "end" },
+          },
+          {
+            yAxis: dades.goal,
+            lineStyle: { color: c.positiu, type: "dashed", width: 1.6 },
+            label: {
+              formatter: "Objectiu " + euros(dades.goal),
+              color: c.positiu,
+              fontWeight: 600,
+              position: "insideStartTop",
+            },
+          },
+        ],
+      };
+      opcions.series = [
+        // The goal is a mark and not a series: this keeps the axis up to it.
+        {
+          type: "line",
+          silent: true,
+          showSymbol: false,
+          lineStyle: { opacity: 0 },
+          data: [dades.goal],
+        },
+        banda("_base", camp("low"), 0),
+        banda(
+          "Rang",
+          punts.map(function (p) {
+            return p.low == null ? null : p.high - p.low;
+          }),
+          0.12,
+        ),
+        real,
+        linia("Previst", c.forecast, "dashed", camp("expected")),
+      ];
       return opcions;
     },
 
