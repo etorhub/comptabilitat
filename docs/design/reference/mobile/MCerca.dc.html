@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Cerca</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mx-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.mx-row:last-child{border-bottom:0}
+mark.sx-hl{background:transparent;color:var(--primary-ink);font-weight:600}
+.sx-icon{width:32px;height:32px;border-radius:9px;display:inline-grid;place-items:center;flex:none;background:var(--surface-3);color:var(--ink-3)}
+.sx-scope{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);font:500 13px/18px var(--font-ui);color:var(--ink-2);flex:none}
+</style>
+</helmet>
+<div class="app phone" style="--espai: #2563EB; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 56px 16px 10px">
+    <div class="search" style="flex: 1; height: 44px; border-radius: 12px"><span class="ic ic-search" aria-hidden="true"></span><input aria-label="Cerca" value="carrefour"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Esborra la cerca"><span class="ic ic-sm ic-x" aria-hidden="true"></span></button></div>
+    <button type="button" class="btn btn-ghost" style="height: 44px">Cancel·la</button>
+  </div>
+  <div style="display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 12px">
+    <button type="button" class="sx-scope"><span class="dot" style="background: var(--espai-personal)"></span>Personal<span class="ic ic-xs ic-chev-down" aria-hidden="true"></span></button>
+    <button type="button" class="filter" style="flex: none">Data</button><button type="button" class="filter" style="flex: none">Import</button><button type="button" class="filter" style="flex: none">Categoria</button><button type="button" class="filter" style="flex: none">Compte</button>
+  </div>
+  <div style="flex: 1; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column; gap: 10px">
+    <span class="t-overline" style="padding: 6px 4px 0">Comerços · 2</span>
+    <div class="card" style="overflow: hidden">
+      <a class="mx-row" href="#"><span class="av">C</span><span class="m-body" style="flex: 1"><span class="m-name"><mark class="sx-hl">Carrefour</mark> Express</span><span class="m-meta">Supermercat · 23 aquest any</span></span><span class="amt">−412,60 €</span></a>
+      <a class="mx-row" href="#"><span class="av">C</span><span class="m-body" style="flex: 1"><span class="m-name"><mark class="sx-hl">Carrefour</mark> Market Glòries</span><span class="m-meta">Supermercat · 2 aquest any</span></span><span class="amt">−64,20 €</span></a>
+    </div>
+    <span class="t-overline" style="padding: 6px 4px 0">Moviments · 25</span>
+    <div class="card" style="overflow: hidden">
+      <a class="mx-row" href="#"><span class="sx-icon"><span class="dot dot-lg" style="background: var(--cat-alimentacio)"></span></span><span class="m-body" style="flex: 1"><span class="m-name"><mark class="sx-hl">Carrefour</mark> Express</span><span class="m-meta">8 des. · ·4017</span></span><span class="amt">−12,35 €</span></a>
+      <a class="mx-row" href="#"><span class="sx-icon"><span class="dot dot-lg" style="background: var(--cat-alimentacio)"></span></span><span class="m-body" style="flex: 1"><span class="m-name"><mark class="sx-hl">Carrefour</mark> Express</span><span class="m-meta">3 des. · ·4017</span></span><span class="amt">−16,15 €</span></a>
+      <a class="mx-row" href="#"><span class="sx-icon"><span class="dot dot-lg" style="background: var(--cat-alimentacio)"></span></span><span class="m-body" style="flex: 1"><span class="m-name"><mark class="sx-hl">Carrefour</mark> Market Glòries</span><span class="m-meta">30 nov. · Compte Personal</span></span><span class="amt">−38,40 €</span></a>
+      <a class="mx-row" href="MMoviments.dc.html" style="color: var(--primary-ink); font: 500 14px/20px var(--font-ui)">Mostra els 25 a Moviments<span class="ic ic-sm ic-chev-right" aria-hidden="true" style="margin-left: auto"></span></a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

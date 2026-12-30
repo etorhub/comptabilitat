@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>06 · Search</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.sp-job{display:flex;flex-direction:column;gap:8px;font:400 14px/20px var(--font-ui);color:var(--ink-2)}
+.sp-job b{font:600 17px/22px var(--font-display);color:var(--ink)}
+.sp-job .ic{color:var(--primary-mark)}
+.sp-sec{display:flex;flex-direction:column;gap:18px}
+.sp-t{width:100%;border-collapse:collapse;font:400 13px/19px var(--font-ui);color:var(--ink-2)}
+.sp-t th{text-align:left;font:600 11px/16px var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);padding:8px 12px;border-bottom:1px solid var(--line)}
+.sp-t td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.sp-t tr:last-child td{border-bottom:0}
+.sp-t b{color:var(--ink);font-weight:600}
+.sp-t code{margin:0 4px 4px 0}
+code{display:inline-block;font:500 12.5px/18px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:var(--surface-3);border-radius:6px;padding:1px 7px;white-space:nowrap}
+.sp-chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:6px;background:var(--primary-soft);border:1px solid var(--primary-line);color:var(--primary-ink);font:500 12px/16px var(--font-ui);white-space:nowrap}
+.sp-k{font-weight:400;opacity:.8}
+.sp-rules{display:flex;flex-direction:column;gap:10px;font:400 14px/21px var(--font-ui);color:var(--ink-2)}
+.sp-rules b{color:var(--ink);font-weight:600}
+.sp-keys{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px 16px;align-items:start;font:400 14px/21px var(--font-ui);color:var(--ink-2)}
+</style>
+</helmet>
+<div class="app" style="--espai: #2563EB; background: var(--bg); min-height: 3300px; padding: 64px 40px 80px">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+
+  <header style="display: flex; flex-direction: column; gap: 12px">
+    <span class="t-overline">06 · Search</span>
+    <h1 style="margin: 0; font: 600 44px/50px var(--font-display); letter-spacing: -0.03em">Find it, jump to it, add it up</h1>
+    <p style="margin: 0; font: 400 16px/24px var(--font-ui); color: var(--ink-2); max-width: 840px">One box on every screen: ⌘K on macOS, Ctrl K on Windows and Linux, or Cerca in the sidebar. It finds moviments and everything around them, jumps to any place or setting, runs a few actions, and totals what it finds. With the Xat gone, the totals are how "quant vaig gastar a…?" gets answered: by filters you can see, not by a guess.</p>
+  </header>
+
+  <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px">
+    <div class="card card-pad sp-job"><span class="ic ic-lg ic-search" aria-hidden="true"></span><b>Find</b><span>A moviment by its merchant, the bank's own words, a note, an amount or a date. A merchant, category, tag, recurrent or alert by name.</span></div>
+    <div class="card card-pad sp-job"><span class="ic ic-lg ic-arrow-right" aria-hidden="true"></span><b>Jump and act</b><span>Any page, any setting ("llindar"), another espai. A handful of actions: review, export, new category, appearance.</span></div>
+    <div class="card card-pad sp-job"><span class="ic ic-lg ic-bars" aria-hidden="true"></span><b>Add up</b><span>Every result set has a count, a total and an average, split by merchant and account, compared with the previous period. ⌘↵ (Ctrl ↵ on Windows and Linux) opens the same set in Moviments.</span></div>
+  </section>
+
+  <section class="card card-pad sp-sec">
+    <div class="doc-h"><span class="doc-num">6.1</span><h2 class="t-h2">What it searches</h2></div>
+    <div class="tbl-wrap"><table class="sp-t"><thead><tr><th style="width: 16%">What</th><th style="width: 34%">Matched on</th><th style="width: 26%">Shows</th><th style="width: 24%">↵ opens</th></tr></thead><tbody><tr><td><b>Moviments</b></td><td>Clean merchant name, bank text, note, amount, date</td><td>Date, account or card, category, amount</td><td>Its detail panel in Moviments</td></tr><tr><td><b>Comerços</b></td><td>Clean name and every bank alias</td><td>Category, count and total this year</td><td>The preview, then "Veure els N moviments"</td></tr><tr><td><b>Categories</b></td><td>Name and parent</td><td>Moviments and total this month</td><td>Moviments filtered by it (a parent includes its children)</td></tr><tr><td><b>Etiquetes</b></td><td>Name</td><td>Moviments and total</td><td>Informes › Etiquetes, at that tag</td></tr><tr><td><b>Recurrents</b></td><td>Name</td><td>Next date and amount</td><td>Previsió › Recurrents, its detail</td></tr><tr><td><b>Avisos</b></td><td>Title and merchant</td><td>State and date</td><td>Avisos, at that alert</td></tr><tr><td><b>Comptes i targetes</b></td><td>Name, last four digits</td><td>Balance</td><td>Moviments filtered by it</td></tr><tr><td><b>Espais</b></td><td>Name</td><td>Balance and pending count</td><td>Switches to it</td></tr><tr><td><b>Llocs i configuració</b></td><td>Page and setting names: "llindar", "color", "qui rep els avisos", "membres"</td><td>—</td><td>That page, scrolled to the setting</td></tr><tr><td><b>Accions</b></td><td>Verbs: "revisa", "exporta", "nova categoria", "mode fosc"; admins also "sincronitza", "convida"</td><td>—</td><td>Does it, or opens where it's done</td></tr></tbody></table></div>
+  </section>
+
+  <section class="card card-pad sp-sec">
+    <div class="doc-h"><span class="doc-num">6.2</span><h2 class="t-h2">What you can type</h2></div>
+    <p class="t-body t-2" style="margin: 0; max-width: 860px">Plain Catalan words, no syntax to learn. What's recognised becomes a chip in the box and the rest stays text. Combine freely: <code>combustible &gt; 40 nov</code>. The filter buttons under an empty box (Data, Import, Categoria, Etiqueta, Compte) add the same chips without typing.</p>
+    <div class="tbl-wrap"><table class="sp-t"><thead><tr><th style="width: 40%">You type</th><th style="width: 34%">It understands</th><th style="width: 26%">Chip</th></tr></thead><tbody><tr><td><code>repsol</code> <code>bizum maria</code></td><td>Text: merchant, bank text, note</td><td><span class="t-caption">none, it stays text</span></td></tr><tr><td><code>13,72</code> <code>13.72</code></td><td>That exact amount</td><td><span class="sp-chip"><span class="sp-k">Import</span>13,72 €</span></td></tr><tr><td><code>≈ 50</code> <code>uns 50</code></td><td>About 50 €, ±10 %</td><td><span class="sp-chip"><span class="sp-k">Import</span>≈ 50 €</span></td></tr><tr><td><code>&gt; 100</code> <code>&lt; 20</code> <code>20–50</code> <code>entre 20 i 50</code></td><td>A range of amounts</td><td><span class="sp-chip"><span class="sp-k">Import</span>&gt; 100 €</span></td></tr><tr><td><code>ingressos</code> <code>despeses</code></td><td>Money in or out</td><td><span class="sp-chip">Ingressos</span></td></tr><tr><td><code>avui</code> <code>ahir</code> <code>aquesta setmana</code> <code>el mes passat</code></td><td>A relative date</td><td><span class="sp-chip"><span class="sp-k">Data</span>Ahir</span></td></tr><tr><td><code>novembre</code> <code>nov 2025</code> <code>2025</code> <code>10/12</code></td><td>A month, a year or a day</td><td><span class="sp-chip"><span class="sp-k">Data</span>Novembre 2026</span></td></tr><tr><td><code>combustible</code> <code>supermercat</code></td><td>A category; a parent includes its children</td><td><span class="sp-chip"><span class="sp-k">Categoria</span>Combustible</span></td></tr><tr><td><code>#obres-cuina</code></td><td>A tag</td><td><span class="sp-chip"><span class="sp-k">Etiqueta</span>obres-cuina</span></td></tr><tr><td><code>·4017</code> <code>compte personal</code></td><td>A card or an account</td><td><span class="sp-chip"><span class="sp-k">Targeta</span>·4017</span></td></tr><tr><td><code>per revisar</code> <code>sense categoria</code> <code>recurrents</code> <code>transferències</code></td><td>A state</td><td><span class="sp-chip">Per revisar</span></td></tr><tr><td><code>a pardals</code></td><td>Another espai you can see</td><td><span class="sp-chip"><span class="sp-k">Espai</span>Pardals</span></td></tr></tbody></table></div>
+    <div class="sp-rules">
+      <span>⌫ on an empty box removes the last chip; clicking a chip edits it.</span>
+      <span>A word that is both a category and text ("oci") becomes the chip, with "Cerca «oci» com a text" offered under it.</span>
+      <span>A month without a year is the latest one that has started. Amounts compare in cents and ignore the sign, unless ingressos or despeses is there.</span>
+      <span>Accents and capitals don't matter ("credit" finds "Crèdit"); one wrong letter is forgiven in words of five letters or more.</span>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); gap: 16px">
+    <div class="card card-pad sp-sec">
+      <div class="doc-h"><span class="doc-num">6.3</span><h2 class="t-h2">Ranking and grouping</h2></div>
+      <div class="sp-rules">
+        <span>In <b>Tot</b>: merchants and categories first when the text names one, then moviments (newest first), then places and actions. At most five per group.</span>
+        <span>Names: exact, then starts with, then contains.</span>
+        <span>A moviment found only through its bank text says so in its meta ("al text del banc: …").</span>
+        <span>As soon as there's a chip, results are moviments only, with their summary on the right.</span>
+        <span>Totals leave out transfers between your own accounts, as everywhere else, and say so.</span>
+      </div>
+    </div>
+    <div class="card card-pad sp-sec">
+      <div class="doc-h"><span class="doc-num">6.4</span><h2 class="t-h2">Keys</h2></div>
+      <div class="tbl-wrap"><table class="sp-t"><thead><tr><th style="width: 46%"></th><th style="width: 27%">macOS</th><th style="width: 27%">Windows and Linux</th></tr></thead><tbody><tr><td>Open search, from anywhere</td><td><span class="kbd">⌘K</span></td><td><span class="kbd">Ctrl K</span></td></tr><tr><td>Open it when you aren't typing</td><td><span class="kbd">/</span></td><td><span class="kbd">/</span></td></tr><tr><td>Move through results</td><td><span class="kbd">↑</span> <span class="kbd">↓</span></td><td><span class="kbd">↑</span> <span class="kbd">↓</span></td></tr><tr><td>Open the result</td><td><span class="kbd">↵</span></td><td><span class="kbd">↵</span></td></tr><tr><td>Open the whole set in Moviments</td><td><span class="kbd">⌘↵</span></td><td><span class="kbd">Ctrl ↵</span></td></tr><tr><td>Next or previous group tab</td><td><span class="kbd">Tab</span> <span class="kbd">⇧Tab</span></td><td><span class="kbd">Tab</span> <span class="kbd">⇧Tab</span></td></tr><tr><td>Remove the last chip (empty box)</td><td><span class="kbd">⌫</span></td><td><span class="kbd">Backspace</span></td></tr><tr><td>Clear the box; again to close</td><td><span class="kbd">Esc</span></td><td><span class="kbd">Esc</span></td></tr></tbody></table></div>
+      <p class="t-caption" style="margin: 0">Labels follow the device. The server picks them from the browser's platform (Macintosh, iPhone, iPad: ⌘; anything else: Ctrl), so the first paint is right, and the page listens only for that modifier: on a Mac, Ctrl K is a text-editing key and stays one. Phones show no shortcuts.</p>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); gap: 16px">
+    <div class="card card-pad sp-sec">
+      <div class="doc-h"><span class="doc-num">6.5</span><h2 class="t-h2">Scope and privacy</h2></div>
+      <div class="sp-rules">
+        <span>Starts in the current espai. The scope button switches to <b>Tots els espais</b>: only espais you can see, each result with its espai dot.</span>
+        <span>Administració entries show only to admins.</span>
+        <span>The query runs on your server against your database. Nothing is sent anywhere else, and no model is involved, so the same words always give the same results.</span>
+        <span>Recent searches: the last eight, kept in this browser only, with "Esborra". They don't follow you to another device.</span>
+      </div>
+    </div>
+    <div class="card card-pad sp-sec">
+      <div class="doc-h"><span class="doc-num">6.6</span><h2 class="t-h2">States</h2></div>
+      <div class="sp-rules">
+        <span><b>Empty</b>: recents, a few actions and what you can type (board "Cerca · buida").</span>
+        <span><b>Typing</b>: results after 150 ms; the previous ones stay until the new ones arrive, so nothing flashes.</span>
+        <span><b>Chips</b>: moviments plus their summary ("Cerca · amb filtres").</span>
+        <span><b>No results</b>: "Cap resultat per «repsool» a Personal", then ways out: search all espais, drop a chip, "Potser volies dir «repsol»".</span>
+        <span><b>Error</b>: "No s'ha pogut cercar. Torna-ho a provar.", with the query kept.</span>
+        <span><b>Phone</b>: full screen from the search field at the top of Moviments and Més; no preview pane, a merchant opens Moviments filtered by it.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card card-pad sp-sec">
+    <div class="doc-h"><span class="doc-num">6.7</span><h2 class="t-h2">Build notes</h2></div>
+    <div class="sp-rules">
+      <span>One endpoint, <code>GET /e/:espai/cerca?q=…</code>, returns the list; the box calls it with <code>hx-trigger="input changed delay:150ms"</code>. The preview loads with its own <code>hx-get</code> when the selection moves. Arrow-key selection is a few lines of script.</span>
+      <span>The parser turns the query into the same filter parameters Moviments already uses (categoria, import, des de / fins a, compte, etiqueta, estat), so the chips are the filters and ⌘↵ / Ctrl ↵ is a plain link.</span>
+      <span>A full-text index over merchant names and aliases, bank text and notes, accent-folded: FTS5 with <code>remove_diacritics</code> on SQLite, or <code>unaccent</code> with a tsvector on Postgres. Amounts in integer cents.</span>
+      <span>The parser lives in one module, with a test for every row of 6.2.</span>
+      <span>Accessible as a dialog: <code>role="dialog"</code> with <code>aria-modal</code>; the box is a combobox driving a listbox through <code>aria-activedescendant</code>; group tabs are a tablist.</span>
+      <span>Not in this version: saved searches, natural-language questions, searching inside charts.</span>
+    </div>
+  </section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

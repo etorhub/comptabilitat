@@ -35,43 +35,43 @@ Paste this, and nothing else about the redesign:
 
 These are the checks that used to sit across the whole app, and the task that closes each one:
 
-| Check                                                                                                | Closes with                            |
-| ---------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| The pending count and the alert count                                                                | 01                                     |
-| Who may see Avisos and Configuració                                                                  | 00, which a person answers             |
-| One row per merchant, the rule, the empty queue                                                      | 03                                     |
-| The answer sentence on Per revisar                                                                   | 04                                     |
-| "Si acceptes", and renaming the merchant                                                             | 05                                     |
-| The review keys, and the focus bar                                                                   | 06                                     |
-| Accept all, with Desfés                                                                              | 07                                     |
-| A rule that reaches another espai                                                                    | 08                                     |
-| Moviments rows, day totals, the bulk bar                                                             | 09                                     |
-| Filters, the summary, Exporta demoted                                                                | 10                                     |
-| The detail panel                                                                                     | 11                                     |
-| The category chip                                                                                    | 12                                     |
-| The forecast sentence and "Com es calcula"                                                           | 13                                     |
-| The forecast chart, from the real opening balance                                                    | 14                                     |
-| Recurrents, including discarded and the switch                                                       | 15                                     |
-| Twelve complete months, the current one left out                                                     | 16                                     |
-| The transfer note                                                                                    | 17                                     |
-| Breakdowns and etiquetes                                                                             | 18                                     |
-| Espai cards and pending items across espais                                                          | 19                                     |
-| Inici's figures match Previsió and Informes                                                          | 20                                     |
-| The avisos inbox, without changing when mail goes out                                                | 21                                     |
-| Configuració general, and the colour preview                                                         | 22                                     |
-| Alert recipients                                                                                     | 23                                     |
-| The category tree                                                                                    | 24                                     |
-| Etiquetes                                                                                            | 25                                     |
-| Comptes and membres                                                                                  | 26                                     |
-| The access matrix                                                                                    | 27                                     |
-| Bank cards and the consent warning                                                                   | 28                                     |
-| One jobs table                                                                                       | 29                                     |
-| The phone tab bar                                                                                    | 30                                     |
-| Més                                                                                                  | 31                                     |
-| Phone Inici, Moviments, Revisa, Previsió                                                             | 32, 33, 34, 35                         |
-| The other screens at 390 px                                                                          | 37                                     |
-| Accents                                                                                              | 36, last                               |
-| Informes › Categories, the Transferències view, the split dialog, the search palette, the login page | 40–44, blocked until there is a design |
+| Check                                                                            | Closes with                                   |
+| -------------------------------------------------------------------------------- | --------------------------------------------- |
+| The pending count and the alert count                                            | 01                                            |
+| Who may see Avisos and Configuració                                              | 00, which a person answers                    |
+| One row per merchant, the rule, the empty queue                                  | 03                                            |
+| The answer sentence on Per revisar                                               | 04                                            |
+| "Si acceptes", and renaming the merchant                                         | 05                                            |
+| The review keys, and the focus bar                                               | 06                                            |
+| Accept all, with Desfés                                                          | 07                                            |
+| A rule that reaches another espai                                                | 08                                            |
+| Moviments rows, day totals, the bulk bar                                         | 09                                            |
+| Filters, the summary, Exporta demoted                                            | 10                                            |
+| The detail panel                                                                 | 11                                            |
+| The category chip                                                                | 12                                            |
+| The forecast sentence and "Com es calcula"                                       | 13                                            |
+| The forecast chart, from the real opening balance                                | 14                                            |
+| Recurrents, including discarded and the switch                                   | 15                                            |
+| Twelve complete months, the current one left out                                 | 16                                            |
+| The transfer note                                                                | 17                                            |
+| Breakdowns and etiquetes                                                         | 18                                            |
+| Espai cards and pending items across espais                                      | 19                                            |
+| Inici's figures match Previsió and Informes                                      | 20                                            |
+| The avisos inbox, without changing when mail goes out                            | 21                                            |
+| Configuració general, and the colour preview                                     | 22                                            |
+| Alert recipients                                                                 | 23                                            |
+| The category tree                                                                | 24                                            |
+| Etiquetes                                                                        | 25                                            |
+| Comptes and membres                                                              | 26                                            |
+| The access matrix                                                                | 27                                            |
+| Bank cards and the consent warning                                               | 28                                            |
+| One jobs table                                                                   | 29                                            |
+| The phone tab bar                                                                | 30                                            |
+| Més                                                                              | 31                                            |
+| Phone Inici, Moviments, Revisa, Previsió                                         | 32, 33, 34, 35                                |
+| The other screens at 390 px                                                      | 37                                            |
+| Accents                                                                          | 36, last                                      |
+| Informes › Categories, the Transferències view, the split dialog, the login page | 40–42 and 44, blocked until there is a design |
 
 The category menu is task 02. The phone opens that same component as a bottom sheet in task 34. The xat panel was removed and has no task.
 
@@ -124,11 +124,11 @@ The next task is **21. One alert per situation**.
 | 40  | [Informes, the Categories tab](40-informes-categories.md)                   | blocked        |      | —                                        | —                                                                                                                                                                       | Informes      |
 | 41  | [The Transferències view](41-moviments-transfers-view.md)                   | blocked        |      | —                                        | —                                                                                                                                                                       | Moviments     |
 | 42  | [The split dialog](42-split-dialog.md)                                      | blocked        |      | —                                        | —                                                                                                                                                                       | Moviments     |
-| 43  | [The search palette](43-search-palette.md)                                  | blocked        |      | —                                        | —                                                                                                                                                                       | Shell         |
+| 43  | [The search palette](43-search-palette.md)                                  | ready          |      | —                                        | `src/routes/`, `src/services/`, `src/components/layout.ts`, `public/`                                                                                                   | Shell         |
 | 44  | [The login page](44-login.md)                                               | blocked        |      | —                                        | —                                                                                                                                                                       | Sign in       |
 | 45  | [Mark a transfer by hand](45-mark-a-transfer.md)                            | blocked        |      | —                                        | —                                                                                                                                                                       | Moviments     |
 
 Waiting on a person: 00 Who sees Avisos and Configuració. An agent does not take these.
-Not designed, do not start: 40, 41, 42, 43, 44, 45.
+Not designed, do not start: 40, 41, 42, 44, 45.
 
 <!-- /generated:tasks -->
