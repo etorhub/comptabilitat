@@ -15,6 +15,7 @@ import {
   categories,
   ledgers,
   merchants,
+  recurringSeries,
   rules,
   transactions,
   userLedgerPermissions,
@@ -31,6 +32,7 @@ import { seedCategories } from "../src/services/seed.ts";
 import { SLUG_UNCATEGORIZED } from "../src/services/slugs.ts";
 import { hashPassword } from "../src/lib/auth.ts";
 import { espaiUi } from "../src/lib/espai-color.ts";
+import { requestAs, signIn, type Session } from "./helpers.ts";
 
 let ledgerId = 0;
 let otherLedgerId = 0;
@@ -245,6 +247,137 @@ describe("deleting categories", () => {
       .from(transactions)
       .where(eq(transactions.categoryId, c.id));
     expect(remain).toHaveLength(1);
+  });
+
+  test("the destination has to be another one of the same kind and workspace", async () => {
+    const c = await categoryBySlug("restauracio-restaurants");
+    const income = await categoryBySlug("ingressos-del-treball");
+    const foreign = await categoryBySlug("habitatge", otherLedgerId);
+    for (const bad of [c.id, income.id, foreign.id]) {
+      await expect(deleteCategory(c.id, ledgerId, bad)).rejects.toThrow(AppError);
+    }
+    expect(await categoryInWorkspace(c.id, ledgerId)).toBeDefined();
+  });
+
+  test("with a destination, everything filed under it moves and nothing is lost", async () => {
+    const c = await categoryBySlug("restauracio-restaurants");
+    const target = await categoryBySlug("habitatge");
+    await db.insert(rules).values({
+      ledgerId,
+      name: "Bar",
+      priority: 100,
+      isActive: true,
+      conditions: {},
+      setCategoryId: c.id,
+      setTags: [],
+      source: "user",
+      matchCount: 0,
+    });
+    const series = (categoryId: number, merchant: string) => ({
+      ledgerId,
+      categoryId,
+      signature: `c${categoryId}|${merchant}|out`,
+      label: merchant,
+      cadence: "monthly" as const,
+      expectedAmount: "-10.00",
+      amountTolerance: "1.00",
+      amountMode: "average" as const,
+      intervalDays: 30,
+      confidence: 1,
+      occurrencesCount: 3,
+      firstSeenDate: "2026-01-01",
+      lastSeenDate: "2026-03-01",
+      status: "active" as const,
+      includeInForecast: true,
+    });
+    await db
+      .insert(recurringSeries)
+      .values([series(c.id, "a"), series(c.id, "b"), series(target.id, "b")]);
+
+    expect(await deleteCategory(c.id, ledgerId, target.id)).toBe(1);
+
+    const moved = await db.select().from(transactions);
+    expect(moved).toMatchObject([{ categoryId: target.id, categorySource: "user" }]);
+    expect(await db.select().from(rules)).toMatchObject([{ setCategoryId: target.id }]);
+    const left = await db
+      .select({ signature: recurringSeries.signature })
+      .from(recurringSeries);
+    expect(left.map((s) => s.signature).toSorted()).toEqual([
+      `c${target.id}|a|out`,
+      `c${target.id}|b|out`,
+    ]);
+    await expect(categoryInWorkspace(c.id, ledgerId)).rejects.toThrow();
+  });
+});
+
+describe("the tree on Configuració", () => {
+  let session: Session;
+  beforeAll(async () => {
+    await db.update(users).set({ isAdmin: true });
+    session = await signIn("pau@exemple.cat", "provaprovaprova");
+  });
+  const get = async (query: string) =>
+    (await requestAs(session, `/e/personal/configuracio?seccio=categories${query}`)).text();
+
+  test("the empties are named in a line until they are asked for", async () => {
+    const closed = await get("");
+    expect(closed).toContain("Habitatge");
+    expect(closed).toContain("buides:");
+    expect(closed).not.toContain("Ingressos del treball");
+    const opened = await get("&buides=1");
+    expect(opened).not.toContain("buides:");
+    expect(await get("&tipus=ingressos")).toContain("Ingressos del treball");
+  });
+
+  test("creating from the ingressos keeps them on screen, with the new one", async () => {
+    const res = await requestAs(session, "/e/personal/categories", {
+      method: "POST",
+      body: new URLSearchParams({
+        name: "Regals",
+        kind: "income",
+        parent_id: "",
+        tipus: "ingressos",
+      }),
+    });
+    const html = await res.text();
+    expect(res.status).toBe(200);
+    expect(html).toContain("Regals");
+    expect(html).toContain('value="ingressos"');
+  });
+
+  test("a name that is not valid keeps what was typed", async () => {
+    const c = await categoryBySlug("habitatge");
+    const long = "x".repeat(200);
+    const res = await requestAs(session, `/e/personal/categories/${c.id}`, {
+      method: "PATCH",
+      body: new URLSearchParams({ name: long }),
+    });
+    expect(res.status).toBe(422);
+    expect(await res.text()).toContain(long);
+  });
+
+  test("deleting asks where the movements go, and then moves them", async () => {
+    const c = await categoryBySlug("habitatge-lloguer-o-hipoteca");
+    const target = await categoryBySlug("habitatge");
+    await db.update(transactions).set({ categoryId: c.id });
+
+    const question = await requestAs(
+      session,
+      `/e/personal/categories/${c.id}/fragment/esborra`,
+    );
+    const html = await question.text();
+    expect(html).toContain("1 moviment");
+    expect(html).toContain('name="destinacio"');
+    expect(html).not.toContain(`<option value="${c.id}"`);
+
+    const url = `/e/personal/categories/${c.id}`;
+    expect((await requestAs(session, url, { method: "DELETE" })).status).toBe(409);
+    const done = await requestAs(session, `${url}?destinacio=${target.id}`, {
+      method: "DELETE",
+    });
+    expect(done.status).toBe(200);
+    expect(await done.text()).toContain("mogut 1 moviment");
+    expect(await db.select().from(transactions)).toMatchObject([{ categoryId: target.id }]);
   });
 });
 

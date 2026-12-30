@@ -5,11 +5,14 @@
  * taken out of the route and put here.
  */
 
-import { and, count, eq, isNotNull, isNull, sum } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, sql, sum } from "drizzle-orm";
 
-import { db } from "../db/client.ts";
+import { db, type Transactor } from "../db/client.ts";
 import {
   categories,
+  merchants,
+  recurringSeries,
+  rules,
   transactions,
   type Category,
   type CategoryKind,
@@ -206,7 +209,7 @@ export async function createCategory(
       // A subcategory always inherits the parent's type.
       kind: parent ? parent.kind : data.kind,
       parentId: parent?.id ?? null,
-      color: data.color,
+      color: parent?.color ?? data.color,
       icon: data.icon,
       isSystem: false,
       position: 0,
@@ -249,13 +252,8 @@ async function hasChildren(id: number, ledgerId: number): Promise<number> {
   return row?.n ?? 0;
 }
 
-/**
- * Deletes a category.
- *
- * If it has transactions it is a **409**: a transaction that already has a
- * category is never moved to another one, so the category stays until it is empty.
- */
-export async function deleteCategory(id: number, ledgerId: number): Promise<void> {
+/** The category, if it is one that can go. The movements are not looked at here. */
+export async function deletableCategory(id: number, ledgerId: number): Promise<Category> {
   const category = await categoryInWorkspace(id, ledgerId);
 
   if (PROTECTED_SLUGS.includes(category.slug)) {
@@ -266,15 +264,96 @@ export async function deleteCategory(id: number, ledgerId: number): Promise<void
     throw new AppError("Primer cal esborrar o moure les subcategories", 422);
   }
 
-  const used = await transactionsOf(id);
-  if (used > 0) {
-    throw new ConflictError(
-      `Hi ha ${used} ${used === 1 ? "moviment" : "moviments"} en aquesta categoria`,
-      "No es poden esborrar categories amb moviments.",
-    );
+  return category;
+}
+
+/**
+ * Deletes a category.
+ *
+ * If it has transactions it is a **409** until the person says where they go.
+ * No transaction is ever deleted, and none is left without a category: they
+ * move to `destinationId` in the same transaction that deletes this one.
+ *
+ * What points at the category moves too. Otherwise the foreign keys would
+ * delete its rules and its recurring series along with it.
+ *
+ * Returns how many transactions moved.
+ */
+export async function deleteCategory(
+  id: number,
+  ledgerId: number,
+  destinationId: number | null = null,
+): Promise<number> {
+  const category = await deletableCategory(id, ledgerId);
+  const destination =
+    destinationId === null ? null : await categoryInWorkspace(destinationId, ledgerId);
+  if (destination && (destination.id === id || destination.kind !== category.kind)) {
+    throw new AppError("Els moviments no poden anar a aquesta categoria", 422);
   }
 
-  await db.delete(categories).where(eq(categories.id, id));
+  return db.transaction(async (tx) => {
+    // Locked, so that nothing is filed under it between the count and the delete.
+    await tx
+      .select({ id: categories.id })
+      .from(categories)
+      .where(eq(categories.id, id))
+      .for("update");
+
+    if (destination === null) {
+      const [row] = await tx
+        .select({ n: count() })
+        .from(transactions)
+        .where(eq(transactions.categoryId, id));
+      const used = row?.n ?? 0;
+      if (used > 0) {
+        throw new ConflictError(
+          `Hi ha ${used} ${used === 1 ? "moviment" : "moviments"} en aquesta categoria`,
+          "Tria on han d'anar abans d'esborrar-la.",
+        );
+      }
+      await tx.delete(categories).where(eq(categories.id, id));
+      return 0;
+    }
+
+    const moved = await tx
+      .update(transactions)
+      .set({ categoryId: destination.id })
+      .where(eq(transactions.categoryId, id))
+      .returning({ id: transactions.id });
+    await tx
+      .update(rules)
+      .set({ setCategoryId: destination.id })
+      .where(eq(rules.setCategoryId, id));
+    await tx
+      .update(merchants)
+      .set({ defaultCategoryId: destination.id })
+      .where(eq(merchants.defaultCategoryId, id));
+    await moveSeries(tx, ledgerId, id, destination.id);
+    await tx.delete(categories).where(eq(categories.id, id));
+    return moved.length;
+  });
+}
+
+/**
+ * A series is identified by a signature that starts with its category, so that
+ * changes with it. When the destination already has that same series, this one
+ * is left to go with the category: they are the same bill.
+ */
+async function moveSeries(tx: Transactor, ledgerId: number, from: number, to: number) {
+  const signature = sql`${`c${to}|`} || substring(${recurringSeries.signature} from ${`c${from}|`.length + 1}::int)`;
+  await tx
+    .update(recurringSeries)
+    .set({ categoryId: to, signature })
+    .where(
+      and(
+        eq(recurringSeries.ledgerId, ledgerId),
+        eq(recurringSeries.categoryId, from),
+        sql`not exists (
+          select 1 from recurring_series as twin
+          where twin.ledger_id = ${ledgerId} and twin.signature = ${signature}
+        )`,
+      ),
+    );
 }
 
 /**
@@ -291,8 +370,11 @@ export interface CategoryGroup {
 export async function categoryOptions(
   ledgerId: number,
   exclude: readonly number[] = [],
+  kind?: CategoryKind,
 ): Promise<CategoryGroup[]> {
-  const all = await listCategories(ledgerId);
+  const all = (await listCategories(ledgerId)).filter(
+    (category) => kind === undefined || category.kind === kind,
+  );
   const out = new Set(exclude);
   const groups: CategoryGroup[] = [];
 

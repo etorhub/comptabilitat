@@ -153,7 +153,7 @@
      * Forecast: the real balance up to today, the expected one dashed after it,
      * and the band between «bills only» and high spending.
      */
-    previsio: function (dades, c) {
+    previsio: function (dades, c, compacte) {
       var opcions = base(c);
       var historic = dades.history || [];
       var punts = dades.points || [];
@@ -315,6 +315,14 @@
           z: 5,
         },
       ];
+
+      // At this height the axis of euros and the legend would be the drawing.
+      if (compacte) {
+        opcions.legend.show = false;
+        opcions.yAxis.show = false;
+        opcions.grid = { left: 14, right: 14, top: 18, bottom: 22 };
+        llindar.endLabel.show = false;
+      }
       return opcions;
     },
 
@@ -380,7 +388,7 @@
       instancia = window.echarts.init(node, null, { renderer: "svg" });
       instancies.set(node, instancia);
     }
-    instancia.setOption(constructor(dades, colors()), true);
+    instancia.setOption(constructor(dades, colors(), node.clientHeight < 150), true);
     instancia.resize();
   }
 

@@ -83,6 +83,7 @@ analyticsRoutes.get("/", async (c) => {
         syncedOn,
         espais: overviews.map((espai) => ({ ...espai, canReview: canReview.has(espai.id) })),
         latest,
+        isAdmin: user.isAdmin,
         month,
         forecast,
       }),

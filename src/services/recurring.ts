@@ -28,6 +28,7 @@ import { addDays, daysBetween, todayLocal } from "../lib/time.ts";
 import { Decimal, money, toMoneyString, type MoneyString } from "../lib/money.ts";
 import { createAlert, resolveAlert } from "./alerts.ts";
 import { categoryInWorkspace } from "./categories.ts";
+import { seriesOfClosedAccounts } from "./connections.ts";
 
 const CADENCE_TOLERANCE_DAYS: Record<Cadence, number> = {
   weekly: 2,
@@ -635,7 +636,14 @@ export async function checkMissingBills(
       ),
     );
 
+  const closed = await seriesOfClosedAccounts(ledgerId);
+
   for (const series of dueSeries) {
+    if (closed.has(series.id)) {
+      await resolveAlert(`missing:${series.id}`);
+      continue;
+    }
+
     const expected = series.nextExpectedDate;
     if (expected === null) continue;
 

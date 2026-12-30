@@ -1,6 +1,6 @@
 # 30. The phone tab bar
 
-Status: ready
+Status: done
 Depends: 01
 Touches: src/components/layout.ts
 Screen: Phone

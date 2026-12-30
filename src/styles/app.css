@@ -1424,9 +1424,8 @@ tr.exclos {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    column-gap: 0.5rem;
     border-bottom: 1px solid var(--line);
-    padding: 0.5rem 0;
+    padding: 4px 0;
   }
 
   .taula-moviments tr.day {
@@ -1458,8 +1457,26 @@ tr.exclos {
   }
 
   .taula-moviments td.tria {
-    grid-column: 1;
-    padding-left: 12px;
+    grid-row: 1 / 3;
+    width: 44px;
+    padding: 0;
+  }
+
+  .tria-zona {
+    display: grid;
+    place-items: center;
+    min-height: 88px;
+  }
+
+  .taula-moviments .m-body {
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .taula-moviments .menu-obre {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
 
   .taula-moviments .mv-qui {
@@ -1472,12 +1489,13 @@ tr.exclos {
   .taula-moviments .mv-import {
     grid-column: 3;
     grid-row: 1;
-    padding-right: 12px;
+    padding: 0 12px 0 8px;
   }
 
   .taula-moviments .mv-categoria {
     grid-column: 2 / -1;
-    padding-top: 4px;
+    margin-top: -6px;
+    padding-left: 44px;
   }
 }
 
@@ -1999,6 +2017,25 @@ tr.exclos {
   gap: var(--space-5);
 }
 
+/* Side by side with the calculation, five columns need the tighter cells. */
+@media (min-width: 40.01rem) {
+  .previsio-rebuts .tbl :is(td, th) {
+    padding-inline: 8px;
+  }
+
+  .previsio-rebuts .tbl :is(td, th):first-child {
+    padding-left: 16px;
+  }
+
+  .previsio-rebuts .tbl :is(td, th):last-child {
+    padding-right: 16px;
+  }
+}
+
+.previsio .seg button {
+  gap: 4px;
+}
+
 .previsio-calcul {
   display: flex;
   flex-direction: column;
@@ -2162,198 +2199,82 @@ tr.exclos {
 
 /* --- Feines / monitoratge ------------------------------------------------- */
 
-.feines-zona {
-  margin-bottom: var(--space-8);
-}
-
-.feines-zona > .menu-titol {
-  margin-bottom: var(--space-4);
-}
-
-.feines-bloc {
-  margin-bottom: var(--space-6);
-}
-
-.feines-estat-salut {
-  margin-bottom: var(--space-3);
-}
-
-.feines-comptadors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-5) var(--space-8);
-  margin: 0;
-}
-
-.feines-comptadors p {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  background: var(--paper-sunken);
-  border-radius: var(--radius-badge);
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-}
-
-.feines-agenda {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-
-.feines-agenda li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--rule-soft);
-}
-
-.feines-agenda li:last-child {
-  border-bottom: none;
-}
-
-.feines-agenda li > strong {
-  flex: 1 1 auto;
-}
-
-.feines-en-curs-bloc {
-  margin-top: var(--space-2);
+#en-curs:not(:has(*)) {
+  display: none;
 }
 
 .feines-en-curs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-
-.feines-en-curs li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--rule-soft);
-}
-
-.feines-en-curs li:last-child {
-  border-bottom: none;
-}
-
-.feines-en-curs li > strong {
-  flex: 1 1 auto;
-}
-
-/* `.item-cap` sizes its first child by content (shrink-to-fit): a short
-   title left room for the button beside it while a longer description
-   still wrapped underneath, so the button landed next to the title on some
-   cards and below it on others. A fixed basis makes every card wrap the
-   same way. */
-.feines-item-cap > div:first-child {
-  flex: 1 1 14rem;
-  min-width: 0;
-}
-
-.feines-passada {
-  margin-bottom: var(--space-4);
-}
-
-.feines-llista {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-3);
-}
-
-.feines-feina {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.feines-feina:last-child {
-  border-bottom: none;
-}
-
-.feines-feina p {
-  margin: 0.25rem 0 0;
-}
-
-.feines-pipeline {
-  list-style: none;
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-2) 0;
-}
-
-.feines-pipeline-pas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.35rem 0.5rem;
-}
-
-.feines-pipeline-fletxa {
-  color: var(--ink-55);
-  padding-top: 0.35rem;
-  margin: 0 0.15rem;
-}
-
-.feines-pipeline-node {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.45rem 0.65rem;
-  background: var(--paper-sunken);
-  border-radius: var(--radius);
-  border: 1px solid var(--rule);
-  min-width: 7rem;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.feines-pipeline-node > .feines-pipeline {
-  margin-top: 0.35rem;
-  padding-top: 0.35rem;
-  border-top: 1px solid var(--rule);
+.feines-en-curs .filador {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -1px;
 }
 
-.feines-pipeline-compacta .feines-pipeline-node {
-  min-width: 0;
-  padding: 0.3rem 0.5rem;
-  font-size: var(--text-small);
+.feines-historial > summary {
+  cursor: pointer;
 }
 
-.feines-fills {
-  margin-top: 0.35rem;
+.feines-historial:not([open]) > summary {
+  border-bottom: 0;
 }
 
-.feines-fills .feines-pipeline {
-  margin-top: 0.35rem;
+.feines-filtres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
 }
 
-.feines-registre {
-  align-items: start;
-  grid-template-columns: minmax(0, 1.4fr) minmax(14rem, 1fr);
+.feines-resultat {
+  white-space: normal;
+}
+
+.feines-buit {
+  margin: 0;
+  padding: 20px;
+}
+
+.feines-detall {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feines-passos {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.feines-passos li {
+  padding: 3px 0;
+}
+
+.feines-error {
+  margin: 0;
+  color: var(--neg);
 }
 
 .feines-resum {
-  margin: var(--space-4) 0;
-  padding: 0.75rem 1rem;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-size: var(--text-small);
-  background: var(--paper-sunken);
+  margin: 0;
+  padding: 12px;
   overflow-x: auto;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font:
+    400 12px/18px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
 }
 
 .etiqueta-parcial {
@@ -2664,10 +2585,6 @@ textarea:focus {
   gap: 6px;
 }
 
-.mes-panel .aparença {
-  padding: var(--space-3);
-}
-
 .side-name {
   font: 500 13px/18px var(--font-ui);
   overflow: hidden;
@@ -2765,6 +2682,10 @@ a.cmdk .kbd {
   display: none;
 }
 
+.tabbar.tabbar-live {
+  background: var(--surface);
+}
+
 .tabbar-live label {
   position: relative;
   display: flex;
@@ -2772,35 +2693,94 @@ a.cmdk .kbd {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-height: 44px;
+  min-height: 56px;
   font: 500 11px/14px var(--font-ui);
   color: var(--ink-3);
   cursor: pointer;
 }
 
-.mes-panel {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 84px;
-  z-index: 30;
-  padding: var(--space-3);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+.tabbar-live label.is-active {
+  color: var(--primary-mark);
 }
 
-.mes-panel a,
-.mes-panel label {
+.mes-panel {
+  position: fixed;
+  inset: 0 0 84px;
+  z-index: 30;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 16px;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.mes-panel > * {
+  flex: none;
+}
+
+.mes-panel .card {
+  overflow: hidden;
+}
+
+.mes-panel .t-overline {
+  margin: 0 4px 8px;
+}
+
+.app .mes-fila {
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 var(--space-3);
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  font: 500 15px/20px var(--font-ui);
   color: var(--ink);
   text-decoration: none;
 }
 
-#mes-obert:checked ~ .mes-panel {
-  display: block;
+.app .mes-fila:last-child {
+  border-bottom: 0;
+}
+
+.app .mes-fila.is-actual {
+  background: var(--primary-soft);
+}
+
+.mes-fila > .ic {
+  color: var(--ink-3);
+}
+
+.mes-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mes-fila .amt {
+  font-size: 13px;
+}
+
+.mes-marca {
+  display: inline-flex;
+  width: 18px;
+  color: var(--primary-mark);
+}
+
+.mes-panel .aparença {
+  padding: 0 4px;
+}
+
+.mes-panel .seg button {
+  min-height: 44px;
+}
+
+.mes-qui {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px;
+  font: 500 15px/20px var(--font-ui);
 }
 
 /* Per revisar: one row per comerç, the answer, and what accepting will do. */
@@ -2987,8 +2967,46 @@ dialog.menu-categoria::backdrop {
 }
 
 @media (max-width: 800px) {
+  /* Out of sight and out of the way, but not `display: none`: the pending
+     count is in here, and it is the only one. It is shown on the Revisa tab,
+     the third of five, so its middle is the middle of the screen. */
   .shell-side {
-    display: none;
+    position: absolute;
+    z-index: 31;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+
+  .shell-side #comptador-revisio {
+    position: fixed;
+    bottom: 61px;
+    left: calc(50% + 6px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    background: var(--primary);
+    font-size: 10px;
+    color: var(--on-primary);
+    pointer-events: none;
+    visibility: visible;
+  }
+
+  #mes-obert:checked ~ .mes-panel {
+    display: flex;
+  }
+
+  #mes-obert:checked ~ .tabbar-live a {
+    color: var(--ink-3);
+  }
+
+  #mes-obert:checked ~ .tabbar-live label {
+    color: var(--primary-mark);
+  }
+
+  #mes-obert:focus-visible ~ .tabbar-live label {
+    box-shadow: inset var(--focus);
   }
 
   .tabbar-live {
@@ -3001,7 +3019,7 @@ dialog.menu-categoria::backdrop {
   }
 
   .main {
-    padding-bottom: 96px;
+    padding: 16px 16px 96px;
   }
 
   /* Above the tab bar, and short enough to leave the rows in view. */
@@ -3110,6 +3128,353 @@ dialog.menu-categoria::backdrop {
 
   dialog.menu-categoria::backdrop {
     background: var(--scrim);
+  }
+
+  dialog.menu-categoria input[type="search"] {
+    flex: none;
+    height: 44px;
+  }
+}
+
+/* --- The same pages at 800px and under ---------------------------------------
+
+   One markup for both widths. These two say which words or blocks belong to
+   one of them; the figures are the same nodes. */
+
+.app .nomes-mobil {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .app .nomes-gran {
+    display: none;
+  }
+
+  .app .nomes-mobil {
+    display: inline-flex;
+  }
+
+  .app .m-espai {
+    height: 44px;
+    cursor: pointer;
+  }
+
+  .app .inici-mobil {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .inici-mobil > .m-espai {
+    margin-right: auto;
+  }
+
+  .inici-mobil .btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Read out, not drawn: the espai takes the place of the greeting. */
+  .inici-cap,
+  #saldo-previst h2,
+  .inici-tot-pendent > .card-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .inici-cos,
+  .inici-cos > div {
+    gap: 12px;
+  }
+
+  /* The month goes last, after what is pending. */
+  .inici-cos > div {
+    display: contents;
+  }
+
+  .inici-cos > div > .card {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .inici-aquest-mes {
+    order: 1;
+  }
+
+  /* Balance, sentence, chart and the link, in that order. */
+  #saldo-previst {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding: 18px 18px 6px;
+  }
+
+  #saldo-previst > .inici-xifres {
+    order: -1;
+    padding: 0;
+    border: 0;
+  }
+
+  #saldo-previst .kpi:not(:first-child),
+  #saldo-previst .seg {
+    display: none;
+  }
+
+  #saldo-previst .inici-xifres .amt {
+    font: 600 36px/40px var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  #saldo-previst > .inici-previsio {
+    padding: 10px 0 0;
+    gap: 10px;
+  }
+
+  #saldo-previst .inici-previsio > p:first-child {
+    font: 500 15px/21px var(--font-ui);
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+
+  #saldo-previst .grafic {
+    height: 108px;
+    min-height: 0;
+  }
+
+  #saldo-previst > .card-head {
+    order: 1;
+    justify-content: flex-start;
+    padding: 0;
+    border: 0;
+  }
+
+  #saldo-previst .card-head .btn {
+    height: 44px;
+    margin-left: -10px;
+  }
+
+  /* The whole row is the link. */
+  .inici-tot-pendent .li {
+    position: relative;
+    min-height: 60px;
+    padding: 8px 0;
+  }
+
+  .inici-tot-pendent .btn {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--ink-3);
+  }
+
+  .inici-tot-pendent .btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .inici-llista {
+    padding: 0 16px;
+  }
+
+  .inici-aquest-mes .btn,
+  .inici-repartiment,
+  .inici-fixes {
+    display: none;
+  }
+
+  .inici-aquest-mes > .card-head {
+    padding: 16px 16px 0;
+    border: 0;
+  }
+
+  .inici-mes {
+    gap: 12px;
+    padding: 8px 16px 16px;
+  }
+
+  .inici-mes > div,
+  .inici-mes > ul {
+    flex: 1 1 100%;
+  }
+
+  .inici-mes > ul > li {
+    grid-template-columns: max-content minmax(0, 1fr) 74px;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 800px) {
+  .main:has(#filtres) .page-head {
+    position: relative;
+    gap: 10px;
+  }
+
+  .main:has(#filtres) .page-title {
+    line-height: 44px;
+  }
+
+  .main:has(#filtres) .page-sub {
+    display: none;
+  }
+
+  .main:has(#filtres) .page-head > .toolbar {
+    width: 100%;
+  }
+
+  .page-head .m-espai {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 44px;
+    font-size: 14px;
+  }
+
+  .moviments-cerca {
+    flex: 1;
+    width: auto;
+  }
+
+  .moviments-cerca,
+  .moviments-cerca input {
+    height: 44px;
+  }
+
+  .moviments-exporta {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .moviments-exporta > span:not(.ic) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabs > .tab {
+    height: 44px;
+  }
+
+  /* One line of chips, and the only thing here that moves sideways. */
+  .filtres {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scrollbar-width: none;
+  }
+
+  .filtres > * {
+    flex: none;
+  }
+
+  .filtres .filter {
+    height: 44px;
+  }
+
+  /* What a chip opens comes from the bottom, like the category menu. Its
+     backdrop is part of the chip, so touching it closes the chip. */
+  .filtre-mes[open] > summary::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: var(--scrim);
+  }
+
+  .filtre-caixa {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 56;
+    width: auto;
+    padding: 20px 16px 28px;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .filtre-caixa .input,
+  .filtre-caixa .check,
+  .moviments-resum .check {
+    min-height: 44px;
+  }
+
+  /* Too small for a finger. The panel the row opens has the same link. */
+  .taula-moviments a.badge {
+    pointer-events: none;
+  }
+
+  .moviments-abans .btn,
+  .passos .boto {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 800px) {
+  .previsio > .page-head {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .previsio .seg button {
+    height: 44px;
+  }
+
+  .previsio-resposta > p:first-child {
+    font: 600 21px/28px var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  /* The chart goes before the figures that explain it. Neither takes focus. */
+  .previsio > .previsio-xifres,
+  .previsio > .previsio-cos {
+    order: 1;
+  }
+
+  .previsio-xifres {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .previsio-xifres > .kpi {
+    padding: 12px 14px;
+  }
+
+  .previsio-xifres > .kpi:nth-child(even) {
+    border-right: 0;
+  }
+
+  .previsio-xifres > .kpi:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  .previsio-xifres .t-kpi-sm {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .previsio .card-pad {
+    padding: 14px;
+  }
+
+  .previsio .card-head {
+    padding: 8px 14px;
+  }
+
+  .previsio-cos :is(.card-head, .previsio-llindar) .btn {
+    min-height: 44px;
+  }
+
+  .previsio-rebuts,
+  .previsio-costat {
+    flex: 1 1 100%;
+  }
+
+  .previsio-rebuts .previsio-dia {
+    white-space: nowrap;
   }
 }
 
@@ -3324,6 +3689,687 @@ dialog.menu-categoria::backdrop {
   }
 }
 
+.arbre-categories .card-head {
+  flex-wrap: wrap;
+}
+
+/* The row menus open over the edge of the table. */
+.arbre-categories .tbl-wrap {
+  overflow: visible;
+}
+
+.arbre-categories .tbl {
+  overflow: visible;
+  width: 100%;
+}
+
+.arbre-categories tbody th {
+  font: 600 14px/20px var(--font-ui);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.arbre-categories tbody .filla th {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.arbre-categories .filla .amt {
+  font-weight: 400;
+}
+
+.arbre-categories :is(th, td):first-child {
+  padding-left: 20px;
+}
+
+.arbre-categories :is(th, td):last-child {
+  padding-right: 16px;
+}
+
+.arbre-categories tbody tr:hover th {
+  background: var(--surface-2);
+}
+
+.arbre-nom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 32px;
+}
+
+.arbre-nom:has(.arbre-plega) {
+  padding-left: 0;
+}
+
+.filla .arbre-nom {
+  padding-left: 50px;
+}
+
+.arbre-plega {
+  display: inline-grid;
+  position: relative;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.arbre-plega:hover {
+  background: var(--surface-3);
+}
+
+.arbre-plega:has(:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+.arbre-plega :checked + .ic {
+  transform: rotate(-90deg);
+}
+
+.arbre-categories tbody:has(.arbre-plega :checked) .filla {
+  display: none;
+}
+
+.arbre-reanomena {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: text;
+}
+
+.arbre-reanomena:hover {
+  text-decoration: underline;
+}
+
+.arbre-categories td.arbre-buides:first-child {
+  padding-left: 70px;
+  font: 400 13px/18px var(--font-ui);
+  color: var(--ink-3);
+}
+
+@media (max-width: 640px) {
+  /* The count is the one that can go: deleting says it again. */
+  .arbre-categories :is(th, td).r:nth-child(2):not(:last-child) {
+    display: none;
+  }
+
+  .arbre-categories :is(th, td),
+  .arbre-categories :is(th, td):last-child {
+    padding-inline: 4px;
+  }
+
+  .arbre-categories :is(th, td):first-child {
+    padding-left: 8px;
+  }
+
+  .arbre-categories .amt {
+    font-size: 13px;
+  }
+
+  .arbre-nom {
+    gap: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  .arbre-categories tbody th {
+    white-space: normal;
+  }
+
+  .arbre-categories .filla .arbre-nom {
+    padding-left: 32px;
+  }
+
+  .arbre-categories td.arbre-buides:first-child {
+    padding-left: 44px;
+  }
+}
+
+.arbre-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.arbre-form > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.arbre-nova {
+  align-items: flex-start;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.arbre-nova > .btn {
+  margin-top: 24px;
+}
+
+/* The tables of Administració. Relative, so that what is hidden for the eye
+   scrolls with them and does not widen the page. */
+.admin-taula .tbl-wrap {
+  position: relative;
+}
+
+.admin-taula .tbl {
+  overflow: visible;
+  width: 100%;
+}
+
+.admin-taula .tbl :is(th, td):first-child {
+  padding-left: 20px;
+}
+
+.admin-taula .tbl :is(th, td):last-child {
+  padding-right: 16px;
+}
+
+.admin-taula .tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-taula td .select {
+  width: 150px;
+  max-width: 100%;
+  height: 32px;
+  font-size: 13px;
+}
+
+.admin-taula .select.is-buit {
+  color: var(--ink-3);
+}
+
+.admin-espai {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The row menus open over the edge of the table. Where it scrolls sideways
+   they cannot, so it makes room for the open one. */
+.admin-taula .tbl-wrap:has(.accions-fila[open]) {
+  padding-bottom: 120px;
+}
+
+@media (min-width: 1100px) {
+  .admin-taula .tbl-wrap,
+  .admin-taula .tbl-wrap:has(.accions-fila[open]) {
+    overflow: visible;
+    padding-bottom: 0;
+  }
+}
+
+/* What each role can do, before the table that hands them out. */
+.admin-rols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 24px;
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.admin-rols dt {
+  font: 600 13px/18px var(--font-ui);
+}
+
+.admin-rols dd {
+  margin: 0;
+  font: 400 13px/18px var(--font-ui);
+  color: var(--ink-2);
+}
+
+.admin-estat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.admin-acces .is-inactiu :is(.av, .m-name, .m-meta) {
+  opacity: 0.6;
+}
+
+.admin-cel-espai {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .admin-acces.is-molts .tbl-wrap {
+    overflow-x: auto;
+  }
+}
+
+/* Too narrow for a column per espai: each person is a block, with the name of
+   the espai beside its select, and nothing scrolls sideways. */
+@media (max-width: 1099.98px) {
+  .admin-acces .tbl-wrap,
+  .admin-acces .tbl-wrap:has(.accions-fila[open]) {
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .admin-acces .tbl,
+  .admin-acces .tbl tbody {
+    display: block;
+  }
+
+  .admin-acces .tbl thead {
+    display: none;
+  }
+
+  .admin-acces .tbl tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px 16px;
+    position: relative;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .admin-acces .tbl tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .admin-acces .tbl tbody td,
+  .admin-acces .tbl tbody td:is(:first-child, :last-child) {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .admin-acces .tbl tbody tr:hover td {
+    background: none;
+  }
+
+  .admin-acces .tbl tbody td:is(.admin-persona, [colspan]) {
+    grid-column: 1 / -1;
+  }
+
+  .admin-acces .tbl tbody td.admin-persona:first-child {
+    padding-right: 52px;
+  }
+
+  .admin-acces .admin-accions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+  }
+
+  .admin-acces .tbl .admin-cel {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .admin-acces .admin-cel-espai {
+    display: inline-flex;
+    font: 500 13px/18px var(--font-ui);
+    color: var(--ink-2);
+  }
+
+  .admin-acces td .select {
+    width: 100%;
+    height: 44px;
+  }
+
+  .admin-acces .admin-accions .btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.banc-marca {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -12px;
+  cursor: pointer;
+}
+
+.bancs-barra {
+  display: none;
+  position: sticky;
+  top: 12px;
+  z-index: 5;
+}
+
+.bancs:has(.banc-marca input:checked) > .bancs-barra {
+  display: flex;
+}
+
+.bancs-barra > span {
+  flex: 1;
+}
+
+.banc-treu {
+  color: var(--neg);
+}
+
+.banc-compte .m-name,
+.banc-compte .m-meta {
+  display: block;
+}
+
+.banc-esborra {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--neg-soft);
+}
+
+.banc-esborra:not(.card) {
+  border-bottom: 1px solid var(--line);
+}
+
+.banc-esborra ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 400 14px/20px var(--font-ui);
+}
+
+.banc-esborra-efectes li {
+  display: flex;
+  gap: 8px;
+  max-width: 68ch;
+}
+
+.banc-esborra-efectes .ic {
+  flex: none;
+  margin-top: 2px;
+}
+
+.banc-esborra .btn {
+  background: var(--surface);
+}
+
+@media (max-width: 40rem) {
+  .admin-acces .tbl .admin-cel {
+    flex-direction: row;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .admin-acces .tbl .admin-cel .select {
+    width: 170px;
+  }
+
+  .bancs .banc-dades {
+    flex-basis: 0;
+  }
+
+  .banc-accions {
+    flex: 1 1 100%;
+  }
+
+  .banc-accions > * {
+    flex: 1 1 auto;
+  }
+
+  .banc-accions form > .btn {
+    width: 100%;
+  }
+
+  .bancs :is(.banc-accions, .banc-esborra, .bancs-barra) .btn {
+    min-height: 44px;
+  }
+
+  /* The account and its balance on one line, and its espai under them. */
+  .bancs .tbl,
+  .bancs .tbl tbody {
+    display: block;
+  }
+
+  .bancs .tbl thead {
+    display: none;
+  }
+
+  .bancs .tbl tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+    align-items: center;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .bancs .tbl tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .bancs .tbl tbody td:nth-child(n) {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .bancs .tbl tbody tr:hover td {
+    background: none;
+  }
+
+  .bancs .tbl tbody td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .bancs .admin-taula td .select {
+    width: 100%;
+    height: 44px;
+  }
+}
+
+.bancs {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.banc-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.banc-dades {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.banc-consentiment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.banc-consentiment > .bar {
+  flex: 1 1 120px;
+  max-width: 220px;
+}
+
+.banc-consentiment > .bar > span {
+  background: var(--pos);
+}
+
+.banc-consentiment.is-prop > .bar > span {
+  background: var(--warn);
+}
+
+.bancs .sync-estat {
+  margin: 0;
+  padding: 12px 20px;
+  border-width: 0 0 1px;
+  border-color: var(--line);
+}
+
+.banc-error,
+.banc-buit {
+  margin: 0;
+  padding: 12px 20px;
+}
+
+.banc-error {
+  border-bottom: 1px solid var(--line);
+  color: var(--neg);
+}
+
+.accions-fila {
+  display: inline-block;
+  position: relative;
+}
+
+.accions-fila > summary {
+  list-style: none;
+}
+
+.accions-fila > summary::-webkit-details-marker {
+  display: none;
+}
+
+.accions-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 180px;
+  max-width: 260px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  text-align: left;
+}
+
+.accions-menu > * {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: 400 14px/20px var(--font-ui);
+  color: var(--ink);
+  text-align: left;
+}
+
+.accions-menu > button {
+  cursor: pointer;
+}
+
+.accions-menu > button:hover {
+  background: var(--surface-3);
+}
+
+.configuracio-llista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.configuracio-llista-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.configuracio-llista .llista-neta {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.configuracio-llista .li > .m-body {
+  flex: 1;
+}
+
+@media (max-width: 640px) {
+  /* The name takes the line, and what can be done with it goes under it. */
+  .configuracio-llista .li:has(> button) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 12px;
+  }
+
+  .configuracio-llista .li:has(> button) > .m-body {
+    flex-basis: calc(100% - 44px);
+  }
+}
+
+.av-membre {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.configuracio-llista .empty > p {
+  max-width: 420px;
+  margin: 0;
+}
+
+.camp-llindar {
+  width: 160px;
+}
+
+.field.is-invalid :is(.input-affix, .chipbox) {
+  border-color: var(--neg);
+}
+
+.chipbox input:focus {
+  box-shadow: none;
+}
+
+.chipbox:focus-within {
+  box-shadow: var(--focus);
+}
+
+.pill-treu {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pill-treu:hover {
+  background: var(--line-2);
+}
+
+.chipbox .pill {
+  max-width: 100%;
+}
+
 .es-desa-sol,
 .color-propi {
   display: inline-flex;
@@ -3374,4 +4420,10 @@ dialog.menu-categoria::backdrop {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
+}
+
+/* Lines up with the label over it, not with the edge of the sidebar. */
+.nav-nota {
+  margin: 0;
+  padding: 0 10px 6px;
 }

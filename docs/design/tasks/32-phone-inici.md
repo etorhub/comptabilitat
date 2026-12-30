@@ -1,6 +1,6 @@
 # 32. Inici on a phone
 
-Status: ready
+Status: done
 Depends: 19, 20, 30
 Touches: src/routes/analytics/, src/components/layout.ts
 Screen: Phone

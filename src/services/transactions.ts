@@ -94,6 +94,7 @@ export interface TransactionView {
   merchantName: string | null;
   categoryId: number | null;
   categoryName: string | null;
+  categoryColor: string | null;
   categorySource: CategorySource;
   categoryConfidence: number | null;
   needsReview: boolean;
@@ -134,6 +135,7 @@ const Fields = {
   merchantName: merchants.displayName,
   categoryId: transactions.categoryId,
   categoryName: categories.name,
+  categoryColor: categories.color,
   categorySource: transactions.categorySource,
   categoryConfidence: transactions.categoryConfidence,
   needsReview: transactions.needsReview,
@@ -171,6 +173,7 @@ interface RawRow {
   merchantName: string | null;
   categoryId: number | null;
   categoryName: string | null;
+  categoryColor: string | null;
   categorySource: CategorySource;
   categoryConfidence: number | null;
   needsReview: boolean;
@@ -215,6 +218,7 @@ export function transactionView(row: RawRow): TransactionView {
       merchantName: null,
       categoryId: row.categoryId,
       categoryName: row.categoryName,
+      categoryColor: row.categoryColor,
       categorySource: row.categorySource,
       categoryConfidence: row.categoryConfidence,
       needsReview: row.needsReview,
@@ -252,6 +256,7 @@ export function transactionView(row: RawRow): TransactionView {
     merchantName: row.merchantName,
     categoryId: row.categoryId,
     categoryName: row.categoryName,
+    categoryColor: row.categoryColor,
     categorySource: row.categorySource,
     categoryConfidence: row.categoryConfidence,
     needsReview: row.needsReview,

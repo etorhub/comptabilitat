@@ -1,6 +1,6 @@
 # 25. Etiquetes explain themselves
 
-Status: ready
+Status: done
 Depends: 22
 Touches: src/routes/tags/, src/routes/workspaces/
 Screen: Configuració

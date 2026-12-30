@@ -1,6 +1,6 @@
 # 23. Alert recipients are addresses
 
-Status: ready
+Status: done
 Depends: 22
 Touches: src/routes/workspaces/, src/routes/alerts/, src/services/alerts.ts
 Screen: Configuració

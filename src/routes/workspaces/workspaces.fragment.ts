@@ -8,13 +8,14 @@ import { Field, fieldError, type FieldErrors } from "../../components/form.ts";
 import { CategoryChip, Icon, Notice } from "../../components/ui.ts";
 import { colorNearState, espaiStyle, espaiUi } from "../../lib/espai-color.ts";
 import { LEDGER_ROLES, type Ledger, type LedgerRole } from "../../db/schema/index.ts";
-import { DataTable } from "../../components/views.ts";
+import { balance, maskIban } from "../../lib/format.ts";
 import type { Html } from "../../lib/html.ts";
+import type { MoneyString } from "../../lib/money.ts";
 import { oobAttributes } from "../../lib/oob.ts";
 import type { WorkspaceUpdate } from "./workspaces.schema.ts";
 
 const ROLE_NAMES: Record<LedgerRole, string> = {
-  viewer: "Pot mirar",
+  viewer: "Pot veure",
   editor: "Pot classificar",
   admin: "Pot configurar",
 };
@@ -37,27 +38,17 @@ interface SettingProps {
 }
 
 const TEXT_SETTINGS: Record<
-  Exclude<SettingName, "color">,
+  Exclude<SettingName, "color" | "overdraft_threshold">,
   { tag: string; value: (workspace: Ledger) => string; required?: boolean; help?: string }
 > = {
   name: { tag: "Nom", value: (w) => w.name, required: true },
   description: { tag: "Descripció", value: (w) => w.description },
-  overdraft_threshold: {
-    tag: "Llindar de descobert",
-    value: (w) => w.overdraftThreshold,
-    required: true,
-    help: "T'avisem si la previsió baixa d'aquí. Amb línia de crèdit, posa-hi el límit en negatiu.",
-  },
-  alert_recipients: {
-    tag: "Qui els rep",
-    value: (w) => w.alertRecipients.join(", "),
-    help: "Correus separats per comes. Si no hi ha ningú, van als destinataris generals de la instal·lació.",
-  },
 };
 
 export function Setting(props: SettingProps & { name: SettingName }): Html {
   const { name, workspace, typed, errors } = props;
   if (name === "color") return ColorSetting({ workspace, errors });
+  if (name === "overdraft_threshold") return ThresholdSetting({ workspace, typed, errors });
 
   const { tag, value, required, help } = TEXT_SETTINGS[name];
   return html`<div
@@ -71,6 +62,91 @@ export function Setting(props: SettingProps & { name: SettingName }): Html {
   >
     ${Field({ name, tag, value: typed ?? value(workspace), errors, required, help })}
   </div>` as Html;
+}
+
+function ThresholdSetting({ workspace, typed, errors }: SettingProps): Html {
+  const error = fieldError(errors, "overdraft_threshold");
+  return html`<div
+    id="camp-overdraft_threshold"
+    class="field${error ? " is-invalid" : ""}"
+    hx-post="/e/${workspace.code}/configuracio"
+    hx-trigger="change"
+    hx-include="this"
+    hx-target="this"
+    hx-swap="outerHTML"
+  >
+    <label class="label" for="overdraft_threshold">Llindar de descobert</label>
+    <div class="input-affix camp-llindar">
+      <input
+        id="overdraft_threshold"
+        name="overdraft_threshold"
+        value="${typed ?? workspace.overdraftThreshold.replace(".", ",")}"
+        aria-describedby="llindar-ajuda${error ? " llindar-error" : ""}"
+        ${error ? raw('aria-invalid="true"') : ""}
+      />
+      <span class="affix">€</span>
+    </div>
+    ${error ? html`<p class="help is-invalid" id="llindar-error" role="alert">${error}</p>` : ""}
+    <p class="help" id="llindar-ajuda">
+      T'avisem si la previsió baixa d'aquí. Amb línia de crèdit, posa-hi el límit en negatiu.
+    </p>
+  </div>` as Html;
+}
+
+/** Who gets this espai's alerts. Each address is added and removed on its own. */
+export function Recipients({ workspace, typed, errors }: SettingProps): Html {
+  const action = `/e/${workspace.code}/configuracio/destinataris`;
+  const error = fieldError(errors, "correu");
+  const nobody = workspace.alertRecipients.length === 0;
+
+  // Enter fires `change` and `submit`: the second one finds the first under way.
+  return html`<form
+    id="camp-destinataris"
+    class="field${error ? " is-invalid" : ""}"
+    hx-post="${action}"
+    hx-trigger="submit, change from:#correu"
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-sync="this:drop"
+    novalidate
+  >
+    <label class="label" for="correu">Qui els rep</label>
+    <div class="chipbox">
+      ${workspace.alertRecipients.map(
+        (address) => html`<span class="pill pill-neutral"
+          >${address}<button
+            type="button"
+            class="pill-treu"
+            aria-label="Treu ${address}"
+            hx-post="${action}/treu"
+            hx-vals="${JSON.stringify({ adreca: address })}"
+            hx-params="adreca"
+          >
+            ${Icon("x", "xs")}
+          </button></span
+        >`,
+      )}
+      <input
+        id="correu"
+        name="correu"
+        type="email"
+        inputmode="email"
+        autocomplete="off"
+        placeholder="Afegeix un correu"
+        value="${typed ?? ""}"
+        aria-describedby="correu-ajuda${error ? " correu-error" : ""}"
+        ${error ? raw('aria-invalid="true"') : ""}
+      />
+    </div>
+    ${error ? html`<p class="help is-invalid" id="correu-error" role="alert">${error}</p>` : ""}
+    <p class="help" id="correu-ajuda">
+      ${
+        nobody
+          ? "Ara no hi ha ningú: els avisos van als destinataris generals de la instal·lació."
+          : "Si no hi ha ningú, van als destinataris generals de la instal·lació."
+      }
+    </p>
+  </form>` as Html;
 }
 
 const SWATCHES = [
@@ -184,28 +260,77 @@ export function SettingsTitle(workspace: Ledger, oob = false): Html {
   >` as Html;
 }
 
-export function MembersTable({ members }: { members: MemberView[] }): Html {
-  return html`<section class="superficie targeta">
-    <h2>Qui hi entra</h2>
-    <p class="text-suau nota">
-      L'accés es dona des de <a href="/administracio">Accés</a>, que és on hi ha
-      tots els espais alhora.
-    </p>
-    ${DataTable({
-      columns: html`<th>Persona</th>
-        <th>Acces</th>` as Html,
-      rows: members.map(
-        (m) =>
-          html`<tr>
-            <td>
-              <span class="nom">${m.fullName || m.email}</span><br />
-              <small class="text-suau">${m.email}</small>
-            </td>
-            <td>${ROLE_NAMES[m.role]}</td>
-          </tr>` as Html,
-      ),
-      empty: "Encara no hi entra ningu mes.",
+function SectionHead(props: { title: string; href: string; link: string }): Html {
+  return html`<div class="configuracio-llista-cap">
+    <h2 class="t-h2">${props.title}</h2>
+    <a class="t-small" href="${props.href}">${props.link}</a>
+  </div>` as Html;
+}
+
+export interface AccountView {
+  name: string;
+  bank: string;
+  iban: string;
+  isActive: boolean;
+  /** `null` while the bank has not given one. */
+  balance: MoneyString | null;
+}
+
+/** Read only: banks and accounts are set up in Administració. */
+export function AccountsList({ accounts }: { accounts: AccountView[] }): Html {
+  return html`<section class="card card-pad configuracio-llista">
+    ${SectionHead({
+      title: "Comptes",
+      href: "/administracio/bancs",
+      link: "Gestiona a Administració",
     })}
+    ${
+      accounts.length === 0
+        ? html`<p class="t-muted">Encara no hi ha cap compte en aquest espai.</p>`
+        : html`<ul class="llista-neta">
+            ${accounts.map(
+              (account) =>
+                html`<li class="li">
+                  <span class="sev sev-neutral">${Icon("bank")}</span>
+                  <div class="m-body">
+                    <span class="m-name">${account.name}</span>
+                    <span class="m-meta"
+                      >${[account.bank, maskIban(account.iban), account.isActive ? "" : "inactiu"].filter(Boolean).join(" · ")}</span
+                    >
+                  </div>
+                  ${
+                    account.balance === null
+                      ? html`<span class="t-muted">Sense saldo</span>`
+                      : html`<span class="amt">${balance(account.balance)}</span>`
+                  }
+                </li>`,
+            )}
+          </ul>`
+    }
+  </section>` as Html;
+}
+
+/** Read only: who gets in is decided in Administració. */
+export function MembersList(props: { members: MemberView[]; userId: number }): Html {
+  return html`<section class="card card-pad configuracio-llista">
+    ${SectionHead({ title: "Membres", href: "/administracio", link: "Gestiona l'accés" })}
+    <ul class="llista-neta">
+      ${props.members.map((member) => {
+        const name = member.fullName || member.email;
+        return html`<li class="li">
+          <span class="av av-round av-membre" aria-hidden="true"
+            >${name.slice(0, 1).toLocaleUpperCase("ca")}</span
+          >
+          <div class="m-body">
+            <span class="m-name"
+              >${name}${member.userId === props.userId ? " (tu)" : ""}</span
+            >
+            <span class="m-meta">${member.email}</span>
+          </div>
+          <span class="pill pill-neutral">${ROLE_NAMES[member.role]}</span>
+        </li>`;
+      })}
+    </ul>
   </section>` as Html;
 }
 

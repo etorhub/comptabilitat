@@ -4,84 +4,133 @@
 
 import { html, raw } from "hono/html";
 
+import { Field, type FieldErrors } from "../../components/form.ts";
+import { Icon } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import { balance, money } from "../../lib/format.ts";
-import type { TagSummary } from "../../services/tags.ts";
+import { sameTag, type TagSummary } from "../../services/tags.ts";
 import type { TransactionsPage } from "../../services/transactions.ts";
 import { MovementList } from "../transactions/transactions.fragment.ts";
 import { PER_PAGE, type TagDetailQuery } from "./tags.schema.ts";
 
-export function TagsList({
-  code,
-  tags,
-  canEdit,
-}: {
+export interface TagsListProps {
   code: string;
+  /** The espai's name, for when there is nothing to list. */
+  workspaceName: string;
   tags: TagSummary[];
   canEdit: boolean;
-}): Html {
-  if (tags.length === 0) {
-    return html`<div id="llista-etiquetes">
-      <p class="buit text-suau">
-        Encara no hi ha cap etiqueta. Afegeix-ne una des d'un moviment: escriu
-        un nom com «casament» o «projecteX» a la fila.
-      </p>
-    </div>` as Html;
-  }
-
-  return html`<div id="llista-etiquetes" class="desplaçable">
-    <table class="dades">
-      <thead>
-        <tr>
-          <th>Etiqueta</th>
-          <th class="dreta">Moviments</th>
-          <th class="dreta">Ingressos</th>
-          <th class="dreta">Despeses</th>
-          <th class="dreta">Net</th>
-          ${canEdit ? html`<th></th>` : ""}
-        </tr>
-      </thead>
-      <tbody>
-        ${tags.map((e) => SummaryRow({ code, summary: e, canEdit }))}
-      </tbody>
-    </table>
-  </div>` as Html;
+  /** The tag whose row is a text field, with what was typed when it was wrong. */
+  editing?: { name: string; typed?: string; errors?: FieldErrors } | undefined;
 }
 
-function SummaryRow({
-  code,
-  summary,
-  canEdit,
-}: {
-  code: string;
-  summary: TagSummary;
-  canEdit: boolean;
-}): Html {
-  const href = `/e/${code}/etiquetes/${encodeURIComponent(summary.name)}`;
-  const cleanNegative = summary.net.startsWith("-");
-  return html`<tr>
-    <td>
-      <a href="${href}">${summary.name}</a>
-    </td>
-    <td class="dreta">${String(summary.transactionCount)}</td>
-    <td class="dreta positiu">${balance(summary.income)}</td>
-    <td class="dreta negatiu">${balance(summary.expenses)}</td>
-    <td class="dreta ${cleanNegative ? "negatiu" : "positiu"}">${money(summary.net)}</td>
+/** The Etiquetes section of Configuració. Its totals are in Informes. */
+export function TagsList(props: TagsListProps): Html {
+  const { code, workspaceName, tags, canEdit, editing } = props;
+  return html`<section
+    id="llista-etiquetes"
+    class="card card-pad configuracio-llista"
+    hx-target="this"
+    hx-swap="outerHTML"
+  >
+    <div class="configuracio-llista-cap">
+      <h2 class="t-h2">Etiquetes</h2>
+      ${
+        tags.length > 0
+          ? html`<a class="t-small" href="/e/${code}/informes?tab=etiquetes"
+              >Mira'n els totals a Informes</a
+            >`
+          : ""
+      }
+    </div>
+    ${
+      tags.length === 0
+        ? html`<div class="empty">
+            <span class="sev sev-neutral">${Icon("tag", "lg")}</span>
+            <h3 class="t-h3">Encara no hi ha etiquetes a ${workspaceName}</h3>
+            <p class="t-small t-2">
+              Les etiquetes agrupen despeses d'un mateix projecte, com un viatge o unes obres,
+              encara que siguin de categories diferents. Afegeix-ne una des de qualsevol moviment
+              i en veuràs el total a Informes.
+            </p>
+            <a class="btn btn-sm" href="/e/${code}/moviments">Ves a Moviments</a>
+          </div>`
+        : html`<ul class="llista-neta">
+            ${tags.map((tag) =>
+              canEdit && editing !== undefined && sameTag(tag.name, editing.name)
+                ? RenameTag({ code, ...editing })
+                : TagRow({ code, tag, canEdit }),
+            )}
+          </ul>`
+    }
+  </section>` as Html;
+}
+
+function TagRow(props: { code: string; tag: TagSummary; canEdit: boolean }): Html {
+  const { code, tag, canEdit } = props;
+  const name = encodeURIComponent(tag.name);
+  const count = tag.transactionCount;
+  return html`<li class="li">
+    <span class="sev sev-neutral">${Icon("tag")}</span>
+    <div class="m-body">
+      <a class="m-name" href="/e/${code}/etiquetes/${name}">${tag.name}</a>
+      <span class="m-meta">${count === 1 ? "1 moviment" : `${count} moviments`}</span>
+    </div>
     ${
       canEdit
-        ? html`<td class="dreta">
-          <button
-            type="button"
-            class="boto boto-discret"
-            hx-post="/e/${code}/etiquetes/${encodeURIComponent(summary.name)}/esborra"
-            hx-confirm="Treure «${summary.name}» de tots els moviments d'aquest espai?"
-          >
-            Esborra
-          </button>
-        </td>`
+        ? html`<button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              aria-label="Reanomena ${tag.name}"
+              hx-get="/e/${code}/etiquetes/fragment/llista?edita=${name}"
+            >
+              Reanomena
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              aria-label="Esborra ${tag.name}"
+              hx-post="/e/${code}/etiquetes/${name}/esborra"
+              hx-confirm="Esborrar l'etiqueta «${tag.name}»? Els moviments no s'esborren: només deixen de dur-la."
+            >
+              Esborra
+            </button>`
         : ""
     }
-  </tr>` as Html;
+  </li>` as Html;
+}
+
+function RenameTag(props: {
+  code: string;
+  name: string;
+  typed?: string;
+  errors?: FieldErrors;
+}): Html {
+  const { code, name, typed, errors } = props;
+  return html`<li class="li">
+    <form
+      class="arbre-form"
+      hx-post="/e/${code}/etiquetes/${encodeURIComponent(name)}/reanomena"
+    >
+      ${Field({
+        name: "nom",
+        tag: "Nom de l'etiqueta",
+        value: typed ?? name,
+        errors,
+        required: true,
+        maxlength: 40,
+        autofocus: true,
+      })}
+      <button type="submit" class="btn btn-primary btn-sm">Desa</button>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        hx-get="/e/${code}/etiquetes/fragment/llista"
+        hx-params="none"
+      >
+        Cancel·la
+      </button>
+    </form>
+  </li>` as Html;
 }
 
 export function DetailHeader({

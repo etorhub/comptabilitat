@@ -15,6 +15,8 @@ import {
   Tabs,
   type IconName,
 } from "../../components/ui.ts";
+import { PhoneEspai } from "../../components/layout.ts";
+import { copy } from "../../copy.ts";
 import type { Html } from "../../lib/html.ts";
 import { categoryColor } from "../../lib/category-color.ts";
 import {
@@ -62,6 +64,8 @@ export interface DashboardPageProps {
   /** Only the espais this person can open. */
   espais: (EspaiOverview & { canReview: boolean })[];
   latest: TransactionView[];
+  /** Avisos is a 404 for everybody else. */
+  isAdmin: boolean;
   forecast: Forecast;
   month: MonthToDate;
 }
@@ -155,7 +159,7 @@ function todosOf(espai: DashboardPageProps["espais"][number]): Todo[] {
 function PendingEverywhere(espais: DashboardPageProps["espais"]): Html {
   const items = espais.flatMap((espai) => todosOf(espai).map((todo) => ({ espai, todo })));
 
-  return html`<section class="card">
+  return html`<section class="card inici-tot-pendent">
     <div class="card-head">
       <h2 class="t-h2">Pendent</h2>
       <span class="t-caption">a tots els espais</span>
@@ -178,7 +182,8 @@ function PendingEverywhere(espais: DashboardPageProps["espais"]): Html {
                 class="btn btn-sm"
                 href="${todo.href}"
                 aria-label="${todo.action}: ${todo.title}, ${espai.name}"
-                >${todo.action}</a
+                ><span class="nomes-gran">${todo.action}</span
+                ><span class="nomes-mobil">${Icon("chev-right", "sm")}</span></a
               >
             </li>`,
           )}
@@ -193,7 +198,7 @@ function LatestMovements(code: string, latest: TransactionView[], today: string)
     return label.charAt(0).toUpperCase() + label.slice(1);
   };
 
-  return html`<section class="card">
+  return html`<section class="card nomes-gran">
     <div class="card-head">
       <h2 class="t-h2">Últims moviments</h2>
       <a class="btn btn-ghost btn-sm" href="/e/${code}/moviments"
@@ -265,7 +270,8 @@ export function ExpectedBalance({
         <a
           class="btn btn-ghost btn-sm"
           href="/e/${code}/previsio${horizonDays === 90 ? "" : `?horitzo=${horizonDays}`}"
-          >Obre${Icon("arrow-right", "sm")}</a
+          ><span class="nomes-gran">Obre</span
+          ><span class="nomes-mobil">Veure la previsió</span>${Icon("arrow-right", "sm")}</a
         >
       </div>
     </div>
@@ -320,7 +326,7 @@ function MonthSoFar({ code, month }: Pick<DashboardPageProps, "code" | "month">)
   const share = (amount: string) =>
     spent.isZero() ? "0" : decimal(amount).dividedBy(spent).times(100).toFixed(1);
 
-  return html`<section class="card">
+  return html`<section class="card inici-aquest-mes">
     <div class="card-head">
       <h2 class="t-h2">${capitalized(monthName(first))}, fins avui</h2>
       <a
@@ -376,7 +382,7 @@ function MonthSoFar({ code, month }: Pick<DashboardPageProps, "code" | "month">)
 function NextBills({ code, forecast }: Pick<DashboardPageProps, "code" | "forecast">): Html {
   const next = forecast.events.slice(0, 4);
 
-  return html`<section class="card">
+  return html`<section class="card nomes-gran">
     <div class="card-head">
       <h2 class="t-h2">Propers rebuts</h2>
       <a class="btn btn-ghost btn-sm" href="/e/${code}/previsio">Tots</a>
@@ -402,11 +408,28 @@ function NextBills({ code, forecast }: Pick<DashboardPageProps, "code" | "foreca
 }
 
 export function DashboardPage(props: DashboardPageProps): Html {
-  const { code, personName, today, syncedOn, espais, latest, forecast, month } = props;
+  const { code, personName, today, syncedOn, espais, latest, forecast, month, isAdmin } = props;
   const firstName = personName.trim().split(/\s+/)[0] ?? "";
+  const here = espais.find((espai) => espai.code === code);
 
   return html`
-    <div class="page-head">
+    <div class="inici-mobil nomes-mobil">
+      ${here ? PhoneEspai(here) : ""}
+      <a class="btn btn-ghost btn-icon" href="/e/${code}/moviments?cerca=" aria-label="Cerca"
+        >${Icon("search")}</a
+      >
+      ${
+        isAdmin
+          ? html`<a
+            class="btn btn-ghost btn-icon"
+            href="/e/${code}/avisos"
+            aria-label="${copy.avisos}"
+            >${Icon("bell")}</a
+          >`
+          : ""
+      }
+    </div>
+    <div class="page-head inici-cap">
       <div class="inici-salutacio">
         <span class="t-small t-muted">${dayHeader(today)}</span>
         <h1 class="page-title">${greeting()}${firstName ? `, ${firstName}` : ""}</h1>
@@ -420,7 +443,7 @@ export function DashboardPage(props: DashboardPageProps): Html {
       }
     </div>
 
-    <section class="inici-espais" aria-label="Els teus espais">
+    <section class="inici-espais nomes-gran" aria-label="Els teus espais">
       ${espais.map((espai) => EspaiCard(espai, espai.code === code))}
     </section>
 
@@ -878,7 +901,7 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
               ([month, events], index) => html`<tbody>
                 <tr class="day">
                   <th colspan="4" scope="rowgroup">${capitalized(formatMonth(month))}</th>
-                  <th class="r">${index === 0 ? "Saldo després" : ""}</th>
+                  <th class="r nomes-gran">${index === 0 ? "Saldo després" : ""}</th>
                 </tr>
                 ${events.map(
                   (event) => html`<tr>
@@ -897,7 +920,9 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
                       }
                     </td>
                     <td class="r previsio-import">${Amount(event.amount)}</td>
-                    <td class="r num previsio-saldo">${balance(event.balanceAfter)}</td>
+                    <td class="r num previsio-saldo">
+                      <span class="nomes-mobil">després:</span> ${balance(event.balanceAfter)}
+                    </td>
                   </tr>`,
                 )}
               </tbody>`,
@@ -961,11 +986,12 @@ export function ForecastContent(props: ForecastPageProps): Html {
             type="button"
             class="${days === forecast.horizonDays ? "is-active" : ""}"
             aria-pressed="${days === forecast.horizonDays ? "true" : "false"}"
+            aria-label="${days} dies"
             hx-get="/e/${code}/previsio/fragment/grafic?horitzo=${days}"
             hx-target="#previsio-contingut"
             hx-swap="outerHTML"
           >
-            ${days} dies
+            ${days} <span class="nomes-gran">dies</span><span class="nomes-mobil">d</span>
           </button>`,
         )}
       </div>`,

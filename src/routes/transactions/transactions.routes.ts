@@ -202,6 +202,7 @@ transactionsRoutes.get("/", async (c) => {
       "Moviments",
       TransactionsPage({
         code: workspace.code,
+        espai: workspace,
         page: paged,
         groups,
         accountList,

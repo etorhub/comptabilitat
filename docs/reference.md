@@ -36,10 +36,9 @@ registered there does not compile.
 | `#detall-recurrent`           | routes/recurring     | a series is selected, changed or dismissed                   |
 | `#llista-connexions`          | routes/connections   | an account is connected, moved or deleted                    |
 | `#llista-usuaris`             | routes/users         | a user is created, changed or deleted                        |
-| `#llista-feines`              | routes/jobs          | a job's configuration changes                                |
+| `#llista-feines`              | routes/jobs          | a job starts or finishes                                     |
 | `#historial-feines`           | routes/jobs          | a run finishes                                               |
 | `#en-curs`                    | routes/jobs          | a job starts or finishes                                     |
-| `#agenda-salut`               | routes/jobs          | the scheduler's state changes                                |
 
 <!-- /generated:oob -->
 

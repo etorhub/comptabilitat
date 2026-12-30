@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Bancs</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ad-rols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 24px;margin:0;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--bg);font:400 13px/18px var(--font-ui)}
+.ad-rols dt{font-weight:600}.ad-rols dd{margin:0;color:var(--ink-2)}
+.ad-marca{display:grid;place-items:center;width:44px;height:44px;margin:0 -12px}
+.ad-dades{flex:1 1 0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ad-esborra{display:flex;flex-direction:column;gap:12px;padding:16px 20px;background:var(--neg-soft)}
+.ad-esborra:not(.card){border-bottom:1px solid var(--line)}
+.ad-esborra ul{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none;font:400 14px/20px var(--font-ui)}
+.ad-esborra li{display:flex;gap:8px;max-width:68ch}
+.ad-esborra .btn{background:var(--surface)}
+.ad-pers{display:flex;flex-direction:column;gap:12px;position:relative;padding:16px 20px;border-bottom:1px solid var(--line)}
+.ad-pers > .btn{position:absolute;top:8px;right:8px;width:44px;height:44px}
+.ad-cel{display:flex;align-items:center;justify-content:space-between;gap:12px;font:500 13px/18px var(--font-ui);color:var(--ink-2)}
+.ad-cel > span{display:inline-flex;align-items:center;gap:6px}
+.ad-cel .select{width:170px}.phone .select{height:44px}
+.ad-compte{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+.ad-compte:last-child{border-bottom:0}.ad-compte .select{grid-column:1 / -1}
+.ad-accions{flex:1 1 100%}.ad-accions .btn{flex:1 1 auto;min-height:44px}
+.ad-esborra .btn{min-height:44px}
+</style>
+</helmet>
+<div class="app phone" style="--espai: #2563EB; height: 1240px">
+  <div class="m-top" style="padding-bottom: 8px"><h1 class="t-h1">Connexions bancàries</h1></div>
+
+  <div class="m-scroll" style="gap: 14px">
+    <p class="page-sub" style="margin: 0">Els bancs de tota la instal·lació. Cada compte va a un espai, i només el veu qui hi té accés.</p>
+    <div><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-plus" aria-hidden="true"></span>Connecta un banc</button></div>
+    <section class="card" style="overflow: hidden; flex: none">
+        <div style="display: flex; align-items: center; gap: 16px; padding: 16px 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line)">
+          <label class="ad-marca"><input type="checkbox" aria-label="Marca Santander"></label><span class="av av-lg" style="background: var(--surface-3)">S</span>
+          <div class="ad-dades">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="t-h3" style="font-size: 16px">Santander</span><span class="pill pill-ok"><span class="ic ic-check" aria-hidden="true"></span>Activa</span><span class="t-caption">Última importació avui, 06:30</span></div>
+            <div style="display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap"><div class="bar" style="flex: 1 1 120px; max-width: 220px"><span style="width: 89%; background: var(--pos)"></span></div><span class="t-caption">Consentiment fins al 28 feb. · 80 dies</span></div>
+          </div>
+          <div class="toolbar ad-accions"><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-refresh" aria-hidden="true"></span>Sincronitza</button><button type="button" class="btn btn-ghost btn-sm">Renova el consentiment</button><button type="button" class="btn btn-ghost btn-sm" style="color: var(--neg)"><span class="ic ic-sm ic-trash" aria-hidden="true"></span>Esborra</button></div>
+        </div>
+        <form class="ad-esborra" aria-label="Esborrar la connexió amb Santander?">
+          <h3 class="t-h3" style="margin: 0">Esborrar la connexió amb Santander?</h3>
+          <ul><li><span><b>Santander</b>: 3 comptes, 889 moviments importats</span></li></ul>
+          <ul>
+            <li><span class="ic ic-sm ic-check" aria-hidden="true"></span><span><b>Els moviments es conserven</b> al seu espai, amb les categories, les etiquetes i les notes.</span></li>
+            <li><span class="ic ic-sm ic-alert" aria-hidden="true"></span><span>No s'hi importarà res més. El saldo d'aquests comptes deixa de sumar al total de l'espai, i els seus rebuts surten de la previsió.</span></li>
+            <li><span class="ic ic-sm ic-refresh" aria-hidden="true"></span><span>Si tornes a connectar el banc, els comptes recuperen l'espai i l'històric.</span></li>
+          </ul>
+          <div class="toolbar"><button type="submit" class="btn btn-danger btn-sm">Esborra la connexió</button><button type="button" class="btn btn-ghost btn-sm">Cancel·la</button></div>
+        </form>
+        <div class="ad-compte"><div class="m-body"><span class="m-name">Compte Calella</span><span class="m-meta num">ES91····1331</span></div><span class="amt">610,40 €</span><select class="select" aria-label="Espai del Compte Calella"><option>Calella</option></select></div><div class="ad-compte"><div class="m-body"><span class="m-name">Compte Pardals</span><span class="m-meta num">ES91····1332</span></div><span class="amt">1.275,00 €</span><select class="select" aria-label="Espai del Compte Pardals"><option>Pardals</option></select></div><div class="ad-compte"><div class="m-body"><span class="m-name">Compte Personal</span><span class="m-meta num">ES91····1330</span></div><span class="amt">2.840,15 €</span><select class="select" aria-label="Espai del Compte Personal"><option>Personal</option></select></div>
+      </section>
+  </div>
+
+  <dc-import name="MTabBar" active="mes" pending="7" hint-size="390px,84px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

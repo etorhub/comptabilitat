@@ -1,6 +1,6 @@
 # 24. The category tree
 
-Status: ready
+Status: done
 Depends: 22
 Touches: src/routes/categories/
 Screen: Configuració

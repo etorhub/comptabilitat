@@ -15,6 +15,14 @@ export const authorizeSchema = z.object({
     .transform((v) => (v === "" || v === undefined ? null : v)),
 });
 
+/** One checkbox arrives as text, several as a list, and none as nothing. */
+const manyIds = z.preprocess(
+  (value) => (value === undefined ? [] : Array.isArray(value) ? value : [value]),
+  z.array(z.coerce.number().int().positive()).max(200),
+);
+
+export const deleteSchema = z.object({ id: manyIds });
+
 /** The return from the bank. Unauthenticated: the secret is the `estat`. */
 export const callbackSchema = z.object({
   code: z.string().optional(),

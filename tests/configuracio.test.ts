@@ -10,7 +10,14 @@ import { eq } from "drizzle-orm";
 import { checkDocument, formatViolations } from "htmx-contract";
 
 import { db } from "../src/db/client.ts";
-import { ledgers, userLedgerPermissions, users } from "../src/db/schema/index.ts";
+import {
+  accounts,
+  balances,
+  bankConnections,
+  ledgers,
+  userLedgerPermissions,
+  users,
+} from "../src/db/schema/index.ts";
 import { hashPassword } from "../src/lib/auth.ts";
 import { espaiUi } from "../src/lib/espai-color.ts";
 import { PASSWORD, requestAs, signIn, type Session } from "./helpers.ts";
@@ -75,7 +82,6 @@ describe("saving one setting", () => {
       [{ description: "" }, { description: "" }],
       [{ color: "#0E9384" }, { color: "#0E9384", colorUi: espaiUi("#0E9384") }],
       [{ overdraft_threshold: "-120,5" }, { overdraftThreshold: "-120.50" }],
-      [{ alert_recipients: "" }, { alertRecipients: [] }],
     ] as const;
 
     for (const [sent, changed] of cases) {
@@ -115,6 +121,52 @@ describe("saving one setting", () => {
   });
 });
 
+describe("who gets the alerts", () => {
+  const add = (correu: string, session = admin) =>
+    requestAs(session, `${URL}/destinataris`, {
+      method: "POST",
+      body: new URLSearchParams({ correu }),
+    });
+  const remove = (adreca: string, session = admin) =>
+    requestAs(session, `${URL}/destinataris/treu`, {
+      method: "POST",
+      body: new URLSearchParams({ adreca }),
+    });
+
+  test("an address is added once, and removed on its own", async () => {
+    expect((await add(" parella@exemple.cat ")).status).toBe(200);
+    await add("PARELLA@exemple.cat");
+    expect((await stored())?.alertRecipients).toEqual([
+      "avisos@exemple.cat",
+      "parella@exemple.cat",
+    ]);
+
+    await remove("avisos@exemple.cat");
+    expect((await stored())?.alertRecipients).toEqual(["parella@exemple.cat"]);
+  });
+
+  test("what is not an address stays in the field, with the error", async () => {
+    const res = await add("no-es-un-correu");
+    expect(res.status).toBe(422);
+    const html = await res.text();
+    expect(html).toContain('value="no-es-un-correu"');
+    expect(html).toContain("no és una adreça");
+    expect(await stored()).toMatchObject(STORED);
+  });
+
+  test("with nobody, it says who gets them instead", async () => {
+    const html = await (await remove("avisos@exemple.cat")).text();
+    expect(html).toContain("els avisos van als destinataris generals");
+    expect((await stored())?.alertRecipients).toEqual([]);
+  });
+
+  test("a viewer changes nothing", async () => {
+    expect((await add("altre@exemple.cat", viewer)).status).toBe(403);
+    expect((await remove("avisos@exemple.cat", viewer)).status).toBe(403);
+    expect(await stored()).toMatchObject(STORED);
+  });
+});
+
 describe("the page", () => {
   test("has no save button, and meets the contract", async () => {
     for (const seccio of ["general", "avisos"]) {
@@ -131,6 +183,74 @@ describe("the page", () => {
     const html = await (await requestAs(viewer, URL)).text();
     expect(html).not.toContain('name="color"');
     expect(html).not.toContain("Els canvis es desen sols");
+  });
+});
+
+describe("the sections that are read only", () => {
+  const section = async (seccio: string) =>
+    (await requestAs(admin, `${URL}?seccio=${seccio}`)).text();
+
+  test("an account shows its bank, a masked IBAN and its balance", async () => {
+    await db.delete(bankConnections);
+    const [connection] = await db
+      .insert(bankConnections)
+      .values({
+        name: "Prova",
+        aspspName: "Santander",
+        aspspCountry: "ES",
+        psuType: "personal",
+        status: "active",
+        lastError: "",
+      })
+      .returning();
+    const [account] = await db
+      .insert(accounts)
+      .values({
+        connectionId: connection?.id ?? 0,
+        ledgerId,
+        ebAccountUid: "uid-configuracio",
+        name: "Compte de prova",
+        product: "",
+        iban: "ES0000000000000000001330",
+        currency: "EUR",
+        cashAccountType: "CACC",
+        usage: "PRIV",
+        isActive: true,
+        raw: {},
+      })
+      .returning();
+    expect(await section("comptes")).toContain("Sense saldo");
+    await db.insert(balances).values({
+      accountId: account?.id ?? 0,
+      referenceDate: "2026-01-01",
+      balanceType: "CLBD",
+      amount: "2840.15",
+      fetchedAt: new Date(),
+      currency: "EUR",
+    });
+
+    const html = await section("comptes");
+    expect(html).toContain("Santander · ES00····1330");
+    expect(html).toContain("2.840,15");
+    expect(html).not.toContain("ES0000000000000000001330");
+    expect(html).toContain('href="/administracio/bancs"');
+  });
+
+  test("a member shows the role, and access is changed somewhere else", async () => {
+    const html = await section("membres");
+    expect(html).toContain("admin@exemple.cat (tu)");
+    expect(html).toContain("Pot veure");
+    expect(html).toContain('href="/administracio"');
+    expect(html).not.toContain('<select name="role"');
+  });
+
+  test("every section follows the theme and meets the contract", async () => {
+    for (const seccio of ["comptes", "membres", "categories", "etiquetes"]) {
+      const html = await section(seccio);
+      expect(html).not.toContain("is-light");
+      const violations = await checkDocument(html);
+      expect(violations, formatViolations(violations)).toEqual([]);
+    }
   });
 });
 

@@ -266,6 +266,46 @@ export async function deleteTagFromWorkspace(
   return howManyOf;
 }
 
+/**
+ * Renames a tag in every movement of the workspace.
+ *
+ * Changing only the case is fine. A name that another tag already has is not:
+ * the two would become one, and there would be no way to tell them apart again.
+ *
+ * Returns the name it was given.
+ */
+export async function renameTag(
+  ledgerId: number,
+  rawName: string,
+  rawNew: string,
+): Promise<string> {
+  const from = normalizeTag(rawName);
+  const to = normalizeTag(rawNew);
+
+  const known = await workspaceTags(ledgerId);
+  if (!known.some((tag) => sameTag(tag, from))) {
+    throw new NotFoundError("Aquesta etiqueta no existeix");
+  }
+  if (!sameTag(from, to) && known.some((tag) => sameTag(tag, to))) {
+    throw new AppError(`Ja hi ha una etiqueta «${to}»`, 422);
+  }
+
+  await db
+    .update(transactions)
+    .set({
+      tags: sql`(
+        select array_agg(renamed.t order by renamed.t)
+        from (
+          select distinct
+            case when lower(e.t) = lower(${from}) then ${to}::varchar else e.t end as t
+          from unnest(${transactions.tags}) as e(t)
+        ) as renamed
+      )`,
+    })
+    .where(and(eq(transactions.ledgerId, ledgerId), hasTag(from)));
+  return to;
+}
+
 /** Parses a comma-separated list (rules form). */
 export function parseTagList(raw: string): string[] {
   if (!raw.trim()) return [];

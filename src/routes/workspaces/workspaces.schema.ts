@@ -45,20 +45,18 @@ export const workspaceUpdateSchema = z
       .trim()
       .regex(/^-?\d+([.,]\d{1,2})?$/, "Ha de ser un import")
       .transform((v) => v.replace(",", ".")),
-    /** Recipients of this workspace's alerts; empty means the general ones. */
-    alert_recipients: z
-      .string()
-      .trim()
-      .transform((v) =>
-        v
-          .split(",")
-          .map((x) => x.trim())
-          .filter(Boolean),
-      )
-      .pipe(z.array(z.email("Hi ha una adreça que no és vàlida"))),
   })
   .partial();
 
 export type WorkspaceUpdate = z.infer<typeof workspaceUpdateSchema>;
+
+/** One recipient of this espai's alerts. With none, the general ones are used. */
+export const recipientSchema = z.object({
+  correu: z
+    .string()
+    .trim()
+    .max(255, "L'adreça és massa llarga")
+    .pipe(z.email("Això no és una adreça de correu")),
+});
 
 export const colorPreviewSchema = z.object({ color });

@@ -71,13 +71,28 @@ Si el Santander rebutja la finestra de 24 mesos, l'aplicació la va escurçant s
 ## 5. El consentiment caduca cada 90 dies
 
 És normativa PSD2 i no hi ha manera d'evitar-ho: cada 90 dies cal tornar a fer
-l'autenticació al banc. L'aplicació avisa **7, 3 i 1 dia abans** amb un avís i un correu.
+l'autenticació al banc. L'aplicació avisa **15, 7, 3 i 1 dia abans** amb un avís i un correu.
 
 Per renovar-lo: **Administració → Bancs** → **Renova el consentiment** a la connexió que toqui. Es
 conserven els comptes, l'espai que tinguessin assignat i tot l'històric importat.
 
 Si el consentiment caduca abans d'hora, la sincronització ho detecta (`EXPIRED_SESSION`),
 marca la connexió com a caducada i genera un avís urgent, en lloc de fallar en silenci.
+
+### Esborrar una connexió
+
+**Administració → Bancs** → **Esborra**, a la targeta del banc. Per esborrar-ne unes quantes,
+marca-les i prem **Esborra les marcades**. La pregunta diu quants comptes i moviments hi ha.
+
+- Els moviments importats **es conserven** al seu espai, amb categories, etiquetes i notes.
+- No s'hi importa res més, i l'aplicació demana al banc que tanqui el consentiment.
+- El saldo d'aquells comptes deixa de sumar al total de l'espai, i els seus rebuts surten de
+  la previsió i no generen avisos.
+- No hi ha cap botó per desfer-ho, però si tornes a connectar el banc els comptes es
+  reconeixen (per l'identificador o per l'IBAN) i recuperen l'espai i l'històric.
+
+Una autorització que es va quedar a mitges, sense cap compte, s'esborra del tot. Mentre una
+importació està en marxa, la connexió no es pot esborrar.
 
 ## 6. Límits de crides
 

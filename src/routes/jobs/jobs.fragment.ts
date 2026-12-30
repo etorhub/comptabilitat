@@ -10,11 +10,12 @@
 import { html, raw } from "hono/html";
 
 import { Field, Select } from "../../components/form.ts";
-import { DataTable } from "../../components/views.ts";
+import { Icon, StatusPill } from "../../components/ui.ts";
 import type { JobRun, JobStatus, SyncRun } from "../../db/schema/index.ts";
 import { config } from "../../lib/config.ts";
+import { syncedAt } from "../../lib/format.ts";
 import type { Html } from "../../lib/html.ts";
-import type { HistoryPage, HealthSummary } from "../../services/job-runs.ts";
+import type { HistoryPage } from "../../services/job-runs.ts";
 import { oobAttributes } from "../../lib/oob.ts";
 import { poll, pollExhausted } from "../../lib/polling.ts";
 import {
@@ -26,16 +27,14 @@ import {
   type HistoryFilters,
   historyFiltersToQuery,
   PASSES_CONTAINING,
-  PIPELINE_STEPS,
 } from "./jobs.schema.ts";
 
 export interface JobEntry {
   id: JobId;
-  title: string;
   description: string;
 }
 
-const dateTime = new Intl.DateTimeFormat("ca-ES", {
+const exactTime = new Intl.DateTimeFormat("ca-ES", {
   day: "numeric",
   month: "short",
   hour: "2-digit",
@@ -44,38 +43,29 @@ const dateTime = new Intl.DateTimeFormat("ca-ES", {
   timeZone: config.timezone,
 });
 
-const dateShort = new Intl.DateTimeFormat("ca-ES", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: config.timezone,
-});
-
 function jobLabel(name: string): string {
   return JOB_LABELS[name as JobId] ?? name;
 }
 
-function stateClass(status: JobStatus): string {
-  switch (status) {
-    case "failed":
-      return "etiqueta etiqueta-perill";
-    case "running":
-      return "etiqueta";
-    case "partial":
-      return "etiqueta etiqueta-parcial";
-    default:
-      return "etiqueta etiqueta-suau";
-  }
+const TONES: Record<JobStatus, "ok" | "warn" | "neg" | "info"> = {
+  success: "ok",
+  partial: "warn",
+  failed: "neg",
+  running: "info",
+};
+
+/** The three kinds of run share their states, imports included. */
+function State(status: JobStatus): Html {
+  return StatusPill({ tone: TONES[status], label: STATUS_LABELS[status] });
 }
 
 function duration(run: JobRun): string {
   const fi = run.finishedAt?.getTime() ?? Date.now();
   const seconds = Math.max(0, Math.round((fi - run.startedAt.getTime()) / 1000));
-  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 60) return `${seconds} s`;
   const min = Math.floor(seconds / 60);
   const rest = seconds % 60;
-  if (min < 60) return rest === 0 ? `${min} min` : `${min} min ${rest}s`;
+  if (min < 60) return rest === 0 ? `${min} min` : `${min} min ${rest} s`;
   const h = Math.floor(min / 60);
   return `${h} h ${min % 60} min`;
 }
@@ -90,115 +80,18 @@ function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-function staticSteps(id: JobId): JobId[] {
-  return [...(PIPELINE_STEPS[id] ?? [])];
-}
-
-/**
- * Horizontal pipeline of steps. Static (planned order) or live (runs with
- * status). Nested children of a nested pass render as a sub-chain.
- */
-export function PipelineDiagram({
-  steps,
-  runs,
-  nested,
-  compact = false,
-}: {
-  steps?: readonly JobId[];
-  runs?: JobRun[];
-  nested?: Map<number, JobRun[]>;
-  compact?: boolean;
-}): Html {
-  if (runs && runs.length > 0) {
-    return html`<ol class="feines-pipeline ${compact ? "feines-pipeline-compacta" : ""}">
-      ${runs.map((run, i) => {
-        const kids = nested?.get(run.id) ?? [];
-        return html`<li class="feines-pipeline-pas">
-          ${i > 0 ? html`<span class="feines-pipeline-fletxa" aria-hidden="true">→</span>` : ""}
-          <div class="feines-pipeline-node">
-            <span class="${stateClass(run.status)}">${STATUS_LABELS[run.status]}</span>
-            <strong>${jobLabel(run.jobName)}</strong>
-            <span class="text-suau">${duration(run)}</span>
-            ${kids.length > 0 ? PipelineDiagram({ runs: kids, compact: true }) : ""}
-          </div>
-        </li>`;
-      })}
-    </ol>` as Html;
-  }
-
-  const ids = steps ?? [];
-  if (ids.length === 0) return html`` as Html;
-
-  return html`<ol class="feines-pipeline ${compact ? "feines-pipeline-compacta" : ""}">
-    ${ids.map((id, i) => {
-      const sub = staticSteps(id);
-      return html`<li class="feines-pipeline-pas">
-        ${i > 0 ? html`<span class="feines-pipeline-fletxa" aria-hidden="true">→</span>` : ""}
-        <div class="feines-pipeline-node">
-          <strong>${jobLabel(id)}</strong>
-          ${sub.length > 0 ? PipelineDiagram({ steps: sub, compact: true }) : ""}
-        </div>
+/** The steps of a pass, in the order they ran. */
+function Steps({ runs, nested }: { runs: JobRun[]; nested?: Map<number, JobRun[]> }): Html {
+  return html`<ol class="feines-passos">
+    ${runs.map((run) => {
+      const inner = nested?.get(run.id) ?? [];
+      return html`<li>
+        <span>${jobLabel(run.jobName)}</span> ${State(run.status)}
+        <span class="t-caption">${duration(run)}</span>
+        ${inner.length > 0 ? Steps({ runs: inner }) : ""}
       </li>`;
     })}
   </ol>` as Html;
-}
-
-export interface ScheduleEntry {
-  id: JobId;
-  title: string;
-  time: string;
-  last: JobRun | null;
-}
-
-/** Health counters only; agenda lives under Engegar with the launch list. */
-export function ScheduleHealth({
-  health,
-  oob = false,
-}: {
-  health: HealthSummary;
-  oob?: boolean;
-}): Html {
-  const pass = health.lastDailyPass;
-  return html`<div ${oobAttributes("agenda-salut", oob)} class="feines-estat-salut">
-    <div class="feines-comptadors">
-      <p>
-        <strong>${String(health.running)}</strong>
-        <span class="text-suau">en curs</span>
-      </p>
-      <p>
-        <strong>${String(health.failed24h)}</strong>
-        <span class="text-suau">fallades (24 h)</span>
-      </p>
-      <p>
-        <span class="text-suau">Darrera passada diaria:</span>
-        ${
-          pass
-            ? html`<span class="${stateClass(pass.status)}">${STATUS_LABELS[pass.status]}</span>
-              <time class="text-suau" datetime="${pass.startedAt.toISOString()}">
-                ${dateShort.format(pass.startedAt)}
-              </time>`
-            : html`<span class="text-suau">encara no n'hi ha</span>`
-        }
-      </p>
-    </div>
-  </div>` as Html;
-}
-
-export function AgendaList({ entries }: { entries: ScheduleEntry[] }): Html {
-  return html`<ul class="feines-agenda">
-    ${entries.map(
-      (e) => html`<li>
-        <strong>${e.title}</strong>
-        <span class="text-suau">${e.time}</span>
-        ${
-          e.last
-            ? html`<span class="${stateClass(e.last.status)}">${STATUS_LABELS[e.last.status]}</span>
-              <span class="text-suau">${duration(e.last)}</span>`
-            : html`<span class="text-suau">—</span>`
-        }
-      </li>`,
-    )}
-  </ul>` as Html;
 }
 
 function buttonBlocked(id: JobId, running: Set<string>): boolean {
@@ -220,113 +113,103 @@ function buttonBlocked(id: JobId, running: Set<string>): boolean {
   return false;
 }
 
-function ExecutaForm({ id, blocked }: { id: JobId; blocked: boolean }): Html {
-  return html`<form
-    hx-post="/feines"
-    hx-swap="none"
-    hx-disabled-elt="find button"
-  >
-    <input type="hidden" name="feina" value="${id}" />
-    <button type="submit" class="boto" ${blocked ? raw("disabled") : ""}>
-      ${blocked ? "En curs…" : "Executa"}
-    </button>
-  </form>` as Html;
-}
-
-export function ButtonPass({
-  id,
-  title,
-  description,
-  last,
-  running,
-}: JobEntry & { last: JobRun | null; running: Set<string> }): Html {
-  const blocked = buttonBlocked(id, running);
-  const steps = staticSteps(id);
-  return html`<div class="superficie targeta feines-passada">
-    <div class="item-cap feines-item-cap">
-      <div>
-        <strong>${title}</strong>
-        ${
-          last
-            ? html`<span class="${stateClass(last.status)}">${STATUS_LABELS[last.status]}</span>
-              <span class="text-suau">${dateShort.format(last.startedAt)} · ${duration(last)}</span>`
-            : html`<span class="etiqueta etiqueta-suau">Mai</span>`
-        }
-        <p class="text-suau">${description}</p>
-      </div>
-      ${ExecutaForm({ id, blocked })}
-    </div>
-    ${steps.length > 0 ? PipelineDiagram({ steps }) : ""}
-  </div>` as Html;
-}
-
-export function ButtonJob({
-  id,
-  title,
-  description,
-  last,
-  running,
-}: JobEntry & { last: JobRun | null; running: Set<string> }): Html {
-  const blocked = buttonBlocked(id, running);
-  return html`<li class="feines-feina">
-    <div>
-      <strong>${title}</strong>
-      ${
-        last
-          ? html`<span class="${stateClass(last.status)}">${STATUS_LABELS[last.status]}</span>
-            <span class="text-suau">${dateShort.format(last.startedAt)} · ${duration(last)}</span>`
-          : html`<span class="etiqueta etiqueta-suau">Mai</span>`
-      }
-      <p class="text-suau">${description}</p>
-    </div>
-    ${ExecutaForm({ id, blocked })}
-  </li>` as Html;
-}
-
-export function JobsList({
-  passes,
-  individuals,
-  latest,
-  running,
-  entries,
-  oob = false,
-}: {
-  passes: JobEntry[];
-  individuals: JobEntry[];
+export interface JobsTableProps {
+  jobs: JobEntry[];
   latest: Map<string, JobRun>;
   running: Set<string>;
-  entries: ScheduleEntry[];
+  /** Runs that went wrong in the last 24 hours. */
+  failed24h: number;
   oob?: boolean;
-}): Html {
-  return html`<div ${oobAttributes("llista-feines", oob)}>
-    <section class="feines-bloc">
-      <h3 class="menu-titol">Agenda</h3>
-      ${AgendaList({ entries })}
-    </section>
-    <section class="feines-bloc">
-      <h3 class="menu-titol">Passades</h3>
-      ${passes.map((job) =>
-        ButtonPass({
-          ...job,
-          last: latest.get(job.id) ?? null,
-          running,
-        }),
-      )}
-    </section>
-    <section class="feines-bloc">
-      <h3 class="menu-titol">Tasques</h3>
-      <ul class="feines-llista">
-        ${individuals.map((job) =>
-          ButtonJob({
-            ...job,
-            last: latest.get(job.id) ?? null,
-            running,
-          }),
-        )}
-      </ul>
-    </section>
-  </div>` as Html;
 }
+
+/** Every job, once: when it runs, how the last one went, and running it now. */
+export function JobsTable(props: JobsTableProps): Html {
+  const { jobs, latest, running, failed24h, oob = false } = props;
+  return html`<section ${oobAttributes("llista-feines", oob)} class="card admin-taula">
+    <div class="card-head">
+      <h2 class="t-h2">Tasques programades</h2>
+      ${
+        failed24h === 0
+          ? StatusPill({ tone: "ok", label: "Cap error en 24 h", icon: "check" })
+          : StatusPill({
+              tone: "neg",
+              label: `${failed24h} ${failed24h === 1 ? "error" : "errors"} en 24 h`,
+              icon: "alert",
+            })
+      }
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th scope="col">Tasca</th>
+            <th scope="col">Horari</th>
+            <th scope="col">Darrera execució</th>
+            <th scope="col">Estat</th>
+            <th scope="col"><span class="visualment-ocult">Executa</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${jobs.map((job) => JobRow({ job, last: latest.get(job.id), blocked: buttonBlocked(job.id, running) }))}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-foot">
+      <details class="t-caption">
+        <summary>Les execucions manuals i les de la consola també queden a l'historial</summary>
+        Des del servidor, les mateixes tasques es llancen amb
+        <code class="spec">bun run jobs</code>.
+      </details>
+    </div>
+  </section>` as Html;
+}
+
+function JobRow(props: { job: JobEntry; last: JobRun | undefined; blocked: boolean }): Html {
+  const { job, last, blocked } = props;
+  const title = jobLabel(job.id);
+  return html`<tr>
+    <td>
+      <div class="m-body">
+        <span class="m-name">${title}</span>
+        <span class="m-meta">${job.description}</span>
+      </div>
+    </td>
+    <td class="t-2">${SCHEDULES[job.id] ?? "—"}</td>
+    <td class="${last ? "t-2" : "t-muted"}">
+      ${
+        last
+          ? html`<time datetime="${last.startedAt.toISOString()}">${syncedAt(last.startedAt)}</time>
+              · ${duration(last)}`
+          : "Encara no"
+      }
+    </td>
+    <td>${last ? State(last.status) : StatusPill({ tone: "neutral", label: "Mai executada" })}</td>
+    <td class="r">
+      <form hx-post="/feines" hx-swap="none" hx-disabled-elt="find button">
+        <input type="hidden" name="feina" value="${job.id}" />
+        <button
+          type="submit"
+          class="btn btn-ghost btn-sm"
+          aria-label="Executa: ${title}"
+          ${blocked ? raw("disabled") : ""}
+        >
+          ${Icon("play", "sm")}Executa
+        </button>
+      </form>
+    </td>
+  </tr>` as Html;
+}
+
+const daily = (hour: number, minute: number) => `Cada dia, ${pad2(hour)}:${pad2(minute)}`;
+
+/** When the scheduler starts each one. What is not here only runs by hand or in a pass. */
+const SCHEDULES: Partial<Record<JobId, string>> = {
+  "passada-diaria": daily(config.syncCronHour, config.syncCronMinute),
+  analyze: daily(config.analysisCronHour, 45),
+  notify: daily(config.notifyCronHour, 0),
+  "notify-urgents": "Cada hora, :05",
+  maintenance: daily(4, 30),
+};
 
 /**
  * Top-level jobs still running.
@@ -350,34 +233,32 @@ export function Running({
   const exhausted = running && pollExhausted(attempt);
   return html`<div
     ${oobAttributes("en-curs", oob)}
-    class="feines-en-curs-bloc"
     ${running ? poll({ url: "/feines/fragment/en-curs", target: "#en-curs", attempt }) : ""}
     role="status"
     aria-live="polite"
   >
     ${
-      exhausted
-        ? html`<p class="text-suau">
-          Fa massa estona que dura; s'ha deixat de comprovar.
-          <a href="/administracio/tasques">Torna-ho a mirar</a>.
-        </p>`
-        : ""
-    }
-    ${
       running
-        ? html`<ul class="feines-en-curs">
-          ${runs.map(
-            (run) => html`<li>
-              <span class="filador" aria-hidden="true"></span>
-              <strong>${jobLabel(run.jobName)}</strong>
-              <span class="etiqueta">${TRIGGER_LABELS[run.trigger]}</span>
-              <time class="text-suau" datetime="${run.startedAt.toISOString()}">
-                des de ${dateTime.format(run.startedAt)} · ${duration(run)}
-              </time>
-            </li>`,
-          )}
-        </ul>`
-        : html`<p class="text-suau">Cap tasca corrent ara mateix.</p>`
+        ? html`<div class="notice is-info">
+            <ul class="llista-neta feines-en-curs">
+              ${runs.map(
+                (run) => html`<li>
+                  ${exhausted ? "" : html`<span class="filador" aria-hidden="true"></span>`}
+                  <b>${jobLabel(run.jobName)}</b> en curs, ${TRIGGER_LABELS[run.trigger].toLocaleLowerCase("ca")},
+                  ${duration(run)}
+                </li>`,
+              )}
+              ${
+                exhausted
+                  ? html`<li>
+                      Fa massa estona que dura i s'ha deixat de comprovar.
+                      <a href="/administracio/tasques">Torna-ho a mirar</a>.
+                    </li>`
+                  : ""
+              }
+            </ul>
+          </div>`
+        : ""
     }
   </div>` as Html;
 }
@@ -385,7 +266,7 @@ export function Running({
 export function HistoryFilterBar({ filters }: { filters: HistoryFilters }): Html {
   const jobOptions = JOBS.map((id) => ({ value: id, text: JOB_LABELS[id] }));
   return html`<form
-    class="filtres"
+    class="feines-filtres"
     hx-get="/feines/fragment/historial"
     hx-target="#historial-feines"
     hx-swap="outerHTML"
@@ -403,23 +284,14 @@ export function HistoryFilterBar({ filters }: { filters: HistoryFilters }): Html
       tag: "Estat",
       value: filters.estat ?? "",
       empty: "Tots",
-      options: [
-        { value: "running", text: "En curs" },
-        { value: "success", text: "Fet" },
-        { value: "partial", text: "Parcial" },
-        { value: "failed", text: "Ha fallat" },
-      ],
+      options: Object.entries(STATUS_LABELS).map(([value, text]) => ({ value, text })),
     })}
     ${Select({
       name: "origen",
       tag: "Origen",
       value: filters.origen ?? "",
       empty: "Tots",
-      options: [
-        { value: "scheduled", text: "Cron" },
-        { value: "manual", text: "UI" },
-        { value: "cli", text: "CLI" },
-      ],
+      options: Object.entries(TRIGGER_LABELS).map(([value, text]) => ({ value, text })),
     })}
     ${Field({
       name: "des_de",
@@ -441,31 +313,26 @@ function RunRow(run: JobRun, children: JobRun[]): Html {
   return html`<tr>
     <td>
       <a
+        class="m-name"
         href="/administracio/tasques#execucio-${run.id}"
         hx-get="/feines/fragment/execucio/${run.id}"
         hx-target="#detall-execucio"
-        hx-swap="innerHTML"
+        hx-swap="innerHTML show:top"
+        >${jobLabel(run.jobName)}</a
       >
-        ${jobLabel(run.jobName)}
-      </a>
       ${
         children.length > 0
-          ? html`<details class="feines-fills">
-            <summary class="text-suau">${String(children.length)} passos</summary>
-            ${PipelineDiagram({ runs: children, compact: true })}
-          </details>`
+          ? html`<span class="t-caption">${String(children.length)} passos</span>`
           : ""
       }
     </td>
-    <td><span class="etiqueta etiqueta-suau">${TRIGGER_LABELS[run.trigger]}</span></td>
-    <td><span class="${stateClass(run.status)}">${STATUS_LABELS[run.status]}</span></td>
-    <td>
-      <time datetime="${run.startedAt.toISOString()}">${dateTime.format(run.startedAt)}</time>
+    <td class="t-2">${TRIGGER_LABELS[run.trigger]}</td>
+    <td>${State(run.status)}</td>
+    <td class="t-2">
+      <time datetime="${run.startedAt.toISOString()}">${exactTime.format(run.startedAt)}</time>
+      · ${duration(run)}
     </td>
-    <td>${duration(run)}</td>
-    <td class="${run.status === "failed" ? "negatiu" : "text-suau"}">
-      ${summary ? excerpt(summary) : "—"}
-    </td>
+    <td class="t-2 feines-resultat">${summary ? excerpt(summary) : "—"}</td>
   </tr>` as Html;
 }
 
@@ -475,10 +342,10 @@ function HistorySteps({ filters, total }: { filters: HistoryFilters; total: numb
   const link = (p: number) =>
     `/feines/fragment/historial${historyFiltersToQuery({ ...filters, pagina: p })}`;
 
-  return html`<nav class="paginacio" aria-label="Paginacio">
+  return html`<nav class="paginacio" aria-label="Paginació">
     <button
       type="button"
-      class="boto boto-discret"
+      class="btn btn-sm"
       ${filters.pagina <= 0 ? raw("disabled") : ""}
       hx-get="${link(filters.pagina - 1)}"
       hx-target="#historial-feines"
@@ -486,22 +353,26 @@ function HistorySteps({ filters, total }: { filters: HistoryFilters; total: numb
     >
       Anterior
     </button>
-    <span class="text-suau">
-      Pagina ${String(filters.pagina + 1)} de ${String(last + 1)}
+    <span class="t-caption">
+      Pàgina ${String(filters.pagina + 1)} de ${String(last + 1)}
     </span>
     <button
       type="button"
-      class="boto boto-discret"
+      class="btn btn-sm"
       ${filters.pagina >= last ? raw("disabled") : ""}
       hx-get="${link(filters.pagina + 1)}"
       hx-target="#historial-feines"
       hx-swap="outerHTML"
     >
-      Seguent
+      Següent
     </button>
   </nav>` as Html;
 }
 
+/**
+ * Every run, whoever started it. It is the log behind the table, so it stays
+ * closed until somebody looks for something in it.
+ */
 export function HistoryList({
   page,
   filters,
@@ -516,17 +387,30 @@ export function HistoryList({
 
   return html`<div ${oobAttributes("historial-feines", oob)}>
     ${HistoryFilterBar({ filters })}
-    ${DataTable({
-      columns:
-        html`<th>Tasca</th><th>Origen</th><th>Estat</th><th>Inici</th><th>Durada</th><th>Resultat</th>` as Html,
-      rows: page.items.map((run) => RunRow(run, page.children.get(run.id) ?? [])),
-      empty: "Encara no hi ha cap execució registrada.",
-      footer:
-        page.total > 0
-          ? (html`<p class="text-suau">${String(from)}–${String(to)} de ${String(page.total)}</p>
-            ${HistorySteps({ filters, total: page.total })}` as Html)
-          : "",
-    })}
+    ${
+      page.items.length === 0
+        ? html`<p class="feines-buit t-muted">Cap execució encaixa amb això.</p>`
+        : html`<div class="tbl-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th scope="col">Tasca</th>
+                    <th scope="col">Origen</th>
+                    <th scope="col">Estat</th>
+                    <th scope="col">Quan</th>
+                    <th scope="col">Resultat</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${page.items.map((run) => RunRow(run, page.children.get(run.id) ?? []))}
+                </tbody>
+              </table>
+            </div>
+            <div class="card-foot">
+              <span class="t-caption">${String(from)}–${String(to)} de ${String(page.total)}</span>
+              ${HistorySteps({ filters, total: page.total })}
+            </div>`
+    }
   </div>` as Html;
 }
 
@@ -541,95 +425,39 @@ export function RunDetail({
   nested?: Map<number, JobRun[]>;
   syncs: SyncRun[];
 }): Html {
-  return html`<article id="execucio-${run.id}" class="superficie targeta">
-    <header class="item-cap">
-      <div>
-        <h3>${jobLabel(run.jobName)}</h3>
-        <p class="text-suau">
-          <span class="${stateClass(run.status)}">${STATUS_LABELS[run.status]}</span>
-          · ${TRIGGER_LABELS[run.trigger]}
-          · <time datetime="${run.startedAt.toISOString()}">${dateTime.format(run.startedAt)}</time>
-          · ${duration(run)}
-        </p>
-      </div>
-    </header>
-
-    ${
-      children.length > 0
-        ? html`<section class="feines-bloc">
-          <h4 class="menu-titol">Passos</h4>
-          ${PipelineDiagram({ runs: children, nested })}
-        </section>`
-        : ""
-    }
-
+  return html`<article id="execucio-${run.id}" class="card card-pad feines-detall">
+    <div class="toolbar">
+      <h3 class="t-h3">${jobLabel(run.jobName)}</h3>
+      ${State(run.status)}
+      <span class="t-caption">
+        ${TRIGGER_LABELS[run.trigger]} ·
+        <time datetime="${run.startedAt.toISOString()}">${exactTime.format(run.startedAt)}</time>
+        · ${duration(run)}
+      </span>
+    </div>
+    ${children.length > 0 ? Steps({ runs: children, nested }) : ""}
+    ${run.error ? html`<p class="feines-error">${run.error}</p>` : ""}
     ${
       run.summary
         ? html`<pre class="feines-resum">${run.summary}</pre>`
-        : html`<p class="text-suau">Sense resum.</p>`
+        : run.error
+          ? ""
+          : html`<p class="t-muted">Sense resum.</p>`
     }
-    ${run.error ? html`<p class="negatiu"><strong>Error:</strong> ${run.error}</p>` : ""}
-
     ${
       syncs.length > 0
-        ? html`<section class="feines-bloc">
-          <h4 class="menu-titol">Importacions bancaries</h4>
-          <ol class="feines-pipeline feines-pipeline-compacta">
+        ? html`<ul class="feines-passos">
             ${syncs.map(
-              (s, i) => html`<li class="feines-pipeline-pas">
-                ${i > 0 ? html`<span class="feines-pipeline-fletxa" aria-hidden="true">→</span>` : ""}
-                <div class="feines-pipeline-node">
-                  <span class="${stateClass(s.status)}">${STATUS_LABELS[s.status]}</span>
-                  <strong>connexio #${String(s.connectionId)}</strong>
-                  <span class="text-suau">
-                    ${String(s.transactionsInserted)} nous,
-                    ${String(s.transactionsUpdated)} actualitzats,
-                    ${String(s.accountsSynced)} comptes
-                  </span>
-                  ${s.error ? html`<span class="negatiu">${excerpt(s.error, 80)}</span>` : ""}
-                </div>
+              (s) => html`<li>
+                <span>Importació del banc</span> ${State(s.status)}
+                <span class="t-caption">
+                  ${String(s.transactionsInserted)} nous, ${String(s.transactionsUpdated)}
+                  actualitzats, ${String(s.accountsSynced)} comptes${s.error ? `: ${excerpt(s.error, 80)}` : ""}
+                </span>
               </li>`,
             )}
-          </ol>
-        </section>`
+          </ul>`
         : ""
     }
   </article>` as Html;
-}
-
-/** Builds the schedule entries from the configuration. */
-export function scheduleEntries(latest: Map<string, JobRun>): ScheduleEntry[] {
-  const items: ScheduleEntry[] = [
-    {
-      id: "passada-diaria",
-      title: "Passada diaria",
-      time: `${pad2(config.syncCronHour)}:${pad2(config.syncCronMinute)}`,
-      last: latest.get("passada-diaria") ?? null,
-    },
-    {
-      id: "analyze",
-      title: "Analisi",
-      time: `${pad2(config.analysisCronHour)}:45`,
-      last: latest.get("analyze") ?? null,
-    },
-    {
-      id: "notify",
-      title: "Avisos",
-      time: `${pad2(config.notifyCronHour)}:00`,
-      last: latest.get("notify") ?? null,
-    },
-    {
-      id: "notify-urgents",
-      title: "Avisos urgents",
-      time: "cada hora (:05)",
-      last: latest.get("notify-urgents") ?? null,
-    },
-    {
-      id: "maintenance",
-      title: "Manteniment",
-      time: "04:30",
-      last: latest.get("maintenance") ?? null,
-    },
-  ];
-  return items;
 }

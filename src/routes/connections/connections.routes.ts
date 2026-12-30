@@ -19,9 +19,10 @@
  */
 
 import { desc, eq } from "drizzle-orm";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 
 import { Layout } from "../../components/layout.ts";
+import { sidebarEspais } from "../../components/workspace-page.ts";
 import { db } from "../../db/client.ts";
 import {
   accounts,
@@ -46,29 +47,38 @@ import {
 import { maskIban } from "../../lib/format.ts";
 import { daysBetween, todayLocal } from "../../lib/time.ts";
 import { currentUser } from "../../middleware/session.ts";
-import { myWorkspaces } from "../../middleware/workspace.ts";
 import { moveAccountToWorkspace, type TransactionSummary } from "../../services/accounts.ts";
 import { lastBalance } from "../../services/balances.ts";
+import {
+  connectionsToDelete,
+  deleteConnections,
+  openConnections,
+} from "../../services/connections.ts";
 import { finishAuthorization, beginAuthorization } from "../../services/consent.ts";
 import { startJob } from "../../services/job-runs.ts";
 import { alreadySyncing, openImport, runTheImport } from "../../services/sync.ts";
-import { SyncState, AccountRow, List, type ConnectionView } from "./connections.fragment.ts";
+import {
+  SyncState,
+  AccountRow,
+  DeleteConfirm,
+  DeleteSlot,
+  List,
+  type ConnectionView,
+} from "./connections.fragment.ts";
 import { ConnectionsPage } from "./connections.page.ts";
 import { attemptFromQuery, ATTEMPT_PARAM } from "../../lib/polling.ts";
 import {
   assignSchema,
   authorizeSchema,
   callbackSchema,
+  deleteSchema,
   syncSchema,
 } from "./connections.schema.ts";
 
 export const connectionsRoutes = new Hono();
 
 async function listConnections(): Promise<ConnectionView[]> {
-  const connections = await db
-    .select()
-    .from(bankConnections)
-    .orderBy(desc(bankConnections.createdAt));
+  const connections = await openConnections();
 
   const today = todayLocal();
   const result: ConnectionView[] = [];
@@ -122,7 +132,7 @@ connectionsRoutes.get("/", async (c) => {
   const [connections, workspaces, mine] = await Promise.all([
     listConnections(),
     activeWorkspaces(),
-    myWorkspaces(user.id),
+    sidebarEspais(user.id),
   ]);
 
   const state = c.req.query("estat");
@@ -134,7 +144,7 @@ connectionsRoutes.get("/", async (c) => {
   return page(
     c,
     Layout({
-      title: "Connexions",
+      title: "Bancs",
       user,
       csrfToken: c.get("csrfToken") ?? "",
       path: c.req.path,
@@ -159,7 +169,7 @@ connectionsRoutes.get("/", async (c) => {
 connectionsRoutes.post("/autoritza", async (c) => {
   const user = currentUser(c);
   const parsed = authorizeSchema.safeParse(await c.req.parseBody());
-  if (!parsed.success) throw new AppError("Peticio no valida", 422);
+  if (!parsed.success) throw new AppError("Petició no vàlida", 422);
 
   const { authorizationUrl } = await beginAuthorization({
     aspspName: parsed.data.aspsp_name,
@@ -213,7 +223,7 @@ async function lastRun(connectionId: number): Promise<SyncRun | null> {
 }
 
 connectionsRoutes.post("/:id/sincronitza", async (c) => {
-  const id = idFromRoute(c.req.param("id"), "Aquesta connexio no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta connexió no existeix");
   const parsed = syncSchema.safeParse(await c.req.parseBody());
 
   const [connection] = await db
@@ -221,10 +231,10 @@ connectionsRoutes.post("/:id/sincronitza", async (c) => {
     .from(bankConnections)
     .where(eq(bankConnections.id, id))
     .limit(1);
-  if (!connection) throw new NotFoundError("Aquesta connexio no existeix");
+  if (!connection) throw new NotFoundError("Aquesta connexió no existeix");
 
   if (connection.status !== "active") {
-    return toastOnly(c, "Aquesta connexio no esta activa", 422);
+    return toastOnly(c, "Aquesta connexió no està activa", 422);
   }
 
   // Under PSD2 the bank limits queries made without the user present, and two
@@ -252,11 +262,52 @@ connectionsRoutes.post("/:id/sincronitza", async (c) => {
 
 /** The state of an import. The fragment stops by itself when the job ends. */
 connectionsRoutes.get("/:id/fragment/sync", async (c) => {
-  const id = idFromRoute(c.req.param("id"), "Aquesta connexio no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta connexió no existeix");
   // The attempt counter comes in the URL: the poll has a limit and the server
   // holds it, not the client. See `lib/polling.ts`.
   const attempt = attemptFromQuery(c.req.query(ATTEMPT_PARAM));
   return fragment(c, SyncState({ connectionId: id, run: await lastRun(id), attempt }));
+});
+
+// --- Deleting ---------------------------------------------------------------
+
+function idsToDelete(values: unknown): number[] {
+  const parsed = deleteSchema.safeParse(values);
+  if (!parsed.success) throw new NotFoundError("Aquesta connexió no existeix");
+  return parsed.data.id;
+}
+
+/** `targeta` names the card the question opens in; without it, above the list. */
+const cardFromQuery = (c: Context): number | null =>
+  c.req.query("targeta") === undefined
+    ? null
+    : idFromRoute(c.req.query("targeta"), "Aquesta connexió no existeix");
+
+/** The question before deleting. With nothing chosen, the empty slot back. */
+connectionsRoutes.get("/fragment/esborra", async (c) => {
+  const card = cardFromQuery(c);
+  const ids = idsToDelete({ id: c.req.queries("id") });
+  if (ids.length === 0) return fragment(c, DeleteSlot({ card }));
+  return fragment(c, DeleteConfirm({ card, targets: await connectionsToDelete(ids) }));
+});
+
+connectionsRoutes.post("/esborra", async (c) => {
+  const ids = idsToDelete(await c.req.parseBody({ all: true }));
+  if (ids.length === 0) return toastOnly(c, "Tria quina connexió vols esborrar", 422);
+
+  const deleted = await deleteConnections(ids);
+  const [connections, workspaces] = await Promise.all([listConnections(), activeWorkspaces()]);
+  const what =
+    deleted.length === 1
+      ? `Connexió amb ${deleted[0]?.aspspName} esborrada`
+      : `${deleted.length} connexions esborrades`;
+  const kept = deleted.some((connection) => connection.movements > 0)
+    ? ". Els moviments es conserven"
+    : "";
+  return fragment(
+    c,
+    await withOob(List({ connections, workspaces }), toast(`${what}${kept}`, "success")),
+  );
 });
 
 // --- Accounts --------------------------------------------------------------
@@ -268,9 +319,9 @@ connectionsRoutes.get("/:id/fragment/sync", async (c) => {
  * touches the account's whole history— not to live inside a route handler.
  */
 connectionsRoutes.post("/comptes/:id/espai", async (c) => {
-  const id = idFromRoute(c.req.param("id"), "Aquesta connexio no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta connexió no existeix");
   const parsed = assignSchema.safeParse(await c.req.parseBody());
-  if (!parsed.success) throw new AppError("Peticio no valida", 422);
+  if (!parsed.success) throw new AppError("Petició no vàlida", 422);
 
   const summary = await moveAccountToWorkspace(id, parsed.data.ledger_id);
 

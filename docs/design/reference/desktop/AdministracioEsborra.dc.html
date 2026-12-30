@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Administració · Esborrar connexions</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ad-tbl td{padding:11px 12px}
+.ad-tbl td:first-child,.ad-tbl th:first-child{padding-left:20px}
+.ad-tbl td:last-child,.ad-tbl th:last-child{padding-right:16px}
+.ad-tbl tbody tr:last-child td{border-bottom:0}
+.ad-tbl .select{height:32px;font-size:13px;width:150px;max-width:100%}
+.ad-rols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 24px;margin:0;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--bg);font:400 13px/18px var(--font-ui)}
+.ad-rols dt{font-weight:600}.ad-rols dd{margin:0;color:var(--ink-2)}
+.ad-marca{display:grid;place-items:center;width:44px;height:44px;margin:0 -12px}
+.ad-dades{flex:1 1 280px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ad-esborra{display:flex;flex-direction:column;gap:12px;padding:16px 20px;background:var(--neg-soft)}
+.ad-esborra:not(.card){border-bottom:1px solid var(--line)}
+.ad-esborra ul{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none;font:400 14px/20px var(--font-ui)}
+.ad-esborra li{display:flex;gap:8px;max-width:68ch}
+.ad-esborra .btn{background:var(--surface)}
+.ad-espai{display:inline-flex;align-items:center;gap:6px}
+</style>
+</helmet>
+<div class="app shell" style="--espai: #2563EB; --espai-ui: #14161B; min-height: 1500px">
+  <div class="shell-side">
+    <dc-import name="Sidebar" mode="admin" active="bancs" espai="Personal" espai-color="#2563EB" espai-meta="" pending="" alerts="" hint-size="100%,960px"></dc-import>
+  </div>
+  <main class="main">
+    <div class="container" style="gap: 20px">
+
+      <div class="page-head">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 class="page-title">Connexions bancàries</h1>
+          <p class="page-sub">Els bancs de tota la instal·lació. Cada compte va a un espai, i només el veu qui hi té accés.</p>
+        </div>
+      </div>
+
+      <h2 class="t-h3">Una sola: la pregunta s'obre dins la targeta</h2>
+      <section class="card" style="overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 16px; padding: 16px 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line)">
+          <label class="ad-marca"><input type="checkbox" aria-label="Marca Santander"></label><span class="av av-lg" style="background: var(--surface-3)">S</span>
+          <div class="ad-dades">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="t-h3" style="font-size: 16px">Santander</span><span class="pill pill-ok"><span class="ic ic-check" aria-hidden="true"></span>Activa</span><span class="t-caption">Última importació avui, 06:30</span></div>
+            <div style="display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap"><div class="bar" style="flex: 1 1 120px; max-width: 220px"><span style="width: 89%; background: var(--pos)"></span></div><span class="t-caption">Consentiment fins al 28 feb. · 80 dies</span></div>
+          </div>
+          <div class="toolbar ad-accions"><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-refresh" aria-hidden="true"></span>Sincronitza</button><button type="button" class="btn btn-ghost btn-sm">Renova el consentiment</button><button type="button" class="btn btn-ghost btn-sm" style="color: var(--neg)"><span class="ic ic-sm ic-trash" aria-hidden="true"></span>Esborra</button></div>
+        </div>
+        <form class="ad-esborra" aria-label="Esborrar la connexió amb Santander?">
+          <h3 class="t-h3" style="margin: 0">Esborrar la connexió amb Santander?</h3>
+          <ul><li><span><b>Santander</b>: 3 comptes, 889 moviments importats</span></li></ul>
+          <ul>
+            <li><span class="ic ic-sm ic-check" aria-hidden="true"></span><span><b>Els moviments es conserven</b> al seu espai, amb les categories, les etiquetes i les notes.</span></li>
+            <li><span class="ic ic-sm ic-alert" aria-hidden="true"></span><span>No s'hi importarà res més. El saldo d'aquests comptes deixa de sumar al total de l'espai, i els seus rebuts surten de la previsió.</span></li>
+            <li><span class="ic ic-sm ic-refresh" aria-hidden="true"></span><span>Si tornes a connectar el banc, els comptes recuperen l'espai i l'històric.</span></li>
+          </ul>
+          <div class="toolbar"><button type="submit" class="btn btn-danger btn-sm">Esborra la connexió</button><button type="button" class="btn btn-ghost btn-sm">Cancel·la</button></div>
+        </form>
+        <div class="tbl-wrap"><table class="tbl ad-tbl" style="width: 100%"><thead><tr><th scope="col" style="width: 40%">Compte</th><th scope="col" class="r" style="width: 20%">Saldo</th><th scope="col" style="width: 40%">Espai</th></tr></thead><tbody><tr><td><div class="m-body"><span class="m-name">Compte Calella</span><span class="m-meta num">ES91····1331</span></div></td><td class="r"><span class="amt">610,40 €</span></td><td><select class="select" aria-label="Espai del Compte Calella"><option>Calella</option></select></td></tr><tr><td><div class="m-body"><span class="m-name">Compte Pardals</span><span class="m-meta num">ES91····1332</span></div></td><td class="r"><span class="amt">1.275,00 €</span></td><td><select class="select" aria-label="Espai del Compte Pardals"><option>Pardals</option></select></td></tr><tr><td><div class="m-body"><span class="m-name">Compte Personal</span><span class="m-meta num">ES91····1330</span></div></td><td class="r"><span class="amt">2.840,15 €</span></td><td><select class="select" aria-label="Espai del Compte Personal"><option>Personal</option></select></td></tr></tbody></table></div>
+      </section>
+
+      <h2 class="t-h3">Unes quantes: es marquen i la pregunta s'obre a sobre de la llista</h2>
+      <div class="bulkbar" role="region" aria-label="Connexions seleccionades"><span style="flex: 1">Connexions marcades</span><button type="button" class="btn btn-danger btn-sm"><span class="ic ic-sm ic-trash" aria-hidden="true"></span>Esborra les marcades</button><button type="button" class="btn btn-ghost btn-sm">Desmarca-les</button></div>
+        <form class="ad-esborra card" aria-label="Esborrar 2 connexions?">
+          <h3 class="t-h3" style="margin: 0">Esborrar 2 connexions?</h3>
+          <ul><li><span><b>CaixaBank</b>: sense cap compte</span></li><li><span><b>BBVA</b>: 1 compte, 214 moviments importats</span></li></ul>
+          <ul>
+            <li><span class="ic ic-sm ic-check" aria-hidden="true"></span><span><b>Els moviments es conserven</b> al seu espai, amb les categories, les etiquetes i les notes.</span></li>
+            <li><span class="ic ic-sm ic-alert" aria-hidden="true"></span><span>No s'hi importarà res més. El saldo d'aquests comptes deixa de sumar al total de l'espai, i els seus rebuts surten de la previsió.</span></li>
+            <li><span class="ic ic-sm ic-refresh" aria-hidden="true"></span><span>Si tornes a connectar el banc, els comptes recuperen l'espai i l'històric.</span></li>
+          </ul>
+          <div class="toolbar"><button type="submit" class="btn btn-danger btn-sm">Esborra 2 connexions</button><button type="button" class="btn btn-ghost btn-sm">Cancel·la</button></div>
+        </form>
+      <section class="card" style="overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 16px; padding: 16px 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line)">
+          <label class="ad-marca"><input type="checkbox" aria-label="Marca CaixaBank" checked></label><span class="av av-lg" style="background: var(--surface-3)">C</span>
+          <div class="ad-dades">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="t-h3" style="font-size: 16px">CaixaBank</span><span class="pill pill-neutral">Pendent d'autoritzar</span><span class="t-caption">Encara no s'ha importat res</span></div>
+            
+          </div>
+          <div class="toolbar ad-accions"><button type="button" class="btn btn-ghost btn-sm">Continua l'autorització</button><button type="button" class="btn btn-ghost btn-sm" style="color: var(--neg)"><span class="ic ic-sm ic-trash" aria-hidden="true"></span>Esborra</button></div>
+        </div>
+        <p class="t-muted" style="margin: 0; padding: 12px 20px">Encara no s'ha importat cap compte d'aquesta connexió.</p>
+      </section>
+      <section class="card" style="overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 16px; padding: 16px 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line)">
+          <label class="ad-marca"><input type="checkbox" aria-label="Marca BBVA" checked></label><span class="av av-lg" style="background: var(--surface-3)">B</span>
+          <div class="ad-dades">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="t-h3" style="font-size: 16px">BBVA</span><span class="pill pill-ok"><span class="ic ic-check" aria-hidden="true"></span>Activa</span><span class="t-caption">Última importació avui, 06:30</span></div>
+            <div style="display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap"><div class="bar" style="flex: 1 1 120px; max-width: 220px"><span style="width: 13%; background: var(--warn)"></span></div><span class="pill pill-warn"><span class="ic ic-alert" aria-hidden="true"></span>Consentiment fins al 22 des. · 12 dies</span></div>
+          </div>
+          <div class="toolbar ad-accions"><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-refresh" aria-hidden="true"></span>Sincronitza</button><button type="button" class="btn btn-ghost btn-sm">Renova el consentiment</button><button type="button" class="btn btn-ghost btn-sm" style="color: var(--neg)"><span class="ic ic-sm ic-trash" aria-hidden="true"></span>Esborra</button></div>
+        </div>
+        <div class="tbl-wrap"><table class="tbl ad-tbl" style="width: 100%"><thead><tr><th scope="col" style="width: 40%">Compte</th><th scope="col" class="r" style="width: 20%">Saldo</th><th scope="col" style="width: 40%">Espai</th></tr></thead><tbody><tr><td><div class="m-body"><span class="m-name">Compte nòmina</span><span class="m-meta num">ES00····4455</span></div></td><td class="r"><span class="amt">320,00 €</span></td><td><select class="select" aria-label="Espai del Compte nòmina"><option>Personal</option></select></td></tr></tbody></table></div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

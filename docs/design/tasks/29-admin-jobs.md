@@ -1,6 +1,6 @@
 # 29. One jobs table
 
-Status: ready
+Status: done
 Depends: none
 Touches: src/routes/jobs/
 Screen: Administració

@@ -14,7 +14,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { Layout } from "../../src/components/layout.ts";
+import { Layout, type SidebarEspai } from "../../src/components/layout.ts";
 import { TransactionsPage } from "../../src/routes/transactions/transactions.page.ts";
 import { transactionFiltersSchema } from "../../src/routes/transactions/transactions.schema.ts";
 import { clearToast, toast } from "../../src/lib/http.ts";
@@ -129,8 +129,11 @@ describe("the sidebar", () => {
 
   test("the leave button sends its form", async () => {
     // `Button` is `type="button"` unless told otherwise, and that sends nothing.
-    const form = /<form hx-post="\/sortida"[\s\S]*?<\/form>/.exec(await bar("/e/personal"));
-    expect(form?.[0]).toContain('type="submit"');
+    const page = await bar("/e/personal");
+    const forms = page.match(/<form hx-post="\/sortida"[\s\S]*?<\/form>/g) ?? [];
+    // The sidebar's, and the one under Més.
+    expect(forms).toHaveLength(2);
+    for (const form of forms) expect(form).toContain('type="submit"');
   });
 
   test("Sistema sets no theme, and Fosc pins the page", async () => {
@@ -178,6 +181,44 @@ describe("the sidebar", () => {
 
     expect([...page.matchAll(/id="comptador-revisio"/g)]).toHaveLength(1);
     expect([...page.matchAll(/id="comptador-avisos"/g)]).toHaveLength(1);
+  });
+
+  test("a phone reads the one count from its tab, and Més lists the other espais", async () => {
+    const page = String(
+      await Layout({
+        title: "Prova",
+        user: { ...user, isAdmin: false } as User,
+        csrfToken: "x",
+        workspace,
+        workspaces: [
+          { ...workspaces[0], toReview: 4 } as SidebarEspai,
+          {
+            id: 8,
+            code: "pardals",
+            name: "Pardals",
+            role: "viewer",
+            toReview: 7,
+          } as SidebarEspai,
+        ],
+        path: "/e/personal/moviments?vista=revisar",
+        toReview: 4,
+        children: "",
+      }),
+    );
+    const tabs = page.match(/<nav class="tabbar[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(tabs.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(tabs).toMatch(/aria-current="page"\s+aria-describedby="comptador-revisio"/);
+
+    const more = page.match(/<nav class="mes-panel"[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(more).toContain('aria-label="7 per revisar"');
+    // The open one is on the tab: here it would keep the old number.
+    expect(more).not.toContain('aria-label="4 per revisar"');
+    expect(more).toContain("/e/personal/informes");
+    expect(more).not.toContain("/administracio");
+    expect(more).not.toContain("/configuracio");
+    expect(more).not.toContain("/avisos");
+    expect(more).toContain('hx-post="/sortida"');
+    expect(more).toContain('hx-post="/aparença"');
   });
 
   test("the switcher names the workspace", async () => {
@@ -275,6 +316,7 @@ describe("Cerca opens the existing search", () => {
     const open = String(
       await TransactionsPage({
         code: "personal",
+        espai: { name: "Personal", color: "#2563eb" },
         page,
         groups: [],
         accountList: [],
@@ -286,6 +328,7 @@ describe("Cerca opens the existing search", () => {
     const closed = String(
       await TransactionsPage({
         code: "personal",
+        espai: { name: "Personal", color: "#2563eb" },
         page,
         groups: [],
         accountList: [],

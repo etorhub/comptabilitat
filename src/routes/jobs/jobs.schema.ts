@@ -25,10 +25,10 @@ export const jobSchema = z.object({
 
 /** Short labels for the UI. */
 export const JOB_LABELS: Record<JobId, string> = {
-  "passada-diaria": "Passada diaria",
-  sync: "Sincronitzacio",
-  classify: "Classificacio",
-  analyze: "Analisi",
+  "passada-diaria": "Passada diària",
+  sync: "Sincronització",
+  classify: "Classificació",
+  analyze: "Anàlisi",
   notify: "Avisos",
   "notify-urgents": "Avisos urgents",
   maintenance: "Manteniment",
@@ -45,15 +45,15 @@ export const PIPELINE_STEPS: Partial<Record<JobId, readonly JobId[]>> = {
 };
 
 export const TRIGGER_LABELS: Record<(typeof JOB_TRIGGERS)[number], string> = {
-  scheduled: "Cron",
-  manual: "UI",
-  cli: "CLI",
+  scheduled: "Programada",
+  manual: "Manual",
+  cli: "Consola",
 };
 
 export const STATUS_LABELS: Record<(typeof JOB_STATUSES)[number], string> = {
   running: "En curs",
-  success: "Fet",
-  partial: "Parcial",
+  success: "Correcta",
+  partial: "Amb errors",
   failed: "Ha fallat",
 };
 
