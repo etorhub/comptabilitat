@@ -20,6 +20,9 @@ registered there does not compile.
 | ----------------------------- | -------------------- | ------------------------------------------------------------ |
 | `#toast` _(content)_          | lib/http.ts          | any error or confirmation                                    |
 | `#comptador-revisio`          | components/layout.ts | a transaction is categorised                                 |
+| `#selector-espai`             | components/layout.ts | the espai's name or colour changes                           |
+| `#color-espai`                | components/layout.ts | the espai's name or colour changes                           |
+| `#titol-configuracio`         | routes/workspaces    | the espai's name or colour changes                           |
 | `#detall` _(content)_         | routes/transactions  | a movement is changed from its panel, or the list is redrawn |
 | `#etiqueta-periode`           | routes/transactions  | the list's period changes                                    |
 | `#exporta-moviments`          | routes/transactions  | the list's filters change                                    |

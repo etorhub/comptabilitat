@@ -56,6 +56,21 @@ export const OOB_TARGETS = {
     when: "a transaction is categorised",
     mode: "outerHTML",
   },
+  "selector-espai": {
+    owner: "components/layout.ts",
+    when: "the espai's name or colour changes",
+    mode: "outerHTML",
+  },
+  "color-espai": {
+    owner: "components/layout.ts",
+    when: "the espai's name or colour changes",
+    mode: "outerHTML",
+  },
+  "titol-configuracio": {
+    owner: "routes/workspaces",
+    when: "the espai's name or colour changes",
+    mode: "outerHTML",
+  },
   detall: {
     owner: "routes/transactions",
     when: "a movement is changed from its panel, or the list is redrawn",

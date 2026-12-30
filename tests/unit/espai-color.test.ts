@@ -6,6 +6,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  colorNearState,
   contrast,
   DARK_SURFACE,
   espaiStyle,
@@ -64,5 +65,28 @@ describe("espaiStyle", () => {
     expect(espaiStyle("red; } body { display:none")).toBe("");
     expect(espaiStyle("#2563EB", "red")).toBe("");
     expect(espaiStyle(undefined, "#2563EB")).toBe("");
+  });
+});
+
+describe("colorNearState", () => {
+  test("names the state a picked colour could be taken for, bright or dark", () => {
+    for (const red of ["#FF0000", "#B42318", "#7F1D1D"])
+      expect(colorNearState(red)).toBe("neg");
+    for (const amber of ["#F59E0B", "#946200"]) expect(colorNearState(amber)).toBe("warn");
+    for (const green of ["#22C55E", "#0D7A4F"]) expect(colorNearState(green)).toBe("pos");
+  });
+
+  test("leaves the design's swatches and the greys alone", () => {
+    for (const picked of [
+      "#2563EB",
+      "#C2410C",
+      "#0E9384",
+      "#7C3AED",
+      "#475569",
+      "#000000",
+      "#FFFFFF",
+    ]) {
+      expect(colorNearState(picked)).toBeNull();
+    }
   });
 });

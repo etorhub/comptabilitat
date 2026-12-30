@@ -1,6 +1,6 @@
 # 22. Configuració saves itself
 
-Status: ready
+Status: done
 Depends: none
 Touches: src/routes/workspaces/
 Screen: Configuració

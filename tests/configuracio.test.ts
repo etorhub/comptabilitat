@@ -1,0 +1,158 @@
+/**
+ * The espai's settings: each one saves on its own.
+ *
+ * What is at stake is that a request carries a single field, so it must change
+ * that column and leave the others as they were.
+ */
+
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { eq } from "drizzle-orm";
+import { checkDocument, formatViolations } from "htmx-contract";
+
+import { db } from "../src/db/client.ts";
+import { ledgers, userLedgerPermissions, users } from "../src/db/schema/index.ts";
+import { hashPassword } from "../src/lib/auth.ts";
+import { espaiUi } from "../src/lib/espai-color.ts";
+import { PASSWORD, requestAs, signIn, type Session } from "./helpers.ts";
+
+const URL = "/e/personal/configuracio";
+const STORED = {
+  name: "Personal",
+  description: "Comptabilitat personal",
+  color: "#2563EB",
+  colorUi: "#2563EB",
+  overdraftThreshold: "-50.00",
+  alertRecipients: ["avisos@exemple.cat"],
+};
+
+let ledgerId = 0;
+let admin: Session;
+let viewer: Session;
+
+beforeAll(async () => {
+  await db.delete(userLedgerPermissions);
+  await db.delete(users);
+  await db.delete(ledgers);
+
+  const [ledger] = await db
+    .insert(ledgers)
+    .values({ code: "personal", currency: "EUR", position: 0, isActive: true, ...STORED })
+    .returning();
+  ledgerId = ledger?.id ?? 0;
+
+  const passwordHash = await hashPassword(PASSWORD);
+  for (const [email, role] of [
+    ["admin@exemple.cat", "admin"],
+    ["mira@exemple.cat", "viewer"],
+  ] as const) {
+    const [user] = await db
+      .insert(users)
+      .values({ email, fullName: "", passwordHash, isActive: true, isAdmin: true })
+      .returning();
+    await db.insert(userLedgerPermissions).values({ userId: user?.id ?? 0, ledgerId, role });
+  }
+  admin = await signIn("admin@exemple.cat");
+  viewer = await signIn("mira@exemple.cat");
+});
+
+beforeEach(async () => {
+  await db.update(ledgers).set(STORED).where(eq(ledgers.id, ledgerId));
+});
+
+function save(field: Record<string, string>, session = admin) {
+  return requestAs(session, URL, { method: "POST", body: new URLSearchParams(field) });
+}
+
+async function stored() {
+  const [row] = await db.select().from(ledgers).where(eq(ledgers.id, ledgerId));
+  return row;
+}
+
+describe("saving one setting", () => {
+  test("changes its column and leaves the others", async () => {
+    const cases = [
+      [{ name: "Casa" }, { name: "Casa" }],
+      [{ description: "" }, { description: "" }],
+      [{ color: "#0E9384" }, { color: "#0E9384", colorUi: espaiUi("#0E9384") }],
+      [{ overdraft_threshold: "-120,5" }, { overdraftThreshold: "-120.50" }],
+      [{ alert_recipients: "" }, { alertRecipients: [] }],
+    ] as const;
+
+    for (const [sent, changed] of cases) {
+      await db.update(ledgers).set(STORED).where(eq(ledgers.id, ledgerId));
+      expect((await save(sent)).status).toBe(200);
+      expect(await stored()).toMatchObject({ ...STORED, ...changed });
+    }
+  });
+
+  test("confirms it, and a rename or a colour reaches the shell", async () => {
+    const name = await (await save({ name: "Casa" })).text();
+    expect(name).toContain("toast-success");
+    expect(name).toMatch(/id="selector-espai" hx-swap-oob="true"[\s\S]*Casa/);
+    expect(name).toMatch(/id="titol-configuracio" hx-swap-oob="true"[\s\S]*Casa/);
+
+    const color = await (await save({ color: "#0E9384" })).text();
+    expect(color).toMatch(/id="color-espai" hx-swap-oob="true"[\s\S]*--espai-ui:#008475/);
+
+    const description = await (await save({ description: "Casa" })).text();
+    expect(description).toContain("toast-success");
+    expect(description).not.toContain("selector-espai");
+  });
+
+  test("a refused value comes back as it was typed, and nothing is stored", async () => {
+    const res = await save({ overdraft_threshold: "molt" });
+    expect(res.status).toBe(422);
+    const html = await res.text();
+    expect(html).toContain('value="molt"');
+    expect(html).toContain("Ha de ser un import");
+    expect(await stored()).toMatchObject(STORED);
+  });
+
+  test("a request with no setting in it, or from whoever cannot configure, changes nothing", async () => {
+    expect((await save({ code: "altre" })).status).toBe(422);
+    expect((await save({ name: "Casa" }, viewer)).status).toBe(403);
+    expect(await stored()).toMatchObject(STORED);
+  });
+});
+
+describe("the page", () => {
+  test("has no save button, and meets the contract", async () => {
+    for (const seccio of ["general", "avisos"]) {
+      const html = await (await requestAs(admin, `${URL}?seccio=${seccio}`)).text();
+      expect(html).toContain("Configuració de");
+      expect(html).toContain("Els canvis es desen sols");
+      expect(html).not.toMatch(/>\s*Desa\s*</);
+      const violations = await checkDocument(html);
+      expect(violations, formatViolations(violations)).toEqual([]);
+    }
+  });
+
+  test("whoever cannot configure sees no field", async () => {
+    const html = await (await requestAs(viewer, URL)).text();
+    expect(html).not.toContain('name="color"');
+    expect(html).not.toContain("Els canvis es desen sols");
+  });
+});
+
+describe("the colour preview", () => {
+  const preview = (color: string) =>
+    requestAs(admin, `${URL}/fragment/previa-color?color=${encodeURIComponent(color)}`);
+
+  test("draws both themes with the guarded colour, and saves nothing", async () => {
+    const html = await (await preview("#EAB308")).text();
+    expect(html).toContain('data-theme="light"');
+    expect(html).toContain('data-theme="dark"');
+    expect(html).toContain("--espai-ui:#9E6A00");
+    expect(html).toContain("massa clar per a text blanc");
+    expect(await stored()).toMatchObject(STORED);
+  });
+
+  test("warns about a colour that reads as a state", async () => {
+    expect(await (await preview("#FF0000")).text()).toContain("assembla al vermell");
+    expect(await (await preview("#2563EB")).text()).not.toContain("assembla al");
+  });
+
+  test("refuses what is not a colour", async () => {
+    expect((await preview("red;}")).status).toBe(422);
+  });
+});
