@@ -15,7 +15,7 @@ import { oobAttributes } from "../../lib/oob.ts";
 import type { WorkspaceUpdate } from "./workspaces.schema.ts";
 
 const ROLE_NAMES: Record<LedgerRole, string> = {
-  viewer: "Pot mirar",
+  viewer: "Pot veure",
   editor: "Pot classificar",
   admin: "Pot configurar",
 };

@@ -239,7 +239,7 @@ describe("the sections that are read only", () => {
   test("a member shows the role, and access is changed somewhere else", async () => {
     const html = await section("membres");
     expect(html).toContain("admin@exemple.cat (tu)");
-    expect(html).toContain("Pot mirar");
+    expect(html).toContain("Pot veure");
     expect(html).toContain('href="/administracio"');
     expect(html).not.toContain('<select name="role"');
   });

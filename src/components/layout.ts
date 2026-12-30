@@ -441,7 +441,7 @@ function alertLabel(n: number): string {
 }
 
 /** Colour dot. Only a token or a hex we already stored is written into `style`. */
-function Dot(color: string | undefined, large = false): Html {
+export function Dot(color: string | undefined, large = false): Html {
   const safe = safeColor(color);
   const style = safe ? `background:${safe}` : "";
   return html`<span class="dot${large ? " dot-lg" : ""}" style="${style}"></span>` as Html;

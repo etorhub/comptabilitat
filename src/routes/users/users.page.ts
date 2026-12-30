@@ -6,8 +6,9 @@ import { html } from "hono/html";
 
 import { PageHead } from "../../components/ui.ts";
 import type { Ledger } from "../../db/schema/index.ts";
+import { copy } from "../../copy.ts";
 import type { Html } from "../../lib/html.ts";
-import { CreateForm, List, type UserView } from "./users.fragment.ts";
+import { List, type UserView } from "./users.fragment.ts";
 
 export interface UsersPageProps {
   userList: UserView[];
@@ -19,9 +20,9 @@ export function UsersPage({ userList, workspaces, me }: UsersPageProps): Html {
   return html`
     ${PageHead({
       title: "Accés",
-      sub: "Qui entra a la instal·lació i a quins espais. L'accés es dona un per un: ser administrador no en dona cap.",
+      sub: copy.administracioSub,
     })}
 
-    ${CreateForm({})} ${List({ userList, workspaces, me })}
+    ${List({ userList, workspaces, me })}
   ` as Html;
 }

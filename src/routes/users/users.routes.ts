@@ -28,7 +28,15 @@ import {
 } from "../../lib/http.ts";
 import { currentUser } from "../../middleware/session.ts";
 import { myWorkspaces } from "../../middleware/workspace.ts";
-import { CreateForm, List, Card, type UserView } from "./users.fragment.ts";
+import {
+  CreateForm,
+  CreateSlot,
+  EditRow,
+  List,
+  PasswordRow,
+  Row,
+  type UserView,
+} from "./users.fragment.ts";
 import { UsersPage } from "./users.page.ts";
 import {
   grantSchema,
@@ -88,7 +96,7 @@ usersRoutes.get("/", async (c) => {
   return page(
     c,
     Layout({
-      title: "Usuaris",
+      title: "Accés",
       user: me,
       csrfToken: c.get("csrfToken") ?? "",
       path: c.req.path,
@@ -98,6 +106,28 @@ usersRoutes.get("/", async (c) => {
       children: UsersPage({ userList, workspaces, me: me.id }),
     }),
   );
+});
+
+// --- Fragments -------------------------------------------------------------
+
+usersRoutes.get("/fragment/nou", (c) => fragment(c, CreateForm({})));
+usersRoutes.get("/fragment/tanca", (c) => fragment(c, CreateSlot()));
+
+/** A single row: what puts it back after a form is cancelled. */
+usersRoutes.get("/:id/fragment/fila", async (c) => {
+  const id = idFromRoute(c.req.param("id"), "Aquest usuari no existeix");
+  const [user, workspaces] = await Promise.all([userView(id), activeWorkspaces()]);
+  return fragment(c, Row({ user, workspaces, me: currentUser(c).id }));
+});
+
+usersRoutes.get("/:id/fragment/edicio", async (c) => {
+  const id = idFromRoute(c.req.param("id"), "Aquest usuari no existeix");
+  return fragment(c, EditRow({ user: await userView(id), me: currentUser(c).id }));
+});
+
+usersRoutes.get("/:id/fragment/contrasenya", async (c) => {
+  const id = idFromRoute(c.req.param("id"), "Aquest usuari no existeix");
+  return fragment(c, PasswordRow({ user: await userView(id) }));
 });
 
 // --- Mutations -------------------------------------------------------------
@@ -136,7 +166,7 @@ usersRoutes.post("/", async (c) => {
           errors: { email: ["Ja hi ha un usuari amb aquest correu"] },
           values: { email: parsed.data.email, full_name: parsed.data.full_name },
         }),
-        toast("Aquest correu ja esta donat d'alta"),
+        toast("Aquest correu ja està donat d'alta"),
       ),
       409,
     );
@@ -156,7 +186,7 @@ usersRoutes.post("/", async (c) => {
   return fragment(
     c,
     await withOob(
-      CreateForm({}),
+      "<!-- usuari creat -->",
       List({ userList, workspaces, me: me.id, oob: true }),
       toast(`Usuari ${parsed.data.email} creat`, "success"),
     ),
@@ -176,15 +206,14 @@ usersRoutes.post("/:id", async (c) => {
   const parsed = userUpdateSchema.safeParse(body);
 
   if (!parsed.success) {
-    const [view, workspaces] = await Promise.all([userView(id), activeWorkspaces()]);
+    const view = await userView(id);
     return fragment(
       c,
       await withOob(
-        Card({
+        EditRow({
           user: { ...view, fullName: String(body.full_name ?? view.fullName) },
-          workspaces,
           me: me.id,
-          editErrors: zodErrors(parsed.error),
+          errors: zodErrors(parsed.error),
         }),
         toast("Revisa el formulari"),
       ),
@@ -209,7 +238,7 @@ usersRoutes.post("/:id", async (c) => {
   return fragment(
     c,
     await withOob(
-      Card({ user: view, workspaces, me: me.id }),
+      Row({ user: view, workspaces, me: me.id }),
       toast("Usuari actualitzat", "success"),
     ),
   );
@@ -229,16 +258,10 @@ usersRoutes.post("/:id/contrasenya", async (c) => {
   const parsed = passwordResetSchema.safeParse(body);
 
   if (!parsed.success) {
-    const [view, workspaces] = await Promise.all([userView(id), activeWorkspaces()]);
     return fragment(
       c,
       await withOob(
-        Card({
-          user: view,
-          workspaces,
-          me: me.id,
-          passwordErrors: zodErrors(parsed.error),
-        }),
+        PasswordRow({ user: await userView(id), errors: zodErrors(parsed.error) }),
         toast("Revisa el formulari"),
       ),
       422,
@@ -265,7 +288,7 @@ usersRoutes.post("/:id/contrasenya", async (c) => {
   return fragment(
     c,
     await withOob(
-      Card({ user: view, workspaces, me: me.id }),
+      Row({ user: view, workspaces, me: me.id }),
       toast("Contrasenya reiniciada i sessions tancades", "success"),
     ),
   );
@@ -280,7 +303,7 @@ usersRoutes.post("/:id/contrasenya", async (c) => {
 usersRoutes.post("/:id/acces", async (c) => {
   const id = idFromRoute(c.req.param("id"), "Aquest usuari no existeix");
   const parsed = grantSchema.safeParse(await c.req.parseBody());
-  if (!parsed.success) return toastOnly(c, "Peticio no valida", 422);
+  if (!parsed.success) return toastOnly(c, "Petició no vàlida", 422);
 
   const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
   if (!user) throw new NotFoundError("Aquest usuari no existeix");
@@ -324,8 +347,8 @@ usersRoutes.post("/:id/acces", async (c) => {
   return fragment(
     c,
     await withOob(
-      Card({ user: view, workspaces, me: me.id }),
-      toast("Acces actualitzat", "success"),
+      Row({ user: view, workspaces, me: me.id }),
+      toast("Accés actualitzat", "success"),
     ),
   );
 });
@@ -356,7 +379,7 @@ usersRoutes.post("/:id/estat", async (c) => {
   return fragment(
     c,
     await withOob(
-      Card({ user: view, workspaces, me: me.id }),
+      Row({ user: view, workspaces, me: me.id }),
       toast(active ? "Usuari activat" : "Usuari desactivat i sessions tancades", "success"),
     ),
   );

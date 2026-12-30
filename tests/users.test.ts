@@ -10,6 +10,7 @@
 
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
+import { checkDocument, formatViolations } from "htmx-contract";
 
 import { app } from "../src/server.ts";
 import { PASSWORD, signIn } from "./helpers.ts";
@@ -237,6 +238,87 @@ describe("granting access to a workspace", () => {
     expect(
       (await app.request("/e/personal", { headers: { Cookie: session.cookie } })).status,
     ).toBe(404);
+  });
+});
+
+describe("the access matrix", () => {
+  async function post(url: string, body: Record<string, string>) {
+    const admin = await signIn("arrel@exemple.cat");
+    return app.request(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Cookie: admin.cookie,
+        "X-CSRF-Token": admin.csrf,
+        "HX-Request": "true",
+      },
+      body: new URLSearchParams(body).toString(),
+    });
+  }
+  const userByEmail = async (email: string) =>
+    (await db.select().from(users).where(eq(users.email, email)))[0];
+
+  test("the page says both rules, and has no developer command", async () => {
+    const { cookie } = await signIn("arrel@exemple.cat");
+    const html = await (
+      await app.request("/administracio", { headers: { Cookie: cookie } })
+    ).text();
+    expect(html).toContain("Afecta tota la instal·lació");
+    expect(html).toContain("no dona accés a cap espai");
+    expect(html).toContain("Accés de Pau a Personal");
+    expect(html).not.toContain("bun run");
+    const violations = await checkDocument(html);
+    expect(violations, formatViolations(violations)).toEqual([]);
+  });
+
+  test("a cell never makes anybody an administrator, whatever is sent with it", async () => {
+    const pau = await userByEmail("pau@exemple.cat");
+    const res = await post(`/usuaris/${pau?.id}/acces`, {
+      ledger_id: String(idPersonal),
+      role: "admin",
+      is_admin: "on",
+    });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain(`<tr id="usuari-${pau?.id}"`);
+    expect((await userByEmail("pau@exemple.cat"))?.isAdmin).toBe(false);
+    expect(await db.select().from(userLedgerPermissions)).toMatchObject([
+      { userId: pau?.id, ledgerId: idPersonal, role: "admin" },
+    ]);
+  });
+
+  test("an administrator with no access still gets the same 404 as for nothing", async () => {
+    const { cookie } = await signIn("arrel@exemple.cat");
+    const get = async (path: string) => {
+      const res = await app.request(path, { headers: { Cookie: cookie } });
+      return { status: res.status, body: await res.text() };
+    };
+    const closed = await get("/e/personal");
+    expect(closed.status).toBe(404);
+    expect(closed).toEqual(await get("/e/no-existeix"));
+  });
+
+  test("an invited person starts with no espai", async () => {
+    const res = await post("/usuaris", {
+      email: "nova@exemple.cat",
+      full_name: "Nova",
+      password: "una-contrasenya-llarga",
+    });
+    expect(res.status).toBe(200);
+    const created = await userByEmail("nova@exemple.cat");
+    expect(created?.isAdmin).toBe(false);
+    expect(
+      await db
+        .select()
+        .from(userLedgerPermissions)
+        .where(eq(userLedgerPermissions.userId, created?.id ?? 0)),
+    ).toEqual([]);
+  });
+
+  test("a wrong password form comes back as a row of the table", async () => {
+    const pau = await userByEmail("pau@exemple.cat");
+    const res = await post(`/usuaris/${pau?.id}/contrasenya`, { password: "curta" });
+    expect(res.status).toBe(422);
+    expect(await res.text()).toContain(`<tr id="usuari-${pau?.id}"`);
   });
 });
 

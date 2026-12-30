@@ -3334,6 +3334,7 @@ dialog.menu-categoria::backdrop {
 }
 
 .arbre-categories .tbl {
+  overflow: visible;
   width: 100%;
 }
 
@@ -3488,6 +3489,60 @@ dialog.menu-categoria::backdrop {
   margin-top: 24px;
 }
 
+/* The tables of Administració. Relative, so that what is hidden for the eye
+   scrolls with them and does not widen the page. */
+.admin-taula .tbl-wrap {
+  position: relative;
+}
+
+.admin-taula .tbl {
+  overflow: visible;
+  width: 100%;
+}
+
+.admin-taula .tbl :is(th, td):first-child {
+  padding-left: 20px;
+}
+
+.admin-taula .tbl :is(th, td):last-child {
+  padding-right: 16px;
+}
+
+.admin-taula .tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-taula td .select {
+  width: 150px;
+  max-width: 100%;
+  height: 32px;
+  font-size: 13px;
+}
+
+.admin-taula .select.is-buit {
+  color: var(--ink-3);
+}
+
+.admin-espai {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The row menus open over the edge of the table. Where it scrolls sideways
+   they cannot, so it makes room for the open one. */
+.admin-taula .tbl-wrap:has(.accions-fila[open]) {
+  padding-bottom: 120px;
+}
+
+@media (min-width: 1100px) {
+  .admin-taula .tbl-wrap,
+  .admin-taula .tbl-wrap:has(.accions-fila[open]) {
+    overflow: visible;
+    padding-bottom: 0;
+  }
+}
+
 .accions-fila {
   display: inline-block;
   position: relative;
@@ -3508,7 +3563,9 @@ dialog.menu-categoria::backdrop {
   z-index: 10;
   display: flex;
   flex-direction: column;
+  width: max-content;
   min-width: 180px;
+  max-width: 260px;
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);

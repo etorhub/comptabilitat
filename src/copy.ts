@@ -31,6 +31,9 @@ export const copy = {
   accepta: "Accepta",
   desa: "Desa",
   senseCategoria: "Sense categoria",
+  /** Both rules of the administration pages. */
+  administracioSub:
+    "Afecta tota la instal·lació. Ser administrador no dona accés a cap espai: l'accés es concedeix espai per espai.",
 } as const;
 
 /** Every string the catalogue renders, in one place for the accent check. */
