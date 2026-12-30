@@ -3543,6 +3543,67 @@ dialog.menu-categoria::backdrop {
   }
 }
 
+.bancs {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.banc-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.banc-dades {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.banc-consentiment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.banc-consentiment > .bar {
+  flex: 1 1 120px;
+  max-width: 220px;
+}
+
+.banc-consentiment > .bar > span {
+  background: var(--pos);
+}
+
+.banc-consentiment.is-prop > .bar > span {
+  background: var(--warn);
+}
+
+.bancs .sync-estat {
+  margin: 0;
+  padding: 12px 20px;
+  border-width: 0 0 1px;
+  border-color: var(--line);
+}
+
+.banc-error,
+.banc-buit {
+  margin: 0;
+  padding: 12px 20px;
+}
+
+.banc-error {
+  border-bottom: 1px solid var(--line);
+  color: var(--neg);
+}
+
 .accions-fila {
   display: inline-block;
   position: relative;

@@ -8,6 +8,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
+import { checkDocument, formatViolations } from "htmx-contract";
 
 import { db } from "../src/db/client.ts";
 import {
@@ -169,6 +170,63 @@ beforeEach(async () => {
   ]);
 
   adminSession = await signIn("admin@exemple.cat");
+});
+
+describe("the bank cards", () => {
+  async function pageWith(daysLeft: number, status: "active" | "expired" = "active") {
+    await db.delete(bankConnections);
+    const [bankRow] = await db
+      .insert(bankConnections)
+      .values({
+        name: "Prova",
+        aspspName: "Santander",
+        aspspCountry: "ES",
+        psuType: "personal",
+        status,
+        lastError: "",
+        validUntil: new Date(Date.now() + daysLeft * 24 * 60 * 60 * 1000),
+      })
+      .returning();
+    await db.insert(accounts).values({
+      connectionId: bankRow?.id ?? 0,
+      ledgerId: null,
+      ebAccountUid: "uid-targeta",
+      name: "Compte de prova",
+      product: "",
+      iban: "ES0000000000000000001330",
+      currency: "EUR",
+      cashAccountType: "CACC",
+      usage: "PRIV",
+      isActive: true,
+      raw: { secret: "del banc" },
+    });
+    const res = await app.request("/administracio/bancs", {
+      headers: { Cookie: adminSession.cookie },
+    });
+    return res.text();
+  }
+
+  test("the countdown is a warning from fifteen days, and not before", async () => {
+    const far = await pageWith(16);
+    expect(far).toContain("· 16 dies");
+    expect(far).not.toContain("pill-warn");
+    const near = await pageWith(15);
+    expect(near).toContain("· 15 dies");
+    expect(near).toContain("pill-warn");
+    expect(await pageWith(1)).toContain("· 1 dia");
+    // One that has already ended counts nothing down.
+    expect(await pageWith(-3, "expired")).not.toContain("banc-consentiment");
+  });
+
+  test("the IBAN is masked, the bank's raw answer is not there, and the contract holds", async () => {
+    const html = await pageWith(80);
+    expect(html).toContain("ES00····1330");
+    expect(html).not.toContain("ES0000000000000000001330");
+    expect(html).not.toContain("del banc</");
+    expect(html).not.toContain("secret");
+    const violations = await checkDocument(html);
+    expect(violations, formatViolations(violations)).toEqual([]);
+  });
 });
 
 describe("the authorization flow", () => {

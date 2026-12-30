@@ -134,7 +134,7 @@ connectionsRoutes.get("/", async (c) => {
   return page(
     c,
     Layout({
-      title: "Connexions",
+      title: "Bancs",
       user,
       csrfToken: c.get("csrfToken") ?? "",
       path: c.req.path,
@@ -159,7 +159,7 @@ connectionsRoutes.get("/", async (c) => {
 connectionsRoutes.post("/autoritza", async (c) => {
   const user = currentUser(c);
   const parsed = authorizeSchema.safeParse(await c.req.parseBody());
-  if (!parsed.success) throw new AppError("Peticio no valida", 422);
+  if (!parsed.success) throw new AppError("Petició no vàlida", 422);
 
   const { authorizationUrl } = await beginAuthorization({
     aspspName: parsed.data.aspsp_name,
@@ -213,7 +213,7 @@ async function lastRun(connectionId: number): Promise<SyncRun | null> {
 }
 
 connectionsRoutes.post("/:id/sincronitza", async (c) => {
-  const id = idFromRoute(c.req.param("id"), "Aquesta connexio no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta connexió no existeix");
   const parsed = syncSchema.safeParse(await c.req.parseBody());
 
   const [connection] = await db
@@ -221,10 +221,10 @@ connectionsRoutes.post("/:id/sincronitza", async (c) => {
     .from(bankConnections)
     .where(eq(bankConnections.id, id))
     .limit(1);
-  if (!connection) throw new NotFoundError("Aquesta connexio no existeix");
+  if (!connection) throw new NotFoundError("Aquesta connexió no existeix");
 
   if (connection.status !== "active") {
-    return toastOnly(c, "Aquesta connexio no esta activa", 422);
+    return toastOnly(c, "Aquesta connexió no està activa", 422);
   }
 
   // Under PSD2 the bank limits queries made without the user present, and two
@@ -252,7 +252,7 @@ connectionsRoutes.post("/:id/sincronitza", async (c) => {
 
 /** The state of an import. The fragment stops by itself when the job ends. */
 connectionsRoutes.get("/:id/fragment/sync", async (c) => {
-  const id = idFromRoute(c.req.param("id"), "Aquesta connexio no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta connexió no existeix");
   // The attempt counter comes in the URL: the poll has a limit and the server
   // holds it, not the client. See `lib/polling.ts`.
   const attempt = attemptFromQuery(c.req.query(ATTEMPT_PARAM));
@@ -268,9 +268,9 @@ connectionsRoutes.get("/:id/fragment/sync", async (c) => {
  * touches the account's whole history— not to live inside a route handler.
  */
 connectionsRoutes.post("/comptes/:id/espai", async (c) => {
-  const id = idFromRoute(c.req.param("id"), "Aquesta connexio no existeix");
+  const id = idFromRoute(c.req.param("id"), "Aquesta connexió no existeix");
   const parsed = assignSchema.safeParse(await c.req.parseBody());
-  if (!parsed.success) throw new AppError("Peticio no valida", 422);
+  if (!parsed.success) throw new AppError("Petició no vàlida", 422);
 
   const summary = await moveAccountToWorkspace(id, parsed.data.ledger_id);
 

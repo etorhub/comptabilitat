@@ -161,6 +161,14 @@ export function syncedAt(at: Date, today = localDateOf(new Date())): string {
   return `${recentDay(localDateOf(at), today)} a ${time.startsWith("01") ? "la" : "les"} ${time}`;
 }
 
+/** «fins al 28 feb.», with the year when it is not this one. */
+export function untilDay(at: Date, today = localDateOf(new Date())): string {
+  const day = localDateOf(at);
+  const year = day.slice(0, 4) === today.slice(0, 4) ? "" : ` ${day.slice(0, 4)}`;
+  const text = `${shortDate(day)}${year}`;
+  return /^(1|11) /.test(text) ? `fins a l'${text}` : `fins al ${text}`;
+}
+
 /** The greeting for the local hour. */
 export function greeting(now = new Date()): string {
   const hour = Number(clock.format(now).slice(0, 2));

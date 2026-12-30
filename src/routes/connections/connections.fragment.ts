@@ -4,22 +4,28 @@
 
 import { html, raw } from "hono/html";
 
-import { Select } from "../../components/form.ts";
 import type { ConnectionStatus, Ledger, SyncRun } from "../../db/schema/index.ts";
 import { isSyncFinished } from "../../db/schema/index.ts";
-import { EmptyState, Spinner, DataTable } from "../../components/views.ts";
+import { Amount, EmptyState, Icon, StatusPill, type IconName } from "../../components/ui.ts";
+import { config } from "../../lib/config.ts";
 import type { Html } from "../../lib/html.ts";
-import { balance, shortDate } from "../../lib/format.ts";
+import { syncedAt, untilDay } from "../../lib/format.ts";
 import { oobAttributes } from "../../lib/oob.ts";
 import { poll, pollExhausted } from "../../lib/polling.ts";
 
-const STATES: Record<ConnectionStatus, { text: string; cssClass: string }> = {
-  pending: { text: "pendent d'autoritzar", cssClass: "etiqueta-suau" },
-  active: { text: "activa", cssClass: "" },
-  expired: { text: "consentiment caducat", cssClass: "etiqueta-perill" },
-  revoked: { text: "revocada", cssClass: "etiqueta-suau" },
-  error: { text: "amb error", cssClass: "etiqueta-perill" },
+const STATES: Record<
+  ConnectionStatus,
+  { label: string; tone: "ok" | "warn" | "neg" | "neutral"; icon?: IconName }
+> = {
+  pending: { label: "Pendent d'autoritzar", tone: "neutral" },
+  active: { label: "Activa", tone: "ok", icon: "check" },
+  expired: { label: "Consentiment caducat", tone: "neg", icon: "alert" },
+  revoked: { label: "Revocada", tone: "neutral" },
+  error: { label: "Amb error", tone: "neg", icon: "alert" },
 };
+
+/** From this many days to the end of the consent, the countdown is a warning. */
+export const CONSENT_WARNING_DAYS = 15;
 
 export interface AccountView {
   id: number;
@@ -50,10 +56,12 @@ export interface ListProps {
 }
 
 export function List({ connections, workspaces, oob = false }: ListProps): Html {
-  return html`<div ${oobAttributes("llista-connexions", oob)}>
+  return html`<div ${oobAttributes("llista-connexions", oob)} class="bancs">
     ${
       connections.length === 0
-        ? EmptyState("Encara no hi ha cap banc connectat.")
+        ? html`<section class="card card-pad">
+            ${EmptyState({ title: "Encara no hi ha cap banc connectat." })}
+          </section>`
         : connections.map((connection) => Card({ connection, workspaces }))
     }
   </div>` as Html;
@@ -69,55 +77,74 @@ export function Card({
   const state = STATES[connection.status];
   const base = `/connexions/${connection.id}`;
 
-  return html`<section id="connexio-${connection.id}" class="superficie targeta">
-    <div class="item-cap">
-      <strong>${connection.aspspName}</strong>
-      <span class="etiqueta ${state.cssClass}">${state.text}</span>
-      ${
-        connection.daysToExpiry !== null && connection.status === "active"
-          ? html`<span class="text-suau">
-            caduca ${connection.daysToExpiry <= 0 ? "avui" : `en ${connection.daysToExpiry} dies`}
-          </span>`
-          : ""
-      }
-      ${
-        connection.lastSyncAt
-          ? html`<span class="text-suau">
-            ultima importacio ${shortDate(connection.lastSyncAt.toISOString().slice(0, 10))}
-          </span>`
-          : ""
-      }
+  return html`<section id="connexio-${connection.id}" class="card admin-taula">
+    <div class="banc-cap">
+      <span class="av av-lg" aria-hidden="true"
+        >${connection.aspspName.slice(0, 1).toLocaleUpperCase("ca")}</span
+      >
+      <div class="banc-dades">
+        <div class="toolbar">
+          <h2 class="t-h3">${connection.aspspName}</h2>
+          ${StatusPill(state)}
+          <span class="t-caption">
+            ${
+              connection.lastSyncAt
+                ? `Última importació ${syncedAt(connection.lastSyncAt)}`
+                : "Encara no s'ha importat res"
+            }
+          </span>
+        </div>
+        ${Consent(connection)}
+      </div>
+      <div class="toolbar">
+        <form
+          hx-post="${base}/sincronitza"
+          hx-target="#sync-${connection.id}"
+          hx-swap="outerHTML"
+        >
+          <button
+            type="submit"
+            class="btn btn-sm"
+            hx-indicator="this"
+            hx-disabled-elt="this"
+            ${connection.status !== "active" ? raw("disabled") : ""}
+          >
+            ${Icon("refresh", "sm")}Sincronitza
+          </button>
+        </form>
+        <form hx-post="/connexions/autoritza" hx-swap="none" hx-disabled-elt="find button">
+          <input type="hidden" name="connection_id" value="${connection.id}" />
+          <button type="submit" class="btn btn-ghost btn-sm">Renova el consentiment</button>
+        </form>
+      </div>
     </div>
-
     ${
       connection.lastError
-        ? html`<p class="form-error" role="alert">${connection.lastError}</p>`
+        ? html`<p class="banc-error" role="alert">${connection.lastError}</p>`
         : ""
     }
-
-    <div class="form-accions">
-      <form hx-post="${base}/sincronitza" hx-target="#sync-${connection.id}" hx-swap="outerHTML">
-        <button
-          type="submit"
-          class="boto"
-          hx-indicator="this"
-          hx-disabled-elt="this"
-          ${connection.status !== "active" ? raw("disabled") : ""}
-        >
-          ${Spinner()} Sincronitza
-        </button>
-      </form>
-
-      <form hx-post="/connexions/autoritza" hx-swap="none" hx-disabled-elt="find button">
-        <input type="hidden" name="connection_id" value="${connection.id}" />
-        <button type="submit" class="boto boto-discret">Renova el consentiment</button>
-      </form>
-    </div>
-
     <div id="sync-${connection.id}"></div>
-
     ${AccountsTable({ accountList: connection.accountList, workspaces })}
   </section>` as Html;
+}
+
+/** How much of the consent is left. Only an active one is counting down. */
+function Consent({ status, validUntil, daysToExpiry }: ConnectionView): Html | "" {
+  if (status !== "active" || validUntil === null || daysToExpiry === null) return "";
+  const left = Math.max(0, daysToExpiry);
+  const near = left <= CONSENT_WARNING_DAYS;
+  const width = Math.min(100, Math.round((left / config.ebConsentDays) * 100));
+  const days = left === 0 ? "caduca avui" : left === 1 ? "1 dia" : `${left} dies`;
+  const text = `Consentiment ${untilDay(validUntil)} · ${days}`;
+
+  return html`<div class="banc-consentiment${near ? " is-prop" : ""}">
+    <span class="bar" aria-hidden="true"><span style="width:${width}%"></span></span>
+    ${
+      near
+        ? StatusPill({ tone: "warn", label: text, icon: "alert" })
+        : html`<span class="t-caption">${text}</span>`
+    }
+  </div>` as Html;
 }
 
 export function AccountsTable({
@@ -127,13 +154,26 @@ export function AccountsTable({
   accountList: AccountView[];
   workspaces: Ledger[];
 }): Html {
-  return DataTable({
-    columns: html`<th>Compte</th>
-      <th class="dreta">Saldo</th>
-      <th>Espai</th>` as Html,
-    rows: accountList.map((account) => AccountRow({ account, workspaces })),
-    empty: "Encara no s'ha importat cap compte d'aquesta connexio.",
-  });
+  if (accountList.length === 0) {
+    return html`<p class="banc-buit t-muted">
+      Encara no s'ha importat cap compte d'aquesta connexió.
+    </p>` as Html;
+  }
+  return html`<div class="tbl-wrap">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th scope="col">Compte</th>
+          <th scope="col">IBAN</th>
+          <th scope="col" class="r">Saldo</th>
+          <th scope="col">Espai</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${accountList.map((account) => AccountRow({ account, workspaces }))}
+      </tbody>
+    </table>
+  </div>` as Html;
 }
 
 export function AccountRow({
@@ -143,31 +183,46 @@ export function AccountRow({
   account: AccountView;
   workspaces: Ledger[];
 }): Html {
+  // Moving an account is the longest request in the application, hundreds of
+  // reclassified movements, so the select stays disabled while it lasts.
   return html`<tr id="compte-${account.id}">
-    <td>
-      <span class="nom">${account.name}</span><br />
-      <small class="text-suau">${account.ibanMasked}</small>
+    <td><span class="m-name">${account.name}</span></td>
+    <td class="num t-2">${account.ibanMasked}</td>
+    <td class="r">
+      ${
+        account.balance === null
+          ? html`<span class="t-muted">Sense saldo</span>`
+          : Amount(account.balance, "balance")
+      }
     </td>
-    <td class="dreta">
-      ${account.balance !== null ? balance(account.balance) : html`<span class="text-suau">—</span>`}
-    </td>
     <td>
-      ${Select({
-        name: "ledger_id",
-        id: `espai-compte-${account.id}`,
-        tag: `Espai del compte ${account.name}`,
-        value: account.ledgerId,
-        options: workspaces.map((e) => ({ value: e.id, text: e.name })),
-        empty: "— sense assignar —",
-        // This is the longest request in the application —hundreds of
-        // reclassified transactions— and until now nothing showed it happening.
-        attributes: `hx-post="/connexions/comptes/${account.id}/espai" hx-target="#compte-${account.id}" hx-swap="outerHTML" hx-trigger="change" hx-disabled-elt="this" hx-confirm="Moure un compte d'espai n'esborra les classificacions i les torna a calcular. Vols continuar?"`,
-      })}
+      <select
+        class="select${account.ledgerId === null ? " is-buit" : ""}"
+        name="ledger_id"
+        id="espai-compte-${account.id}"
+        aria-label="Espai de ${account.name}"
+        autocomplete="off"
+        hx-post="/connexions/comptes/${account.id}/espai"
+        hx-target="#compte-${account.id}"
+        hx-swap="outerHTML"
+        hx-trigger="change"
+        hx-disabled-elt="this"
+        hx-confirm="Moure un compte d'espai n'esborra les classificacions i les torna a calcular. Vols continuar?"
+      >
+        <option value="" ${account.ledgerId === null ? raw("selected") : ""}>Sense espai</option>
+        ${workspaces.map(
+          (workspace) =>
+            html`<option
+              value="${workspace.id}"
+              ${account.ledgerId === workspace.id ? raw("selected") : ""}
+            >
+              ${workspace.name}
+            </option>`,
+        )}
+      </select>
       ${
         account.ledgerId === null
-          ? html`<small class="text-suau">
-            Mentre no tingui espai, els seus moviments no es veuen enlloc.
-          </small>`
+          ? html`<p class="t-caption">Fins que no en tingui, els moviments no es veuen enlloc.</p>`
           : ""
       }
     </td>
@@ -218,9 +273,9 @@ export function SyncState({
     ${
       exhausted
         ? html`<strong>S'ha deixat de comprovar</strong>
-          <span class="text-suau">
+          <span class="t-small t-2">
             Fa massa estona que dura. El manteniment de cada nit tanca les
-            importacions encallades; recarrega la pagina per tornar-hi.
+            importacions encallades; recarrega la pàgina per tornar-hi.
           </span>`
         : ""
     }
@@ -228,12 +283,12 @@ export function SyncState({
       finished
         ? html`
           <strong>${run.status === "failed" ? "Ha fallat" : "Fet"}</strong>
-          <span class="text-suau">
+          <span class="t-small t-2">
             ${String(run.transactionsInserted)} moviments nous,
             ${String(run.transactionsUpdated)} actualitzats,
             ${String(run.accountsSynced)} comptes
           </span>
-          ${run.error ? html`<small class="text-suau">${run.error}</small>` : ""}
+          ${run.error ? html`<small class="t-small t-2">${run.error}</small>` : ""}
         `
         : html`
           <span class="filador" aria-hidden="true"></span>
@@ -243,22 +298,9 @@ export function SyncState({
   </div>` as Html;
 }
 
+/** It opens nothing here: the bank's own page is where the accounts are picked. */
 export function ConnectForm(): Html {
-  return html`<form
-    hx-post="/connexions/autoritza"
-    hx-swap="none"
-    hx-disabled-elt="find button"
-    class="superficie targeta"
-  >
-    <h2>Connecta un banc</h2>
-    <p class="text-suau">
-      T'enviara al banc perque hi facis l'autenticacio forta i triïs quins
-      comptes comparteixes. En tornar, els comptes surten <strong>sense espai
-      assignat</strong>: fins que no n'hi posis un, els seus moviments no es
-      veuen enlloc.
-    </p>
-    <div class="form-accions">
-      <button type="submit" class="boto">Connecta un banc</button>
-    </div>
+  return html`<form hx-post="/connexions/autoritza" hx-swap="none" hx-disabled-elt="find button">
+    <button type="submit" class="btn btn-sm">${Icon("plus", "sm")}Connecta un banc</button>
   </form>` as Html;
 }
