@@ -1,6 +1,6 @@
 # 19. Inici shows every espai you can open
 
-Status: ready
+Status: done
 Depends: none
 Touches: src/routes/analytics/, src/routes/home/, src/services/balances.ts
 Screen: Inici

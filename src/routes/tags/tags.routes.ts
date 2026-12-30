@@ -144,7 +144,7 @@ tagsRoutes.get("/:nom", async (c) => {
  * Removes the tag from every transaction in the workspace and goes back to
  * the list.
  *
- * From both the index and the detail: the redirect saves having to decide
+ * From the index, the detail and Informes (`torna`): the redirect saves having to decide
  * which piece to redraw.
  */
 tagsRoutes.post("/:nom/esborra", requireEditor, async (c) => {
@@ -158,5 +158,11 @@ tagsRoutes.post("/:nom/esborra", requireEditor, async (c) => {
   }
 
   await deleteTagFromWorkspace(workspace.id, name);
-  return redirect(c, `/e/${workspace.code}/etiquetes`);
+  const { torna } = await c.req.parseBody();
+  return redirect(
+    c,
+    torna === "informes"
+      ? `/e/${workspace.code}/informes?tab=etiquetes`
+      : `/e/${workspace.code}/etiquetes`,
+  );
 });

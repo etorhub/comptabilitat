@@ -1,6 +1,6 @@
 # 18. Where the money went, and the etiquetes
 
-Status: ready
+Status: done
 Depends: 16
 Touches: src/routes/analytics/, src/routes/tags/, src/services/reports.ts
 Screen: Informes

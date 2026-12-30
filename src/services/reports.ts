@@ -372,6 +372,239 @@ export async function merchantBreakdown(
   }));
 }
 
+/** One line of «On va la despesa», whichever way it is broken down. */
+export interface SpendPart {
+  name: string;
+  color: string | null;
+  amount: MoneyString;
+  /** Share of the total, from 0 to 1. */
+  share: number;
+  transactions: number;
+}
+
+const sumUp = (parts: { amount: MoneyString; transactions: number }[]) => ({
+  amount: parts.reduce((acc, part) => acc.plus(decimal(part.amount)), ZERO),
+  transactions: parts.reduce((acc, part) => acc + part.transactions, 0),
+});
+
+/**
+ * The merchant breakdown, closed so that it sums to the same total as the
+ * category one: past `shown` they share a line, and so does the spending with
+ * no merchant to name. A masked movement lands in that last line, unnamed.
+ */
+export function merchantParts(
+  merchantList: MerchantPart[],
+  byCategory: CategoryPart[],
+  shown = 12,
+): SpendPart[] {
+  const total = sumUp(byCategory);
+  const named = sumUp(merchantList);
+  const rest = merchantList.slice(shown);
+
+  const lines = merchantList.slice(0, shown).map((part) => ({
+    name: part.merchantName,
+    amount: decimal(part.amount),
+    transactions: part.transactions,
+  }));
+  if (rest.length > 0) {
+    const name = rest.length === 1 ? "1 comerç més" : `${rest.length} comerços més`;
+    lines.push({ name, ...sumUp(rest) });
+  }
+  if (total.transactions > named.transactions) {
+    lines.push({
+      name: "Sense comerç",
+      amount: total.amount.minus(named.amount),
+      transactions: total.transactions - named.transactions,
+    });
+  }
+
+  return lines.map((line) => ({
+    name: line.name,
+    color: null,
+    amount: toMoneyString(line.amount),
+    share: total.amount.isZero() ? 0 : line.amount.dividedBy(total.amount).toNumber(),
+    transactions: line.transactions,
+  }));
+}
+
+export interface TaggedMovement {
+  tags: string[];
+  day: string;
+  amount: MoneyString;
+  categoryName: string | null;
+  color: string | null;
+  /** Null when there is none, or when the movement is masked. */
+  merchantId: number | null;
+  merchantName: string | null;
+}
+
+export interface TagReport {
+  name: string;
+  transactionCount: number;
+  /** Positive. */
+  expenses: MoneyString;
+  income: MoneyString;
+  from: string;
+  to: string;
+  /** Every month from the first movement to the last, the empty ones too. */
+  months: { month: string; expenses: MoneyString }[];
+  /** The top two categories, and what is left as «Altres». */
+  parts: SpendPart[];
+  /** Set when several movements all come from this one merchant. */
+  onlyMerchant: { id: number; name: string } | null;
+}
+
+export interface TagReports {
+  tags: TagReport[];
+  /** Each movement once, even when it carries two tags. */
+  expenses: MoneyString;
+}
+
+const spent = (movement: TaggedMovement) =>
+  Decimal.max(decimal(movement.amount).negated(), ZERO);
+const total = (movements: TaggedMovement[]) =>
+  movements.reduce((acc, movement) => acc.plus(spent(movement)), ZERO);
+
+function tagParts(movements: TaggedMovement[], expenses: Decimal): SpendPart[] {
+  const outgoing = movements.filter((movement) => spent(movement).isPositive());
+  const line = (name: string, color: string | null, group: TaggedMovement[]): SpendPart => ({
+    name,
+    color,
+    amount: toMoneyString(total(group)),
+    share: expenses.isZero() ? 0 : total(group).dividedBy(expenses).toNumber(),
+    transactions: group.length,
+  });
+
+  const groups = [
+    ...Map.groupBy(outgoing, (movement) => movement.categoryName ?? "Sense classificar"),
+  ].toSorted(([, a], [, b]) => total(b).comparedTo(total(a)));
+  const rest = groups.slice(2).flatMap(([, group]) => group);
+  return [
+    ...groups.slice(0, 2).map(([name, group]) => line(name, group[0]?.color ?? null, group)),
+    ...(rest.length > 0 ? [line("Altres", null, rest)] : []),
+  ];
+}
+
+/** Groups movements by tag, ignoring case as the Moviments filter does. */
+export function summariseTags(movements: TaggedMovement[]): TagReports {
+  const byTag = new Map<string, { name: string; movements: TaggedMovement[] }>();
+  for (const movement of movements) {
+    for (const name of movement.tags) {
+      const key = name.toLocaleLowerCase("ca");
+      const entry = byTag.get(key) ?? { name, movements: [] };
+      if (!entry.movements.includes(movement)) entry.movements.push(movement);
+      byTag.set(key, entry);
+    }
+  }
+
+  const tags = [...byTag.values()].map(({ name, movements: own }): TagReport => {
+    const days = own.map((movement) => movement.day).toSorted();
+    const from = days[0] ?? "";
+    const to = days.at(-1) ?? "";
+    const byMonth = Map.groupBy(own, (movement) => movement.day.slice(0, 7));
+    const months: TagReport["months"] = [];
+    for (let month = from.slice(0, 7); month <= to.slice(0, 7); month = addMonths(month, 1)) {
+      months.push({ month, expenses: toMoneyString(total(byMonth.get(month) ?? [])) });
+    }
+
+    const [first] = own;
+    const single =
+      own.length > 1 && own.every((movement) => movement.merchantId === first?.merchantId);
+    const expenses = total(own);
+
+    return {
+      name,
+      transactionCount: own.length,
+      expenses: toMoneyString(expenses),
+      income: toMoneyString(
+        own.reduce((acc, m) => acc.plus(Decimal.max(decimal(m.amount), ZERO)), ZERO),
+      ),
+      from,
+      to,
+      months,
+      parts: tagParts(own, expenses),
+      onlyMerchant:
+        single && first?.merchantId != null
+          ? { id: first.merchantId, name: first.merchantName ?? "" }
+          : null,
+    };
+  });
+
+  return {
+    tags: tags.toSorted(
+      (a, b) =>
+        decimal(b.expenses).comparedTo(decimal(a.expenses)) || a.name.localeCompare(b.name),
+    ),
+    expenses: toMoneyString(total(movements)),
+  };
+}
+
+/**
+ * What Informes › Etiquetes shows. It takes the movements Moviments lists for a
+ * tag (all but the transfers, by booking date), so the count on a card is the
+ * number of rows its link opens.
+ */
+export async function tagReports(ledgerId: number): Promise<TagReports> {
+  const visibleMerchant = sql`coalesce(${transactions.displayDescription}, '') = ''`;
+  const rows = await db
+    .select({
+      tags: transactions.tags,
+      day: transactions.bookingDate,
+      amount: transactions.amount,
+      categoryName: categories.name,
+      color: categories.color,
+      merchantId: sql<number | null>`case when ${visibleMerchant} then ${merchants.id} end`,
+      merchantName: sql<
+        string | null
+      >`case when ${visibleMerchant} then ${merchants.displayName} end`,
+    })
+    .from(transactions)
+    .leftJoin(categories, eq(categories.id, transactions.categoryId))
+    .leftJoin(merchants, eq(merchants.id, transactions.merchantId))
+    .where(
+      and(
+        eq(transactions.ledgerId, ledgerId),
+        isNull(transactions.transferGroupId),
+        sql`cardinality(${transactions.tags}) > 0`,
+      ),
+    );
+  return summariseTags(rows);
+}
+
+export interface MonthToDate {
+  /** `YYYY-MM-DD`, the first day of the month and today. */
+  range: [string, string];
+  expenses: MoneyString;
+  fixedExpenses: MoneyString;
+  variableExpenses: MoneyString;
+  /** What an average month cost, over the last twelve complete ones. */
+  monthlyAverage: MoneyString;
+  categories: CategoryPart[];
+}
+
+/** The open month so far. The same queries as Informes, over the same days. */
+export async function monthToDate(ledgerId: number, today: string): Promise<MonthToDate> {
+  const [first] = monthBounds(today);
+  const averageFrom = `${addMonths(today.slice(0, 7), -12)}-01`;
+  const averageTo = addDays(first, -1);
+  const [open, closed, parts] = await Promise.all([
+    monthlySeries([ledgerId], first, today),
+    monthlySeries([ledgerId], averageFrom, averageTo),
+    categoryBreakdown([ledgerId], first, today, true, Number.MAX_SAFE_INTEGER),
+  ]);
+  const figures = periodFigures(open, first, today);
+  const year = periodFigures(closed, averageFrom, averageTo);
+
+  return {
+    range: [first, today],
+    expenses: figures.expenses,
+    fixedExpenses: figures.fixedExpenses,
+    variableExpenses: figures.variableExpenses,
+    monthlyAverage: toMoneyString(decimal(year.expenses).dividedBy(year.months)),
+    categories: parts,
+  };
+}
+
 export interface TransferSummary {
   /**
    * Cross-workspace transfers only, signed. Positive means money arrived

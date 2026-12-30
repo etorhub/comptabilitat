@@ -36,7 +36,7 @@ These hold on every screen. The task that closes each one is in the queue; the o
 - Admin mode: "Torna a {espai}" at the top, "Administració · Afecta tota la instal·lació, no un espai.", then Accés, Bancs, Tasques. Neutral ink accent, no espai switcher.
 - Old URLs redirect (301) to the routes in `HANDOFF.md`.
 
-The sidebar, the admin mode and the redirects are in the code. Still open: who sees Avisos and Configuració ([`00-who-sees-avisos.md`](tasks/00-who-sees-avisos.md), a person decides) and the two counts ([`01-sidebar-counts.md`](tasks/01-sidebar-counts.md)). The search palette is not designed ([`43-search-palette.md`](tasks/43-search-palette.md)); the entry keeps opening the search that exists. The xat was removed in #41.
+The sidebar, the admin mode and the redirects are in the code. Still open: who sees Avisos and Configuració ([`00-who-sees-avisos.md`](tasks/00-who-sees-avisos.md), a person decides) and the two counts ([`01-sidebar-counts.md`](tasks/01-sidebar-counts.md)). The search palette is designed (`reference/shared/CercaSpec.dc.html`) and is task [`43-search-palette.md`](tasks/43-search-palette.md); until it ships, the entry opens the search that exists. The xat was removed in #41.
 
 ## 1. Per revisar
 

@@ -9,7 +9,7 @@ import { z } from "zod/v4";
 import { addDays, addMonths } from "../../lib/time.ts";
 
 export const dashboardSchema = z.object({
-  days: z.coerce.number().int().min(7).max(1095).default(180),
+  horitzo: z.enum(["30", "90"]).catch("90").transform(Number),
 });
 
 const isoDate = z
@@ -39,8 +39,10 @@ export const reportFiltersSchema = z
     fins: isoDate,
     mesos: z.preprocess(blankToUndefined, z.coerce.number().int().min(1).max(60).default(12)),
     criteri: z.preprocess(blankToUndefined, z.enum(["mesos", "any", "dates"]).optional()),
+    desglos: z.enum(["categoria", "comerc"]).catch("categoria"),
   })
-  .transform(({ des, fins, mesos, criteri }) => ({
+  .transform(({ des, fins, mesos, criteri, desglos }) => ({
+    breakdown: desglos,
     des,
     to: fins,
     months: mesos,
@@ -58,6 +60,7 @@ export function reportFiltersToQuery(f: ReportFilters): string {
     p.set("mesos", String(f.months));
   }
   p.set("criteri", f.criterion);
+  if (f.breakdown !== "categoria") p.set("desglos", f.breakdown);
   const q = p.toString();
   return q ? `?${q}` : "";
 }

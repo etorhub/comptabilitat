@@ -50,18 +50,6 @@
     }).format(valor);
   }
 
-  /**
-   * Quant pot ocupar el nom d'un comerç a l'eix vertical.
-   *
-   * Eren 140 píxels fixos. En una pantalla de 390 això es menja gairebé la
-   * meitat de l'amplada i les barres queden en no res; a l'escriptori, en
-   * canvi, 140 va bé. Com que els gràfics ja es tornen a dibuixar quan la
-   * finestra canvia de mida, n'hi ha prou de mirar-la aquí.
-   */
-  function ampladaEtiqueta() {
-    return Math.max(72, Math.min(140, Math.round(window.innerWidth * 0.28)));
-  }
-
   /** Base comuna: sense títol, amb quadrícula discreta i tipografia heretada. */
   function base(c) {
     return {
@@ -155,81 +143,6 @@
           data: dades.map(function (d) {
             // An open month is not a finished result, so the line stops before it.
             return d.inProgress ? null : d.cleaned;
-          }),
-        },
-      ];
-      return opcions;
-    },
-
-    /** Repartiment de la despesa per categoria (llegenda clicable). */
-    categories: function (dades, c) {
-      var opcions = base(c);
-      opcions.tooltip.trigger = "item";
-      opcions.tooltip.formatter = "{b}: {c} € ({d}%)";
-      opcions.legend = {
-        show: true,
-        type: "scroll",
-        orient: "horizontal",
-        top: 0,
-        textStyle: { color: c.suau },
-      };
-      opcions.series = [
-        {
-          type: "pie",
-          radius: ["40%", "68%"],
-          center: ["50%", "58%"],
-          itemStyle: { borderColor: c.paper, borderWidth: 2 },
-          label: { color: c.suau },
-          data: dades.map(function (d) {
-            return {
-              name: d.categoryName,
-              value: d.amount,
-              itemStyle: { color: d.color || c.altres },
-            };
-          }),
-        },
-      ];
-      return opcions;
-    },
-
-    /** Evolució del saldo, amb la recta de mínims quadrats dels mateixos dies. */
-    saldos: function (dades, c) {
-      var opcions = base(c);
-      opcions.tooltip.trigger = "axis";
-      opcions.xAxis = {
-        type: "category",
-        data: dades.map(function (d) {
-          return d.day;
-        }),
-        axisLine: { lineStyle: { color: c.vora } },
-        axisLabel: { color: c.suau },
-      };
-      opcions.yAxis = {
-        type: "value",
-        scale: true,
-        splitLine: { lineStyle: { color: c.vora } },
-        axisLabel: { color: c.suau, formatter: euros },
-      };
-      opcions.series = [
-        {
-          name: "Saldo",
-          type: "line",
-          smooth: true,
-          showSymbol: false,
-          lineStyle: { color: c.text, width: 2 },
-          itemStyle: { color: c.text },
-          data: dades.map(function (d) {
-            return d.balance;
-          }),
-        },
-        {
-          name: "Tendència",
-          type: "line",
-          showSymbol: false,
-          lineStyle: { color: c.suau, width: 1.5, type: "dotted" },
-          itemStyle: { color: c.suau },
-          data: dades.map(function (d) {
-            return d.trend;
           }),
         },
       ];
@@ -427,38 +340,6 @@
         {
           type: "bar",
           itemStyle: { color: c.income, borderRadius: [2, 2, 0, 0] },
-          data: dades.map(function (d) {
-            return d.amount;
-          }),
-        },
-      ];
-      return opcions;
-    },
-
-    /** On es gasta més, de més a menys. */
-    comercos: function (dades, c) {
-      var opcions = base(c);
-      opcions.tooltip.trigger = "axis";
-      opcions.legend = { show: false };
-      opcions.grid.left = 8;
-      opcions.yAxis = {
-        type: "category",
-        inverse: true,
-        data: dades.map(function (d) {
-          return d.merchantName;
-        }),
-        axisLine: { lineStyle: { color: c.vora } },
-        axisLabel: { color: c.suau, width: ampladaEtiqueta(), overflow: "truncate" },
-      };
-      opcions.xAxis = {
-        type: "value",
-        splitLine: { lineStyle: { color: c.vora } },
-        axisLabel: { color: c.suau, formatter: euros },
-      };
-      opcions.series = [
-        {
-          type: "bar",
-          itemStyle: { color: c.income },
           data: dades.map(function (d) {
             return d.amount;
           }),

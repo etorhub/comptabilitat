@@ -4,148 +4,443 @@
 
 import { html, raw } from "hono/html";
 
-import { Amount, CategoryChip, Icon, Kpi, PageHead, Tabs } from "../../components/ui.ts";
+import {
+  Amount,
+  CategoryChip,
+  Icon,
+  initialOf,
+  Kpi,
+  PageHead,
+  safeColor,
+  Tabs,
+  type IconName,
+} from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
+import { categoryColor } from "../../lib/category-color.ts";
 import {
   balance,
+  dayHeader,
   estimate,
-  money,
+  greeting,
   monthName,
   onDay,
+  recentDay,
   rounded,
   shortDate,
   shortMonth,
+  syncedAt,
 } from "../../lib/format.ts";
-import type { TagSummary } from "../../services/tags.ts";
 import { money as decimal } from "../../lib/money.ts";
 import { addDays, daysBetween, formatMonth } from "../../lib/time.ts";
-import type { BalancePoint, MonthlyBalanceChanges } from "../../services/balances.ts";
 import type { Forecast } from "../../services/forecast.ts";
+import type { EspaiOverview, PendingAlert } from "../../services/overview.ts";
+import type { TransactionView } from "../../services/transactions.ts";
 import {
-  type IncomeAndExpenses,
   type MonthlyPoint,
+  type MonthToDate,
   type PeriodFigures,
   type CategoryPart,
-  type MerchantPart,
+  type SpendPart,
+  type TagReports,
   type LeftOutTransfer,
   type LeftOutTransfers,
 } from "../../services/reports.ts";
 import {
-  CategoryChart,
-  MerchantChart,
   MonthlyChart,
   ForecastChart,
-  BalanceChart,
-  CategoriesTable,
+  ForecastGraph,
+  PartsTable,
+  TagCard,
 } from "./analytics.fragment.ts";
 import { reportFiltersToQuery, type ReportFilters } from "./analytics.schema.ts";
 
 export interface DashboardPageProps {
   code: string;
-  workspaceName: string;
-  workspaceColor: string;
-  balance: string;
-  balanceDate: string | null;
-  currentMonth: IncomeAndExpenses;
-  toReview: number;
-  unclassified: number;
-  activeAlerts: number;
-  /** The alerts link only makes sense for installation administrators. */
-  canSeeAlerts: boolean;
-  monthly: MonthlyPoint[];
-  categories: CategoryPart[];
-  balances: BalancePoint[];
-  balanceChanges: MonthlyBalanceChanges;
+  personName: string;
+  today: string;
+  syncedOn: Date | null;
+  /** Only the espais this person can open. */
+  espais: (EspaiOverview & { canReview: boolean })[];
+  latest: TransactionView[];
+  forecast: Forecast;
+  month: MonthToDate;
+}
+
+/** An espai's card: how much it holds and whether it needs anything. */
+function EspaiCard(espai: EspaiOverview, current: boolean): Html {
+  return html`<a
+    class="inici-espai${current ? " is-current" : ""}"
+    href="/e/${espai.code}"
+    ${current ? raw('aria-current="page"') : ""}
+  >
+    <span class="inici-espai-nom">
+      <span class="dot dot-lg" style="background:${safeColor(espai.color) ?? ""}"></span>
+      ${espai.name} ${current ? html`<span class="t-caption">Ara mateix</span>` : ""}
+    </span>
+    <span class="t-kpi-sm">${balance(espai.balance)}</span>
+    <span class="inici-espai-estat">
+      ${
+        espai.toReview === 0
+          ? html`<span class="pill pill-ok">${Icon("check")}Tot revisat</span>`
+          : html`<span class="pill pill-info"
+            >${Icon("inbox")}${String(espai.toReview)} per revisar</span
+          >`
+      }
+      ${
+        espai.riskDay === null
+          ? ""
+          : html`<span class="pill pill-neg"
+            >${Icon("alert")}Risc ${shortDate(espai.riskDay)}</span
+          >`
+      }
+    </span>
+  </a>` as Html;
+}
+
+interface Todo {
+  icon: IconName;
+  tone: "info" | "warn" | "neg";
+  title: string;
+  detail: string;
+  href: string;
+  action: string;
+}
+
+function alertTodo(code: string, alert: PendingAlert): Todo {
+  const base = { href: `/e/${code}/avisos`, action: "Mira", detail: "" };
+  if (alert.type === "projected_overdraft") {
+    return {
+      ...base,
+      icon: "alert",
+      tone: "neg",
+      title: alert.day ? `Possible descobert ${onDay(alert.day)}` : alert.title,
+      detail: alert.amount ? `baixaria a ${balance(alert.amount)}` : "",
+    };
+  }
+  if (alert.type === "recurring_missing") {
+    return {
+      ...base,
+      icon: "clock",
+      tone: "warn",
+      title: alert.count === 1 ? alert.title : `${alert.count} rebuts no han arribat`,
+      detail: alert.day ? `des ${onDay(alert.day, "del")}` : "",
+    };
+  }
+  return {
+    ...base,
+    icon: "bell",
+    tone: "warn",
+    title: alert.count === 1 ? alert.title : `${alert.title}, i ${alert.count - 1} més`,
+  };
+}
+
+function todosOf(espai: DashboardPageProps["espais"][number]): Todo[] {
+  const review: Todo = {
+    icon: "inbox",
+    tone: "info",
+    title: `${espai.toReview} ${espai.toReview === 1 ? "moviment" : "moviments"} per revisar`,
+    detail:
+      espai.reviewMerchants === 0
+        ? ""
+        : `${espai.reviewMerchants} ${espai.reviewMerchants === 1 ? "comerç" : "comerços"}`,
+    href: `/e/${espai.code}/moviments?vista=revisar`,
+    action: "Revisa",
+  };
+  return [
+    ...(espai.toReview > 0 && espai.canReview ? [review] : []),
+    ...espai.alerts.map((alert) => alertTodo(espai.code, alert)),
+  ];
+}
+
+function PendingEverywhere(espais: DashboardPageProps["espais"]): Html {
+  const items = espais.flatMap((espai) => todosOf(espai).map((todo) => ({ espai, todo })));
+
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">Pendent</h2>
+      <span class="t-caption">a tots els espais</span>
+    </div>
+    ${
+      items.length === 0
+        ? html`<p class="card-pad t-caption">No hi ha res pendent.</p>`
+        : html`<ul class="inici-llista">
+          ${items.map(
+            ({ espai, todo }) => html`<li class="li">
+              <span class="sev sev-${todo.tone}">${Icon(todo.icon)}</span>
+              <div class="m-body">
+                <span class="inici-pendent">${todo.title}</span>
+                <span class="m-meta">
+                  <span class="dot" style="background:${safeColor(espai.color) ?? ""}"></span>
+                  ${espai.name}${todo.detail ? ` · ${todo.detail}` : ""}
+                </span>
+              </div>
+              <a
+                class="btn btn-sm"
+                href="${todo.href}"
+                aria-label="${todo.action}: ${todo.title}, ${espai.name}"
+                >${todo.action}</a
+              >
+            </li>`,
+          )}
+        </ul>`
+    }
+  </section>` as Html;
+}
+
+function LatestMovements(code: string, latest: TransactionView[], today: string): Html {
+  const day = (value: string) => {
+    const label = recentDay(value, today);
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  };
+
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">Últims moviments</h2>
+      <a class="btn btn-ghost btn-sm" href="/e/${code}/moviments"
+        >Tots${Icon("arrow-right", "sm")}</a
+      >
+    </div>
+    ${
+      latest.length === 0
+        ? html`<p class="card-pad t-caption">Encara no hi ha cap moviment.</p>`
+        : html`<ul class="inici-llista">
+          ${latest.map((movement) => {
+            const name = movement.merchantName ?? movement.description;
+            const meta = [
+              day(movement.bookingDate),
+              movement.categoryName ?? "Sense classificar",
+              ...(movement.last4 ? [`·${movement.last4}`] : []),
+            ];
+            return html`<li class="li">
+              <span class="av" aria-hidden="true">${initialOf(name)}</span>
+              <div class="m-body">
+                <span class="m-name">${name}</span>
+                <span class="m-meta">${meta.join(" · ")}</span>
+              </div>
+              ${Amount(movement.amount)}
+            </li>`;
+          })}
+        </ul>`
+    }
+  </section>` as Html;
+}
+
+const HOME_HORIZONS = [30, 90];
+
+const smallFigure = (label: string, value: Html | string) =>
+  html`<div class="kpi"><span class="kpi-label">${label}</span>${value}</div>`;
+
+const spendLegend = (label: string, amount: string, token: string) =>
+  html`<span
+    ><span class="dot" style="background:var(${token})"></span>${label}
+    <span class="num t-2">${balance(amount)}</span></span
+  >`;
+
+/** Previsió in one card: its sentence, its drawing and its four figures. */
+export function ExpectedBalance({
+  code,
+  forecast,
+}: Pick<DashboardPageProps, "code" | "forecast">): Html {
+  const { horizonDays, lowPoint, nextIncome } = forecast;
+  const answer = forecastAnswer(forecast);
+
+  return html`<section class="card" id="saldo-previst">
+    <div class="card-head">
+      <h2 class="t-h2">Saldo previst</h2>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Horitzó">
+          ${HOME_HORIZONS.map(
+            (days) => html`<button
+              type="button"
+              class="${days === horizonDays ? "is-active" : ""}"
+              aria-pressed="${days === horizonDays ? "true" : "false"}"
+              hx-get="/e/${code}/fragment/saldo-previst?horitzo=${days}"
+              hx-target="#saldo-previst"
+              hx-swap="outerHTML"
+            >
+              ${days} dies
+            </button>`,
+          )}
+        </div>
+        <a
+          class="btn btn-ghost btn-sm"
+          href="/e/${code}/previsio${horizonDays === 90 ? "" : `?horitzo=${horizonDays}`}"
+          >Obre${Icon("arrow-right", "sm")}</a
+        >
+      </div>
+    </div>
+    <div class="card-pad inici-previsio">
+      ${answer ? html`<p>${answer}</p>` : ""} ${laterBreach(forecast)}
+      ${ForecastGraph(forecast, 230)}
+    </div>
+    <div class="card-foot inici-xifres">
+      ${smallFigure("Saldo d'avui", Amount(forecast.openingBalance, "balance"))}
+      ${
+        lowPoint
+          ? smallFigure(
+              `Punt més baix · ${shortDate(lowPoint.day)}`,
+              Amount(lowPoint.amount, "estimate"),
+            )
+          : ""
+      }
+      ${
+        nextIncome
+          ? smallFigure(
+              `Propera nòmina · ${shortDate(nextIncome.day)}`,
+              Amount(nextIncome.amount),
+            )
+          : ""
+      }
+      ${smallFigure(`D'aquí a ${horizonDays} dies`, Amount(forecast.finalBalance, "estimate"))}
+    </div>
+  </section>` as Html;
+}
+
+const TOP_CATEGORIES = 5;
+
+/** The top categories, and the others in one line that says how many they are. */
+function topCategories(parts: CategoryPart[]) {
+  // One left over is named: «1 més» would take the same line and say less.
+  const shown = parts.length === TOP_CATEGORIES + 1 ? parts.length : TOP_CATEGORIES;
+  const rest = parts.slice(shown);
+  const amount = rest.reduce((acc, part) => acc.plus(decimal(part.amount)), decimal("0"));
+  return [
+    ...parts.slice(0, shown).map((part) => ({ ...part, name: part.categoryName })),
+    ...(rest.length > 0
+      ? [{ name: `${rest.length} més`, color: null, amount: amount.toFixed(2) }]
+      : []),
+  ];
+}
+
+function MonthSoFar({ code, month }: Pick<DashboardPageProps, "code" | "month">): Html {
+  const [first, today] = month.range;
+  const spent = decimal(month.expenses);
+  const lines = topCategories(month.categories);
+  const longest = Math.max(1, ...lines.map((line) => decimal(line.amount).toNumber()));
+  const share = (amount: string) =>
+    spent.isZero() ? "0" : decimal(amount).dividedBy(spent).times(100).toFixed(1);
+
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">${capitalized(monthName(first))}, fins avui</h2>
+      <a
+        class="btn btn-ghost btn-sm"
+        href="/e/${code}/informes?criteri=dates&amp;des=${first}&amp;fins=${today}"
+        >Informes${Icon("arrow-right", "sm")}</a
+      >
+    </div>
+    <div class="card-pad inici-mes">
+      <div>
+        ${Kpi({
+          label: "Has gastat",
+          value: balance(month.expenses),
+          sub: html`Mitjana mensual: <span class="num">${balance(month.monthlyAverage)}</span>`,
+        })}
+        <div class="inici-repartiment" aria-hidden="true">
+          <span
+            style="width:${share(month.fixedExpenses)}%;background:var(--chart-fixed)"
+          ></span>
+          <span
+            style="width:${share(month.variableExpenses)}%;background:var(--chart-variable)"
+          ></span>
+        </div>
+        <div class="inici-fixes t-caption">
+          ${spendLegend("Fixes", month.fixedExpenses, "--chart-fixed")}
+          ${spendLegend("Variables", month.variableExpenses, "--chart-variable")}
+        </div>
+      </div>
+      ${
+        lines.length === 0
+          ? html`<p class="t-caption">Encara no hi ha cap despesa aquest mes.</p>`
+          : html`<ul>
+            ${lines.map(
+              (line) => html`<li>
+                <span class="t-small"
+                  ><span class="dot" style="background:${categoryColor(line.color)}"></span
+                  >${line.name}</span
+                >
+                <div class="bar" aria-hidden="true">
+                  <span
+                    style="width:${String(Math.round((decimal(line.amount).toNumber() / longest) * 100))}%;background:${categoryColor(line.color)}"
+                  ></span>
+                </div>
+                <span class="amt t-small">${balance(line.amount)}</span>
+              </li>`,
+            )}
+          </ul>`
+      }
+    </div>
+  </section>` as Html;
+}
+
+function NextBills({ code, forecast }: Pick<DashboardPageProps, "code" | "forecast">): Html {
+  const next = forecast.events.slice(0, 4);
+
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">Propers rebuts</h2>
+      <a class="btn btn-ghost btn-sm" href="/e/${code}/previsio">Tots</a>
+    </div>
+    ${
+      next.length === 0
+        ? html`<p class="card-pad t-caption">No hi ha cap rebut previst.</p>`
+        : html`<ul class="inici-llista">
+          ${next.map(
+            (event) => html`<li class="li">
+              <div class="m-body">
+                <span class="m-name">${event.label}</span>
+                <span class="m-meta"
+                  >${[shortDate(event.day), event.categoryName].filter(Boolean).join(" · ")}</span
+                >
+              </div>
+              ${Amount(event.amount)}
+            </li>`,
+          )}
+        </ul>`
+    }
+  </section>` as Html;
 }
 
 export function DashboardPage(props: DashboardPageProps): Html {
-  const {
-    code,
-    workspaceName,
-    balance: amount,
-    balanceDate,
-    currentMonth,
-    toReview,
-    unclassified,
-    activeAlerts,
-    canSeeAlerts,
-    monthly,
-    categories,
-    balances,
-    balanceChanges,
-  } = props;
+  const { code, personName, today, syncedOn, espais, latest, forecast, month } = props;
+  const firstName = personName.trim().split(/\s+/)[0] ?? "";
 
   return html`
-    ${PageHead({
-      title: "Inici",
-      sub: `A ${workspaceName} el saldo és ${balance(amount)}.`,
-    })}
-
-    <div class="xifres">
-      ${Kpi({
-        label: "Saldo",
-        value: balance(amount),
-        sub: balanceDate ? shortDate(balanceDate) : "",
-      })}
-      ${Kpi({
-        label: "Aquest mes",
-        value: money(currentMonth.cleaned),
-        sub: html`${balance(currentMonth.income)} entren · ${balance(currentMonth.expenses)} surten`,
-      })}
-      ${Kpi({
-        label: "Per revisar",
-        value: html`<a href="/e/${code}/moviments?vista=revisar">${String(toReview)}</a>`,
-        sub: unclassified > 0 ? `${String(unclassified)} sense classificar` : "",
-      })}
-      ${Kpi({
-        label: "Avisos",
-        value: canSeeAlerts
-          ? html`<a href="/e/${code}/avisos">${String(activeAlerts)}</a>`
-          : String(activeAlerts),
-      })}
+    <div class="page-head">
+      <div class="inici-salutacio">
+        <span class="t-small t-muted">${dayHeader(today)}</span>
+        <h1 class="page-title">${greeting()}${firstName ? `, ${firstName}` : ""}</h1>
+      </div>
+      ${
+        syncedOn
+          ? html`<span class="t-small t-muted inici-sincronitzat"
+            >${Icon("refresh", "sm")}Sincronitzat ${syncedAt(syncedOn)}</span
+          >`
+          : ""
+      }
     </div>
 
-    ${MonthlyChart(monthly)}
+    <section class="inici-espais" aria-label="Els teus espais">
+      ${espais.map((espai) => EspaiCard(espai, espai.code === code))}
+    </section>
 
-    <div class="dues-columnes">
-      ${CategoryChart(categories)}
-      ${BalanceChart(balances, balanceChanges)}
+    <div class="inici-cos">
+      <div>
+        ${ExpectedBalance({ code, forecast })} ${MonthSoFar({ code, month })}
+        ${LatestMovements(code, latest, today)}
+      </div>
+      <div>${PendingEverywhere(espais)} ${NextBills({ code, forecast })}</div>
     </div>
   ` as Html;
 }
 
 export interface ReportsPageProps {
   code: string;
-  filters: ReportFilters;
-  figures: PeriodFigures;
-  /** First and last day the totals cover. */
-  range: [string, string];
-  monthly: MonthlyPoint[];
-  expensesPerCategory: CategoryPart[];
-  incomeByCategory: CategoryPart[];
-  merchantList: MerchantPart[];
-  transfers: LeftOutTransfers;
-  /** `YYYY-MM` of the open month, when the preset leaves it out of the totals. */
-  openMonth: string | null;
-  tab?: "resum" | "categories" | "etiquetes";
-  tags?: TagSummary[];
+  tab: "resum" | "categories" | "etiquetes";
+  content: Html;
 }
 
-export function ReportsPage(props: ReportsPageProps): Html {
-  const {
-    code,
-    filters,
-    figures,
-    range,
-    monthly,
-    expensesPerCategory,
-    incomeByCategory,
-    merchantList,
-    transfers,
-    openMonth,
-  } = props;
-
-  const tab = props.tab ?? "resum";
+export function ReportsPage({ code, tab, content }: ReportsPageProps): Html {
   return html`
     ${PageHead({
       title: "Informes",
@@ -164,37 +459,7 @@ export function ReportsPage(props: ReportsPageProps): Html {
         active: tab === "etiquetes",
       },
     ])}
-    ${
-      tab === "etiquetes"
-        ? html`<ul class="list">
-            ${(props.tags ?? []).map(
-              (tag) => html`<li class="li">
-                <a href="/e/${code}/etiquetes/${encodeURIComponent(tag.name)}">${tag.name}</a>
-                <span class="t-caption">${String(tag.transactionCount)} moviments</span>
-                ${money(tag.net)}
-              </li>`,
-            )}
-            ${(props.tags ?? []).length === 0 ? html`<li>Encara no hi ha etiquetes.</li>` : ""}
-          </ul>`
-        : ""
-    }
-
-    ${
-      tab === "etiquetes"
-        ? ""
-        : ReportsContent({
-            code,
-            filters,
-            figures,
-            range,
-            monthly,
-            expensesPerCategory,
-            incomeByCategory,
-            merchantList,
-            transfers,
-            openMonth,
-          })
-    }
+    ${content}
   ` as Html;
 }
 
@@ -202,12 +467,14 @@ export interface ReportsContentProps {
   code: string;
   filters: ReportFilters;
   figures: PeriodFigures;
+  /** First and last day the totals cover. */
   range: [string, string];
   monthly: MonthlyPoint[];
   expensesPerCategory: CategoryPart[];
+  expensesPerMerchant: SpendPart[];
   incomeByCategory: CategoryPart[];
-  merchantList: MerchantPart[];
   transfers: LeftOutTransfers;
+  /** `YYYY-MM` of the open month, when the preset leaves it out of the totals. */
   openMonth: string | null;
 }
 
@@ -220,7 +487,12 @@ const PRESETS = [
 /** The period buttons. Choosing «Tria» is what shows the two dates. */
 function PeriodPicker(code: string, filters: ReportFilters): Html {
   const link = (next: Pick<ReportFilters, "criterion" | "months">) => {
-    const q = reportFiltersToQuery({ des: null, to: null, ...next }).replaceAll("&", "&amp;");
+    const q = reportFiltersToQuery({
+      des: null,
+      to: null,
+      breakdown: filters.breakdown,
+      ...next,
+    }).replaceAll("&", "&amp;");
     return `hx-get="/e/${code}/informes/fragment/contingut${q}" href="/e/${code}/informes${q}"`;
   };
   const isActive = (preset: (typeof PRESETS)[number]["filters"]) =>
@@ -258,6 +530,7 @@ function PeriodPicker(code: string, filters: ReportFilters): Html {
           hx-trigger="change"
         >
           <input type="hidden" name="criteri" value="dates" />
+          <input type="hidden" name="desglos" value="${filters.breakdown}" />
           <label class="camp camp-linia camp-estret">
             <span class="camp-etiqueta">Des de</span>
             <input type="date" name="des" value="${filters.des ?? ""}" />
@@ -366,8 +639,8 @@ export function ReportsContent(props: ReportsContentProps): Html {
     range,
     monthly,
     expensesPerCategory,
+    expensesPerMerchant,
     incomeByCategory,
-    merchantList,
     transfers,
     openMonth,
   } = props;
@@ -388,18 +661,104 @@ export function ReportsContent(props: ReportsContentProps): Html {
 
     ${TransfersNote(transfers)} ${PeriodTotals(figures)}
 
-    ${MonthlyChart(monthly)} ${MerchantChart(merchantList)}
+    ${MonthlyChart(monthly)}
+    ${SpendBreakdown({ code, filters, expensesPerCategory, expensesPerMerchant })}
 
-    <section class="superficie targeta">
-      <h2>Despeses per categoria</h2>
-      ${CategoriesTable(expensesPerCategory)}
-    </section>
-
-    <section class="superficie targeta">
-      <h2>Ingressos per categoria</h2>
-      ${CategoriesTable(incomeByCategory)}
+    <section class="card">
+      <div class="card-head"><h2 class="t-h2">Ingressos per categoria</h2></div>
+      ${PartsTable("Categoria", categoryParts(incomeByCategory), "Encara no hi ha ingressos en aquest període.")}
     </section>
   </div>` as Html;
+}
+
+function categoryParts(parts: CategoryPart[]): SpendPart[] {
+  return parts.map((part) => ({ ...part, name: part.categoryName }));
+}
+
+/** «On va la despesa»: one module, by categoria or by comerç. */
+function SpendBreakdown({
+  code,
+  filters,
+  expensesPerCategory,
+  expensesPerMerchant,
+}: Pick<
+  ReportsContentProps,
+  "code" | "filters" | "expensesPerCategory" | "expensesPerMerchant"
+>): Html {
+  const byMerchant = filters.breakdown === "comerc";
+  const toggle = (breakdown: ReportFilters["breakdown"], label: string) => {
+    const query = reportFiltersToQuery({ ...filters, breakdown });
+    const active = filters.breakdown === breakdown;
+    return html`<a
+      href="/e/${code}/informes${query}"
+      hx-get="/e/${code}/informes/fragment/contingut${query}"
+      hx-target="#contingut-informes"
+      hx-swap="outerHTML"
+      class="${active ? "is-active" : ""}"
+      aria-pressed="${active ? "true" : "false"}"
+      >${label}</a
+    >`;
+  };
+
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">On va la despesa</h2>
+      <div class="seg" role="group" aria-label="Desglossament">
+        ${toggle("categoria", "Categoria")} ${toggle("comerc", "Comerç")}
+      </div>
+    </div>
+    ${PartsTable(
+      byMerchant ? "Comerç" : "Categoria",
+      byMerchant ? expensesPerMerchant : categoryParts(expensesPerCategory),
+      "Encara no hi ha despeses en aquest període.",
+    )}
+  </section>` as Html;
+}
+
+export interface TagsReportProps extends TagReports {
+  code: string;
+  /** Whether Configuració, where tags are managed, opens for this person. */
+  canManage: boolean;
+  canRemove: boolean;
+  /** Tags whose suggestion has been answered with «Mantén-la». */
+  kept: string[];
+}
+
+export function TagsReport(props: TagsReportProps): Html {
+  const { code, tags, expenses, canManage, canRemove, kept } = props;
+  if (tags.length === 0) {
+    return html`<div class="empty">
+      <p class="t-h3">Encara no hi ha cap etiqueta</p>
+      <p class="page-sub">
+        Una etiqueta és un projecte: compta moviments de qualsevol categoria. Les etiquetes
+        s'afegeixen des de Moviments.
+      </p>
+      <a class="btn btn-sm" href="/e/${code}/moviments">Obre Moviments</a>
+    </div>` as Html;
+  }
+
+  return html`<div class="etiquetes-resum">
+      <div>
+        <h2>
+          ${tags.length === 1 ? "1 etiqueta suma" : `${String(tags.length)} etiquetes sumen`}
+          <span class="num">${balance(expenses)}</span> de despesa
+        </h2>
+        <p class="t-body t-muted">
+          Cada etiqueta és un projecte: compta moviments de qualsevol categoria. Les etiquetes
+          s'afegeixen des de Moviments.
+        </p>
+      </div>
+      ${
+        canManage
+          ? html`<a class="btn btn-ghost btn-sm" href="/e/${code}/configuracio?seccio=etiquetes"
+            >${Icon("sliders", "sm")}Gestiona les etiquetes</a
+          >`
+          : ""
+      }
+    </div>
+    <div class="etiquetes-targetes">
+      ${tags.map((tag) => TagCard({ code, tag, canRemove, kept }))}
+    </div>` as Html;
 }
 
 export interface ForecastPageProps {

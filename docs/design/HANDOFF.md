@@ -8,7 +8,7 @@ This file is the spec for tokens, copy and the behaviour boards below. It is not
 
 Shipped: foundations (tokens, self-hosted fonts, `colorUi`, `src/lib/format.ts`), the shell and the Catalan routes, and dark mode (the `theme` column, the cookie and the switch). Components are `hono/html` in `src/components/`, and the layout already links `tokens.css` and `components.css`. The xat panel was removed; do not build it.
 
-Still open: the tasks in [`tasks/README.md`](tasks/README.md). The story of each screen is in [`SCREENS.md`](SCREENS.md). Not designed yet, and blocked in the queue: Informes › Categories (task 40), Moviments › Transferències (task 41), the split dialog (task 42), the search palette (task 43), the login page (task 44). The user menu that shipped with dark mode (name, Aparença, Tanca la sessió) stays as it is; there is no task to extend it.
+Still open: the tasks in [`tasks/README.md`](tasks/README.md). The story of each screen is in [`SCREENS.md`](SCREENS.md). Not designed yet, and blocked in the queue: Informes › Categories (task 40), Moviments › Transferències (task 41), the split dialog (task 42), the login page (task 44). The user menu that shipped with dark mode (name, Aparença, Tanca la sessió) stays as it is; there is no task to extend it.
 
 ## What's in here
 
@@ -102,4 +102,4 @@ These boards settle behaviour as well as layout, so treat the rules below as par
 
 Do not build these. They are tasks 40–44, `blocked`, until a person points the task at a design and sets it to `ready`.
 
-Informes › Categories tab (40) · Moviments › Transferències view (41) · the split dialog, and delete confirmations that `SCREENS.md` does not already describe (42) · the search palette (43) · the login page (44). Deleting a category that has movements is task 24, which is specified. The user menu exists only as far as the dark-mode board shows it (name, Aparença, Tanca la sessió).
+Informes › Categories tab (40) · Moviments › Transferències view (41) · the split dialog, and delete confirmations that `SCREENS.md` does not already describe (42) · the login page (44). Deleting a category that has movements is task 24, which is specified. The user menu exists only as far as the dark-mode board shows it (name, Aparença, Tanca la sessió).

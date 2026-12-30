@@ -3,7 +3,7 @@
  */
 
 import { beforeEach, describe, expect, test } from "bun:test";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { db } from "../src/db/client.ts";
 import {
@@ -439,6 +439,71 @@ describe("removing a tag from a movement", () => {
       etiqueta: "casament",
     });
     expect(res.status).toBe(200);
+    expect(await listTags(personalId)).toEqual([]);
+  });
+});
+
+describe("Informes › Etiquetes", () => {
+  const read = async (session: { cookie: string }) => {
+    const res = await app.request("/e/personal/informes?tab=etiquetes", {
+      headers: { Cookie: session.cookie },
+    });
+    expect(res.status).toBe(200);
+    return res.text();
+  };
+
+  /** Two movements with the same tag, both from one merchant. */
+  async function tagOneMerchant(): Promise<void> {
+    const [merchant] = await db
+      .insert(merchants)
+      .values({
+        ledgerId: personalId,
+        normalizedName: "FLORISTERIA",
+        displayName: "Floristeria",
+        categorySource: "none",
+        isConfirmed: false,
+        transactionCount: 2,
+      })
+      .returning();
+    if (!merchant) throw new Error("falta el comerç");
+    const changed = await db
+      .update(transactions)
+      .set({ merchantId: merchant.id, tags: ["casament"] })
+      .where(inArray(transactions.dedupKey, ["k-p-1", "k-p-2"]))
+      .returning();
+    expect(changed).toHaveLength(2);
+  }
+
+  test("a tag with one merchant offers the filter, and removing it only where the route allows it", async () => {
+    await tagOneMerchant();
+    const forAdmin = await read(adminSession);
+    expect(forAdmin).toContain("Filtra per Floristeria");
+    expect(forAdmin).toContain("Treu l'etiqueta");
+    expect(forAdmin).toContain("Gestiona les etiquetes");
+    const forEditor = await read(editorSession);
+    expect(forEditor).toContain("Filtra per Floristeria");
+    expect(forEditor).not.toContain("Treu l'etiqueta");
+    expect(forEditor).not.toContain("Gestiona les etiquetes");
+  });
+
+  test("a masked movement does not give its merchant away", async () => {
+    await tagOneMerchant();
+    await db.update(transactions).set({ displayDescription: "Despesa personal" });
+    const html = await read(editorSession);
+    expect(html).toContain("casament");
+    expect(html).not.toContain("Floristeria");
+  });
+
+  test("removing the tag from here comes back here", async () => {
+    await tagOneMerchant();
+    const res = await send(
+      "/e/personal/etiquetes/casament/esborra",
+      { torna: "informes" },
+      adminSession,
+    );
+    expect(res.headers.get("HX-Redirect") ?? res.headers.get("Location")).toBe(
+      "/e/personal/informes?tab=etiquetes",
+    );
     expect(await listTags(personalId)).toEqual([]);
   });
 });
