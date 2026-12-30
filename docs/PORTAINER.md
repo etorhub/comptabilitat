@@ -65,6 +65,9 @@ Portainer clona el repositori i fa `docker compose build` al NAS. La primera
 vegada pot trigar uns minuts: la imatge instal·la les dependències i compila el
 full d'estil.
 
+Afegeix-hi també `BACKUP_DIR`, la carpeta absoluta del NAS on aniran les còpies
+de seguretat (vegeu [`operacio.md`](operacio.md#còpies-de-seguretat)).
+
 **No activis el perfil `tunnel`** si reutilitzes el cloudflared existent.
 
 ## 5. Connectar cloudflared

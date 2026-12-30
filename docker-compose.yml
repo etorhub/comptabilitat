@@ -14,6 +14,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-comptabilitat}
     volumes:
       - db_data:/var/lib/postgresql/data
+      # Not where the copies go: that is the `backup` service. Removing this
+      # line recreates the database container.
       - ./deploy/backups:/backups
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-comptabilitat}"]
@@ -69,9 +71,10 @@ services:
 
   # Copia de seguretat diaria de la base de dades.
   backup:
-    image: postgres:16-alpine
+    build:
+      context: .
+      dockerfile: deploy/backup.Dockerfile
     restart: unless-stopped
-    entrypoint: ["/bin/sh", "/backup.sh"]
     environment:
       PGHOST: db
       PGUSER: ${POSTGRES_USER:-comptabilitat}
@@ -79,8 +82,10 @@ services:
       PGDATABASE: ${POSTGRES_DB:-comptabilitat}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
     volumes:
-      - ./deploy/backups:/backups
-      - ./deploy/backup.sh:/backup.sh:ro
+      # BACKUP_DIR is an absolute folder on the NAS. Without it the copies go to
+      # the `backups` volume. Never a relative path: with Portainer it does not
+      # point at the repository (see deploy/backup.Dockerfile).
+      - ${BACKUP_DIR:-backups}:/backups
     depends_on:
       db:
         condition: service_healthy
@@ -100,3 +105,4 @@ networks:
 
 volumes:
   db_data:
+  backups:
