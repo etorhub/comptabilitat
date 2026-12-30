@@ -41,7 +41,7 @@ export interface ListProps {
  * person and one espai, so nothing else can change with it.
  */
 export function List({ userList, workspaces, me, oob = false }: ListProps): Html {
-  return html`<section ${oobAttributes("llista-usuaris", oob)} class="card admin-taula">
+  return html`<section ${oobAttributes("llista-usuaris", oob)} class="card admin-taula admin-acces${workspaces.length > 4 ? " is-molts" : ""}">
     <div class="card-head">
       <h2 class="t-h2">Accés als espais</h2>
       <button
@@ -55,6 +55,11 @@ export function List({ userList, workspaces, me, oob = false }: ListProps): Html
       </button>
     </div>
     ${CreateSlot()}
+    <dl class="admin-rols">
+      <div><dt>${ROLE_NAMES.viewer}</dt><dd>Només lectura.</dd></div>
+      <div><dt>${ROLE_NAMES.editor}</dt><dd>També posa categories i etiquetes.</dd></div>
+      <div><dt>${ROLE_NAMES.admin}</dt><dd>També la configuració de l'espai.</dd></div>
+    </dl>
     <div class="tbl-wrap">
       <table class="tbl">
         <thead>
@@ -66,7 +71,6 @@ export function List({ userList, workspaces, me, oob = false }: ListProps): Html
                   <span class="admin-espai">${Dot(workspace.color)}${workspace.name}</span>
                 </th>`,
             )}
-            <th scope="col">Administra</th>
             <th scope="col"><span class="visualment-ocult">Accions</span></th>
           </tr>
         </thead>
@@ -77,9 +81,8 @@ export function List({ userList, workspaces, me, oob = false }: ListProps): Html
     </div>
     <div class="card-foot">
       <p class="t-caption">
-        <b>${ROLE_NAMES.viewer}</b>: només lectura. <b>${ROLE_NAMES.editor}</b>: també posa
-        categories i etiquetes. <b>${ROLE_NAMES.admin}</b>: també la configuració de l'espai.
-        La contrasenya i la desactivació són al menú de cada persona.
+        Cada canvi es desa sol i val des del moment que el fas. El nom, la contrasenya, qui
+        administra la instal·lació i la desactivació són al menú de cada persona.
       </p>
     </div>
   </section>` as Html;
@@ -97,8 +100,8 @@ export function Row({ user, workspaces, me }: RowProps): Html {
   const name = user.fullName || user.email;
   const target = html`hx-target="#usuari-${user.id}" hx-swap="outerHTML"`;
 
-  return html`<tr id="usuari-${user.id}">
-    <td>
+  return html`<tr id="usuari-${user.id}" class="${user.isActive ? "" : "is-inactiu"}">
+    <td class="admin-persona">
       <div class="m">
         <span class="av av-round${isMe ? " av-membre" : ""}" aria-hidden="true"
           >${name.slice(0, 1).toLocaleUpperCase("ca")}</span
@@ -106,13 +109,31 @@ export function Row({ user, workspaces, me }: RowProps): Html {
         <div class="m-body">
           <span class="m-name">${name}${isMe ? " (tu)" : ""}</span>
           <span class="m-meta">${user.email}</span>
+          ${
+            user.isAdmin || !user.isActive
+              ? html`<span class="admin-estat">
+                  ${
+                    user.isAdmin
+                      ? StatusPill({
+                          tone: "info",
+                          label: "Administra la instal·lació",
+                          icon: "shield",
+                        })
+                      : ""
+                  }
+                  ${user.isActive ? "" : StatusPill({ tone: "neutral", label: "Desactivat" })}
+                </span>`
+              : ""
+          }
         </div>
-        ${user.isActive ? "" : StatusPill({ tone: "neutral", label: "Desactivat" })}
       </div>
     </td>
     ${workspaces.map((workspace) => {
       const role = user.access.find((a) => a.ledgerId === workspace.id)?.role;
-      return html`<td>
+      return html`<td class="admin-cel">
+        <span class="admin-espai admin-cel-espai" aria-hidden="true"
+          >${Dot(workspace.color)}${workspace.name}</span
+        >
         <select
           class="select${role ? "" : " is-buit"}"
           name="role"
@@ -134,14 +155,7 @@ export function Row({ user, workspaces, me }: RowProps): Html {
         </select>
       </td>`;
     })}
-    <td>
-      ${
-        user.isAdmin
-          ? StatusPill({ tone: "info", label: "Bancs i persones", icon: "shield" })
-          : html`<span class="t-small t-muted">No</span>`
-      }
-    </td>
-    <td class="r">
+    <td class="r admin-accions">
       <details class="accions-fila" name="accions-usuari">
         <summary class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a ${name}">
           ${Icon("more", "sm")}
