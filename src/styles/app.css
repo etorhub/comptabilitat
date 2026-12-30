@@ -3535,6 +3535,35 @@ dialog.menu-categoria::backdrop {
   background: var(--surface-3);
 }
 
+.configuracio-llista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.configuracio-llista-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.configuracio-llista .llista-neta {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.configuracio-llista .li > .m-body {
+  flex: 1;
+}
+
+.configuracio-llista .empty > p {
+  max-width: 420px;
+  margin: 0;
+}
+
 .camp-llindar {
   width: 160px;
 }

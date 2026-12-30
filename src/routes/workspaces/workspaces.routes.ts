@@ -34,7 +34,7 @@ import { categoryTree } from "../../services/categories.ts";
 import { listTags } from "../../services/tags.ts";
 import { CategoriesPage } from "../categories/categories.page.ts";
 import { treeViewSchema } from "../categories/categories.schema.ts";
-import { TagsPage } from "../tags/tags.page.ts";
+import { TagsList } from "../tags/tags.fragment.ts";
 import {
   ColorPreview,
   Recipients,
@@ -82,8 +82,9 @@ workspacesRoutes.get("/", async (c) => {
       canEdit,
     });
   } else if (seccio === "etiquetes") {
-    children = TagsPage({
+    children = TagsList({
       code: workspace.code,
+      workspaceName: workspace.name,
       tags: await listTags(workspace.id),
       canEdit,
     });

@@ -27,6 +27,8 @@ import {
   sameTag,
   normalizeTag,
   removeTag,
+  renameTag,
+  workspaceTags,
 } from "../src/services/tags.ts";
 import { app } from "../src/server.ts";
 import { PASSWORD, signIn } from "./helpers.ts";
@@ -367,6 +369,41 @@ describe("tag service", () => {
   });
 });
 
+describe("renaming a tag", () => {
+  test("every movement that had it has the new name, and only that changes", async () => {
+    await addTag(transactionPersonal, personalId, "casament");
+    await addTag(transactionPersonal, personalId, "viatge");
+    expect(await renameTag(personalId, "CASAMENT", "  boda ")).toBe("boda");
+    const [row] = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.id, transactionPersonal));
+    expect(row?.tags).toEqual(["boda", "viatge"]);
+    // Only the case.
+    expect(await renameTag(personalId, "boda", "Boda")).toBe("Boda");
+    expect(await workspaceTags(personalId)).toContain("Boda");
+  });
+
+  test("two tags do not become one by accident", async () => {
+    await addTag(transactionPersonal, personalId, "casament");
+    await addTag(transactionPersonal, personalId, "viatge");
+    await expect(renameTag(personalId, "casament", "Viatge")).rejects.toThrow("Ja hi ha");
+    await expect(renameTag(personalId, "no-hi-es", "altra")).rejects.toThrow("no existeix");
+  });
+
+  test("the route keeps what was typed when it cannot be", async () => {
+    await addTag(transactionPersonal, personalId, "casament");
+    const rename = (nom: string) =>
+      send("/e/personal/etiquetes/casament/reanomena", { nom }, adminSession);
+    const bad = await rename("a,b");
+    expect(bad.status).toBe(422);
+    expect(await bad.text()).toContain('value="a,b"');
+    const good = await rename("boda");
+    expect(good.status).toBe(200);
+    expect(await good.text()).toContain("1 moviment");
+  });
+});
+
 describe("tag routes", () => {
   test("adds from the row", async () => {
     const res = await send(`/e/personal/moviments/${transactionPersonal}/etiquetes`, {
@@ -397,7 +434,7 @@ describe("tag routes", () => {
     expect(htmlFragment).toContain('id="taula-etiqueta"');
   });
 
-  test("the index shows the total", async () => {
+  test("Configuració lists it with its count, not its money", async () => {
     await addTag(transactionPersonal, personalId, "casament");
     const res = await app.request("/e/personal/configuracio?seccio=etiquetes", {
       headers: { Cookie: adminSession.cookie },
@@ -405,7 +442,8 @@ describe("tag routes", () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain("casament");
-    expect(html).toContain("100,00");
+    expect(html).toContain("1 moviment");
+    expect(html).not.toContain("100,00");
   });
 
   test("a non-administrator does not see the tag pages", async () => {

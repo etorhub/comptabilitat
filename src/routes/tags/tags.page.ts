@@ -13,30 +13,8 @@ import {
 import type { CatalogCategory } from "../../services/review-group.ts";
 import type { TagSummary } from "../../services/tags.ts";
 import type { TransactionsPage } from "../../services/transactions.ts";
-import { DetailHeader, TagsList, DetailTable } from "./tags.fragment.ts";
+import { DetailHeader, DetailTable } from "./tags.fragment.ts";
 import type { TagDetailQuery } from "./tags.schema.ts";
-
-export function TagsPage({
-  code,
-  tags,
-  canEdit,
-}: {
-  code: string;
-  tags: TagSummary[];
-  canEdit: boolean;
-}): Html {
-  return html`
-    <header class="capçalera">
-      <h1>Etiquetes</h1>
-      <p class="text-suau">
-        Conceptes transversals (casament, projecteX…) mes enlla de les
-        categories. S'afegeixen des dels moviments.
-      </p>
-    </header>
-
-    ${TagsList({ code, tags, canEdit })}
-  ` as Html;
-}
 
 export function TagDetailPage({
   code,
