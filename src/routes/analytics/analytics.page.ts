@@ -16,7 +16,6 @@ import {
   shortDate,
   shortMonth,
 } from "../../lib/format.ts";
-import type { TagSummary } from "../../services/tags.ts";
 import { money as decimal } from "../../lib/money.ts";
 import { addDays, daysBetween, formatMonth } from "../../lib/time.ts";
 import type { BalancePoint, MonthlyBalanceChanges } from "../../services/balances.ts";
@@ -26,17 +25,18 @@ import {
   type MonthlyPoint,
   type PeriodFigures,
   type CategoryPart,
-  type MerchantPart,
+  type SpendPart,
+  type TagReports,
   type LeftOutTransfer,
   type LeftOutTransfers,
 } from "../../services/reports.ts";
 import {
   CategoryChart,
-  MerchantChart,
   MonthlyChart,
   ForecastChart,
   BalanceChart,
-  CategoriesTable,
+  PartsTable,
+  TagCard,
 } from "./analytics.fragment.ts";
 import { reportFiltersToQuery, type ReportFilters } from "./analytics.schema.ts";
 
@@ -116,36 +116,11 @@ export function DashboardPage(props: DashboardPageProps): Html {
 
 export interface ReportsPageProps {
   code: string;
-  filters: ReportFilters;
-  figures: PeriodFigures;
-  /** First and last day the totals cover. */
-  range: [string, string];
-  monthly: MonthlyPoint[];
-  expensesPerCategory: CategoryPart[];
-  incomeByCategory: CategoryPart[];
-  merchantList: MerchantPart[];
-  transfers: LeftOutTransfers;
-  /** `YYYY-MM` of the open month, when the preset leaves it out of the totals. */
-  openMonth: string | null;
-  tab?: "resum" | "categories" | "etiquetes";
-  tags?: TagSummary[];
+  tab: "resum" | "categories" | "etiquetes";
+  content: Html;
 }
 
-export function ReportsPage(props: ReportsPageProps): Html {
-  const {
-    code,
-    filters,
-    figures,
-    range,
-    monthly,
-    expensesPerCategory,
-    incomeByCategory,
-    merchantList,
-    transfers,
-    openMonth,
-  } = props;
-
-  const tab = props.tab ?? "resum";
+export function ReportsPage({ code, tab, content }: ReportsPageProps): Html {
   return html`
     ${PageHead({
       title: "Informes",
@@ -164,37 +139,7 @@ export function ReportsPage(props: ReportsPageProps): Html {
         active: tab === "etiquetes",
       },
     ])}
-    ${
-      tab === "etiquetes"
-        ? html`<ul class="list">
-            ${(props.tags ?? []).map(
-              (tag) => html`<li class="li">
-                <a href="/e/${code}/etiquetes/${encodeURIComponent(tag.name)}">${tag.name}</a>
-                <span class="t-caption">${String(tag.transactionCount)} moviments</span>
-                ${money(tag.net)}
-              </li>`,
-            )}
-            ${(props.tags ?? []).length === 0 ? html`<li>Encara no hi ha etiquetes.</li>` : ""}
-          </ul>`
-        : ""
-    }
-
-    ${
-      tab === "etiquetes"
-        ? ""
-        : ReportsContent({
-            code,
-            filters,
-            figures,
-            range,
-            monthly,
-            expensesPerCategory,
-            incomeByCategory,
-            merchantList,
-            transfers,
-            openMonth,
-          })
-    }
+    ${content}
   ` as Html;
 }
 
@@ -202,12 +147,14 @@ export interface ReportsContentProps {
   code: string;
   filters: ReportFilters;
   figures: PeriodFigures;
+  /** First and last day the totals cover. */
   range: [string, string];
   monthly: MonthlyPoint[];
   expensesPerCategory: CategoryPart[];
+  expensesPerMerchant: SpendPart[];
   incomeByCategory: CategoryPart[];
-  merchantList: MerchantPart[];
   transfers: LeftOutTransfers;
+  /** `YYYY-MM` of the open month, when the preset leaves it out of the totals. */
   openMonth: string | null;
 }
 
@@ -220,7 +167,12 @@ const PRESETS = [
 /** The period buttons. Choosing «Tria» is what shows the two dates. */
 function PeriodPicker(code: string, filters: ReportFilters): Html {
   const link = (next: Pick<ReportFilters, "criterion" | "months">) => {
-    const q = reportFiltersToQuery({ des: null, to: null, ...next }).replaceAll("&", "&amp;");
+    const q = reportFiltersToQuery({
+      des: null,
+      to: null,
+      breakdown: filters.breakdown,
+      ...next,
+    }).replaceAll("&", "&amp;");
     return `hx-get="/e/${code}/informes/fragment/contingut${q}" href="/e/${code}/informes${q}"`;
   };
   const isActive = (preset: (typeof PRESETS)[number]["filters"]) =>
@@ -258,6 +210,7 @@ function PeriodPicker(code: string, filters: ReportFilters): Html {
           hx-trigger="change"
         >
           <input type="hidden" name="criteri" value="dates" />
+          <input type="hidden" name="desglos" value="${filters.breakdown}" />
           <label class="camp camp-linia camp-estret">
             <span class="camp-etiqueta">Des de</span>
             <input type="date" name="des" value="${filters.des ?? ""}" />
@@ -366,8 +319,8 @@ export function ReportsContent(props: ReportsContentProps): Html {
     range,
     monthly,
     expensesPerCategory,
+    expensesPerMerchant,
     incomeByCategory,
-    merchantList,
     transfers,
     openMonth,
   } = props;
@@ -388,18 +341,104 @@ export function ReportsContent(props: ReportsContentProps): Html {
 
     ${TransfersNote(transfers)} ${PeriodTotals(figures)}
 
-    ${MonthlyChart(monthly)} ${MerchantChart(merchantList)}
+    ${MonthlyChart(monthly)}
+    ${SpendBreakdown({ code, filters, expensesPerCategory, expensesPerMerchant })}
 
-    <section class="superficie targeta">
-      <h2>Despeses per categoria</h2>
-      ${CategoriesTable(expensesPerCategory)}
-    </section>
-
-    <section class="superficie targeta">
-      <h2>Ingressos per categoria</h2>
-      ${CategoriesTable(incomeByCategory)}
+    <section class="card">
+      <div class="card-head"><h2 class="t-h2">Ingressos per categoria</h2></div>
+      ${PartsTable("Categoria", categoryParts(incomeByCategory), "Encara no hi ha ingressos en aquest període.")}
     </section>
   </div>` as Html;
+}
+
+function categoryParts(parts: CategoryPart[]): SpendPart[] {
+  return parts.map((part) => ({ ...part, name: part.categoryName }));
+}
+
+/** «On va la despesa»: one module, by categoria or by comerç. */
+function SpendBreakdown({
+  code,
+  filters,
+  expensesPerCategory,
+  expensesPerMerchant,
+}: Pick<
+  ReportsContentProps,
+  "code" | "filters" | "expensesPerCategory" | "expensesPerMerchant"
+>): Html {
+  const byMerchant = filters.breakdown === "comerc";
+  const toggle = (breakdown: ReportFilters["breakdown"], label: string) => {
+    const query = reportFiltersToQuery({ ...filters, breakdown });
+    const active = filters.breakdown === breakdown;
+    return html`<a
+      href="/e/${code}/informes${query}"
+      hx-get="/e/${code}/informes/fragment/contingut${query}"
+      hx-target="#contingut-informes"
+      hx-swap="outerHTML"
+      class="${active ? "is-active" : ""}"
+      aria-pressed="${active ? "true" : "false"}"
+      >${label}</a
+    >`;
+  };
+
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">On va la despesa</h2>
+      <div class="seg" role="group" aria-label="Desglossament">
+        ${toggle("categoria", "Categoria")} ${toggle("comerc", "Comerç")}
+      </div>
+    </div>
+    ${PartsTable(
+      byMerchant ? "Comerç" : "Categoria",
+      byMerchant ? expensesPerMerchant : categoryParts(expensesPerCategory),
+      "Encara no hi ha despeses en aquest període.",
+    )}
+  </section>` as Html;
+}
+
+export interface TagsReportProps extends TagReports {
+  code: string;
+  /** Whether Configuració, where tags are managed, opens for this person. */
+  canManage: boolean;
+  canRemove: boolean;
+  /** Tags whose suggestion has been answered with «Mantén-la». */
+  kept: string[];
+}
+
+export function TagsReport(props: TagsReportProps): Html {
+  const { code, tags, expenses, canManage, canRemove, kept } = props;
+  if (tags.length === 0) {
+    return html`<div class="empty">
+      <p class="t-h3">Encara no hi ha cap etiqueta</p>
+      <p class="page-sub">
+        Una etiqueta és un projecte: compta moviments de qualsevol categoria. Les etiquetes
+        s'afegeixen des de Moviments.
+      </p>
+      <a class="btn btn-sm" href="/e/${code}/moviments">Obre Moviments</a>
+    </div>` as Html;
+  }
+
+  return html`<div class="etiquetes-resum">
+      <div>
+        <h2>
+          ${tags.length === 1 ? "1 etiqueta suma" : `${String(tags.length)} etiquetes sumen`}
+          <span class="num">${balance(expenses)}</span> de despesa
+        </h2>
+        <p class="t-body t-muted">
+          Cada etiqueta és un projecte: compta moviments de qualsevol categoria. Les etiquetes
+          s'afegeixen des de Moviments.
+        </p>
+      </div>
+      ${
+        canManage
+          ? html`<a class="btn btn-ghost btn-sm" href="/e/${code}/configuracio?seccio=etiquetes"
+            >${Icon("sliders", "sm")}Gestiona les etiquetes</a
+          >`
+          : ""
+      }
+    </div>
+    <div class="etiquetes-targetes">
+      ${tags.map((tag) => TagCard({ code, tag, canRemove, kept }))}
+    </div>` as Html;
 }
 
 export interface ForecastPageProps {

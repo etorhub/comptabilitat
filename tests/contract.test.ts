@@ -52,6 +52,16 @@ const Pages: { resource: string; url: string; what: string }[] = [
   { resource: "auth", url: "/contrasenya", what: "canvi de contrasenya" },
   { resource: "analytics", url: "/e/personal", what: "panell de l'espai" },
   { resource: "analytics", url: "/e/personal/informes", what: "informes" },
+  {
+    resource: "analytics",
+    url: "/e/pardals/informes?desglos=comerc",
+    what: "informes per comerç",
+  },
+  {
+    resource: "analytics",
+    url: "/e/pardals/informes?tab=etiquetes",
+    what: "informes per etiqueta",
+  },
   { resource: "analytics", url: "/e/personal/previsio", what: "previsio de saldo" },
   { resource: "transactions", url: "/e/personal/moviments", what: "llista de moviments" },
   {

@@ -20,7 +20,6 @@ import {
   monthlyBalanceChanges,
   switcherFacts,
 } from "../../services/balances.ts";
-import { listTags } from "../../services/tags.ts";
 import { listSeries } from "../../services/recurring-list.ts";
 import { buildForecast } from "../../services/forecast.ts";
 import {
@@ -30,9 +29,11 @@ import {
   monthBounds,
   categoryBreakdown,
   merchantBreakdown,
+  merchantParts,
   monthlySeries,
   periodFigures,
   leftOutTransfers,
+  tagReports,
   type MonthlyPoint,
 } from "../../services/reports.ts";
 import {
@@ -41,6 +42,7 @@ import {
   DashboardPage,
   ForecastPage,
   ReportsPage,
+  TagsReport,
 } from "./analytics.page.ts";
 import {
   dashboardSchema,
@@ -159,9 +161,10 @@ async function reportData(ledgerId: number, query: Record<string, string>) {
   const [closedMonths, expensesPerCategory, incomeByCategory, merchantList, transfers] =
     await Promise.all([
       monthlySeries([ledgerId], des, to),
-      categoryBreakdown([ledgerId], des, to, true),
+      // No cut: each breakdown has to sum to Despeses.
+      categoryBreakdown([ledgerId], des, to, true, Number.MAX_SAFE_INTEGER),
       categoryBreakdown([ledgerId], des, to, false),
-      merchantBreakdown([ledgerId], des, to, 10),
+      merchantBreakdown([ledgerId], des, to, Number.MAX_SAFE_INTEGER),
       leftOutTransfers([ledgerId], des, to),
     ]);
 
@@ -172,8 +175,8 @@ async function reportData(ledgerId: number, query: Record<string, string>) {
     monthly: await appendOpenMonth(ledgerId, closedMonths, open, today),
     openMonth: open?.periode ?? null,
     expensesPerCategory,
+    expensesPerMerchant: merchantParts(merchantList, expensesPerCategory),
     incomeByCategory,
-    merchantList,
     transfers,
   };
 }
@@ -182,24 +185,23 @@ analyticsRoutes.get("/informes", async (c) => {
   const workspace = currentWorkspace(c);
   const tabQuery = c.req.query("tab");
   const tab = tabQuery === "categories" || tabQuery === "etiquetes" ? tabQuery : "resum";
-  const [data, tags] = await Promise.all([
-    reportData(workspace.id, c.req.query()),
-    tab === "etiquetes" ? listTags(workspace.id) : Promise.resolve([]),
-  ]);
+  const code = workspace.code;
+
+  const content =
+    tab === "etiquetes"
+      ? TagsReport({
+          code,
+          ...(await tagReports(workspace.id)),
+          // Managing tags lives behind the same gate as Configuració.
+          canManage: currentUser(c).isAdmin,
+          canRemove: currentUser(c).isAdmin && roleAtLeast(currentRole(c), "editor"),
+          kept: c.req.queries("mante") ?? [],
+        })
+      : ReportsContent({ code, ...(await reportData(workspace.id, c.req.query())) });
 
   return page(
     c,
-    await workspacePage(
-      c,
-      "Informes",
-      ReportsPage({
-        code: workspace.code,
-        tab,
-        tags,
-        ...data,
-      }),
-      { legacy: false },
-    ),
+    await workspacePage(c, "Informes", ReportsPage({ code, tab, content }), { legacy: false }),
   );
 });
 

@@ -123,6 +123,25 @@ export function monthName(value: Date | string): string {
   return monthLong.format(asDate(value));
 }
 
+/** «de març», «d'abril». */
+function ofMonth(value: string): string {
+  const name = monthName(value);
+  return /^[aeiou]/.test(name) ? `d'${name}` : `de ${name}`;
+}
+
+/** «novembre del 2026», «juliol i agost del 2026», «de març a novembre del 2026». */
+export function monthSpan(from: string, to: string): string {
+  const [first, last] = [`${from.slice(0, 7)}-01`, `${to.slice(0, 7)}-01`];
+  const year = last.slice(0, 4);
+  if (first === last) return `${monthName(last)} del ${year}`;
+  if (first.slice(0, 4) !== year) {
+    return `${ofMonth(first)} del ${first.slice(0, 4)} a ${monthName(last)} del ${year}`;
+  }
+  return Number(last.slice(5, 7)) - Number(first.slice(5, 7)) === 1
+    ? `${monthName(first)} i ${monthName(last)} del ${year}`
+    : `${ofMonth(first)} a ${monthName(last)} del ${year}`;
+}
+
 /** ES91····1330. The only form of an IBAN that ever reaches a template. */
 export function maskIban(iban: string): string {
   const compact = iban.replace(/\s/g, "");

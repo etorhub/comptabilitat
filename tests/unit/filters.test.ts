@@ -30,6 +30,7 @@ describe("the report filters", () => {
       to: "2026-07-31",
       months: 24,
       criterion: "dates",
+      breakdown: "categoria",
     });
   });
 

@@ -15,7 +15,6 @@ import {
   BalanceChart,
   CategoryChart,
   ForecastChart,
-  MerchantChart,
   MonthlyChart,
 } from "../../src/routes/analytics/analytics.fragment.ts";
 import type { Forecast } from "../../src/services/forecast.ts";
@@ -119,7 +118,7 @@ describe("grafics contract", () => {
     expect(graficsJs).not.toContain("dades.punts");
   });
 
-  test("category and merchant charts already shared English keys", () => {
+  test("the category chart shares its keys", () => {
     const categories = payloadOf(
       CategoryChart([
         {
@@ -137,14 +136,6 @@ describe("grafics contract", () => {
       color: "#0ea5e9",
       amount: 10,
     });
-
-    const merchants = payloadOf(
-      MerchantChart([
-        { merchantId: 1, merchantName: "Botiga", amount: "5.00", transactions: 1 },
-      ]),
-    ) as Record<string, unknown>[];
-    expect(merchants[0]).toEqual({ merchantName: "Botiga", amount: 5 });
     expect(graficsJs).toContain("d.categoryName");
-    expect(graficsJs).toContain("d.merchantName");
   });
 });
