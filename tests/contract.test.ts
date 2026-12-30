@@ -96,6 +96,7 @@ const Pages: { resource: string; url: string; what: string }[] = [
  */
 const WITHOUT_PAGE: Record<string, string> = {
   exports: "nomes descarregues (CSV, XLSX, PDF), penjades de Moviments i d'Informes",
+  search: "es un quadre sobre cada pagina: nomes respon la llista",
   home: "nomes redirigeix a l'espai actiu",
 };
 

@@ -275,7 +275,7 @@ describe("the sidebar", () => {
     expect(page).toContain(balance("120.50"));
     expect(page).toContain('href="/e/personal/moviments?cerca="');
     expect(page).toContain(">Cerca<");
-    expect(page).toContain("⌘K");
+    expect(page).toContain("Ctrl K");
     expect(page).toContain('class="count"');
     expect(page).not.toContain("is-primary");
     expect(page).toContain('class="count is-warn"');

@@ -1,6 +1,6 @@
 # 43. The search palette
 
-Status: ready
+Status: done
 Depends: none
 Touches: src/routes/, src/services/, src/components/layout.ts, public/
 Screen: Shell

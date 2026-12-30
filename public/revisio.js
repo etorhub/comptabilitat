@@ -579,6 +579,8 @@
       onMenuKey(event, dialog);
       return;
     }
+    // Another dialog, such as Cerca, has the keys while it is open.
+    if (document.querySelector("dialog[open]")) return;
     onQueueKey(event);
   });
 

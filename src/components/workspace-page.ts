@@ -9,6 +9,7 @@
 import type { Context } from "hono";
 
 import { Layout, type SidebarEspai } from "./layout.ts";
+import { isApple } from "./search-dialog.ts";
 import type { Html } from "../lib/html.ts";
 import { switcherFacts } from "../services/balances.ts";
 import { counters, countToReview } from "../services/counters.ts";
@@ -52,6 +53,7 @@ export async function workspacePage(
     workspace,
     toReview,
     newAlerts,
+    apple: isApple(c.req.header("user-agent") ?? ""),
     legacy: options?.legacy ?? true,
     children,
   });

@@ -415,7 +415,7 @@ export function DashboardPage(props: DashboardPageProps): Html {
   return html`
     <div class="inici-mobil nomes-mobil">
       ${here ? PhoneEspai(here) : ""}
-      <a class="btn btn-ghost btn-icon" href="/e/${code}/moviments?cerca=" aria-label="Cerca"
+      <a class="btn btn-ghost btn-icon" href="/e/${code}/moviments?cerca=" data-cerca aria-label="Cerca"
         >${Icon("search")}</a
       >
       ${
