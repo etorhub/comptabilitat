@@ -127,6 +127,7 @@ The next task is **21. One alert per situation**.
 | 43  | [The search palette](43-search-palette.md)                                  | ready          |      | —                                        | `src/routes/`, `src/services/`, `src/components/layout.ts`, `public/`                                                                                                   | Shell         |
 | 44  | [The login page](44-login.md)                                               | blocked        |      | —                                        | —                                                                                                                                                                       | Sign in       |
 | 45  | [Mark a transfer by hand](45-mark-a-transfer.md)                            | blocked        |      | —                                        | —                                                                                                                                                                       | Moviments     |
+| 46  | [Delete a bank, and access that fits](46-admin-delete-banks.md)             | done           |      | `27`, `28`                               | `src/routes/connections/`, `src/routes/users/`, `src/services/connections.ts`, `src/services/consent.ts`                                                                | Administració |
 
 Waiting on a person: 00 Who sees Avisos and Configuració. An agent does not take these.
 Not designed, do not start: 40, 41, 42, 44, 45.

@@ -17,10 +17,19 @@ body{margin:0}
 .ad-tbl td:last-child,.ad-tbl th:last-child{padding-right:16px}
 .ad-tbl tbody tr:last-child td{border-bottom:0}
 .ad-tbl .select{height:32px;font-size:13px;width:150px;max-width:100%}
+.ad-rols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 24px;margin:0;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--bg);font:400 13px/18px var(--font-ui)}
+.ad-rols dt{font-weight:600}.ad-rols dd{margin:0;color:var(--ink-2)}
+.ad-marca{display:grid;place-items:center;width:44px;height:44px;margin:0 -12px}
+.ad-dades{flex:1 1 280px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ad-esborra{display:flex;flex-direction:column;gap:12px;padding:16px 20px;background:var(--neg-soft)}
+.ad-esborra:not(.card){border-bottom:1px solid var(--line)}
+.ad-esborra ul{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none;font:400 14px/20px var(--font-ui)}
+.ad-esborra li{display:flex;gap:8px;max-width:68ch}
+.ad-esborra .btn{background:var(--surface)}
 .ad-espai{display:inline-flex;align-items:center;gap:6px}
 </style>
 </helmet>
-<div class="app shell" style="--espai: #2563EB; --espai-ui: #14161B; min-height: 1300px">
+<div class="app shell" style="--espai: #2563EB; --espai-ui: #14161B; min-height: 1560px">
   <div class="shell-side">
     <dc-import name="Sidebar" mode="admin" active="acces" espai="Personal" espai-color="#2563EB" espai-meta="" pending="" alerts="" hint-size="100%,960px"></dc-import>
   </div>
@@ -36,52 +45,54 @@ body{margin:0}
 
       <section id="acces" class="card" style="overflow: hidden">
         <div class="card-head"><h2 class="t-h2">Accés als espais</h2><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-plus" aria-hidden="true"></span>Convida algú</button></div>
+        <dl class="ad-rols"><div><dt>Pot veure</dt><dd>Només lectura.</dd></div><div><dt>Pot classificar</dt><dd>També posa categories i etiquetes.</dd></div><div><dt>Pot configurar</dt><dd>També la configuració de l'espai.</dd></div></dl>
         <div class="tbl-wrap">
           <table class="tbl ad-tbl" style="width: 100%">
-            <thead><tr><th scope="col" style="width: 26%">Persona</th><th scope="col" style="width: 16%"><span class="ad-espai"><span class="dot" style="background: var(--espai-personal)"></span>Personal</span></th><th scope="col" style="width: 16%"><span class="ad-espai"><span class="dot" style="background: var(--espai-calella)"></span>Calella</span></th><th scope="col" style="width: 16%"><span class="ad-espai"><span class="dot" style="background: var(--espai-pardals)"></span>Pardals</span></th><th scope="col" style="width: 18%">Administra</th><th scope="col" class="r" style="width: 8%"><br></th></tr></thead>
+            <thead><tr><th scope="col" style="width: 29%">Persona</th><th scope="col" style="width: 21%"><span class="ad-espai"><span class="dot" style="background: var(--espai-personal)"></span>Personal</span></th><th scope="col" style="width: 21%"><span class="ad-espai"><span class="dot" style="background: var(--espai-calella)"></span>Calella</span></th><th scope="col" style="width: 21%"><span class="ad-espai"><span class="dot" style="background: var(--espai-pardals)"></span>Pardals</span></th><th scope="col" class="r" style="width: 8%"><br></th></tr></thead>
             <tbody>
               <tr>
-                <td><div class="m"><span class="av av-round" style="background: var(--ink); color: var(--on-ink)">E</span><div class="m-body"><span class="m-name">Etor (tu)</span><span class="m-meta">etor@exemple.cat</span></div></div></td>
-                <td><select class="select" aria-label="Accés d'Etor a Personal"><option>Pot configurar</option></select></td>
-                <td><select class="select" aria-label="Accés d'Etor a Calella"><option>Pot configurar</option></select></td>
-                <td><select class="select" aria-label="Accés d'Etor a Pardals"><option>Pot configurar</option></select></td>
-                <td><span class="pill pill-info"><span class="ic ic-shield" aria-hidden="true"></span>Bancs i persones</span></td>
+                <td><div class="m"><span class="av av-round" style="background: var(--ink); color: var(--on-ink)">E</span><div class="m-body"><span class="m-name">Etor (tu)</span><span class="m-meta">etor@exemple.cat</span><span style="margin-top: 4px"><span class="pill pill-info"><span class="ic ic-shield" aria-hidden="true"></span>Administra la instal·lació</span></span></div></div></td>
+                <td><select class="select" aria-label="Accés de Etor a Personal"><option>Pot configurar</option></select></td><td><select class="select" aria-label="Accés de Etor a Calella"><option>Pot configurar</option></select></td><td><select class="select" aria-label="Accés de Etor a Pardals"><option>Pot configurar</option></select></td>
                 <td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Etor"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td>
               </tr>
               <tr>
                 <td><div class="m"><span class="av av-round">P</span><div class="m-body"><span class="m-name">La parella</span><span class="m-meta">parella@exemple.cat</span></div></div></td>
-                <td><select class="select" aria-label="Accés de La parella a Personal" style="color: var(--ink-3)"><option>Sense accés</option></select></td>
-                <td><select class="select" aria-label="Accés de La parella a Calella"><option>Pot veure</option></select></td>
-                <td><select class="select" aria-label="Accés de La parella a Pardals"><option>Pot configurar</option></select></td>
-                <td><span class="t-small t-muted">No</span></td>
+                <td><select class="select" aria-label="Accés de La parella a Personal" style="color: var(--ink-3)"><option>Sense accés</option></select></td><td><select class="select" aria-label="Accés de La parella a Calella"><option>Pot classificar</option></select></td><td><select class="select" aria-label="Accés de La parella a Pardals"><option>Pot configurar</option></select></td>
                 <td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a La parella"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td>
+              </tr>
+              <tr>
+                <td><div class="m"><span class="av av-round">S</span><div class="m-body"><span class="m-name">La sogra</span><span class="m-meta">sogra@exemple.cat</span></div></div></td>
+                <td><select class="select" aria-label="Accés de La sogra a Personal" style="color: var(--ink-3)"><option>Sense accés</option></select></td><td><select class="select" aria-label="Accés de La sogra a Calella"><option>Pot veure</option></select></td><td><select class="select" aria-label="Accés de La sogra a Pardals" style="color: var(--ink-3)"><option>Sense accés</option></select></td>
+                <td class="r"><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a La sogra"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div class="card-foot"><span class="t-caption"><b>Pot veure</b>: només lectura. <b>Pot configurar</b>: també categories, regles i avisos de l'espai. Contrasenya i desactivació, al menú de cada persona.</span></div>
+        <div class="card-foot"><span class="t-caption">Cada canvi es desa sol i val des del moment que el fas. El nom, la contrasenya, qui administra la instal·lació i la desactivació són al menú de cada persona.</span></div>
       </section>
 
-      <section id="bancs" class="card" style="overflow: hidden">
-        <div class="card-head"><h2 class="t-h2">Connexions bancàries</h2><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-plus" aria-hidden="true"></span>Connecta un banc</button></div>
+      <div id="bancs" style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h2 class="t-h2">Connexions bancàries</h2><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-plus" aria-hidden="true"></span>Connecta un banc</button></div>
+      <section class="card" style="overflow: hidden">
         <div style="display: flex; align-items: center; gap: 16px; padding: 16px 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line)">
-          <span class="av av-lg" style="background: var(--surface-3)">S</span>
-          <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px; min-width: 0">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="t-h3" style="font-size: 16px">Santander</span><span class="pill pill-ok"><span class="ic ic-check" aria-hidden="true"></span>Activa</span><span class="t-caption">Última importació avui, 06:30</span></div>
-            <div style="display: flex; align-items: center; gap: 10px; max-width: 420px"><div class="bar" style="flex: 1"><span style="width: 89%; background: var(--pos)"></span></div><span class="t-caption" style="white-space: nowrap">Consentiment fins al 28 feb. · 80 dies</span></div>
+          <label class="ad-marca"><input type="checkbox" aria-label="Marca CaixaBank"></label><span class="av av-lg" style="background: var(--surface-3)">C</span>
+          <div class="ad-dades">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="t-h3" style="font-size: 16px">CaixaBank</span><span class="pill pill-neutral">Pendent d'autoritzar</span><span class="t-caption">Encara no s'ha importat res</span></div>
+            
           </div>
-          <div class="toolbar"><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-refresh" aria-hidden="true"></span>Sincronitza</button><button type="button" class="btn btn-ghost btn-sm">Renova el consentiment</button></div>
+          <div class="toolbar ad-accions"><button type="button" class="btn btn-ghost btn-sm">Continua l'autorització</button><button type="button" class="btn btn-ghost btn-sm" style="color: var(--neg)"><span class="ic ic-sm ic-trash" aria-hidden="true"></span>Esborra</button></div>
         </div>
-        <div class="tbl-wrap">
-          <table class="tbl ad-tbl" style="width: 100%">
-            <thead><tr><th scope="col" style="width: 30%">Compte</th><th scope="col" style="width: 22%">IBAN</th><th scope="col" class="r" style="width: 18%">Saldo</th><th scope="col" style="width: 30%">Espai</th></tr></thead>
-            <tbody>
-              <tr><td><span class="m-name">Compte Calella</span></td><td class="num t-2">ES91····1331</td><td class="r"><span class="amt">610,40 €</span></td><td><select class="select" aria-label="Espai del Compte Calella"><option>Calella</option></select></td></tr>
-              <tr><td><span class="m-name">Compte Pardals</span></td><td class="num t-2">ES91····1332</td><td class="r"><span class="amt">1.275,00 €</span></td><td><select class="select" aria-label="Espai del Compte Pardals"><option>Pardals</option></select></td></tr>
-              <tr><td><span class="m-name">Compte Personal</span></td><td class="num t-2">ES91····1330</td><td class="r"><span class="amt">2.840,15 €</span></td><td><select class="select" aria-label="Espai del Compte Personal"><option>Personal</option></select></td></tr>
-            </tbody>
-          </table>
+        <p class="t-muted" style="margin: 0; padding: 12px 20px">Encara no s'ha importat cap compte d'aquesta connexió.</p>
+      </section>
+      <section class="card" style="overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 16px; padding: 16px 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line)">
+          <label class="ad-marca"><input type="checkbox" aria-label="Marca Santander"></label><span class="av av-lg" style="background: var(--surface-3)">S</span>
+          <div class="ad-dades">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="t-h3" style="font-size: 16px">Santander</span><span class="pill pill-ok"><span class="ic ic-check" aria-hidden="true"></span>Activa</span><span class="t-caption">Última importació avui, 06:30</span></div>
+            <div style="display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap"><div class="bar" style="flex: 1 1 120px; max-width: 220px"><span style="width: 89%; background: var(--pos)"></span></div><span class="t-caption">Consentiment fins al 28 feb. · 80 dies</span></div>
+          </div>
+          <div class="toolbar ad-accions"><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-refresh" aria-hidden="true"></span>Sincronitza</button><button type="button" class="btn btn-ghost btn-sm">Renova el consentiment</button><button type="button" class="btn btn-ghost btn-sm" style="color: var(--neg)"><span class="ic ic-sm ic-trash" aria-hidden="true"></span>Esborra</button></div>
         </div>
+        <div class="tbl-wrap"><table class="tbl ad-tbl" style="width: 100%"><thead><tr><th scope="col" style="width: 40%">Compte</th><th scope="col" class="r" style="width: 20%">Saldo</th><th scope="col" style="width: 40%">Espai</th></tr></thead><tbody><tr><td><div class="m-body"><span class="m-name">Compte Calella</span><span class="m-meta num">ES91····1331</span></div></td><td class="r"><span class="amt">610,40 €</span></td><td><select class="select" aria-label="Espai del Compte Calella"><option>Calella</option></select></td></tr><tr><td><div class="m-body"><span class="m-name">Compte Pardals</span><span class="m-meta num">ES91····1332</span></div></td><td class="r"><span class="amt">1.275,00 €</span></td><td><select class="select" aria-label="Espai del Compte Pardals"><option>Pardals</option></select></td></tr><tr><td><div class="m-body"><span class="m-name">Compte Personal</span><span class="m-meta num">ES91····1330</span></div></td><td class="r"><span class="amt">2.840,15 €</span></td><td><select class="select" aria-label="Espai del Compte Personal"><option>Personal</option></select></td></tr></tbody></table></div>
       </section>
 
       <section id="tasques" class="card" style="overflow: hidden">
@@ -103,7 +114,7 @@ body{margin:0}
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Accés</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ad-rols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 24px;margin:0;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--bg);font:400 13px/18px var(--font-ui)}
+.ad-rols dt{font-weight:600}.ad-rols dd{margin:0;color:var(--ink-2)}
+.ad-marca{display:grid;place-items:center;width:44px;height:44px;margin:0 -12px}
+.ad-dades{flex:1 1 0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ad-esborra{display:flex;flex-direction:column;gap:12px;padding:16px 20px;background:var(--neg-soft)}
+.ad-esborra:not(.card){border-bottom:1px solid var(--line)}
+.ad-esborra ul{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none;font:400 14px/20px var(--font-ui)}
+.ad-esborra li{display:flex;gap:8px;max-width:68ch}
+.ad-esborra .btn{background:var(--surface)}
+.ad-pers{display:flex;flex-direction:column;gap:12px;position:relative;padding:16px 20px;border-bottom:1px solid var(--line)}
+.ad-pers > .btn{position:absolute;top:8px;right:8px;width:44px;height:44px}
+.ad-cel{display:flex;align-items:center;justify-content:space-between;gap:12px;font:500 13px/18px var(--font-ui);color:var(--ink-2)}
+.ad-cel > span{display:inline-flex;align-items:center;gap:6px}
+.ad-cel .select{width:170px}.phone .select{height:44px}
+.ad-compte{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+.ad-compte:last-child{border-bottom:0}.ad-compte .select{grid-column:1 / -1}
+.ad-accions{flex:1 1 100%}.ad-accions .btn{flex:1 1 auto;min-height:44px}
+.ad-esborra .btn{min-height:44px}
+</style>
+</helmet>
+<div class="app phone" style="--espai: #2563EB; height: 1320px">
+  <div class="m-top" style="padding-bottom: 8px"><h1 class="t-h1">Accés</h1></div>
+
+  <div class="m-scroll" style="gap: 14px">
+    <p class="page-sub" style="margin: 0">Afecta tota la instal·lació. Ser administrador no dona accés a cap espai: l'accés es concedeix espai per espai.</p>
+    <section class="card" style="overflow: hidden; flex: none"><div class="card-head"><h2 class="t-h2">Accés als espais</h2><button type="button" class="btn btn-sm"><span class="ic ic-sm ic-plus" aria-hidden="true"></span>Convida algú</button></div><dl class="ad-rols"><div><dt>Pot veure</dt><dd>Només lectura.</dd></div><div><dt>Pot classificar</dt><dd>També posa categories i etiquetes.</dd></div><div><dt>Pot configurar</dt><dd>També la configuració de l'espai.</dd></div></dl><div class="ad-pers"><div class="m"><span class="av av-round" style="background: var(--ink); color: var(--on-ink)">E</span><div class="m-body"><span class="m-name">Etor (tu)</span><span class="m-meta">etor@exemple.cat</span><span style="margin-top: 4px"><span class="pill pill-info"><span class="ic ic-shield" aria-hidden="true"></span>Administra la instal·lació</span></span></div></div><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a Etor"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button><div class="ad-cel"><span><span class="dot" style="background: var(--espai-personal)"></span>Personal</span><select class="select" aria-label="Accés de Etor a Personal"><option>Pot configurar</option></select></div><div class="ad-cel"><span><span class="dot" style="background: var(--espai-calella)"></span>Calella</span><select class="select" aria-label="Accés de Etor a Calella"><option>Pot configurar</option></select></div><div class="ad-cel"><span><span class="dot" style="background: var(--espai-pardals)"></span>Pardals</span><select class="select" aria-label="Accés de Etor a Pardals"><option>Pot configurar</option></select></div></div><div class="ad-pers"><div class="m"><span class="av av-round">P</span><div class="m-body"><span class="m-name">La parella</span><span class="m-meta">parella@exemple.cat</span></div></div><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a La parella"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button><div class="ad-cel"><span><span class="dot" style="background: var(--espai-personal)"></span>Personal</span><select class="select" aria-label="Accés de La parella a Personal" style="color: var(--ink-3)"><option>Sense accés</option></select></div><div class="ad-cel"><span><span class="dot" style="background: var(--espai-calella)"></span>Calella</span><select class="select" aria-label="Accés de La parella a Calella"><option>Pot classificar</option></select></div><div class="ad-cel"><span><span class="dot" style="background: var(--espai-pardals)"></span>Pardals</span><select class="select" aria-label="Accés de La parella a Pardals"><option>Pot configurar</option></select></div></div><div class="ad-pers"><div class="m"><span class="av av-round">S</span><div class="m-body"><span class="m-name">La sogra</span><span class="m-meta">sogra@exemple.cat</span></div></div><button type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Accions per a La sogra"><span class="ic ic-sm ic-more" aria-hidden="true"></span></button><div class="ad-cel"><span><span class="dot" style="background: var(--espai-personal)"></span>Personal</span><select class="select" aria-label="Accés de La sogra a Personal" style="color: var(--ink-3)"><option>Sense accés</option></select></div><div class="ad-cel"><span><span class="dot" style="background: var(--espai-calella)"></span>Calella</span><select class="select" aria-label="Accés de La sogra a Calella"><option>Pot veure</option></select></div><div class="ad-cel"><span><span class="dot" style="background: var(--espai-pardals)"></span>Pardals</span><select class="select" aria-label="Accés de La sogra a Pardals" style="color: var(--ink-3)"><option>Sense accés</option></select></div></div><div class="card-foot"><span class="t-caption">Cada canvi es desa sol i val des del moment que el fas. El nom, la contrasenya, qui administra la instal·lació i la desactivació són al menú de cada persona.</span></div></section>
+  </div>
+
+  <dc-import name="MTabBar" active="mes" pending="7" hint-size="390px,84px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

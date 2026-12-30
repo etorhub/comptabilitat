@@ -172,17 +172,17 @@ Tasks: [`22-config-general.md`](tasks/22-config-general.md), [`23-config-alerts.
 
 ## 8. Administració
 
-`/administracio`, `/administracio/bancs`, `/administracio/tasques` · `reference/desktop/Administracio.dc.html`
+`/administracio`, `/administracio/bancs`, `/administracio/tasques` · `reference/desktop/Administracio.dc.html`, `AdministracioEsborra.dc.html` · phone: `reference/mobile/MAcces.dc.html`, `MBancs.dc.html`
 
 **Was.** Entering admin pages changed the sidebar. Usuaris: every user was a fully expanded form; two users filled two screens, with the same sentence repeated for each. Connexions bancàries: "Espai del compte Compte Calella" (a doubled word) above full-width selects; consent expiry as plain text. Tasques: three overlapping lists and an empty "Engegar" heading; every task read "Mai" even after an import; developer copy ("bun run jobs") in the subtitle.
 
 **Now.**
 - Its own mode (section 0), ink accent. Subtitle: "Afecta tota la instal·lació. Ser administrador no dona accés a cap espai: l'accés es concedeix espai per espai."
-- Accés als espais: a matrix of people × espais (Sense accés · Pot veure · Pot configurar) plus "Administra", with a one-line legend; "Convida algú"; password and deactivation in each person's menu.
-- Connexions bancàries: one card per bank with status, last import and the consent countdown ("fins al 28 feb. · 80 dies"); "Sincronitza", "Renova el consentiment"; a compact accounts table (Compte, IBAN, Saldo, Espai); "Connecta un banc".
+- Accés als espais: a matrix of people × espais (Sense accés · Pot veure · Pot classificar · Pot configurar), with what each role can do above it; who administers the installation is a pill under their name; "Convida algú"; name, password and deactivation in each person's menu. Below 1100 px each person is a block with the espais inside, and nothing scrolls sideways.
+- Connexions bancàries: one card per bank with status, last import and the consent countdown ("fins al 28 feb. · 80 dies"); "Sincronitza", "Renova el consentiment"; a compact accounts table (Compte with its IBAN, Saldo, Espai); "Connecta un banc". "Esborra" on each card, or several marked at once; the question says that the movements stay.
 - Tasques programades: one table (Tasca, Horari, Darrera execució, Estat, Executa); manual runs recorded in the same history; "Cap error en 24 h"; the command moves to a details line.
 
-Tasks: [`27-admin-access.md`](tasks/27-admin-access.md), [`28-admin-banks.md`](tasks/28-admin-banks.md), [`29-admin-jobs.md`](tasks/29-admin-jobs.md). The ink accent is the shell's; these tasks do not recolour it.
+Tasks: [`27-admin-access.md`](tasks/27-admin-access.md), [`28-admin-banks.md`](tasks/28-admin-banks.md), [`29-admin-jobs.md`](tasks/29-admin-jobs.md), [`46-admin-delete-banks.md`](tasks/46-admin-delete-banks.md). The ink accent is the shell's; these tasks do not recolour it.
 
 ## 9. Category menu
 
