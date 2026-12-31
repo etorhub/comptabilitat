@@ -5,6 +5,10 @@
  * the detector sees them, so they are offered once and linked together. The
  * movements themselves are never touched.
  *
+ * One merchant can charge several things. The detector still follows them as a
+ * single series, so what the search offers apart, by amount, only decides what
+ * the form is filled with: the charges of the others are linked all the same.
+ *
  * A masked movement only goes with others that carry the same alias: put next
  * to the visible ones of its merchant, the count would tell what it hides.
  */
@@ -23,7 +27,7 @@ import { ConflictError, NotFoundError } from "../lib/http.ts";
 import { money, type MoneyString } from "../lib/money.ts";
 import { addDays, todayLocal } from "../lib/time.ts";
 import { countableTransactions } from "./filters.ts";
-import { cadenceOf, createSeriesManual, signatureOf } from "./recurring.ts";
+import { amountToleranceFor, cadenceOf, createSeriesManual, signatureOf } from "./recurring.ts";
 import {
   listTransactions,
   transactionInWorkspace,
@@ -33,6 +37,8 @@ import {
 
 /** How many movements are read to find the bills in them. */
 const READ = 300;
+/** Fewer results than these are opened up by amount, and then charge by charge. */
+const AT_LEAST = 3;
 
 interface Charge {
   id: number;
@@ -48,16 +54,30 @@ export interface PickedBill {
   categoryId: number | null;
   categoryName: string | null;
   merchantId: number | null;
-  /** Of the last charge, signed. */
+  /** Of the movement, signed. */
   amount: MoneyString;
-  /** Oldest first. The picked movement is one of them. */
+  day: string;
+  /** Every one it links, oldest first. The picked movement is one of them. */
   charges: Charge[];
-  lastDay: string;
+  /** Some of those charges are of quite another amount. */
+  mixed: boolean;
   cadence: Cadence;
   nextDate: string;
   /** The confirmed recurrent that already follows it. */
   series: { id: number; label: string } | null;
 }
+
+/** A result of the search: a bill, one of its amounts, or a single charge. */
+export interface FoundBill extends PickedBill {
+  /** How many charges the result stands for. */
+  count: number;
+}
+
+const similar = (a: MoneyString, b: MoneyString) =>
+  money(a)
+    .minus(money(b))
+    .abs()
+    .lte(amountToleranceFor(money(a)));
 
 function billKey(m: TransactionView): string {
   const direction = money(m.amount).isNegative() ? "out" : "in";
@@ -144,10 +164,14 @@ async function billOf(ledgerId: number, m: TransactionView): Promise<PickedBill>
     chargesLike(ledgerId, m),
     confirmedSeries(ledgerId, m),
   ]);
-  const last = charges.at(-1) ?? { id: m.id, day: m.bookingDate, amount: m.amount };
-  const cadence = cadenceOf(charges.map(({ day }) => day)) ?? "monthly";
+  const alike = charges.filter(({ amount }) => similar(m.amount, amount)).map(({ day }) => day);
+  const all = charges.map(({ day }) => day);
+  // After a price rise there is only one alike, and the others tell the rhythm.
+  const own = cadenceOf(alike);
+  const cadence = own ?? cadenceOf(all) ?? "monthly";
+  const last = (own === null ? all : alike).at(-1) ?? m.bookingDate;
   const today = todayLocal();
-  let nextDate = addDays(last.day, CADENCE_DAYS[cadence]);
+  let nextDate = addDays(last, CADENCE_DAYS[cadence]);
   while (nextDate < today) nextDate = addDays(nextDate, CADENCE_DAYS[cadence]);
   return {
     transactionId: m.id,
@@ -155,9 +179,10 @@ async function billOf(ledgerId: number, m: TransactionView): Promise<PickedBill>
     categoryId: m.categoryId,
     categoryName: m.categoryName,
     merchantId: m.merchantId,
-    amount: last.amount,
+    amount: m.amount,
+    day: m.bookingDate,
     charges,
-    lastDay: last.day,
+    mixed: alike.length < charges.length,
     cadence,
     nextDate,
     series,
@@ -170,25 +195,71 @@ const canStart = (m: TransactionView) =>
   m.transferGroupId === null &&
   !money(m.amount).isZero();
 
-/** The bills among the movements of a search, most recent first, each one once. */
+/** Movements of a similar amount together, the most repeated first. They come newest first. */
+function byAmount(movements: TransactionView[]): TransactionView[][] {
+  const groups: TransactionView[][] = [];
+  for (const movement of movements) {
+    const own = groups.find(([first]) => first && similar(first.amount, movement.amount));
+    if (own) own.push(movement);
+    else groups.push([movement]);
+  }
+  return groups.toSorted((a, b) => b.length - a.length);
+}
+
+/**
+ * The bills among the movements of a search, most recent first, each one once.
+ *
+ * When that leaves too little to choose from, each bill shows its different
+ * amounts, and if there are still few, its latest charges one by one. A bill
+ * that is already a recurrent is not opened up: it only leads there.
+ */
 export async function searchBills(
   ledgerId: number,
   filters: Omit<TransactionsFilters, "limit" | "offset">,
   limit: number,
-): Promise<PickedBill[]> {
+): Promise<FoundBill[]> {
   const { items } = await listTransactions(ledgerId, {
     ...filters,
     includeTransfers: false,
     limit: READ,
     offset: 0,
   });
-  const bills = new Map<string, TransactionView>();
-  for (const item of items) {
-    if (!canStart(item)) continue;
-    const key = billKey(item);
-    if (!bills.has(key)) bills.set(key, item);
+  const groups = [...Map.groupBy(items.filter(canStart), billKey).values()];
+  const bills = await Promise.all(
+    groups.slice(0, limit).map(async (group) => {
+      const bill = await billOf(ledgerId, group[0] as TransactionView);
+      return { group, found: { ...bill, count: bill.charges.length } };
+    }),
+  );
+  if (bills.length >= AT_LEAST) return bills.map(({ found }) => found);
+
+  const firsts: { movement: TransactionView; count: number }[] = [];
+  const others: typeof firsts = [];
+  for (const { group, found } of bills) {
+    const amounts = found.series === null ? byAmount(group) : [group];
+    const [first, ...rest] = amounts.map((same) => ({
+      movement: same[0] as TransactionView,
+      count: same.length,
+    }));
+    if (first) firsts.push(first);
+    others.push(...rest);
   }
-  return Promise.all([...bills.values()].slice(0, limit).map((m) => billOf(ledgerId, m)));
+  const chosen = [...firsts, ...others].slice(0, limit);
+  const shown = new Set(chosen.map(({ movement }) => movement.id));
+  const single = bills
+    .filter(({ found }) => found.series === null)
+    .flatMap(({ group }) => group)
+    .filter(({ id }) => !shown.has(id))
+    .toSorted((a, b) => b.bookingDate.localeCompare(a.bookingDate))
+    .slice(0, Math.max(0, AT_LEAST - chosen.length))
+    .map((movement) => ({ movement, count: 1 }));
+
+  return Promise.all(
+    [...chosen, ...single].map(async ({ movement, count }) => ({
+      ...(await billOf(ledgerId, movement)),
+      count,
+    })),
+  );
 }
 
 /** The bill of one movement. One that cannot start a recurrent does not exist here. */

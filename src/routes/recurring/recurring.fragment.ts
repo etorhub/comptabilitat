@@ -18,7 +18,7 @@ import { oobAttributes } from "../../lib/oob.ts";
 import { todayLocal } from "../../lib/time.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import type { SeriesHistory, SeriesView } from "../../services/recurring-list.ts";
-import type { PickedBill } from "../../services/recurring-pick.ts";
+import type { FoundBill, PickedBill } from "../../services/recurring-pick.ts";
 import { ON_TIME_MARGIN_DAYS } from "../../services/recurring.ts";
 import { monthlyNet } from "../../services/recurring-list.ts";
 import type { CreateSeriesInput } from "./recurring.schema.ts";
@@ -587,8 +587,6 @@ export interface CreateFormProps {
   errors?: FieldErrors;
 }
 
-const chargesWord = (n: number) => (n === 1 ? "1 càrrec" : `${n} càrrecs`);
-
 function categoryChoices(groups: CategoryGroup[], picked: PickedBill | null) {
   if (picked?.categoryId != null) {
     // The movement has one already, and nothing here changes a movement.
@@ -716,7 +714,7 @@ function Picked(code: string, bill: PickedBill): Html {
       >${
         n === 1
           ? "S'hi enllaçarà el càrrec que has triat."
-          : `S'hi enllaçaran els ${n} càrrecs que ja tens.`
+          : `S'hi enllaçaran els ${n} càrrecs que ja en tens${bill.mixed ? ", també els d'altres imports" : ""}.`
       }</span
     >
     ${Button({
@@ -728,7 +726,7 @@ function Picked(code: string, bill: PickedBill): Html {
   </div>` as Html;
 }
 
-/** What the search found: each bill once, with its last amount. */
+/** What the search found, each result with its last charge. */
 export function FoundBills({
   code,
   query,
@@ -736,7 +734,7 @@ export function FoundBills({
 }: {
   code: string;
   query: string;
-  bills: PickedBill[];
+  bills: FoundBill[];
 }): Html {
   if (query === "") return html`` as Html;
   if (bills.length === 0) {
@@ -744,14 +742,13 @@ export function FoundBills({
   }
   return html`<ul class="llista-neta">
     ${bills.map((bill) => {
-      const n = bill.charges.length;
       const inside = html`<span class="av">${initialOf(bill.label)}</span>
         <span class="m-body">
           <span class="m-name">${bill.label}</span>
           <span class="m-meta"
             >${
               bill.series === null
-                ? `${n === 1 ? "" : `${chargesWord(n)} · `}${shortDate(bill.lastDay)} · ${bill.categoryName ?? "Sense categoria"}`
+                ? `${bill.count === 1 ? "" : `${bill.count} càrrecs · `}${shortDate(bill.day)} · ${bill.categoryName ?? "Sense categoria"}`
                 : `Ja és a «${bill.series.label}»`
             }</span
           >
