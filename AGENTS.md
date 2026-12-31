@@ -338,8 +338,9 @@ New work starts on a branch from current `master`. One concern per commit.
 `scripts/commit-format.ts`. Add `!` (`feat!: …`) when whoever runs the
 installation has to do something by hand to update.
 
-Never edit the version in `package.json` or `CHANGELOG.md`. release-please writes
-both in its own pull request, and merging that one is a person's decision.
+Never edit the version in `package.json` or `CHANGELOG.md`. After a merge to
+`master`, `scripts/release.ts` writes both, commits them there and publishes the
+version. Nobody approves it.
 
 1. `bun run ok` clean.
 2. `bun run test:db` green if you touched routes or the database.
