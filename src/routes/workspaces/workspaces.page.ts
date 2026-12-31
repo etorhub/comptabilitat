@@ -7,7 +7,7 @@ import { html } from "hono/html";
 import { Icon, PageHead, Tabs } from "../../components/ui.ts";
 import type { Ledger } from "../../db/schema/index.ts";
 import type { Html } from "../../lib/html.ts";
-import { Recipients, Setting, SettingsTitle, type SettingName } from "./workspaces.fragment.ts";
+import { Setting, SettingsTitle, type SettingName } from "./workspaces.fragment.ts";
 
 export const SECCIONS = [
   "general",
@@ -53,7 +53,7 @@ export interface WorkspacePageProps {
   workspace: Ledger;
   seccio: Seccio;
   canConfigure: boolean;
-  /** The section, when it is one of those with a page of its own. */
+  /** The section's own content. In one made of settings, it goes below them. */
   children?: unknown;
 }
 
@@ -78,7 +78,7 @@ export function WorkspacePage(props: WorkspacePageProps): Html {
             ${
               canConfigure
                 ? html`${settings.map((name) => Setting({ name, workspace }))}
-                  ${seccio === "avisos" ? Recipients({ workspace }) : ""}`
+                  ${children}`
                 : html`<p class="t-muted">
                     Cal ser administrador d'aquest espai per canviar-ne la configuració.
                   </p>`

@@ -163,6 +163,50 @@ describe("who gets the alerts", () => {
     expect((await stored())?.alertRecipients).toEqual([]);
   });
 
+  test("offers this espai's members, and only them, until they are added", async () => {
+    const [other] = await db
+      .insert(ledgers)
+      .values({ ...STORED, code: "altre", currency: "EUR", position: 1, isActive: true })
+      .returning();
+    const people = await db
+      .insert(users)
+      .values(
+        [
+          { email: "parella@exemple.cat", fullName: "Parella", isActive: true },
+          { email: "antiga@exemple.cat", fullName: "Antiga", isActive: false },
+          { email: "fora@exemple.cat", fullName: "Fora", isActive: true },
+        ].map((user) => ({ ...user, passwordHash: "x", isAdmin: false })),
+      )
+      .returning();
+    await db.insert(userLedgerPermissions).values(
+      people.map((user) => ({
+        userId: user.id,
+        ledgerId: user.fullName === "Fora" ? (other?.id ?? 0) : ledgerId,
+        role: "viewer" as const,
+      })),
+    );
+
+    try {
+      const page = await (await requestAs(admin, `${URL}?seccio=avisos`)).text();
+      expect(page).toContain('aria-label="Afegeix Parella"');
+      expect(page).toContain('aria-label="Afegeix admin@exemple.cat"');
+      expect(page).not.toContain("Antiga");
+      expect(page).not.toContain("Fora");
+      expect(page).not.toContain("fora@exemple.cat");
+      expect(await stored()).toMatchObject(STORED);
+
+      const added = await (await add("PARELLA@exemple.cat")).text();
+      expect(added).not.toContain('aria-label="Afegeix Parella"');
+      expect(added).toMatch(/title="PARELLA@exemple.cat"\s*>Parella</);
+
+      const removed = await (await remove("PARELLA@exemple.cat")).text();
+      expect(removed).toContain('aria-label="Afegeix Parella"');
+    } finally {
+      for (const { id } of people) await db.delete(users).where(eq(users.id, id));
+      await db.delete(ledgers).where(eq(ledgers.id, other?.id ?? 0));
+    }
+  });
+
   test("a viewer changes nothing", async () => {
     expect((await add("altre@exemple.cat", viewer)).status).toBe(403);
     expect((await remove("avisos@exemple.cat", viewer)).status).toBe(403);

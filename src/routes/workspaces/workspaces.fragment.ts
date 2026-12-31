@@ -25,7 +25,11 @@ export interface MemberView {
   email: string;
   fullName: string;
   role: LedgerRole;
+  isActive: boolean;
 }
+
+const memberName = (member: MemberView) => member.fullName || member.email;
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** The settings that save on their own, one request each. The keys are the wire format. */
 export type SettingName = keyof WorkspaceUpdate;
@@ -121,11 +125,21 @@ function ThresholdSetting({ workspace, typed, errors }: SettingProps): Html {
   </div>` as Html;
 }
 
-/** Who gets this espai's alerts. Each address is added and removed on its own. */
-export function Recipients({ workspace, typed, errors }: SettingProps): Html {
+/**
+ * Who gets this espai's alerts. Each address is added and removed on its own.
+ * The members who do not get them yet are offered by name; nobody is added
+ * without a press, and a press wins over the `change` of a half-typed address.
+ * `members` are this espai's only: no other espai is named here.
+ */
+export function Recipients(props: SettingProps & { members: MemberView[] }): Html {
+  const { workspace, typed, errors, members } = props;
   const action = `/e/${workspace.code}/configuracio/destinataris`;
   const error = fieldError(errors, "correu");
   const nobody = workspace.alertRecipients.length === 0;
+  const suggested = members.filter(
+    (member) =>
+      member.isActive && !workspace.alertRecipients.some((a) => same(a, member.email)),
+  );
 
   // Enter fires `change` and `submit`: the second one finds the first under way.
   return html`<form
@@ -140,9 +154,10 @@ export function Recipients({ workspace, typed, errors }: SettingProps): Html {
   >
     <label class="label" for="correu">Qui els rep</label>
     <div class="chipbox">
-      ${workspace.alertRecipients.map(
-        (address) => html`<span class="pill pill-neutral"
-          >${address}<button
+      ${workspace.alertRecipients.map((address) => {
+        const member = members.find((m) => same(m.email, address));
+        return html`<span class="pill pill-neutral" title="${address}"
+          >${member ? memberName(member) : address}<button
             type="button"
             class="pill-treu"
             aria-label="Treu ${address}"
@@ -152,8 +167,8 @@ export function Recipients({ workspace, typed, errors }: SettingProps): Html {
           >
             ${Icon("x", "xs")}
           </button></span
-        >`,
-      )}
+        >`;
+      })}
       <input
         id="correu"
         name="correu"
@@ -167,6 +182,30 @@ export function Recipients({ workspace, typed, errors }: SettingProps): Html {
       />
     </div>
     ${error ? html`<p class="help is-invalid" id="correu-error" role="alert">${error}</p>` : ""}
+    ${
+      suggested.length === 0
+        ? ""
+        : html`<div
+            class="membres-suggerits"
+            role="group"
+            aria-labelledby="membres-suggerits-etiqueta"
+          >
+            <span class="help" id="membres-suggerits-etiqueta">Membres de l'espai</span>
+            ${suggested.map(
+              (member) => html`<button
+                type="button"
+                class="filter"
+                title="${member.email}"
+                aria-label="Afegeix ${memberName(member)}"
+                hx-post="${action}"
+                hx-vals="${JSON.stringify({ correu: member.email })}"
+                hx-sync="closest form:replace"
+              >
+                ${Icon("plus", "sm")}<span>${memberName(member)}</span>
+              </button>`,
+            )}
+          </div>`
+    }
     <p class="help" id="correu-ajuda">
       ${
         nobody
@@ -344,7 +383,7 @@ export function MembersList(props: { members: MemberView[]; userId: number }): H
     ${SectionHead({ title: "Membres", href: "/administracio", link: "Gestiona l'accés" })}
     <ul class="llista-neta">
       ${props.members.map((member) => {
-        const name = member.fullName || member.email;
+        const name = memberName(member);
         return html`<li class="li">
           <span class="av av-round av-membre" aria-hidden="true"
             >${name.slice(0, 1).toLocaleUpperCase("ca")}</span
