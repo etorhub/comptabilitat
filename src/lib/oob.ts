@@ -133,7 +133,7 @@ export const OOB_TARGETS = {
   },
   "taula-recurrents-actives": {
     owner: "routes/recurring",
-    when: "a series is confirmed, changed, paused or dismissed",
+    when: "a series is confirmed, changed, paused, dismissed or restored",
     mode: "outerHTML",
   },
   "resum-recurrents": {

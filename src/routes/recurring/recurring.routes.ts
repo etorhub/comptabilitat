@@ -24,6 +24,7 @@ import {
   confirmSeries,
   createSeriesManual,
   dismissSeries,
+  restoreSeries,
   setSeriesInForecast,
   updateSeriesAmount,
   updateSeriesSettings,
@@ -84,6 +85,7 @@ async function redraw(
     "confirmed",
     "detail",
   ],
+  discardedOpen = false,
 ) {
   const { proposals, active, discarded, histories, selected, utilities } = await load(
     ledgerId,
@@ -100,6 +102,7 @@ async function redraw(
       code,
       series: active,
       discarded,
+      discardedOpen,
       histories,
       utilities,
       canEdit,
@@ -321,5 +324,30 @@ recurringRoutes.post("/:id/descarta", requireEditor, async (c) => {
   return fragment(
     c,
     await withOob(...(await redraw(c, workspace.id, workspace.code, await selectedFrom(c)))),
+  );
+});
+
+recurringRoutes.post("/:id/recupera", requireEditor, async (c) => {
+  const workspace = currentWorkspace(c);
+  const id = idFromRoute(c.req.param("id"), "Aquesta sèrie no existeix");
+  const series = await seriesInWorkspace(id, workspace.id);
+  if (series.status !== "dismissed") {
+    throw new ConflictError("Aquesta sèrie ja no està descartada");
+  }
+  await restoreSeries(series);
+
+  return fragment(
+    c,
+    await withOob(
+      ...(await redraw(
+        c,
+        workspace.id,
+        workspace.code,
+        await selectedFrom(c),
+        ["summary", "confirmed", "detail"],
+        true,
+      )),
+      toast(`«${series.label}» torna a la previsió`, "success"),
+    ),
   );
 });

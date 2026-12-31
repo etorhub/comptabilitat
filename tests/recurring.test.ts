@@ -21,6 +21,8 @@ import {
   recurringOccurrences,
   recurringSeries,
   transactions,
+  userLedgerPermissions,
+  users,
   type CategoryKind,
 } from "../src/db/schema/index.ts";
 import {
@@ -29,6 +31,7 @@ import {
   confirmSeries,
   createSeriesManual,
   dismissSeries,
+  restoreSeries,
   detectRecurring,
   setSeriesInForecast,
   updateSeriesSettings,
@@ -37,11 +40,14 @@ import {
   seriesOccurrences,
   listSeries,
   seriesHistories,
+  seriesInWorkspace,
 } from "../src/services/recurring-list.ts";
 import { listTransactions } from "../src/services/transactions.ts";
 import { ConflictError } from "../src/lib/http.ts";
 import { seedCategories } from "../src/services/seed.ts";
 import { addDays, todayLocal } from "../src/lib/time.ts";
+import { hashPassword } from "../src/lib/auth.ts";
+import { PASSWORD, requestAs, signIn } from "./helpers.ts";
 import { espaiUi } from "../src/lib/espai-color.ts";
 
 let ledgerId = 0;
@@ -675,5 +681,109 @@ describe("pausing, discarding and the panel", () => {
     const history = (await seriesHistories(ledgerId, series ? [series] : [])).get(proposal.id);
     expect(history?.charges).toHaveLength(3);
     expect(history?.charges[0]?.amount).toBe("-55.00");
+  });
+});
+
+describe("taking back a dismissal", () => {
+  const today = todayLocal();
+
+  /** A confirmed monthly income, dismissed before its last payment came in. */
+  async function dismissedIncome() {
+    const c = await category("nomina", { kind: "income" });
+    const m = await merchant("EMPRESA");
+    for (const [i, days] of [100, 70, 40].entries()) {
+      await transaction(`n${i}`, addDays(today, -days), "1500.00", c, m);
+    }
+    await detectRecurring(ledgerId);
+    const [proposal] = await listSeries(ledgerId, { statuses: ["suggested"] });
+    if (!proposal) throw new Error("no proposal");
+    await confirmSeries(proposal.id, { cadence: "monthly", amountMode: "exact" });
+    await updateSeriesAmount(proposal.id, "1600.00");
+    await dismissSeries(proposal.id);
+    await transaction("n3", addDays(today, -10), "1500.00", c, m);
+    await detectRecurring(ledgerId);
+    return proposal.id;
+  }
+
+  async function member(role: "viewer" | "editor", workspace = ledgerId) {
+    const email = `${role}-${workspace}@exemple.cat`;
+    await db.delete(users).where(eq(users.email, email));
+    const [user] = await db
+      .insert(users)
+      .values({
+        email,
+        fullName: "",
+        passwordHash: await hashPassword(PASSWORD),
+        isActive: true,
+        isAdmin: true,
+      })
+      .returning();
+    await db
+      .insert(userLedgerPermissions)
+      .values({ userId: user?.id ?? 0, ledgerId: workspace, role });
+    return signIn(email);
+  }
+
+  test("keeps its amount and expects the charge after the last one", async () => {
+    const id = await dismissedIncome();
+    await restoreSeries(await seriesInWorkspace(id, ledgerId));
+
+    expect(await listSeries(ledgerId)).toMatchObject([
+      {
+        id,
+        status: "active",
+        includeInForecast: true,
+        expectedAmount: "1600.00",
+        occurrencesCount: 4,
+        nextExpectedDate: addDays(today, 20),
+      },
+    ]);
+    expect(await seriesOccurrences(id, ledgerId)).toHaveLength(4);
+    expect(await checkMissingBills(ledgerId)).toBe(0);
+  });
+
+  test("the button is there for an editor, works once, and moves the row", async () => {
+    const id = await dismissedIncome();
+    const page = "/e/personal/previsio/recurrents";
+    const url = `/e/personal/recurrents/${id}/recupera`;
+
+    const viewer = await member("viewer");
+    expect(await (await requestAs(viewer, page)).text()).not.toContain(url);
+    expect((await requestAs(viewer, url, { method: "POST" })).status).toBe(403);
+
+    const editor = await member("editor");
+    expect(await (await requestAs(editor, page)).text()).toContain(url);
+    const done = await requestAs(editor, url, { method: "POST" });
+    expect(done.status).toBe(200);
+    const html = await done.text();
+    expect(html).toContain('id="resum-recurrents"');
+    expect(html).toContain(`id="serie-${id}"`);
+    expect(html).not.toContain(url);
+    expect((await requestAs(editor, url, { method: "POST" })).status).toBe(409);
+  });
+
+  test("a series of another espai is not there", async () => {
+    const id = await dismissedIncome();
+    const [other] = await db
+      .insert(ledgers)
+      .values({
+        code: "altre",
+        name: "Altre",
+        description: "",
+        currency: "EUR",
+        color: "#2563eb",
+        colorUi: espaiUi("#2563eb"),
+        overdraftThreshold: "0.00",
+        position: 1,
+        isActive: true,
+        alertRecipients: [],
+      })
+      .returning();
+    const editor = await member("editor", other?.id);
+    const res = await requestAs(editor, `/e/altre/recurrents/${id}/recupera`, {
+      method: "POST",
+    });
+    expect(res.status).toBe(404);
+    expect((await seriesInWorkspace(id, ledgerId)).status).toBe("dismissed");
   });
 });

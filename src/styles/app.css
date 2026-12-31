@@ -3979,10 +3979,14 @@ dialog.menu-categoria::backdrop {
 }
 .rc-discarded-list li {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
   padding: 6px 0;
   color: var(--ink-3);
+}
+.rc-discarded-list .m-body {
+  flex: 1;
+  min-width: 0;
 }
 .rc-new > summary {
   list-style: none;
