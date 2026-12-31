@@ -88,7 +88,7 @@ function asDate(value: Date | string): Date {
 
 /** 10 des. (lists and tables). */
 export function shortDate(value: Date | string): string {
-  return dayShort.format(asDate(value)).replace(/ de /, " ");
+  return dayShort.format(asDate(value)).replace(/ (de |d['’])/, " ");
 }
 
 /** Dijous, 10 de desembre (day headers). */
@@ -118,6 +118,43 @@ export function rounded(value: Amount): string {
   return `${eurEstimate.format(asNumber(value)).replace(/-/g, MINUS)}\u00a0€`;
 }
 
+const eurChange = new Intl.NumberFormat("ca-ES", {
+  maximumFractionDigits: 0,
+  signDisplay: "exceptZero",
+  useGrouping: "always",
+});
+
+/** +47 € · −24 € (how much something moved, without the cents). */
+export function change(value: Amount): string {
+  return `${eurChange.format(asNumber(value)).replace(/-/g, MINUS)}\u00a0€`;
+}
+
+/** 0.136 is «+14 %». */
+export function percentChange(ratio: number): string {
+  return `${eurChange.format(ratio * 100).replace(/-/g, MINUS)}\u00a0%`;
+}
+
+const unitPrice = new Intl.NumberFormat("ca-ES", {
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
+  useGrouping: "always",
+});
+
+/** 0,158 € (what a kWh or a cubic metre costs). */
+export function price(value: Amount): string {
+  return `${unitPrice.format(asNumber(value))}\u00a0€`;
+}
+
+const units = new Intl.NumberFormat("ca-ES", {
+  maximumFractionDigits: 3,
+  useGrouping: "always",
+});
+
+/** 331 · 1.204,5 (a consumption, without its unit). */
+export function quantity(value: Amount): string {
+  return units.format(asNumber(value)).replace(/-/g, MINUS);
+}
+
 /** novembre (buttons and period labels). */
 export function monthName(value: Date | string): string {
   return monthLong.format(asDate(value));
@@ -127,6 +164,19 @@ export function monthName(value: Date | string): string {
 export function inMonth(value: string): string {
   const name = monthName(value);
   return /^[aeiou]/.test(name) ? `a l'${name}` : `al ${name}`;
+}
+
+/** «el novembre», «l'octubre»; with "del", «del novembre», «de l'octubre». */
+export function theMonth(value: string, article: "el" | "del" = "el"): string {
+  const name = monthName(value);
+  const elided = /^[aeiou]/.test(name);
+  if (article === "el") return elided ? `l'${name}` : `el ${name}`;
+  return elided ? `de l'${name}` : `del ${name}`;
+}
+
+/** «cap al 5 de gener», «cap a l'1 d'abril». */
+export function aroundDay(value: string): string {
+  return `cap a ${onDay(value)}`.replace("cap a el ", "cap al ");
 }
 
 /** «de març», «d'abril». */

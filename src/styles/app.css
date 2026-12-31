@@ -6123,3 +6123,537 @@ dialog.cerca::backdrop {
     width: 100%;
   }
 }
+
+/* --- Subministraments -------------------------------------------------------
+
+   The frame is Previsió's too. A bill is a row to type in on a wide screen, and
+   a page of its own on a phone. */
+
+.subm {
+  gap: var(--space-5);
+}
+
+.app .subm .previsio-resposta > .page-sub {
+  max-width: none;
+}
+
+.subm .previsio-resposta > p:first-child {
+  max-width: 30em;
+  text-wrap: balance;
+}
+
+.subm .card-head,
+.subm > .page-head {
+  flex-wrap: wrap;
+}
+
+.subm p {
+  margin: 0;
+}
+
+.app .subm-torna {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.subm-cap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.subm-icona {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+}
+
+.subm-icona.is-gran {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.subm-llindar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.subm-llindar > .select {
+  width: 92px;
+}
+
+.subm-avis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.subm-avis > div:not(.toolbar) {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.subm-titol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.subm-llegenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.subm-llegenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.subm-llegenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.subm-llegenda .is-ara {
+  background: var(--cat-subministraments);
+}
+
+.subm-llegenda .is-abans {
+  background: var(--ink-4);
+  opacity: 0.6;
+}
+
+.subm-llegenda .is-previst {
+  border: 1.5px dashed var(--chart-forecast);
+  background: color-mix(in srgb, var(--chart-forecast) 16%, var(--surface));
+}
+
+.subm-grafic {
+  min-height: 0;
+}
+
+.subm-targetes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--space-5);
+}
+
+.app .subm-targeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.app .subm-targeta:hover {
+  border-color: var(--line-2);
+  text-decoration: none;
+}
+
+.subm-targeta-cap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px 12px;
+}
+
+.subm-targeta-cap > .m-body {
+  flex: 1;
+}
+
+.subm-targeta-xifra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 0 20px 10px;
+}
+
+.subm-targeta-grafic {
+  display: block;
+  padding: 0 16px 14px;
+}
+
+.subm-targeta-peu {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.subm-targeta-peu > :first-child {
+  flex: 1;
+}
+
+.subm-targeta-peu > .amt {
+  font-weight: 600;
+}
+
+.subm-targeta-peu > .ic {
+  color: var(--ink-3);
+}
+
+.subm-vindra {
+  flex: 2 1 560px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.subm-que {
+  flex: 1 1 300px;
+  align-items: flex-start;
+}
+
+.subm-nom {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.subm-nom > .ic {
+  color: var(--ink-3);
+}
+
+.subm-principal {
+  flex: 999 1 600px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.subm-principal:not(.card) {
+  gap: var(--space-5);
+}
+
+.subm-dibuix + .subm-dibuix {
+  border-top: 1px solid var(--line);
+}
+
+.subm-motiu {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.subm-motiu .bar {
+  height: 8px;
+}
+
+.subm-motiu .bar > span {
+  background: var(--cat-subministraments);
+}
+
+/* The bills. */
+
+.subm .tbl :is(td, th):first-child {
+  padding-left: 20px;
+}
+
+.subm .tbl :is(td, th):last-child {
+  padding-right: 20px;
+}
+
+.subm .tbl tbody:last-child > tr:last-child > td {
+  border-bottom: 0;
+}
+
+.subm-principal.card {
+  overflow: hidden;
+}
+
+.subm-factures .pill {
+  height: 20px;
+  margin-left: 6px;
+}
+
+.subm-factures .subm-mobil {
+  display: none;
+}
+
+.subm-any > th {
+  padding-block: 6px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  text-align: left;
+}
+
+.subm-casella {
+  display: inline-flex;
+  align-items: center;
+  width: 112px;
+  height: 32px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.subm-casella:focus-within {
+  border-color: var(--primary-mark);
+  box-shadow: var(--focus);
+}
+
+.app .subm-casella > input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px 0 8px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 14px/20px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* The box around it already shows the focus. */
+.app .subm-casella > input:focus-visible {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+
+.subm-casella > input::placeholder {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.subm-casella > span {
+  padding-right: 9px;
+  color: var(--ink-3);
+  font: 400 12px/16px var(--font-ui);
+}
+
+.subm-factures tr:has(.subm-dubte) [name="consum"] {
+  color: var(--warn);
+}
+
+.subm-resultat {
+  width: 150px;
+}
+
+.subm-resultat:has(.subm-dubte, .help) {
+  width: 260px;
+}
+
+.subm-desat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.subm-desat > .ic {
+  color: var(--pos);
+}
+
+.subm-dubte {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  font: 400 13px/18px var(--font-ui);
+  text-align: left;
+  white-space: normal;
+}
+
+.subm-dubte .ic-alert {
+  color: var(--warn);
+  vertical-align: -3px;
+}
+
+.subm-progres {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.subm-progres > .bar {
+  max-width: 460px;
+  height: 8px;
+}
+
+.subm-progres > .bar > span {
+  background: var(--primary);
+}
+
+.subm-exemple {
+  flex: 1 1 280px;
+}
+
+.subm-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font: 400 12px/16px var(--font-ui);
+}
+
+.subm-paper > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 8px;
+}
+
+.subm-paper > .is-marcat {
+  padding-block: 6px;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1.5px var(--primary-mark);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* One bill, and what is followed: a single narrow column. */
+
+.subm-una,
+.subm-tria {
+  max-width: 560px;
+}
+
+.subm-tria {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.subm-tria .m-body,
+.subm-factura > .m-body {
+  flex: 1;
+}
+
+.subm-forma {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.subm-tria .subm-forma > .btn {
+  align-self: flex-start;
+}
+
+.subm-factura,
+.subm-puntual {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.subm-puntual > p {
+  flex: 1;
+}
+
+.subm-una .subm-forma .input {
+  height: 56px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  .subm-targeta-grafic {
+    display: none;
+  }
+
+  .subm-targetes {
+    gap: var(--space-3);
+  }
+
+  .subm-avis .toolbar {
+    width: 100%;
+  }
+
+  .subm :is(.btn, .select, .seg a, .subm-torna) {
+    min-height: 44px;
+  }
+
+  .subm .seg a {
+    height: 44px;
+  }
+
+  .subm-factures .subm-gran,
+  .subm .card-foot.subm-gran,
+  .subm-exemple {
+    display: none;
+  }
+
+  .subm-factures .subm-mobil {
+    display: table-cell;
+  }
+
+  .app .subm-factures td a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+  }
+
+  .app .subm-factures :is(th, td) {
+    padding-inline: 6px;
+  }
+
+  .app .subm-factures :is(th, td):first-child {
+    padding-left: 14px;
+  }
+
+  .app .subm-factures .subm-mobil {
+    padding-right: 14px;
+  }
+
+  .subm-vindra .card-head > h2 {
+    flex: 1 1 0;
+  }
+
+  .subm-factures :is(.subm-mobil, td:first-child) {
+    white-space: nowrap;
+  }
+
+  .subm-avis > div:not(.toolbar) {
+    flex-basis: 220px;
+  }
+
+  /* One column: the charts, why, and the bills last. */
+  .subm-principal:not(.card) {
+    display: contents;
+  }
+
+  .subm-principal:not(.card) > .card,
+  .subm .previsio-costat {
+    flex: 1 1 100%;
+  }
+
+  .subm-principal:not(.card) > .card:last-child {
+    order: 1;
+  }
+
+  .subm-puntual {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

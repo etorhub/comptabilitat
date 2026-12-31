@@ -26,6 +26,7 @@ import {
   transactions,
   userLedgerPermissions,
   users,
+  utilityBills,
   type LedgerRole,
 } from "../db/schema/index.ts";
 import { hashPassword } from "../lib/auth.ts";
@@ -157,6 +158,77 @@ const PERSONAL_TRANSFERS: readonly (readonly [
     "restauracio-restaurants",
   ],
 ];
+
+/**
+ * The utilities of Pardals: two years of bills that follow the weather, with a
+ * last electricity bill that shoots up. By calendar month, January first; the
+ * first list is the older year.
+ */
+const KWH = [
+  [312, 298, 262, 214, 176, 168, 204, 221, 187, 172, 193, 238],
+  [305, 301, 254, 221, 181, 175, 223, 238, 190, 178, 204, 240],
+] as const;
+const GAS = [
+  [148.2, 139.9, 131.75, 96.4, 61.4, 44.8, 28.15, 27.2, 26.3, 45.1, 63.9, 106.05],
+  [139.6, 131.8, 124.1, 90.8, 57.85, 42.6, 27.4, 27.15, 26.95, 43.6, 60.2, 99.9],
+] as const;
+const WATER = [
+  [40.1, 37.9, 38.2, 38.45, 39.8, 41.2, 44.4, 47.6, 44.85, 42.1, 41.2, 39.8],
+  [40.35, 38.7, 38.9, 39.1, 40.95, 42.85, 46, 49.2, 46.1, 43.05, 41.7, 40.35],
+] as const;
+const ELECTRICITY_BILL = "ADEUDO POR DOMICILIACION DE ENDESA ENERGIA XXI SLU";
+const Utilities: readonly (readonly [string, string])[] = [
+  [ELECTRICITY_BILL, "subministraments-electricitat"],
+  ["ADEUDO POR DOMICILIACION DE NATURGY IBERIA SA", "subministraments-gas"],
+  ["ADEUDO POR DOMICILIACION DE AGBAR AIGUES", "subministraments-aigua"],
+];
+
+interface DemoBill {
+  day: string;
+  description: string;
+  amount: Decimal;
+  reading?: { quantity: string; energy: string };
+}
+
+const seasonal = (table: readonly (readonly number[])[], day: string, monthsAgo: number) =>
+  table[monthsAgo < 12 ? 1 : 0]?.[Number(day.slice(5, 7)) - 1] ?? 0;
+
+function utilityBillsFor(today: string): DemoBill[] {
+  const bills: DemoBill[] = [];
+  const charged = (day: string, monthsAgo: number) => {
+    const latest = today.slice(8) >= day ? today.slice(0, 7) : addMonths(today.slice(0, 7), -1);
+    return `${addMonths(latest, -monthsAgo)}-${day}`;
+  };
+  for (let ago = 23; ago >= 0; ago -= 1) {
+    const day = charged("05", ago);
+    const usual = seasonal(KWH, day, ago);
+    const kwh = ago === 0 ? Math.round(usual * 1.38) : usual;
+    const energy = new Decimal(kwh).times(ago < 4 ? "0.158" : "0.142").toDecimalPlaces(2);
+    bills.push({
+      day,
+      description: ELECTRICITY_BILL,
+      // Standing charge, electricity tax, meter rental and IVA.
+      amount: energy.plus("14.10").times("1.0511").plus("0.81").times("1.21").negated(),
+      // Some are left without it, to have something to type.
+      ...(ago < 18 && ago !== 8
+        ? { reading: { quantity: String(kwh), energy: toMoneyString(energy) } }
+        : {}),
+    });
+    if (ago % 2 === 1) continue;
+    for (const [index, table, on] of [
+      [1, GAS, "20"],
+      [2, WATER, "18"],
+    ] as const) {
+      const bill = charged(on, ago);
+      bills.push({
+        day: bill,
+        description: Utilities[index]?.[0] ?? "",
+        amount: new Decimal(seasonal(table, bill, ago)).negated(),
+      });
+    }
+  }
+  return bills;
+}
 
 const PAYROLL = "NOMINA MES EMPRESA EXEMPLE SL";
 
@@ -501,6 +573,14 @@ export async function fillForTests(
     }
   }
 
+  const pardals = accountList.get("pardals");
+  const utilityMovements = pardals ? utilityBillsFor(today) : [];
+  if (pardals) {
+    for (const bill of utilityMovements) {
+      await add(pardals, bill.day, bill.amount, bill.description);
+    }
+  }
+
   // The one-off transfers to a person: once only, not every month.
   for (const [description, amount, days, workspaceCode] of PERSONAL_TRANSFERS) {
     if (days !== null) continue;
@@ -580,6 +660,7 @@ export async function fillForTests(
 
   const assignments: [string, string][] = [
     ...Expenses.map(([description, , , slug]) => [description, slug] as [string, string]),
+    ...Utilities.map(([description, slug]) => [description, slug] as [string, string]),
     ...Recurring.map(([description, , , , slug]) => [description, slug] as [string, string]),
     ...Income.map(([description, , , slug]) => [description, slug] as [string, string]),
     ...Tagged.map(([description, , , slug]) => [description, slug] as [string, string]),
@@ -697,6 +778,7 @@ export async function fillForTests(
       const tag = proposal.label.toLowerCase();
       const average =
         tag.includes("endesa") ||
+        tag.includes("naturgy") ||
         tag.includes("agbar") ||
         tag.includes("aigua") ||
         tag.includes("electric");
@@ -719,6 +801,29 @@ export async function fillForTests(
     }
 
     await checkOverdrafts(workspace);
+  }
+
+  // What somebody would have copied from the electricity bills so far.
+  if (pardals) {
+    const paid = await db
+      .select({ id: transactions.id, day: transactions.bookingDate })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.ledgerId, pardals.ledgerId),
+          eq(transactions.description, ELECTRICITY_BILL),
+        ),
+      );
+    const byDay = new Map(paid.map((row) => [row.day, row.id]));
+    for (const { day, description, reading } of utilityMovements) {
+      const transactionId = byDay.get(day);
+      if (description !== ELECTRICITY_BILL || !reading || transactionId === undefined) continue;
+      await db.insert(utilityBills).values({
+        transactionId,
+        quantity: reading.quantity,
+        energyAmount: reading.energy,
+      });
+    }
   }
 
   // A goal with a year behind it, so that Estalvi opens with a book of stamps.

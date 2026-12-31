@@ -16,6 +16,10 @@ export const SLUG_CASH_WITHDRAWAL = "altres-despeses-efectiu-retirat";
 export const SLUG_SALARY = "ingressos-del-treball-nomina";
 /** Money put into an investment. Estalvi counts it as saved, Informes as spent. */
 export const SLUG_INVESTMENT = "serveis-financers-inversio";
+/** Followed in Subministraments without anybody asking. */
+export const SLUG_ELECTRICITY = "subministraments-electricitat";
+export const SLUG_GAS = "subministraments-gas";
+export const SLUG_WATER = "subministraments-aigua";
 
 /**
  * System categories that cannot be deleted under any circumstances: there is

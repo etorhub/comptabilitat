@@ -31,6 +31,7 @@ export type StaticFile =
   | "echarts.min.js"
   | "grafics.js"
   | "revisio.js"
+  | "consums.js"
   | "cerca.js"
   | "favicon.svg"
   | "tokens.css"
@@ -43,6 +44,7 @@ const PATHS: Record<StaticFile, string> = {
   "echarts.min.js": join(ROOT, "public/echarts.min.js"),
   "grafics.js": join(ROOT, "public/grafics.js"),
   "revisio.js": join(ROOT, "public/revisio.js"),
+  "consums.js": join(ROOT, "public/consums.js"),
   "cerca.js": join(ROOT, "public/cerca.js"),
   "favicon.svg": join(ROOT, "public/favicon.svg"),
   "tokens.css": join(ROOT, "docs/design/css/tokens.css"),

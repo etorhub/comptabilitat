@@ -155,6 +155,7 @@ export function Layout(props: LayoutProps): Html {
         <script src="${staticHref("echarts.min.js")}" defer></script>
         <script src="${staticHref("grafics.js")}" defer></script>
         <script src="${staticHref("revisio.js")}" defer></script>
+        <script src="${staticHref("consums.js")}" defer></script>
         ${workspace ? html`<script src="${staticHref("cerca.js")}" defer></script>` : ""}
       </head>
       <body
@@ -297,6 +298,7 @@ function Sidebar({
         },
         { href: `/e/${code}/previsio`, text: copy.previsio, icon: "trend" },
         { href: `/e/${code}/informes`, text: "Informes", icon: "bars" },
+        { href: `/e/${code}/subministraments`, text: copy.subministraments, icon: "bolt" },
         {
           href: `/e/${code}/avisos`,
           text: copy.avisos,
@@ -524,6 +526,7 @@ function MorePanel({ user, workspaces, workspace, admin, theme }: PhoneNavProps)
             ${MoreSearch(base)}
             ${SavingsMore(workspace)}
             ${MoreLink(`${base}/informes`, "bars", copy.informes)}
+            ${MoreLink(`${base}/subministraments`, "bolt", copy.subministraments)}
             ${MoreLink(`${base}/avisos`, "bell", copy.avisos)}
             ${
               canConfigure(workspaces, workspace.code)

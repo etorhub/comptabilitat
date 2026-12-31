@@ -36,6 +36,9 @@ registered there does not compile.
 | `#taula-recurrents-actives`   | routes/recurring     | a series is confirmed, changed, paused or dismissed          |
 | `#resum-recurrents`           | routes/recurring     | a series enters or leaves the forecast                       |
 | `#detall-recurrent`           | routes/recurring     | a series is selected, changed or dismissed                   |
+| `#progres-consums`            | routes/utilities     | a consumption is typed on the bills page                     |
+| `#grafics-subministrament`    | routes/utilities     | a consumption is typed on the page of a utility              |
+| `#motius-subministrament`     | routes/utilities     | a consumption is typed on the page of a utility              |
 | `#llista-connexions`          | routes/connections   | an account is connected, moved or deleted                    |
 | `#llista-usuaris`             | routes/users         | a user is created, changed or deleted                        |
 | `#llista-feines`              | routes/jobs          | a job starts or finishes                                     |
@@ -68,6 +71,7 @@ its scope.
 | `tags/`         | yes       | yes     | yes         | yes       |
 | `transactions/` | yes       | yes     | yes         | yes       |
 | `users/`        | yes       | yes     | yes         | yes       |
+| `utilities/`    | yes       | yes     | yes         | yes       |
 | `workspaces/`   | yes       | yes     | yes         | yes       |
 
 <!-- /generated:resources -->
