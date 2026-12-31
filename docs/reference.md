@@ -16,36 +16,36 @@ registered there does not compile.
 
 <!-- generated:oob -->
 
-| Target                        | Owner                | When it changes                                              |
-| ----------------------------- | -------------------- | ------------------------------------------------------------ |
-| `#toast` _(content)_          | lib/http.ts          | any error or confirmation                                    |
-| `#comptador-revisio`          | components/layout.ts | a transaction is categorised                                 |
-| `#selector-espai`             | components/layout.ts | the espai's name or colour changes                           |
-| `#color-espai`                | components/layout.ts | the espai's name or colour changes                           |
-| `#nav-espai`                  | components/layout.ts | the kind of espai changes, and its pages with it             |
-| `#nav-estalvi`                | components/layout.ts | Estalvi is switched on or off in the espai                   |
-| `#camp-savings_enabled`       | routes/workspaces    | the kind of espai changes, which sets Estalvi with it        |
-| `#espai-dalt`                 | components/layout.ts | the espai's name or colour changes                           |
-| `#titol-configuracio`         | routes/workspaces    | the espai's name or colour changes                           |
-| `#detall` _(content)_         | routes/transactions  | a movement is changed from its panel, or the list is redrawn |
-| `#etiqueta-periode`           | routes/transactions  | the list's period changes                                    |
-| `#exporta-moviments`          | routes/transactions  | the list's filters change                                    |
-| `#menu-categoria`             | routes/transactions  | a category is created from the menu                          |
-| `#comptador-avisos`           | components/layout.ts | an alert is read or dismissed                                |
-| `#arbre-categories`           | routes/categories    | a category is created, changed or deleted                    |
-| `#filtre-targetes`            | routes/transactions  | the workspace's known cards change                           |
-| `#taula-recurrents-propostes` | routes/recurring     | a proposal is confirmed or dismissed                         |
-| `#taula-recurrents-actives`   | routes/recurring     | a series is confirmed, changed, paused or dismissed          |
-| `#resum-recurrents`           | routes/recurring     | a series enters or leaves the forecast                       |
-| `#detall-recurrent`           | routes/recurring     | a series is selected, changed or dismissed                   |
-| `#progres-consums`            | routes/utilities     | a consumption is typed on the bills page                     |
-| `#grafics-subministrament`    | routes/utilities     | a consumption is typed on the page of a utility              |
-| `#motius-subministrament`     | routes/utilities     | a consumption is typed on the page of a utility              |
-| `#llista-connexions`          | routes/connections   | an account is connected, moved or deleted                    |
-| `#llista-usuaris`             | routes/users         | a user is created, changed or deleted                        |
-| `#llista-feines`              | routes/jobs          | a job starts or finishes                                     |
-| `#historial-feines`           | routes/jobs          | a run finishes                                               |
-| `#en-curs`                    | routes/jobs          | a job starts or finishes                                     |
+| Target                        | Owner                | When it changes                                               |
+| ----------------------------- | -------------------- | ------------------------------------------------------------- |
+| `#toast` _(content)_          | lib/http.ts          | any error or confirmation                                     |
+| `#comptador-revisio`          | components/layout.ts | a transaction is categorised                                  |
+| `#selector-espai`             | components/layout.ts | the espai's name or colour changes                            |
+| `#color-espai`                | components/layout.ts | the espai's name or colour changes                            |
+| `#nav-espai`                  | components/layout.ts | the kind of espai changes, and its pages with it              |
+| `#nav-estalvi`                | components/layout.ts | Estalvi is switched on or off in the espai                    |
+| `#camp-savings_enabled`       | routes/workspaces    | the kind of espai changes, which sets Estalvi with it         |
+| `#espai-dalt`                 | components/layout.ts | the espai's name or colour changes                            |
+| `#titol-configuracio`         | routes/workspaces    | the espai's name or colour changes                            |
+| `#detall` _(content)_         | routes/transactions  | a movement is changed from its panel, or the list is redrawn  |
+| `#etiqueta-periode`           | routes/transactions  | the list's period changes                                     |
+| `#exporta-moviments`          | routes/transactions  | the list's filters change                                     |
+| `#menu-categoria`             | routes/transactions  | a category is created from the menu                           |
+| `#comptador-avisos`           | components/layout.ts | an alert is read or dismissed                                 |
+| `#arbre-categories`           | routes/categories    | a category is created, changed or deleted                     |
+| `#filtre-targetes`            | routes/transactions  | the workspace's known cards change                            |
+| `#taula-recurrents-propostes` | routes/recurring     | a proposal is confirmed or dismissed                          |
+| `#taula-recurrents-actives`   | routes/recurring     | a series is confirmed, changed, paused, dismissed or restored |
+| `#resum-recurrents`           | routes/recurring     | a series enters or leaves the forecast                        |
+| `#detall-recurrent`           | routes/recurring     | a series is selected, changed or dismissed                    |
+| `#progres-consums`            | routes/utilities     | a consumption is typed on the bills page                      |
+| `#grafics-subministrament`    | routes/utilities     | a consumption is typed on the page of a utility               |
+| `#motius-subministrament`     | routes/utilities     | a consumption is typed on the page of a utility               |
+| `#llista-connexions`          | routes/connections   | an account is connected, moved or deleted                     |
+| `#llista-usuaris`             | routes/users         | a user is created, changed or deleted                         |
+| `#llista-feines`              | routes/jobs          | a job starts or finishes                                      |
+| `#historial-feines`           | routes/jobs          | a run finishes                                                |
+| `#en-curs`                    | routes/jobs          | a job starts or finishes                                      |
 
 <!-- /generated:oob -->
 

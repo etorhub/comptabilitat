@@ -145,7 +145,7 @@ export function amountToleranceFor(expectedAmount: Decimal): Decimal {
  * - New series → `suggested`, out of the forecast until it is confirmed.
  * - Existing `suggested` → refreshes cadence/amount/dates.
  * - `active` → refreshes dates and occurrences; the amount only if `average`.
- * - `dismissed` / `ended` → not touched.
+ * - `dismissed` / `ended` → not touched. `restoreSeries` brings a dismissed one back.
  */
 export async function detectRecurring(ledgerId: number): Promise<RecurringStats> {
   const stats: RecurringStats = {
@@ -155,6 +155,19 @@ export async function detectRecurring(ledgerId: number): Promise<RecurringStats>
     alertList: 0,
   };
 
+  const groups = await groupedHistory(ledgerId);
+  const utilities = await followedUtilities(ledgerId, todayLocal());
+  const followed = new Set(utilities.map(({ categoryId }) => categoryId));
+
+  for (const [key, items] of groups) {
+    await evaluateGroup(ledgerId, key, items, stats, followed);
+  }
+
+  return stats;
+}
+
+/** The categorized history, oldest first, by the signature of the series it belongs to. */
+async function groupedHistory(ledgerId: number): Promise<Map<string, TransactionSeries[]>> {
   const des = addDays(todayLocal(), -HISTORY_MONTHS * 31);
 
   const transactionList = await db
@@ -194,15 +207,7 @@ export async function detectRecurring(ledgerId: number): Promise<RecurringStats>
     if (group) group.push(row);
     else groups.set(key, [row]);
   }
-
-  const utilities = await followedUtilities(ledgerId, todayLocal());
-  const followed = new Set(utilities.map(({ categoryId }) => categoryId));
-
-  for (const [key, items] of groups) {
-    await evaluateGroup(ledgerId, key, items, stats, followed);
-  }
-
-  return stats;
+  return groups;
 }
 
 async function evaluateGroup(
@@ -233,36 +238,8 @@ async function evaluateGroup(
 
   // Active series: refreshed with the cadence it already has (no need to re-detect).
   if (existing?.status === "active") {
-    const roundedInterval = existing.intervalDays;
     const last = items[items.length - 1] as TransactionSeries;
-    // A charge somebody linked by hand may be of another merchant or category,
-    // so it is not in the group. It still is the last one.
-    const linked = await lastLinked(existing.id);
-    const lastDate = linked !== null && linked > last.bookingDate ? linked : last.bookingDate;
-    const detectedAmount = medianAmount(items.map((i) => i.amount)).toDecimalPlaces(2);
-    const expectedAmount =
-      existing.amountMode === "average"
-        ? medianAmount(recentAmounts(items)).toDecimalPlaces(2)
-        : existing.amountMode === "last"
-          ? money(last.amount)
-          : money(existing.expectedAmount);
-
-    await db
-      .update(recurringSeries)
-      .set({
-        occurrencesCount: items.length,
-        lastSeenDate: lastDate,
-        nextExpectedDate: addDays(lastDate, roundedInterval),
-        merchantId: last.merchantId,
-        ...(existing.amountMode !== "exact"
-          ? {
-              expectedAmount: toMoneyString(expectedAmount),
-              amountTolerance: toMoneyString(amountToleranceFor(expectedAmount)),
-            }
-          : {}),
-        ...(last.displayDescription ? { label: last.displayDescription } : {}),
-      })
-      .where(eq(recurringSeries.id, existing.id));
+    const lastDate = await refreshActive(existing, items);
 
     stats.updatedRows += 1;
 
@@ -295,9 +272,6 @@ async function evaluateGroup(
       if (written?.created) stats.alertList += 1;
     }
 
-    // If the detected amount diverges a lot with average, no warning is needed: it is already refreshed.
-    void detectedAmount;
-    await linkOccurrences(existing.id, items);
     return;
   }
 
@@ -372,6 +346,46 @@ async function evaluateGroup(
 
   stats.updatedRows += 1;
   await linkOccurrences(existing.id, items);
+}
+
+/**
+ * Brings an active series up to date with its history: dates, occurrences and,
+ * unless it is fixed, the amount. Returns the day of the last charge.
+ */
+async function refreshActive(
+  series: RecurringSeries,
+  items: TransactionSeries[],
+): Promise<string> {
+  const last = items[items.length - 1] as TransactionSeries;
+  // A charge somebody linked by hand may be of another merchant or category,
+  // so it is not in the group. It still is the last one.
+  const linked = await lastLinked(series.id);
+  const lastDate = linked !== null && linked > last.bookingDate ? linked : last.bookingDate;
+  const expectedAmount =
+    series.amountMode === "average"
+      ? medianAmount(recentAmounts(items)).toDecimalPlaces(2)
+      : series.amountMode === "last"
+        ? money(last.amount)
+        : money(series.expectedAmount);
+
+  await db
+    .update(recurringSeries)
+    .set({
+      occurrencesCount: items.length,
+      lastSeenDate: lastDate,
+      nextExpectedDate: addDays(lastDate, series.intervalDays),
+      merchantId: last.merchantId,
+      ...(series.amountMode !== "exact"
+        ? {
+            expectedAmount: toMoneyString(expectedAmount),
+            amountTolerance: toMoneyString(amountToleranceFor(expectedAmount)),
+          }
+        : {}),
+      ...(last.displayDescription ? { label: last.displayDescription } : {}),
+    })
+    .where(eq(recurringSeries.id, series.id));
+  await linkOccurrences(series.id, items);
+  return lastDate;
 }
 
 /**
@@ -529,6 +543,20 @@ export async function dismissSeries(
     .set({ status: "dismissed", includeInForecast: false })
     .where(eq(recurringSeries.id, seriesId));
   await resolveSeriesAlerts(seriesId);
+}
+
+/**
+ * Takes back a dismissal: the series is active again, with the cadence and the
+ * amount it had. The detector skips dismissed series, so what came in meanwhile
+ * is linked here; otherwise the next charge would be expected on a past date.
+ */
+export async function restoreSeries(series: RecurringSeries): Promise<void> {
+  await db
+    .update(recurringSeries)
+    .set({ status: "active", includeInForecast: true, confidence: 1 })
+    .where(eq(recurringSeries.id, series.id));
+  const items = (await groupedHistory(series.ledgerId)).get(series.signature);
+  if (items) await refreshActive(series, items);
 }
 
 async function resolveSeriesAlerts(seriesId: number): Promise<void> {

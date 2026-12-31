@@ -189,6 +189,8 @@ export interface ConfirmedProps {
   code: string;
   series: SeriesView[];
   discarded: SeriesView[];
+  /** Keeps the list open after one is taken back, so the next is at hand. */
+  discardedOpen?: boolean;
   histories: Map<number, SeriesHistory>;
   canEdit: boolean;
   selected: number | null;
@@ -202,6 +204,7 @@ export function Confirmed({
   code,
   series,
   discarded,
+  discardedOpen = false,
   histories,
   canEdit,
   selected,
@@ -256,7 +259,7 @@ export function Confirmed({
     ${
       discarded.length === 0
         ? ""
-        : html`<details class="rc-discarded">
+        : html`<details class="rc-discarded" ${discardedOpen ? raw("open") : ""}>
           <summary class="card-foot">
             <span class="t-caption"
               >${String(discarded.length)} ${discarded.length === 1 ? "descartat" : "descartats"}:
@@ -268,9 +271,25 @@ export function Confirmed({
             ${discarded.map(
               (item) =>
                 html`<li>
-                  <span class="m-name">${item.label}</span>
-                  <span class="t-caption">${categoryText(item)}</span>
-                  <span class="amt num">${money(item.expectedAmount)}</span>
+                  <div class="m-body">
+                    <span class="m-name">${item.label}</span>
+                    <span class="t-caption">${categoryText(item)}</span>
+                  </div>
+                  ${Amt(item.expectedAmount)}
+                  ${
+                    canEdit
+                      ? Button({
+                          label: "Recupera",
+                          size: "sm",
+                          ariaLabel: `Recupera «${item.label}»`,
+                          attributes: html`hx-post="${base(code, item.id)}/recupera" hx-swap="none" hx-vals='${raw(
+                            JSON.stringify({
+                              serie: selected === null ? "" : String(selected),
+                            }),
+                          )}'`,
+                        })
+                      : ""
+                  }
                 </li>`,
             )}
           </ul>
