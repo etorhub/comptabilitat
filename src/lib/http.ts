@@ -58,8 +58,14 @@ export class ConflictError extends AppError {
 
 // --- Rendering -------------------------------------------------------------
 
-/** A whole page. Only from a `GET` to the resource's canonical URL. */
+/**
+ * A whole page. Only from a `GET` to the resource's canonical URL.
+ *
+ * `no-store`, or the browser's back button shows the copy it kept: a Previsió
+ * from before the recurrent somebody has just changed.
+ */
 export function page(c: Context, node: HtmlEscapedString | Promise<HtmlEscapedString>) {
+  c.header("Cache-Control", "no-store");
   return c.html(node);
 }
 
