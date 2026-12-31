@@ -1,0 +1,23 @@
+# Canvis
+
+## 0.1.0 (2026-12-31)
+
+### Novetats
+
+- take back a dismissed recurrent (#88)
+- draw where the money of an expenses espai comes from and goes (#85)
+- show what the subscriptions of a personal espai cost (#83)
+- suggest the espai's members as alert recipients (#80)
+- show how each bill of an expenses espai stands (#82)
+- list paired transfers in Moviments (#76)
+- tell personal espais from the ones for expenses (#79)
+- open Administració from an icon beside the person (#77)
+- version the app from its commit titles (#75)
+
+### Correccions
+
+- name the account under a movement only when it tells it apart (#90)
+- keep each transfer's button inside its own row (#87)
+- leave release-please's manifest out of the format check (#84)
+- give every colour a dark value and draw designs in light only (#81)
+- expect the monthly transfers between espais in the forecast (#78)
