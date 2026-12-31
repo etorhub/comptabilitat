@@ -24,6 +24,7 @@ import { jsonScript } from "../../lib/http.ts";
 import { money, toChartNumber, type MoneyString } from "../../lib/money.ts";
 import { oobAttributes } from "../../lib/oob.ts";
 import { shownBills, type UtilityView } from "../../services/utilities.ts";
+import { ofUtility } from "../../services/utility-alerts.ts";
 import {
   expectedOf,
   hasSpiked,
@@ -58,12 +59,6 @@ const ICON_WORDS: [IconName, RegExp][] = [
 
 export function utilityIcon(slug: string): IconName {
   return ICON_WORDS.find(([, words]) => words.test(slug))?.[0] ?? "repeat";
-}
-
-/** «d'electricitat», «de gas». */
-export function ofUtility(name: string): string {
-  const lower = name.toLocaleLowerCase("ca");
-  return /^h?[aeiouàèéíòóú]/.test(lower) ? `d'${lower}` : `de ${lower}`;
 }
 
 /** «Endesa Energia XXI», without its legal form. */

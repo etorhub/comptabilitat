@@ -44,6 +44,7 @@ export const ICONS = [
   "keyboard",
   "list",
   "logout",
+  "menu",
   "more",
   "note",
   "play",
@@ -192,10 +193,12 @@ export function PageHead(props: {
   title: string | Html;
   sub?: unknown;
   actions?: unknown;
+  /** Says more than the section does, so it stays on a phone under the bar. */
+  inner?: boolean;
 }): Html {
   return html`<div class="page-head">
     <div>
-      <h1 class="page-title">${props.title}</h1>
+      <h1 class="page-title${props.inner ? " is-inner" : ""}">${props.title}</h1>
       ${props.sub ? html`<p class="page-sub">${props.sub}</p>` : ""}
     </div>
     ${props.actions ? html`<div class="toolbar">${props.actions}</div>` : ""}

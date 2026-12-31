@@ -5,6 +5,7 @@
 import { html } from "hono/html";
 
 import { Button, PageHead, Tabs } from "../../components/ui.ts";
+import type { MoneyString } from "../../lib/money.ts";
 import type { Html } from "../../lib/html.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import type { SeriesHistory, SeriesView } from "../../services/recurring-list.ts";
@@ -16,6 +17,7 @@ export interface RecurringPageProps {
   active: SeriesView[];
   discarded: SeriesView[];
   histories: Map<number, SeriesHistory>;
+  utilities: Map<number, MoneyString>;
   selected: SeriesView | null;
   canEdit: boolean;
   groups: CategoryGroup[];
@@ -65,6 +67,7 @@ export function RecurringPage(props: RecurringPageProps): Html {
           series: active,
           discarded,
           histories,
+          utilities: props.utilities,
           canEdit,
           selected: selected?.id ?? null,
         })}

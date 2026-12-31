@@ -37,6 +37,7 @@ import { resolveCounterparty } from "./contraparts.ts";
 import { checkOverdrafts } from "./forecast.ts";
 import { rememberMerchantChoice } from "./merchants.ts";
 import { normalizeDescription } from "./normalization.ts";
+import { checkUtilities } from "./utility-alerts.ts";
 import { checkMissingBills, confirmSeries, detectRecurring } from "./recurring.ts";
 import { addTag } from "./tags.ts";
 import { placeDueStamps, setChallenge, setGoal } from "./savings.ts";
@@ -825,6 +826,9 @@ export async function fillForTests(
       });
     }
   }
+
+  // After the readings, so that the alert says why.
+  for (const { id } of workspaces) await checkUtilities(id);
 
   // A goal with a year behind it, so that Estalvi opens with a book of stamps.
   // Last month's, when it reached the goal, is left for whoever tries it.

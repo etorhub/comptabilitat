@@ -30,7 +30,7 @@ import { addDays, todayLocal } from "../src/lib/time.ts";
 import { app } from "../src/server.ts";
 import { workspaceBalance } from "../src/services/balances.ts";
 import { beginAuthorization, finishAuthorization } from "../src/services/consent.ts";
-import { eventsExpected } from "../src/services/forecast.ts";
+import { expectedFlow } from "../src/services/forecast.ts";
 import { checkMissingBills } from "../src/services/recurring.ts";
 import { PASSWORD, signIn } from "./helpers.ts";
 
@@ -456,10 +456,10 @@ test("a bill of a closed account is neither awaited nor forecast", async () => {
   const horizon = addDays(todayLocal(), 60);
   await checkMissingBills(ledgerId);
   expect((await db.select().from(alerts))[0]?.status).toBe("new");
-  expect((await eventsExpected(ledgerId, horizon)).length).toBeGreaterThan(0);
+  expect((await expectedFlow(ledgerId, horizon)).events.length).toBeGreaterThan(0);
 
   await remove([santander.id]);
   await checkMissingBills(ledgerId);
   expect((await db.select().from(alerts))[0]?.status).toBe("resolved");
-  expect(await eventsExpected(ledgerId, horizon)).toEqual([]);
+  expect((await expectedFlow(ledgerId, horizon)).events).toEqual([]);
 });

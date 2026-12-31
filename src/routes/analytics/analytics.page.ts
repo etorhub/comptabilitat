@@ -15,8 +15,6 @@ import {
   Tabs,
   type IconName,
 } from "../../components/ui.ts";
-import { PhoneEspai } from "../../components/layout.ts";
-import { copy } from "../../copy.ts";
 import type { Html } from "../../lib/html.ts";
 import { categoryColor } from "../../lib/category-color.ts";
 import {
@@ -413,18 +411,8 @@ function NextBills({ code, forecast }: Pick<DashboardPageProps, "code" | "foreca
 export function DashboardPage(props: DashboardPageProps): Html {
   const { code, personName, today, syncedOn, espais, latest, forecast, month } = props;
   const firstName = personName.trim().split(/\s+/)[0] ?? "";
-  const here = espais.find((espai) => espai.code === code);
 
   return html`
-    <div class="inici-mobil nomes-mobil">
-      ${here ? PhoneEspai(here) : ""}
-      <a class="btn btn-ghost btn-icon" href="/e/${code}/moviments?cerca=" data-cerca aria-label="Cerca"
-        >${Icon("search")}</a
-      >
-      <a class="btn btn-ghost btn-icon" href="/e/${code}/avisos" aria-label="${copy.avisos}"
-        >${Icon("bell")}</a
-      >
-    </div>
     <div class="page-head inici-cap">
       <div class="inici-salutacio">
         <span class="t-small t-muted">${dayHeader(today)}</span>
@@ -1042,7 +1030,17 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
                     <td class="num previsio-dia">
                       <time datetime="${event.day}">${shortDate(event.day)}</time>
                     </td>
-                    <td class="previsio-nom"><span class="m-name">${event.label}</span></td>
+                    <td class="previsio-nom">
+                      ${
+                        event.utilityId === null
+                          ? html`<span class="m-name">${event.label}</span>`
+                          : html`<a
+                              class="m-name"
+                              href="/e/${code}/subministraments/${String(event.utilityId)}"
+                              >${event.label}</a
+                            >`
+                      }
+                    </td>
                     <td class="previsio-cat">
                       ${
                         event.categoryName
@@ -1078,7 +1076,7 @@ function Aside({ code, forecast, canConfigure }: ForecastPageProps): Html {
     <section class="card card-pad previsio-calcul">
       <h2 class="t-h3">Com es calcula</h2>
       ${CalcLine("Saldo d'avui", Amount(forecast.openingBalance, "balance"))}
-      ${CalcLine("Rebuts i nòmines confirmats", Amount(forecast.confirmedTotal))}
+      ${CalcLine("Rebuts i nòmines previstos", Amount(forecast.confirmedTotal))}
       ${CalcLine(`Despesa habitual, ${forecast.horizonDays} dies`, Amount(spent))}
       <hr class="divider" />
       ${CalcLine(
@@ -1087,7 +1085,8 @@ function Aside({ code, forecast, canConfigure }: ForecastPageProps): Html {
       )}
       <p class="t-caption">
         La despesa habitual és la mitjana diària dels moviments no recurrents dels últims 12
-        mesos. El rang va de no tenir cap despesa variable a tenir-ne
+        mesos. L'import de la llum i altres factures que varien ve de
+        <a href="/e/${code}/subministraments">Subministraments</a>. El rang va de no tenir cap despesa variable a tenir-ne
         ${rounded(forecast.highDailySpend)} al dia.
       </p>
     </section>

@@ -1,13 +1,14 @@
 /**
  * Projection of the balance.
  *
- * Confirmed schedules are added to today's balance. On top of that, the
+ * Confirmed schedules, and the bills Subministraments forecasts, are added to
+ * today's balance. On top of that, the
  * expected line subtracts the average daily non-recurring spending of the
  * last twelve complete months. The range goes from the schedules alone to a
  * high daily rate. The real line stays anchored on the bank balance.
  */
 
-import { and, eq, min } from "drizzle-orm";
+import { and, eq, isNull, min, notInArray, or, type SQL } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import { categories, recurringSeries, transactions, type Ledger } from "../db/schema/index.ts";
@@ -24,6 +25,8 @@ import {
 } from "./balances.ts";
 import { seriesOfClosedAccounts } from "./connections.ts";
 import { variableSpendRate } from "./reports.ts";
+import { followedUtilities } from "./utilities.ts";
+import { coming, shiftMonths } from "./utility-rules.ts";
 
 /**
  * The top of the range, per day. A household that already spends more than
@@ -35,7 +38,8 @@ export interface EventExpected {
   day: string;
   label: string;
   amount: MoneyString;
-  seriesId: number | null;
+  /** The category, when Subministraments forecasts it. */
+  utilityId: number | null;
   categorySlug: string | null;
   categoryName: string | null;
   categoryColor: string | null;
@@ -96,41 +100,86 @@ export interface Forecast {
   firstOverdraftAmount: MoneyString | null;
 }
 
-/** Confirmed expected direct debits from here to the horizon. */
-export async function eventsExpected(
+const isExpense = (series: { expectedAmount: MoneyString }) =>
+  money(series.expectedAmount).isNegative();
+
+export interface ExpectedFlow {
+  events: EventExpected[];
+  /** Average daily spending of everything that is not in `events`. Positive. */
+  daily: MoneyString;
+}
+
+/**
+ * What will come in and go out up to a day: the confirmed series, the bills of
+ * Subministraments, and the daily rate of the rest.
+ *
+ * The three come together so that nothing counts twice. A utility takes the
+ * place of the series of its category, and its bills leave the daily rate.
+ */
+export async function expectedFlow(
   ledgerId: number,
   horitzo: string,
   start?: string,
-): Promise<EventExpected[]> {
+  /** Narrows the daily rate. Estalvi leaves out what goes to an investment. */
+  only?: SQL,
+): Promise<ExpectedFlow> {
   const begin = start ?? todayLocal();
   const events: EventExpected[] = [];
 
-  const activeSeries = await db
-    .select({
-      id: recurringSeries.id,
-      label: recurringSeries.label,
-      expectedAmount: recurringSeries.expectedAmount,
-      intervalDays: recurringSeries.intervalDays,
-      nextExpectedDate: recurringSeries.nextExpectedDate,
-      lastSeenDate: recurringSeries.lastSeenDate,
-      categorySlug: categories.slug,
-      categoryName: categories.name,
-      categoryColor: categories.color,
-    })
-    .from(recurringSeries)
-    .leftJoin(categories, eq(categories.id, recurringSeries.categoryId))
-    .where(
-      and(
-        eq(recurringSeries.ledgerId, ledgerId),
-        eq(recurringSeries.status, "active"),
-        eq(recurringSeries.includeInForecast, true),
-      ),
-    );
+  const [activeSeries, closed, utilities, plan] = await Promise.all([
+    db
+      .select({
+        id: recurringSeries.id,
+        label: recurringSeries.label,
+        expectedAmount: recurringSeries.expectedAmount,
+        intervalDays: recurringSeries.intervalDays,
+        nextExpectedDate: recurringSeries.nextExpectedDate,
+        lastSeenDate: recurringSeries.lastSeenDate,
+        includeInForecast: recurringSeries.includeInForecast,
+        categoryId: recurringSeries.categoryId,
+        categorySlug: categories.slug,
+        categoryName: categories.name,
+        categoryColor: categories.color,
+      })
+      .from(recurringSeries)
+      .leftJoin(categories, eq(categories.id, recurringSeries.categoryId))
+      .where(and(eq(recurringSeries.ledgerId, ledgerId), eq(recurringSeries.status, "active"))),
+    seriesOfClosedAccounts(ledgerId),
+    followedUtilities(ledgerId, begin),
+    db
+      .select({ id: categories.id, color: categories.color })
+      .from(categories)
+      .where(eq(categories.ledgerId, ledgerId)),
+  ]);
+  const isLive = (series: (typeof activeSeries)[number]) =>
+    series.includeInForecast && !closed.has(series.id);
 
-  const closed = await seriesOfClosedAccounts(ledgerId);
+  const byUtilities = new Set<number>();
+  for (const { categoryId, slug, name, bills } of utilities) {
+    // Somebody paused its series, or its account is closed: it stays out.
+    const own = activeSeries.filter((s) => s.categoryId === categoryId && isExpense(s));
+    if (own.length > 0 && !own.some(isLive)) continue;
+    // A year ahead at least, to tell a yearly bill from one that will not come.
+    const year = shiftMonths(begin, 12);
+    const next = coming(bills, begin, horitzo > year ? horitzo : year);
+    if (next.length === 0) continue;
+
+    byUtilities.add(categoryId);
+    for (const bill of next.filter(({ day }) => day <= horitzo)) {
+      events.push({
+        day: bill.day,
+        label: name,
+        amount: toMoneyString(money(bill.amount).negated()),
+        utilityId: categoryId,
+        categorySlug: slug,
+        categoryName: name,
+        categoryColor: plan.find(({ id }) => id === categoryId)?.color ?? null,
+      });
+    }
+  }
 
   for (const series of activeSeries) {
-    if (closed.has(series.id)) continue;
+    if (!isLive(series) || (byUtilities.has(series.categoryId) && isExpense(series))) continue;
     const interval = Math.max(series.intervalDays, 1);
     let occurrence = series.nextExpectedDate ?? addDays(series.lastSeenDate, interval);
 
@@ -141,7 +190,7 @@ export async function eventsExpected(
         day: occurrence,
         label: series.label,
         amount: series.expectedAmount,
-        seriesId: series.id,
+        utilityId: null,
         categorySlug: series.categorySlug,
         categoryName: series.categoryName,
         categoryColor: series.categoryColor,
@@ -151,7 +200,13 @@ export async function eventsExpected(
   }
 
   events.sort((a, b) => a.day.localeCompare(b.day));
-  return events;
+  const ids = [...byUtilities];
+  const rest =
+    ids.length === 0
+      ? undefined
+      : or(isNull(transactions.categoryId), notInArray(transactions.categoryId, ids));
+  const { daily } = await variableSpendRate([ledgerId], begin, and(only, rest));
+  return { events, daily };
 }
 
 /**
@@ -182,11 +237,10 @@ export async function buildForecast(
   const start = today ?? todayLocal();
   const horitzo = addDays(start, days);
 
-  const [{ total: balance }, events, history, spend, opening] = await Promise.all([
+  const [{ total: balance }, { events, daily: rate }, history, opening] = await Promise.all([
     workspaceBalance(workspace.id),
-    eventsExpected(workspace.id, horitzo, start),
+    expectedFlow(workspace.id, horitzo, start),
     pastBalances(workspace.id, start, days),
-    variableSpendRate([workspace.id], start),
     impliedOpening(workspace.id),
   ]);
 
@@ -194,7 +248,7 @@ export async function buildForecast(
   for (const e of events) byDay.set(e.day, [...(byDay.get(e.day) ?? []), e]);
 
   const threshold = money(workspace.overdraftThreshold);
-  const daily = money(spend.daily);
+  const daily = money(rate);
   const highDaily = Decimal.max(money(HIGH_DAILY_SPEND), daily);
 
   const points: ForecastPoint[] = [];
@@ -255,7 +309,7 @@ export async function buildForecast(
     impliedOpening: opening,
     threshold: workspace.overdraftThreshold,
     horizonDays: days,
-    dailySpend: spend.daily,
+    dailySpend: rate,
     highDailySpend: toMoneyString(highDaily),
     confirmedTotal: toMoneyString(
       events.reduce((total, event) => total.plus(money(event.amount)), new Decimal(0)),

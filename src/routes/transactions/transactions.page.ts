@@ -7,7 +7,6 @@
 
 import { html, raw } from "hono/html";
 
-import { PhoneEspai } from "../../components/layout.ts";
 import { Icon, PageHead, Tabs } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
@@ -26,7 +25,6 @@ export type MovimentsVista = "tots" | "revisar" | "transferencies";
 export interface TransactionsPageProps {
   code: string;
   /** Named in the head on a phone, where there is no sidebar. */
-  espai: { name: string; color: string };
   /** Tots, or the lists of Transferències. */
   list: Html;
   groups: CategoryGroup[];
@@ -102,8 +100,7 @@ export function TransactionsPage(props: TransactionsPageProps): Html {
         vista === "transferencies"
           ? "Moviments entre comptes, propis o no."
           : "El que ha entrat i el que ha sortit.",
-      actions: html`${PhoneEspai(props.espai)}
-        <div class="search moviments-cerca">
+      actions: html`<div class="search moviments-cerca">
           ${Icon("search", "sm")}
           <input
             type="search"
