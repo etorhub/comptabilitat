@@ -1,25 +1,26 @@
 # 44. The login page
 
-Status: blocked
+Status: done
 Depends: none
-Touches: none
+Touches: src/routes/auth/, src/components/shell.ts
 Screen: Sign in
 
-`HANDOFF.md` lists the login page as not designed. The user menu that shipped with dark mode (name, Aparença, Tanca la sessió) is not this task and is not extended here.
+Artboards: `reference/desktop/Entrada.dc.html` and `reference/mobile/MEntrada.dc.html`. Approved on 30 December 2026.
 
 ## Do
 
-Do not start. When a design exists, a person sets `Status` to `ready` and writes the **Do**.
+The mark, a card with Correu and Contrasenya, and who to ask for a new password. "Mostra" shows the password. A wrong pair marks both fields and says one sentence that does not tell which of the two failed.
 
 ## Do not
 
-Do not redesign the sign-in page from the other screens. Do not rebuild the user menu.
+Do not rebuild the user menu. Do not add a way to recover a password.
 
 ## Done when
 
-- A design is linked from this file.
-- `Status` is `ready`, and a later session has shipped it and set `Status` to `done`.
+- It follows the theme cookie, and the system without one.
+- It works at 390 px without zooming into a field.
+- The answer to a wrong password is still the same for an address that exists and one that does not.
 
 ## Verify
 
-There is nothing to verify until the design exists.
+`/entrada`, signed out, with a wrong password and with the right one.

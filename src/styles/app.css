@@ -1773,6 +1773,245 @@ tr.exclos {
   gap: 20px;
 }
 
+.tendencia-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tendencia-cap > :first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 72ch;
+}
+
+.tendencia-cap b {
+  color: var(--ink);
+}
+
+.tendencia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.tendencia-llista {
+  flex: 1 1 560px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tendencia-detall {
+  flex: 0 1 380px;
+  min-width: min(300px, 100%);
+  overflow: hidden;
+}
+
+.tendencia-taula :is(tbody, tfoot) th {
+  font: 500 14px/20px var(--font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.tendencia-taula tr > :first-child {
+  padding-left: 20px;
+}
+
+.tendencia-taula tr > :last-child {
+  padding-right: 20px;
+}
+
+.tendencia-taula .num {
+  white-space: nowrap;
+}
+
+.tendencia-taula tr.is-selected > * {
+  background: var(--primary-soft);
+}
+
+.tendencia-taula tr.is-selected > :first-child {
+  box-shadow: inset 3px 0 0 var(--primary-mark);
+}
+
+.tendencia-taula tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.tendencia-taula tfoot > tr > * {
+  border-top: 1px solid var(--line-2);
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+.tendencia-taula th > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.tendencia .tendencia-puja {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.tendencia-curt,
+.tendencia-torna {
+  display: none;
+}
+
+.ritme {
+  display: block;
+}
+
+.tendencia-peu {
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.tendencia-titol {
+  display: flex;
+  gap: 10px;
+  padding: 18px 20px 14px;
+}
+
+.tendencia-titol > .dot {
+  margin-top: 8px;
+}
+
+.tendencia-mitjana {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 20px 16px;
+}
+
+.tendencia-bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.tendencia-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 84px;
+  gap: 12px;
+  align-items: center;
+}
+
+.tendencia-part > .amt {
+  text-align: right;
+}
+
+.tendencia-grafic {
+  display: block;
+  width: 100%;
+  height: auto;
+  font: 400 11px/1 var(--font-ui);
+  fill: var(--ink-3);
+}
+
+.tendencia-grafic .eix {
+  stroke: var(--line-2);
+}
+
+.tendencia-grafic .graella {
+  stroke: var(--chart-grid);
+}
+
+.tendencia-grafic .abans {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.tendencia-llegenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.tendencia-llegenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mostra {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.mostra-ratlla {
+  width: 16px;
+  border-top: 2px dashed var(--ink);
+}
+
+/* A phone has room for one of the two: the list, or the category it opens. */
+@media (max-width: 40rem) {
+  #contingut-informes:not(.is-triada) .tendencia-detall,
+  .is-triada :is(.tendencia-llista, .tendencia-cap),
+  .is-triada .informes-barra,
+  .tendencia-peu,
+  .tendencia-taula thead,
+  .tendencia-taula :is(td:nth-child(2), td:nth-child(4), td:nth-child(5)) {
+    display: none;
+  }
+
+  .tendencia-llista,
+  .tendencia-detall {
+    flex-basis: 100%;
+  }
+
+  .tendencia-taula tr.is-selected > :nth-child(n) {
+    background: none;
+    box-shadow: none;
+  }
+
+  .tendencia-taula tr > :nth-child(3) {
+    padding-right: 16px;
+  }
+
+  .tendencia-taula tr > :first-child {
+    padding-left: 16px;
+    white-space: normal;
+  }
+
+  .tendencia-taula th > a {
+    min-height: 44px;
+  }
+
+  .tendencia-curt {
+    display: block;
+  }
+
+  .tendencia-torna {
+    display: inline-flex;
+    height: 44px;
+    margin: 8px 8px 0;
+  }
+
+  .tendencia-bloc > .btn {
+    height: 44px;
+  }
+
+  .tabs > .tab {
+    padding-inline: 8px;
+  }
+
+  .transferencies .taula-moviments tr.day th:first-child {
+    padding-left: 16px;
+  }
+}
+
 .desglos th[scope="row"] {
   font: 500 14px/20px var(--font-ui);
   letter-spacing: 0;
@@ -2345,6 +2584,130 @@ textarea:focus {
   color: var(--neg);
 }
 
+/* --- Entrada --------------------------------------------------------------- */
+
+.brand-mark > svg {
+  width: 57%;
+  height: 57%;
+}
+
+.entrada {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 32px 16px;
+}
+
+.entrada-cos {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 400px;
+}
+
+.entrada-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.entrada .brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.entrada .card {
+  padding: 28px;
+}
+
+.entrada form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.entrada .input,
+.entrada .input-affix {
+  height: 44px;
+}
+
+.entrada :is(.input, .input-affix input) {
+  padding-inline: 12px;
+  font-size: 15px;
+}
+
+.entrada .input-affix .btn {
+  height: 100%;
+  border-radius: 0;
+}
+
+.entrada .form-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-color: var(--neg-line);
+  border-radius: var(--r-md);
+  background: var(--neg-soft);
+  color: var(--neg);
+}
+
+.entrada .field.is-invalid :is(.input, .input-affix) {
+  border-color: var(--neg);
+}
+
+/* The ring goes around the whole control, button included. */
+.entrada .input-affix input:focus-visible {
+  box-shadow: none;
+}
+
+.entrada .input-affix:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+.entrada-ajuda {
+  text-align: center;
+}
+
+@media (max-width: 40rem) {
+  .entrada {
+    place-items: start stretch;
+    padding: 96px 20px 40px;
+    background: var(--surface);
+  }
+
+  .entrada-cos {
+    gap: 28px;
+    max-width: none;
+  }
+
+  .entrada-marca {
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .entrada .card {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  /* 16px, or the phone zooms in on the field. */
+  .entrada :is(.input, .input-affix input) {
+    font-size: 16px;
+  }
+
+  .entrada :is(.input, .input-affix, .btn-primary) {
+    height: 48px;
+  }
+
+  .entrada-ajuda {
+    text-align: left;
+  }
+}
+
 .moviments-cos {
   display: flex;
   flex-wrap: wrap;
@@ -2377,6 +2740,112 @@ textarea:focus {
     z-index: 56;
     max-height: 80vh;
     box-shadow: var(--shadow-2);
+  }
+}
+
+.transferencies {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.transferencies > .card {
+  overflow: hidden;
+}
+
+.transferencies .card-head > :last-child {
+  flex: none;
+}
+
+/* These lists have no bulk bar. A row that comes back edited brings its box. */
+.transferencies .taula-moviments .tria {
+  display: none;
+}
+
+.transferencies .taula-moviments :is(.mv-qui, tr.day th:first-child),
+.traspassos-taula td:first-child {
+  padding-left: 20px;
+}
+
+.transferencies .taula-moviments :is(td, th):last-child,
+.traspassos-taula td:last-child {
+  padding-right: 20px;
+}
+
+.traspassos-taula tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.traspas-dia {
+  width: 14%;
+  white-space: nowrap;
+}
+
+.traspas-dia-curt {
+  display: none;
+}
+
+.traspas-comptes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  color: var(--ink);
+}
+
+.traspas-comptes > .ic {
+  color: var(--ink-3);
+}
+
+.transferencies-mes > summary {
+  display: flex;
+  width: fit-content;
+  margin: 12px auto;
+  list-style: none;
+}
+
+.transferencies-mes > summary::-webkit-details-marker,
+.transferencies-mes[open] > summary {
+  display: none;
+}
+
+.traspas-banda {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+}
+
+@media (max-width: 40rem) {
+  .traspassos-taula .traspas-dia {
+    display: none;
+  }
+
+  .traspas-dia-curt {
+    display: inline;
+  }
+
+  .traspassos-taula td:nth-child(2) {
+    padding-left: 16px;
+  }
+
+  .traspas-comptes {
+    min-height: 44px;
+  }
+
+  .transferencies .taula-moviments .mv-qui {
+    padding-left: 16px;
+  }
+
+  .transferencies .card-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .transferencies-mes > summary {
+    min-height: 44px;
   }
 }
 

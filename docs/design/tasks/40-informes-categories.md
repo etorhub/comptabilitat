@@ -1,25 +1,26 @@
 # 40. Informes, the Categories tab
 
-Status: blocked
+Status: done
 Depends: none
-Touches: none
+Touches: src/services/reports.ts, src/routes/analytics/
 Screen: Informes
 
-`HANDOFF.md` lists Informes › Categories as not designed. `SCREENS.md` §5 says the same.
+Artboards: `reference/desktop/InformesCategories.dc.html` and `reference/mobile/MInformesCategories.dc.html`. Approved on 30 December 2026.
 
 ## Do
 
-Do not start. When a design exists, a person sets `Status` to `ready` and writes the **Do** that design implies.
+The tab answers which categories changed. Each one has its months as small bars, its monthly average, the change against a period as long right before, and its total. Choosing one opens a panel with its months, its subcategories and a link to Moviments. The period and the downloads are those of Resum.
 
 ## Do not
 
-Do not invent the tab. Do not add a third breakdown next to Categoria and Comerç from task 18.
+Do not repeat the breakdown of task 18. Do not compare with a period the history does not cover: say that there is no comparison.
 
 ## Done when
 
-- A design is linked from this file.
-- `Status` is `ready`, and a later session has shipped it and set `Status` to `done`.
+- The averages, the changes and the totals add up to the total row.
+- The period, Despeses or Ingressos, and the open category are in the address.
+- At 390 px the list and the category are one screen each, with nothing to scroll sideways.
 
 ## Verify
 
-There is nothing to verify until the design exists.
+`/e/personal/informes?tab=categories`, signed in as the demo user, with 3 mesos (which has a comparison) and 12 mesos (which has none).

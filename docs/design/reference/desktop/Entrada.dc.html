@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Entrada</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+
+</style>
+</helmet>
+<div class="app" style="box-sizing: border-box; min-height: 900px; background: var(--bg); display: grid; place-items: center; padding: 32px 16px">
+  <main style="width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center"><span class="brand-mark" style="width: 44px; height: 44px; border-radius: 12px"><svg width="24" height="24" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h4" stroke-width="2" stroke-linecap="round" fill="none" style="stroke: var(--surface)"/></svg></span><h1 class="t-h1">Comptabilitat</h1></div>
+    <div class="card" style="padding: 28px"><form style="display: flex; flex-direction: column; gap: 16px">
+      
+      <div class="field"><label class="label" for="en-correu">Correu</label><input class="input" id="en-correu" type="email" autocomplete="username" value="" style="height: 44px; font-size: 15px"></div>
+      <div class="field"><label class="label" for="en-clau">Contrasenya</label><span class="input-affix" style="height: 44px"><input id="en-clau" type="password" autocomplete="current-password" style="font-size: 15px; padding: 0 12px"><button type="button" class="btn btn-ghost" style="height: 100%; border-radius: 0" aria-pressed="false">Mostra</button></span></div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Entra</button>
+    </form></div>
+    <div style="text-align: center"><p class="t-small t-2">Has oblidat la contrasenya? Demana'n una de nova a qui administra la instal·lació.</p></div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

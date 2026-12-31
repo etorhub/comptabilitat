@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Divideix en parts</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+
+</style>
+</helmet>
+<div class="app phone" style="--espai: #2563EB">
+  <div inert aria-hidden="true"><div class="m-top" style="padding-bottom: 10px"><h1 class="t-h1">Moviments</h1><button type="button" class="m-espai" aria-label="Canvia d'espai" style="font-size: 14px; height: 44px"><span class="dot" style="background: var(--espai-personal)"></span>Personal</button></div></div>
+  <div style="position: absolute; inset: 0; background: var(--scrim)" aria-hidden="true"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="md-titol" style="top: 150px; display: flex; flex-direction: column">
+    <div class="grabber" aria-hidden="true"></div>
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 6px 20px"><h1 id="md-titol" class="t-h2">Divideix en parts</h1><button type="button" class="btn btn-ghost btn-lg btn-icon" aria-label="Tanca"><span class="ic ic-lg ic-x" aria-hidden="true"></span></button></div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 4px 20px 16px"><span class="av av-lg">A</span><span class="m-body" style="flex: 1"><span class="m-name" style="font-size: 16px">Amazon EU SARL</span><span class="t-caption">7 de desembre · ·1234</span></span><span class="t-kpi-sm">−46,91 €</span></div>
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 0 16px">
+      <div class="card" style="display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 12px"><button type="button" class="cat" style="height: 44px; flex: 1; min-width: 0; justify-content: flex-start" aria-label="Categoria de la part 1: Electrònica"><span class="dot" style="background: var(--cat-compres)"></span>Electrònica<span class="ic ic-xs ic-chev-down" aria-hidden="true" style="margin-left: auto"></span></button><span class="input-affix" style="width: 120px; height: 44px"><input inputmode="decimal" aria-label="Import de la part 1" value="29,90" placeholder="" style="text-align: right; font-size: 16px"><span class="affix">€</span></span><button type="button" class="btn btn-ghost btn-lg btn-icon" aria-label="Treu la part 1"><span class="ic ic-sm ic-x" aria-hidden="true"></span></button></div>
+      <div class="card" style="display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 12px"><button type="button" class="cat" style="height: 44px; flex: 1; min-width: 0; justify-content: flex-start" aria-label="Categoria de la part 2: Farmàcia"><span class="dot" style="background: var(--cat-salut)"></span>Farmàcia<span class="ic ic-xs ic-chev-down" aria-hidden="true" style="margin-left: auto"></span></button><span class="input-affix" style="width: 120px; height: 44px"><input inputmode="decimal" aria-label="Import de la part 2" value="" placeholder="0,00" style="text-align: right; font-size: 16px"><span class="affix">€</span></span><button type="button" class="btn btn-ghost btn-lg btn-icon" aria-label="Treu la part 2"><span class="ic ic-sm ic-x" aria-hidden="true"></span></button></div>
+      <div class="notice" style="align-items: center"><span style="flex: 1">Falten <b class="num">17,01 €</b> per repartir</span><button type="button" class="btn" style="height: 44px">Posa'ls a Farmàcia</button></div>
+      <button type="button" class="btn btn-ghost btn-lg" style="align-self: flex-start"><span class="ic ic-sm ic-plus" aria-hidden="true"></span>Afegeix una part</button>
+    </div>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 30px; border-top: 1px solid var(--line)"><p class="t-caption" style="text-align: center">Es pot desar quan les parts sumen 46,91 €.</p><button type="button" class="btn btn-primary btn-xl btn-block" disabled>Divideix en 2 parts</button></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

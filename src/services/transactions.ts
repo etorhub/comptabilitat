@@ -17,6 +17,7 @@ import {
   type SQL,
   and,
   count,
+  countDistinct,
   desc,
   eq,
   gte,
@@ -49,7 +50,7 @@ import {
   type TransactionStatus,
 } from "../db/schema/index.ts";
 import { NotFoundError } from "../lib/http.ts";
-import type { MoneyString } from "../lib/money.ts";
+import { money, toMoneyString, type MoneyString } from "../lib/money.ts";
 
 /**
  * A transaction as it can be shown.
@@ -291,6 +292,8 @@ export interface TransactionsFilters {
   onlyReview: boolean;
   onlyUnclassified: boolean;
   includeTransfers: boolean;
+  /** Only paired transfers and movements the bank calls a transfer. */
+  onlyTransfers?: boolean;
   /** Only money in or only money out. */
   direction?: "ingressos" | "despeses" | null;
   /** Only movements linked to a recurrent the person has confirmed. */
@@ -477,6 +480,9 @@ function conditions(ledgerId: number, f: TransactionsFilters): SQL | undefined {
   if (f.search.trim()) parts.push(searchClause(f.search.trim()));
   if (f.tag) parts.push(hasTag(f.tag));
   parts.push(typeClause(f.operationType));
+  if (f.onlyTransfers) {
+    parts.push(or(isNotNull(transactions.transferGroupId), typePredicate("transferencia")));
+  }
   parts.push(cardClause(f.cards));
   if (f.onlyReview) parts.push(eq(transactions.needsReview, true));
   if (f.direction === "ingressos") parts.push(sql`${transactions.amount} > 0`);
@@ -614,10 +620,127 @@ export async function selectionTotal(
   return { count: row?.n ?? 0, total: row?.total ?? "0.00" };
 }
 
-/** The counts on the Tots and Transferències tabs: each is what its tab lists. */
+/** The espais a person can open, as a transfer names them. */
+export interface NamedEspai {
+  id: number;
+  name: string;
+  color: string;
+}
+
+export interface TransferPair {
+  /** The leg this workspace holds. The money that left, when it holds both. */
+  own: TransactionView;
+  out: TransactionView | null;
+  /** Null, like `out`, when that leg sits where this person cannot look. */
+  in: TransactionView | null;
+  /** The other workspace, when the pair crosses two and this person can open it. */
+  otherEspai: NamedEspai | null;
+  /** Without a sign: what moved. */
+  amount: MoneyString;
+}
+
+/**
+ * The paired transfers of a workspace, one entry a pair, newest first.
+ *
+ * `visible` are the workspaces this person can open. A leg anywhere else is
+ * left null: naming its account would tell them about a workspace they do not
+ * know exists.
+ */
+async function transferPairs(
+  ledgerId: number,
+  visible: NamedEspai[],
+  where: SQL | undefined,
+): Promise<TransferPair[]> {
+  const matching = await db
+    .selectDistinct({ group: transactions.transferGroupId })
+    .from(transactions)
+    .where(and(where, isNotNull(transactions.transferGroupId)));
+  const groups = matching.flatMap(({ group }) => (group === null ? [] : [group]));
+  if (groups.length === 0) return [];
+
+  const legs = and(
+    inArray(transactions.transferGroupId, groups),
+    inArray(transactions.ledgerId, [ledgerId, ...visible.map((espai) => espai.id)]),
+  );
+  const [views, owners] = await Promise.all([
+    transactionViewsWhere(legs, "date", Number.MAX_SAFE_INTEGER),
+    db
+      .select({ id: transactions.id, ledgerId: transactions.ledgerId })
+      .from(transactions)
+      .where(legs),
+  ]);
+  const ledgerOf = new Map(owners.map((row) => [row.id, row.ledgerId]));
+
+  return [...Map.groupBy(views, (leg) => leg.transferGroupId).values()].flatMap((pair) => {
+    const out = pair.find((leg) => money(leg.amount).isNegative()) ?? null;
+    const into = pair.find((leg) => money(leg.amount).isPositive()) ?? null;
+    const own = [out, into].find((leg) => leg !== null && ledgerOf.get(leg.id) === ledgerId);
+    if (!own) return [];
+    const other = own === out ? into : out;
+    const otherLedger = other === null ? ledgerId : ledgerOf.get(other.id);
+    return [
+      {
+        own,
+        out,
+        in: into,
+        otherEspai:
+          otherLedger === ledgerId
+            ? null
+            : (visible.find((espai) => espai.id === otherLedger) ?? null),
+        amount: toMoneyString(money(own.amount).abs()),
+      },
+    ];
+  });
+}
+
+/** The pair a movement belongs to, or 404. */
+export async function transferPairOf(
+  id: number,
+  ledgerId: number,
+  visible: NamedEspai[],
+): Promise<TransferPair> {
+  const [pair] = await transferPairs(
+    ledgerId,
+    visible,
+    and(eq(transactions.id, id), eq(transactions.ledgerId, ledgerId)),
+  );
+  if (!pair) throw new NotFoundError("Aquest traspàs no existeix");
+  return pair;
+}
+
+export interface TransferList {
+  pairs: TransferPair[];
+  /** Transfers to and from accounts this installation does not hold. */
+  sent: TransactionsPage;
+  received: TransactionsPage;
+}
+
+export async function listTransfers(
+  ledgerId: number,
+  visible: NamedEspai[],
+  filters: TransactionsFilters,
+): Promise<TransferList> {
+  const outside = { ...filters, onlyTransfers: true, includeTransfers: false };
+  const [pairs, sent, received] = await Promise.all([
+    transferPairs(
+      ledgerId,
+      visible,
+      conditions(ledgerId, { ...filters, onlyTransfers: true, includeTransfers: true }),
+    ),
+    listTransactions(ledgerId, { ...outside, direction: "despeses" }),
+    listTransactions(ledgerId, { ...outside, direction: "ingressos" }),
+  ]);
+  return { pairs, sent, received };
+}
+
+/**
+ * The counts on the Tots and Transferències tabs: each is what its tab lists,
+ * so each has its own start, and a pair with both legs here counts once.
+ */
 export async function tabCounts(
   ledgerId: number,
   dateFrom: string | null = null,
+  transfersFrom: string | null = dateFrom,
 ): Promise<{ all: number; transfers: number }> {
   const base: TransactionsFilters = {
     accountId: null,
@@ -635,16 +758,19 @@ export async function tabCounts(
     limit: 0,
     offset: 0,
   };
-  const howMany = async (filters: TransactionsFilters) => {
+  const howMany = async (filters: TransactionsFilters, what?: SQL) => {
     const [row] = await db
-      .select({ n: count() })
+      .select({ n: what ? countDistinct(what) : count() })
       .from(transactions)
       .where(conditions(ledgerId, filters));
     return row?.n ?? 0;
   };
   const [all, transfers] = await Promise.all([
     howMany(base),
-    howMany({ ...base, operationType: ["transferencia"], includeTransfers: true }),
+    howMany(
+      { ...base, dateFrom: transfersFrom, onlyTransfers: true, includeTransfers: true },
+      sql`coalesce(${transactions.transferGroupId}, ${transactions.id}::text)`,
+    ),
   ]);
   return { all, transfers };
 }

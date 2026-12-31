@@ -31,6 +31,9 @@ describe("the report filters", () => {
       months: 24,
       criterion: "dates",
       breakdown: "categoria",
+      tab: null,
+      direction: "despeses",
+      category: null,
     });
   });
 

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Mòbil · Informes · Categories</title>
+<script src="./support.js"></script>
+<!-- canvas stylesheet = css/tokens.css + css/components.css in this kit -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mm-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line);color:var(--ink)}
+.app a.mm-row{color:var(--ink);text-decoration:none}
+.mm-group{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.mm-group .mm-row:last-child{border-bottom:0}
+.mm-day{display:flex;justify-content:space-between;align-items:center;padding:14px 4px 6px;font:600 12px/16px var(--font-ui);color:var(--ink-3)}
+.mm-seg.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:0 16px 14px}
+.mm-seg.seg button,.mm-seg.seg a{height:44px;justify-content:center;padding:0 6px}
+</style>
+</helmet>
+<div class="app phone" style="--espai: #2563EB; height: 920px">
+  <div class="m-top" style="padding-bottom: 10px"><h1 class="t-h1">Informes</h1><button type="button" class="m-espai" aria-label="Canvia d'espai" style="font-size: 14px; height: 44px"><span class="dot" style="background: var(--espai-personal)"></span>Personal</button></div>
+  <div class="seg mm-seg"><a href="#resum">Resum</a><a href="#categories" class="is-active" aria-current="page">Categories</a><a href="#etiquetes">Etiquetes</a></div>
+  <div class="m-scroll" style="gap: 12px">
+    <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px"><p class="t-h2">Transport és el que més ha pujat: 22,13 € més cada mes.</p><p class="t-small t-2">Mitjana al mes, des. 2025 – nov. 2026, comparada amb els 12 mesos anteriors.</p></div>
+    <div class="mm-group"><a class="mm-row" href="#habitatge"><span class="dot dot-lg" style="background: var(--cat-habitatge)"></span><span class="m-body" style="flex: 1"><span class="m-name">Habitatge</span><span class="m-meta"><span>Igual que abans</span></span></span><span class="amt">350,00 €</span><span class="ic ic-sm ic-chev-right" aria-hidden="true" style="color: var(--ink-4)"></span></a><a class="mm-row" href="#compres"><span class="dot dot-lg" style="background: var(--cat-compres)"></span><span class="m-body" style="flex: 1"><span class="m-name">Compres</span><span class="m-meta"><span>11,50 € menys que abans</span></span></span><span class="amt">127,60 €</span><span class="ic ic-sm ic-chev-right" aria-hidden="true" style="color: var(--ink-4)"></span></a><a class="mm-row" href="#alimentacio"><span class="dot dot-lg" style="background: var(--cat-alimentacio)"></span><span class="m-body" style="flex: 1"><span class="m-name">Alimentació</span><span class="m-meta"><span>6,54 € més que abans</span></span></span><span class="amt">124,44 €</span><span class="ic ic-sm ic-chev-right" aria-hidden="true" style="color: var(--ink-4)"></span></a><a class="mm-row" href="#transport"><span class="dot dot-lg" style="background: var(--cat-transport)"></span><span class="m-body" style="flex: 1"><span class="m-name">Transport</span><span class="m-meta"><span style="color: var(--warn); font-weight: 600">22,13 € més que abans</span></span></span><span class="amt">118,23 €</span><span class="ic ic-sm ic-chev-right" aria-hidden="true" style="color: var(--ink-4)"></span></a><a class="mm-row" href="#subministraments"><span class="dot dot-lg" style="background: var(--cat-subministraments)"></span><span class="m-body" style="flex: 1"><span class="m-name">Subministraments</span><span class="m-meta"><span>3,50 € més que abans</span></span></span><span class="amt">72,40 €</span><span class="ic ic-sm ic-chev-right" aria-hidden="true" style="color: var(--ink-4)"></span></a><a class="mm-row" href="#salut"><span class="dot dot-lg" style="background: var(--cat-salut)"></span><span class="m-body" style="flex: 1"><span class="m-name">Salut</span><span class="m-meta"><span>2,26 € menys que abans</span></span></span><span class="amt">26,04 €</span><span class="ic ic-sm ic-chev-right" aria-hidden="true" style="color: var(--ink-4)"></span></a><a class="mm-row" href="#subscripcions"><span class="dot dot-lg" style="background: var(--cat-subscripcions)"></span><span class="m-body" style="flex: 1"><span class="m-name">Subscripcions</span><span class="m-meta"><span>Igual que abans</span></span></span><span class="amt">24,98 €</span><span class="ic ic-sm ic-chev-right" aria-hidden="true" style="color: var(--ink-4)"></span></a><a class="mm-row" href="#oci"><span class="dot dot-lg" style="background: var(--cat-oci)"></span><span class="m-body" style="flex: 1"><span class="m-name">Oci i restauració</span><span class="m-meta"><span>7,66 € menys que abans</span></span></span><span class="amt">23,84 €</span><span class="ic ic-sm ic-chev-right" aria-hidden="true" style="color: var(--ink-4)"></span></a></div>
+    <div style="display: flex; justify-content: space-between; padding: 0 14px"><span class="t-h3">Total</span><span class="amt" style="font-weight: 600">867,53 € al mes</span></div>
+  </div>
+  <dc-import name="MTabBar" active="mes" pending="7" hint-size="390px,84px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

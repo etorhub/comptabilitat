@@ -158,6 +158,13 @@ They are `varchar(32)` **with no CHECK constraint**. What guarantees the value i
 **describes the database that already exists**, and its last Alembic head is
 `b2c3d4e5f6a7`.
 
+### A transfer never names an espai you cannot open
+
+A pair can have one side in an espai the reader has no access to. Transferències
+draws that side as "Un altre compte", outside this espai, without its name, its
+text or its day. An espai without access answers like one that does not exist, and
+a transfer must not be the place that tells them apart.
+
 ### A `<select>` with `<optgroup>` for picking a category
 
 The category plan is two levels and that is exactly what an `<optgroup>` knows

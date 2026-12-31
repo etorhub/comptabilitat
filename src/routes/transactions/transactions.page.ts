@@ -12,14 +12,12 @@ import { Icon, PageHead, Tabs } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import type { CatalogCategory, ReviewGroup } from "../../services/review-group.ts";
-import type { TransactionsPage as Page } from "../../services/transactions.ts";
 import {
   CategoryMenu,
   DetailPlaceholder,
   ExportLink,
   FilterBar,
   ReviewRegion,
-  Table,
 } from "./transactions.fragment.ts";
 import type { TransactionFilters } from "./transactions.schema.ts";
 
@@ -29,12 +27,12 @@ export interface TransactionsPageProps {
   code: string;
   /** Named in the head on a phone, where there is no sidebar. */
   espai: { name: string; color: string };
-  page: Page;
+  /** Tots, or the lists of Transferències. */
+  list: Html;
   groups: CategoryGroup[];
   accountList: { value: number; text: string }[];
   merchantList?: { value: number; text: string }[];
   filters: TransactionFilters;
-  canEdit: boolean;
   knownTags?: string[];
   knownCards?: string[];
   vista?: MovimentsVista;
@@ -83,11 +81,10 @@ function movimentsTabs(
 export function TransactionsPage(props: TransactionsPageProps): Html {
   const {
     code,
-    page,
+    list,
     groups,
     accountList,
     filters,
-    canEdit,
     knownTags = [],
     knownCards = [],
     vista = "tots",
@@ -133,7 +130,7 @@ export function TransactionsPage(props: TransactionsPageProps): Html {
           knownTags,
           knownCards,
         })}
-        ${Table({ code, page, groups, filters, canEdit })}
+        ${list}
       </div>
       <aside id="detall" class="card card-pad detall" aria-label="Detall del moviment">
         ${

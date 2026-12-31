@@ -16,6 +16,8 @@ export interface ShellProps {
   children: unknown;
   /** Logged-out pages follow the cookie. Sistema leaves the attribute off. */
   theme?: ThemeChoice;
+  /** The page brings its own `<main>`: the login page fills the window. */
+  bare?: boolean;
 }
 
 export function Shell(props: ShellProps): Html {
@@ -34,11 +36,15 @@ export function Shell(props: ShellProps): Html {
         <script src="${staticHref("htmx.min.js")}" defer></script>
       </head>
       <body class="app">
-        <main class="main">
-          <div class="container" style="max-width: 420px; padding-top: 12vh">
-            ${props.children}
-          </div>
-        </main>
+        ${
+          props.bare
+            ? props.children
+            : html`<main class="main">
+                <div class="container" style="max-width: 420px; padding-top: 12vh">
+                  ${props.children}
+                </div>
+              </main>`
+        }
         <div id="toast" aria-live="polite"></div>
         <script>
           document.body.addEventListener("htmx:beforeSwap", function (e) {

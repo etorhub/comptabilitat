@@ -42,6 +42,8 @@ import {
   type MonthToDate,
   type PeriodFigures,
   type CategoryPart,
+  type CategoryTrend,
+  type CategoryTrends,
   type SpendPart,
   type TagReports,
   type LeftOutTransfer,
@@ -53,6 +55,8 @@ import {
   ForecastGraph,
   PartsTable,
   TagCard,
+  TrendPanel,
+  TrendTable,
 } from "./analytics.fragment.ts";
 import { reportFiltersToQuery, type ReportFilters } from "./analytics.schema.ts";
 
@@ -503,9 +507,9 @@ const PRESETS = [
 function PeriodPicker(code: string, filters: ReportFilters): Html {
   const link = (next: Pick<ReportFilters, "criterion" | "months">) => {
     const q = reportFiltersToQuery({
+      ...filters,
       des: null,
       to: null,
-      breakdown: filters.breakdown,
       ...next,
     }).replaceAll("&", "&amp;");
     return `hx-get="/e/${code}/informes/fragment/contingut${q}" href="/e/${code}/informes${q}"`;
@@ -546,6 +550,12 @@ function PeriodPicker(code: string, filters: ReportFilters): Html {
         >
           <input type="hidden" name="criteri" value="dates" />
           <input type="hidden" name="desglos" value="${filters.breakdown}" />
+          ${
+            filters.tab
+              ? html`<input type="hidden" name="tab" value="${filters.tab}" />
+                  <input type="hidden" name="sentit" value="${filters.direction}" />`
+              : ""
+          }
           <label class="camp camp-linia camp-estret">
             <span class="camp-etiqueta">Des de</span>
             <input type="date" name="des" value="${filters.des ?? ""}" />
@@ -646,6 +656,20 @@ function TransfersNote({ amount, transfers }: LeftOutTransfers): Html | "" {
   </details>` as Html;
 }
 
+/** The period and the downloads, on both tabs that have them. */
+function ReportBar(code: string, filters: ReportFilters): Html {
+  // Inside the swapped piece, so they follow the filters: what you download is
+  // what you are looking at.
+  const query = reportFiltersToQuery({ ...filters, tab: null });
+  return html`<div class="informes-barra">
+    ${PeriodPicker(code, filters)}
+    <p class="descarregues-linia">
+      <a class="boto boto-discret" href="/e/${code}/informes/informe.xlsx${query}">Excel</a>
+      <a class="boto boto-discret" href="/e/${code}/informes/informe.pdf${query}">PDF</a>
+    </p>
+  </div>` as Html;
+}
+
 export function ReportsContent(props: ReportsContentProps): Html {
   const {
     code,
@@ -659,18 +683,9 @@ export function ReportsContent(props: ReportsContentProps): Html {
     transfers,
     openMonth,
   } = props;
-  // Inside the swapped piece, so they follow the filters: what you download is
-  // what you are looking at.
-  const query = reportFiltersToQuery(filters);
 
   return html`<div id="contingut-informes">
-    <div class="informes-barra">
-      ${PeriodPicker(code, filters)}
-      <p class="descarregues-linia">
-        <a class="boto boto-discret" href="/e/${code}/informes/informe.xlsx${query}">Excel</a>
-        <a class="boto boto-discret" href="/e/${code}/informes/informe.pdf${query}">PDF</a>
-      </p>
-    </div>
+    ${ReportBar(code, filters)}
 
     <p class="t-body t-2">${periodInWords(filters, figures, range, openMonth)}</p>
 
@@ -728,6 +743,133 @@ function SpendBreakdown({
       "Encara no hi ha despeses en aquest període.",
     )}
   </section>` as Html;
+}
+
+export interface CategoriesContentProps {
+  code: string;
+  filters: ReportFilters;
+  range: [string, string];
+  openMonth: string | null;
+  trends: CategoryTrends;
+}
+
+/** What the change is measured against, after «comparat amb» or «mitjana». */
+function previousInWords(filters: ReportFilters, [from, to]: [string, string]) {
+  if (filters.criterion === "any") return "els mateixos mesos de l'any passat";
+  const [n, one, many] =
+    filters.criterion === "mesos"
+      ? [filters.months, "el mes anterior", "mesos anteriors"]
+      : [daysBetween(from, to) + 1, "el dia anterior", "dies anteriors"];
+  return n === 1 ? one : `els ${String(n)} ${many}`;
+}
+
+/** The answer of the tab: what grew the most, or that nothing did. */
+function trendSentence(categories: CategoryTrend[], riser: CategoryTrend | undefined): string {
+  if (riser) {
+    return `${riser.name} és el que més ha pujat: ${balance(riser.change)} més cada mes.`;
+  }
+  const [top] = categories;
+  if (top && top.change === null) {
+    return `${top.name} és el que més pesa: ${balance(top.perMonth)} cada mes.`;
+  }
+  return "Cap categoria ha pujat.";
+}
+
+/**
+ * Informes › Categories: what changed, not how it splits (Resum has that).
+ *
+ * The category in the address opens its panel. Without one the panel shows the
+ * one that grew the most, and a phone, where the panel is a screen of its own,
+ * shows the list.
+ */
+export function CategoriesContent(props: CategoriesContentProps): Html {
+  const { code, filters, range, openMonth, trends } = props;
+  const { categories } = trends;
+  const link = (next: Partial<ReportFilters>) =>
+    `/e/${code}/informes${reportFiltersToQuery({ ...filters, ...next })}`;
+  const toggle = (direction: ReportFilters["direction"], label: string) => {
+    const active = filters.direction === direction;
+    return html`<a
+      href="${link({ direction, category: null })}"
+      class="${active ? "is-active" : ""}"
+      aria-pressed="${active ? "true" : "false"}"
+      >${label}</a
+    >`;
+  };
+
+  const [riser] = categories
+    .filter((category) => category.change !== null && decimal(category.change).isPositive())
+    .filter((category) => !decimal(category.change).isZero())
+    .toSorted((a, b) => decimal(b.change).comparedTo(decimal(a.change)));
+  const chosen = categories.find((category) => (category.id ?? 0) === filters.category);
+  const open = chosen ?? riser ?? categories[0];
+  const compared = previousInWords(filters, range);
+  const months =
+    filters.criterion === "dates"
+      ? `${withYear(range[0])} – ${withYear(range[1])}`
+      : `${capitalized(shortMonth(range[0]))} – ${shortMonth(range[1])}`;
+
+  return html`<div id="contingut-informes" class="${chosen ? "is-triada" : ""}">
+    ${ReportBar(code, filters)}
+    <div class="tendencia-cap">
+      <div>
+        ${open ? html`<p class="t-h2">${trendSentence(categories, riser)}</p>` : ""}
+        <p class="t-body t-2">
+          ${trends.months.length === 0 ? "Encara no hi ha cap mes complet aquest any." : html`<b>${months}</b>`}${
+            !open
+              ? "."
+              : trends.change === null
+                ? ". Encara no hi ha prou historial per comparar-ho amb el d'abans."
+                : `, comparat amb ${compared}.`
+          }${
+            openMonth
+              ? ` ${capitalized(monthName(`${openMonth}-01`))}, en curs, no hi entra.`
+              : ""
+          }
+        </p>
+      </div>
+      <div class="seg" role="group" aria-label="Què es mira">
+        ${toggle("despeses", "Despeses")} ${toggle("ingressos", "Ingressos")}
+      </div>
+    </div>
+    ${
+      open === undefined
+        ? html`<div class="empty">
+            <p class="t-h3">
+              No hi ha ${filters.direction === "despeses" ? "despeses" : "ingressos"} en aquest
+              període.
+            </p>
+          </div>`
+        : html`<div class="tendencia">
+            ${TrendTable({
+              trends,
+              open,
+              riser: filters.direction === "despeses" ? riser : undefined,
+              href: (category) => link({ category: category.id ?? 0 }),
+            })}
+            ${TrendPanel({
+              category: open,
+              months: trends.months,
+              compared,
+              back: link({ category: null }),
+              movements: movementsOf(code, open, filters.direction, range),
+            })}
+          </div>`
+    }
+  </div>` as Html;
+}
+
+/** The movements behind a category, in Moviments. */
+function movementsOf(
+  code: string,
+  category: CategoryTrend,
+  direction: ReportFilters["direction"],
+  [from, to]: [string, string],
+): string {
+  const query = new URLSearchParams({ des: from, fins: to, sentit: direction });
+  if (category.id === null) query.set("sense_classificar", "1");
+  else query.set("categoria", String(category.id));
+  return `/e/${code}/moviments?${query.toString()}`;
 }
 
 export interface TagsReportProps extends TagReports {

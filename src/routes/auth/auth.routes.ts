@@ -135,7 +135,7 @@ authRoutes.post("/entrada", async (c) => {
         email,
         target,
         theme: themeFromRequest(c),
-        errors: { _: ["El correu o la contrasenya no son correctes"] },
+        errors: { _: ["El correu o la contrasenya no són correctes."] },
       }),
       401,
     );

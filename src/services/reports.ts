@@ -320,6 +320,139 @@ export async function categoryBreakdown(
   }));
 }
 
+export interface CategoryTrend {
+  /** Null for what has no category. */
+  id: number | null;
+  name: string;
+  color: string | null;
+  /** One amount per month of the period, in the order of `CategoryTrends.months`. */
+  monthly: MoneyString[];
+  total: MoneyString;
+  perMonth: MoneyString;
+  previousPerMonth: MoneyString;
+  /** `perMonth` less the previous one. Null when there is nothing to compare with. */
+  change: MoneyString | null;
+  transactions: number;
+  /** Its subcategories, largest first. Empty when it has none in this period. */
+  parts: { name: string; amount: MoneyString; transactions: number }[];
+}
+
+export interface CategoryTrends {
+  /** `YYYY-MM`. */
+  months: string[];
+  /** The largest first. One that only had spending before is there, at zero. */
+  categories: CategoryTrend[];
+  total: MoneyString;
+  perMonth: MoneyString;
+  change: MoneyString | null;
+}
+
+const addUp = (rows: { amount: string }[]) =>
+  rows.reduce((acc, row) => acc.plus(decimal(row.amount)), ZERO);
+
+/** Each category's months in a range, by the parent category, like `categoryBreakdown`. */
+async function categoryMonths(
+  ledgerId: number,
+  [from, to]: [string, string],
+  expenses: boolean,
+) {
+  const month = sql<string>`substring(${effectiveReportingDate}::text, 1, 7)`;
+  const id = sql<number | null>`coalesce(pare.id, ${categories.id})`;
+  const name = sql<string | null>`coalesce(pare.name, ${categories.name})`;
+  const color = sql<string | null>`coalesce(pare.color, ${categories.color})`;
+  // The leaf's name, only when it hangs from a parent.
+  const leaf = sql<string | null>`case when pare.id is not null then ${categories.name} end`;
+  return db
+    .select({
+      month,
+      id,
+      name,
+      color,
+      leaf,
+      amount: sql<string>`sum(abs(${transactions.amount}))`,
+      transactions: count(transactions.id),
+    })
+    .from(transactions)
+    .leftJoin(categories, eq(categories.id, transactions.categoryId))
+    .leftJoin(sql`categories as pare`, sql`pare.id = ${categories.parentId}`)
+    .where(
+      and(
+        baseFilter([ledgerId], from, to),
+        expenses ? sql`${transactions.amount} < 0` : sql`${transactions.amount} > 0`,
+      ),
+    )
+    .groupBy(month, id, name, color, leaf);
+}
+
+/**
+ * How each category moves: month by month over `range`, and against `previous`.
+ *
+ * Both averages divide by the months of `range`, so `previous` has to be as
+ * long. When the history does not reach back to its first month there is no
+ * comparison at all: a half-empty period would read as everything going up.
+ */
+export async function categoryTrends(
+  ledgerId: number,
+  range: [string, string],
+  previous: [string, string],
+  expenses: boolean,
+): Promise<CategoryTrends> {
+  const [now, before, [first]] = await Promise.all([
+    categoryMonths(ledgerId, range, expenses),
+    categoryMonths(ledgerId, previous, expenses),
+    db
+      .select({ day: sql<string | null>`min(${effectiveReportingDate})::text` })
+      .from(transactions)
+      .where(baseFilter([ledgerId], null, null)),
+  ]);
+
+  const span = monthsInRange(...range);
+  const months = Array.from({ length: span }, (_, i) => addMonths(range[0].slice(0, 7), i));
+  const comparable = !!first?.day && first.day.slice(0, 7) <= previous[0].slice(0, 7);
+  const perMonth = (total: Decimal) => (span === 0 ? ZERO : total.dividedBy(span));
+  const change = (total: Decimal, old: Decimal) =>
+    comparable ? toMoneyString(perMonth(total).minus(perMonth(old))) : null;
+
+  const known = Map.groupBy([...now, ...(comparable ? before : [])], (row) => row.id);
+  const list = [...known].map(([id, [head]]): CategoryTrend => {
+    const mine = now.filter((row) => row.id === id);
+    const total = addUp(mine);
+    const old = addUp(before.filter((row) => row.id === id));
+    const leaves = Map.groupBy(mine, (row) => row.leaf);
+    return {
+      id,
+      name: head?.name ?? "Sense classificar",
+      color: head?.color ?? null,
+      monthly: months.map((month) =>
+        toMoneyString(addUp(mine.filter((row) => row.month === month))),
+      ),
+      total: toMoneyString(total),
+      perMonth: toMoneyString(perMonth(total)),
+      previousPerMonth: toMoneyString(perMonth(old)),
+      change: change(total, old),
+      transactions: mine.reduce((acc, row) => acc + row.transactions, 0),
+      parts: [...leaves.keys()].some((leaf) => leaf !== null)
+        ? [...leaves]
+            .map(([leaf, rows]) => ({
+              name: leaf ?? "Sense subcategoria",
+              amount: toMoneyString(addUp(rows)),
+              transactions: rows.reduce((acc, row) => acc + row.transactions, 0),
+            }))
+            .toSorted((a, b) => decimal(b.amount).comparedTo(decimal(a.amount)))
+        : [],
+    };
+  });
+
+  const total = addUp(now);
+  return {
+    months,
+    categories: list.toSorted((a, b) => decimal(b.total).comparedTo(decimal(a.total))),
+    total: toMoneyString(total),
+    perMonth: toMoneyString(perMonth(total)),
+    change: change(total, addUp(before)),
+  };
+}
+
 export interface MerchantPart {
   merchantId: number | null;
   merchantName: string;

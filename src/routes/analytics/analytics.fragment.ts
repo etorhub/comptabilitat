@@ -8,16 +8,30 @@
  * working.
  */
 
-import { html } from "hono/html";
+import { html, raw } from "hono/html";
 
 import { Icon } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
 import { jsonScript } from "../../lib/http.ts";
 import { categoryColor } from "../../lib/category-color.ts";
-import { balance, money, monthSpan, onDay, rounded, tick } from "../../lib/format.ts";
-import { money as decimal, toChartNumber } from "../../lib/money.ts";
+import {
+  balance,
+  money,
+  monthSpan,
+  onDay,
+  rounded,
+  shortMonth,
+  tick,
+} from "../../lib/format.ts";
+import { money as decimal, toChartNumber, type MoneyString } from "../../lib/money.ts";
 import type { Forecast } from "../../services/forecast.ts";
-import type { MonthlyPoint, SpendPart, TagReport } from "../../services/reports.ts";
+import type {
+  CategoryTrend,
+  CategoryTrends,
+  MonthlyPoint,
+  SpendPart,
+  TagReport,
+} from "../../services/reports.ts";
 
 /**
  * A chart's wrapper.
@@ -180,6 +194,256 @@ export function PartsTable(what: string, parts: SpendPart[], empty: string): Htm
       </tfoot>
     </table>
   </div>` as Html;
+}
+
+// --- Categories ------------------------------------------------------------
+
+/** Twelve narrow bars, on the category's own scale: the rhythm, not the weight. */
+function RhythmBars({ monthly, color }: CategoryTrend): Html {
+  const amounts = monthly.map(toChartNumber);
+  const top = Math.max(...amounts, 0);
+  // Past two years the bars would run out of the column.
+  const step = amounts.length > 24 ? 216 / amounts.length : 9;
+  const height = (value: number) =>
+    top === 0 || value === 0 ? 0 : Math.max(1, (value / top) * 24);
+  return html`<svg
+    class="ritme"
+    width="${String(Math.ceil(step * amounts.length))}"
+    height="26"
+    aria-hidden="true"
+    style="fill:${categoryColor(color)}"
+  >
+    ${amounts.map(
+      (value, i) =>
+        html`<rect
+          x="${(i * step).toFixed(1)}"
+          y="${(26 - height(value)).toFixed(1)}"
+          width="${(step * 0.67).toFixed(1)}"
+          height="${height(value).toFixed(1)}"
+          rx="1.5"
+        />`,
+    )}
+  </svg>` as Html;
+}
+
+const changed = (change: MoneyString | null) =>
+  change === null ? "—" : decimal(change).isZero() ? "Igual" : money(change);
+
+/** «22,13 € més que abans», for where there is no column to say it. */
+function changeInWords(change: MoneyString | null): string {
+  if (change === null) return "";
+  const by = decimal(change);
+  if (by.isZero()) return "igual que abans";
+  return `${balance(by.abs())} ${by.isNegative() ? "menys" : "més"} que abans`;
+}
+
+export function TrendTable(props: {
+  trends: CategoryTrends;
+  open: CategoryTrend;
+  /** The one to point out. None for income: earning more is not a warning. */
+  riser: CategoryTrend | undefined;
+  href: (category: CategoryTrend) => string;
+}): Html {
+  const { trends, open, riser, href } = props;
+  return html`<section class="card tendencia-llista" aria-label="Categories">
+    <div class="tbl-wrap">
+      <table class="tbl tendencia-taula">
+        <thead>
+          <tr>
+            <th scope="col">Categoria</th>
+            <th scope="col">Mes a mes</th>
+            <th scope="col" class="r">Mitjana al mes</th>
+            <th scope="col" class="r">Canvi</th>
+            <th scope="col" class="r">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${trends.categories.map((category) => {
+            const tone = category === riser ? "tendencia-puja" : "t-2";
+            return html`<tr class="${category === open ? "is-selected" : ""}">
+              <th scope="row">
+                <a
+                  href="${href(category)}"
+                  ${category === open ? raw('aria-current="true"') : ""}
+                >
+                  <span class="dot" style="background:${categoryColor(category.color)}"></span>
+                  <span class="m-body">
+                    <span class="m-name">${category.name}</span>
+                    <span class="tendencia-curt t-caption ${tone}"
+                      >${changeInWords(category.change)}</span
+                    >
+                  </span>
+                </a>
+              </th>
+              <td>${RhythmBars(category)}</td>
+              <td class="r"><span class="amt">${balance(category.perMonth)}</span></td>
+              <td class="r num ${tone}">${changed(category.change)}</td>
+              <td class="r num">${balance(category.total)}</td>
+            </tr>`;
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td></td>
+            <td class="r"><span class="amt">${balance(trends.perMonth)}</span></td>
+            <td class="r num">${changed(trends.change)}</td>
+            <td class="r num">${balance(trends.total)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="tendencia-peu t-caption">
+      Cada fila té la seva pròpia escala: les barres ensenyen el ritme, no quina categoria pesa
+      més.
+    </p>
+  </section>` as Html;
+}
+
+/** 100, 200, 500, 1.000…: a top the axis can halve without decimals nobody reads. */
+function roundTop(value: number): number {
+  const unit = 10 ** Math.floor(Math.log10(Math.max(value, 1)));
+  return ([1, 2, 4, 6, 8, 10].find((n) => n * unit >= value) ?? 10) * unit;
+}
+
+/** One category's months, with the average of the period before as a line. */
+function TrendChart({
+  category,
+  months,
+  compared,
+}: {
+  category: CategoryTrend;
+  months: string[];
+  compared: string;
+}): Html {
+  const amounts = category.monthly.map(toChartNumber);
+  const before = category.change === null ? null : toChartNumber(category.previousPerMonth);
+  const highest = Math.max(...amounts);
+  const top = roundTop(Math.max(highest, before ?? 0));
+  const [left, base, tall] = [40, 146, 134];
+  const step = (340 - left) / amounts.length;
+  const bar = Math.min(step * 0.63, 40);
+  const y = (value: number) => (base - (value / top) * tall).toFixed(1);
+  // Beyond eight the names touch each other.
+  const every = amounts.length > 8 ? Math.ceil(amounts.length / 6) : 1;
+  const peak = months[amounts.indexOf(highest)];
+
+  return html`<svg
+      viewBox="0 0 340 170"
+      class="tendencia-grafic"
+      role="img"
+      aria-label="${category.name}, mes a mes. ${
+        peak ? `El més alt és ${shortMonth(peak)}, amb ${rounded(highest)}.` : ""
+      } ${before === null ? "" : `La mitjana d'abans era de ${rounded(before)}.`}"
+    >
+      ${[0, top / 2, top].map(
+        (value) => html`<path
+            d="M${String(left)} ${y(value)}H340"
+            class="${value === 0 ? "eix" : "graella"}"
+          />
+          <text x="${String(left - 6)}" y="${String(Number(y(value)) + 4)}" text-anchor="end">
+            ${axis.format(value)}
+          </text>`,
+      )}
+      ${amounts.map((value, i) => {
+        const middle = left + step * (i + 0.5);
+        return html`<rect
+            x="${(middle - bar / 2).toFixed(1)}"
+            y="${y(value)}"
+            width="${bar.toFixed(1)}"
+            height="${((value / top) * tall).toFixed(1)}"
+            rx="2"
+            style="fill:${categoryColor(category.color)}"
+          />
+          ${
+            i % every === 0
+              ? html`<text x="${middle.toFixed(1)}" y="164" text-anchor="middle">
+                  ${tick(`${months[i] ?? ""}-01`)}
+                </text>`
+              : ""
+          }`;
+      })}
+      ${before === null ? "" : html`<path d="M${String(left)} ${y(before)}H340" class="abans" />`}
+    </svg>
+    <div class="tendencia-llegenda t-caption">
+      <span
+        ><span class="mostra" style="background:${categoryColor(category.color)}"></span>Cada mes,
+        en euros</span
+      >
+      ${
+        before === null
+          ? ""
+          : html`<span><span class="mostra-ratlla"></span>Mitjana: ${compared}</span>`
+      }
+    </div>` as Html;
+}
+
+const axis = new Intl.NumberFormat("ca-ES", {
+  maximumFractionDigits: 1,
+  useGrouping: "always",
+});
+
+const movementCount = (n: number) => `${String(n)} ${n === 1 ? "moviment" : "moviments"}`;
+
+export function TrendPanel(props: {
+  category: CategoryTrend;
+  months: string[];
+  compared: string;
+  /** The list again, which only a phone needs. */
+  back: string;
+  movements: string;
+}): Html {
+  const { category, months, compared, back, movements } = props;
+  const total = toChartNumber(category.total);
+  const words = changeInWords(category.change);
+
+  return html`<aside class="card tendencia-detall" aria-label="${category.name}">
+    <a class="tendencia-torna btn btn-ghost btn-sm" href="${back}"
+      >${Icon("chev-left", "sm")}Totes les categories</a
+    >
+    <div class="tendencia-titol">
+      <span class="dot dot-lg" style="background:${categoryColor(category.color)}"></span>
+      <div>
+        <h2 class="t-h2">${category.name}</h2>
+        <span class="t-caption">${movementCount(category.transactions)} · ${balance(category.total)}</span>
+      </div>
+    </div>
+    <div class="tendencia-mitjana">
+      <span class="t-kpi">${balance(category.perMonth)}</span>
+      <span class="t-small t-2">de mitjana al mes${words ? `, ${words}` : ""}</span>
+    </div>
+    <div class="tendencia-bloc">${TrendChart({ category, months, compared })}</div>
+    ${
+      category.parts.length === 0
+        ? ""
+        : html`<div class="tendencia-bloc">
+            <h3 class="t-overline">Subcategories</h3>
+            ${category.parts.map(
+              (part) => html`<div class="tendencia-part">
+                <span class="m-body">
+                  <span class="m-name">${part.name}</span>
+                  <span class="t-caption">${movementCount(part.transactions)}</span>
+                </span>
+                <span class="bar"
+                  ><span
+                    style="width:${String(total === 0 ? 0 : Math.round((toChartNumber(part.amount) / total) * 100))}%;background:${categoryColor(category.color)}"
+                  ></span
+                ></span>
+                <span class="amt">${balance(part.amount)}</span>
+              </div>`,
+            )}
+          </div>`
+    }
+    ${
+      category.transactions === 0
+        ? ""
+        : html`<div class="tendencia-bloc">
+            <a class="btn" href="${movements}"
+              >Veure'ls a Moviments${Icon("arrow-right", "sm")}</a
+            >
+          </div>`
+    }
+  </aside>` as Html;
 }
 
 // --- Tags ------------------------------------------------------------------
