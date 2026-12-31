@@ -172,7 +172,7 @@ Task: [`21-avisos.md`](tasks/21-avisos.md). The sidebar count is [`01-sidebar-co
 **Now.**
 - One page: "Configuració de {espai} · Tot el que hi ha aquí només afecta aquest espai." Sections General, Avisos, Comptes, Membres, Categories, Etiquetes. "Els canvis es desen sols."
 - General: Nom; Color (swatches and "Personalitzat", with a live preview of a button, a chip and a nav item, and the note that a colour too light for white text gets a darker version on buttons); Descripció.
-- Avisos: Llindar de descobert (a small € field; for a credit line, the limit as a negative number) and Qui els rep (e-mail chips; with nobody, alerts go to the installation's general recipients).
+- Avisos: Llindar de descobert (a small € field; for a credit line, the limit as a negative number) and Qui els rep (chips, by name for a member; the members who do not get them yet are offered below, and any other e-mail can be typed; with nobody, alerts go to the installation's general recipients).
 - Comptes: read-only (bank, masked IBAN, balance), "Gestiona a Administració".
 - Membres: people and their role, "Gestiona l'accés".
 - Categories: Despeses / Ingressos; "Mostra les buides (14)"; "Nova categoria"; Categoria, Moviments, Total; parents aggregate their children; empties collapsed into one line; "Pròpia" marks only categories the person created; click a name to rename; deleting a category with moviments asks where to move them. Creating also happens inline in the category menu (section 9).

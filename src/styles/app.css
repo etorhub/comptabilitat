@@ -4704,6 +4704,28 @@ dialog.menu-categoria::backdrop {
   max-width: 100%;
 }
 
+.membres-suggerits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.membres-suggerits .filter {
+  max-width: 100%;
+}
+
+.membres-suggerits .filter span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 767px) {
+  .membres-suggerits .filter {
+    height: 44px;
+  }
+}
+
 .es-desa-sol,
 .color-propi {
   display: inline-flex;

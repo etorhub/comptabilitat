@@ -54,6 +54,7 @@ async function members(ledgerId: number): Promise<MemberView[]> {
       email: users.email,
       fullName: users.fullName,
       role: userLedgerPermissions.role,
+      isActive: users.isActive,
     })
     .from(userLedgerPermissions)
     .innerJoin(users, eq(users.id, userLedgerPermissions.userId))
@@ -69,7 +70,9 @@ workspacesRoutes.get("/", async (c) => {
   const canConfigure = roleAtLeast(currentRole(c), "admin");
 
   let children;
-  if (seccio === "categories") {
+  if (seccio === "avisos" && canConfigure) {
+    children = Recipients({ workspace, members: await members(workspace.id) });
+  } else if (seccio === "categories") {
     children = CategoriesPage({
       code: workspace.code,
       tree: await categoryTree(workspace.id),
@@ -177,14 +180,21 @@ workspacesRoutes.post("/destinataris", requireWorkspaceAdmin, async (c) => {
   const body = await c.req.parseBody();
   const typed = typeof body.correu === "string" ? body.correu : "";
   // Leaving the field empty is not an attempt to add somebody.
-  if (typed.trim() === "") return fragment(c, Recipients({ workspace }));
+  if (typed.trim() === "") {
+    return fragment(c, Recipients({ workspace, members: await members(workspace.id) }));
+  }
 
   const parsed = recipientSchema.safeParse(body);
   if (!parsed.success) {
     return fragment(
       c,
       await withOob(
-        Recipients({ workspace, typed, errors: zodErrors(parsed.error) }),
+        Recipients({
+          workspace,
+          members: await members(workspace.id),
+          typed,
+          errors: zodErrors(parsed.error),
+        }),
         toast("No s'ha afegit. Revisa l'adreça."),
       ),
       422,
@@ -210,7 +220,10 @@ workspacesRoutes.post("/destinataris", requireWorkspaceAdmin, async (c) => {
   return fragment(
     c,
     await withOob(
-      Recipients({ workspace: updated ?? workspace }),
+      Recipients({
+        workspace: updated ?? workspace,
+        members: await members(workspace.id),
+      }),
       updated
         ? toast(`S'ha afegit ${address}.`, "success")
         : toast(`${address} ja hi era.`, "info"),
@@ -231,7 +244,10 @@ workspacesRoutes.post("/destinataris/treu", requireWorkspaceAdmin, async (c) => 
   return fragment(
     c,
     await withOob(
-      Recipients({ workspace: updated ?? workspace }),
+      Recipients({
+        workspace: updated ?? workspace,
+        members: await members(workspace.id),
+      }),
       toast(`S'ha tret ${address}.`, "success"),
     ),
   );
