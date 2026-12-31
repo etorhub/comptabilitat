@@ -34,7 +34,8 @@ import {
 } from "drizzle-orm";
 
 import { maskIban } from "../lib/format.ts";
-import { parseDescription, type OperationType } from "./concept.ts";
+import { parseDescription, type OperationType, type ParsedDescription } from "./concept.ts";
+import { merchantIsNamed, merchantLabel, merchantLabelOrNull } from "./merchant-label.ts";
 import { FOLD, fold } from "./search-query.ts";
 import { hasTag } from "./tags.ts";
 
@@ -79,6 +80,8 @@ export interface TransactionView {
   amount: MoneyString;
   currency: string;
   status: TransactionStatus;
+  /** The name of the movement in every list: the merchant, or its concept. */
+  title: string;
   /**
    * The text that can be shown: the alias if there is one; otherwise the
    * bank's concept already parsed (without card or commission).
@@ -154,7 +157,9 @@ const Fields = {
   normalizedDescription: transactions.normalizedDescription,
   counterparty: transactions.counterparty,
   merchantId: transactions.merchantId,
-  merchantName: merchants.displayName,
+  merchantName: merchantLabelOrNull,
+  merchantIsNamed,
+  merchantIsTrimmed: sql<boolean | null>`${merchantLabel} <> ${merchants.displayName}`,
   categoryId: transactions.categoryId,
   categoryName: categories.name,
   categoryColor: categories.color,
@@ -196,6 +201,10 @@ interface RawRow {
   counterparty: string;
   merchantId: number | null;
   merchantName: string | null;
+  /** A person wrote the merchant's name. */
+  merchantIsNamed: boolean | null;
+  /** The merchant's stored name still has the bank's words in front. */
+  merchantIsTrimmed: boolean | null;
   categoryId: number | null;
   categoryName: string | null;
   categoryColor: string | null;
@@ -229,6 +238,18 @@ function accountLabel(
 }
 
 /**
+ * The merchant's name, except where the concept says more. In a Bizum or a
+ * transfer the merchant is only the other person, and a name that lost the
+ * bank's words was cut short to make room for them. What a person wrote always
+ * wins.
+ */
+function movementTitle(row: RawRow, parsed: ParsedDescription): string {
+  if (row.merchantName === null) return parsed.title;
+  if (row.merchantIsNamed) return row.merchantName;
+  return parsed.saysMore || row.merchantIsTrimmed ? parsed.title : row.merchantName;
+}
+
+/**
  * Turns a row into what can be shown, applying the masking.
  *
  * **It is the only door.** If a transaction is masked, this is where the
@@ -253,6 +274,7 @@ export function transactionView(row: RawRow): TransactionView {
       amount: row.amount,
       currency: row.currency,
       status: row.status,
+      title: row.displayDescription ?? "",
       description: row.displayDescription ?? "",
       descriptionHint: null,
       last4: null,
@@ -292,6 +314,7 @@ export function transactionView(row: RawRow): TransactionView {
     amount: row.amount,
     currency: row.currency,
     status: row.status,
+    title: movementTitle(row, parsed),
     description: parsed.title,
     descriptionHint: hint,
     last4: parsed.last4,
@@ -447,6 +470,8 @@ function contains(column: AnyColumn, pattern: string): SQL {
  */
 export function searchClause(text: string): SQL | undefined {
   const pattern = `%${fold(text)}%`;
+  // «BIZUM - Sopar» is what the screen says; the bank has a name in between.
+  const bizum = /^bizum - (.+)$/.exec(fold(text).trim())?.[1];
   return or(
     and(
       isNotNull(transactions.displayDescription),
@@ -459,6 +484,9 @@ export function searchClause(text: string): SQL | undefined {
       isNull(transactions.displayDescription),
       or(
         contains(transactions.description, pattern),
+        bizum === undefined
+          ? undefined
+          : contains(transactions.description, `%bizum%concepto%${bizum}%`),
         contains(transactions.normalizedDescription, pattern),
         contains(transactions.counterparty, pattern),
         // The name a person gave it, which the bank's text does not have.
@@ -484,11 +512,11 @@ export async function merchantOptions(
   ledgerId: number,
 ): Promise<{ value: number; text: string }[]> {
   return db
-    .selectDistinct({ value: merchants.id, text: merchants.displayName })
+    .selectDistinct({ value: merchants.id, text: merchantLabel })
     .from(merchants)
     .innerJoin(transactions, eq(transactions.merchantId, merchants.id))
     .where(and(eq(transactions.ledgerId, ledgerId), unmasked()))
-    .orderBy(merchants.displayName);
+    .orderBy(merchantLabel);
 }
 
 function conditions(ledgerId: number, f: TransactionsFilters): SQL | undefined {

@@ -25,6 +25,7 @@ import {
   type CategorySource,
 } from "../db/schema/index.ts";
 import { AppError, ConflictError, NotFoundError } from "../lib/http.ts";
+import { merchantLabel } from "./merchant-label.ts";
 import { listCategories } from "./categories.ts";
 import { HUMAN_DECISION } from "./categorization.ts";
 import { refreshReportingDatesWhere } from "./reporting-date.ts";
@@ -89,6 +90,8 @@ interface MerchantRow {
   ledgerId: number;
   normalizedName: string;
   displayName: string;
+  /** The name the form showed. */
+  label: string;
   defaultCategoryId: number | null;
   categorySource: CategorySource;
   isConfirmed: boolean;
@@ -105,6 +108,7 @@ const merchantColumns = {
   ledgerId: merchants.ledgerId,
   normalizedName: merchants.normalizedName,
   displayName: merchants.displayName,
+  label: merchantLabel,
   defaultCategoryId: merchants.defaultCategoryId,
   categorySource: merchants.categorySource,
   isConfirmed: merchants.isConfirmed,
@@ -153,7 +157,6 @@ export async function loadReview(ledgerId: number): Promise<ReviewBoard> {
     bookingDate: row.bookingDate,
     amount: row.amount,
     description: row.description,
-    descriptionHint: row.descriptionHint,
     last4: row.last4,
     merchantId: row.isMasked ? null : row.merchantId,
     merchantName: row.isMasked ? null : row.merchantName,
@@ -266,7 +269,9 @@ async function applyGroup(
   if (pending.length === 0) return [];
 
   const merchant = parsed.kind === "m" ? await merchantIn(tx, parsed.id, input.ledgerId) : null;
-  const name = input.displayName.trim();
+  const typed = input.displayName.trim();
+  // Accepting the name as it was shown is not writing one.
+  const name = typed === merchant?.label ? "" : typed;
   if (merchant && input.remember) {
     state.merchants.push(await writeRule(tx, merchant, category.id, name !== "" ? name : null));
   } else if (merchant && name !== "" && name !== merchant.displayName) {

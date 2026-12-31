@@ -39,7 +39,6 @@ function movement(
     bookingDate: "2026-11-16",
     amount: "-10.00",
     description: "Mercadona",
-    descriptionHint: null,
     last4: "4242",
     merchantId: 7,
     merchantName: "Mercadona",
@@ -93,7 +92,6 @@ describe("groupReview", () => {
           merchantId: 7,
           merchantName: "Mercadona",
           description: "Privat",
-          descriptionHint: "COMPRA TARG 4242",
           categoryId: 2,
           categorySource: "merchant",
         }),
@@ -119,19 +117,15 @@ describe("groupReview", () => {
   });
 
   test("the bank text is kept only when it is not the clean name", () => {
-    const [same] = groupReview(
-      [movement({ id: 1, description: "mercadona", descriptionHint: "Mercadona" })],
-      catalog,
-      [],
-    );
+    const [same] = groupReview([movement({ id: 1, description: "mercadona" })], catalog, []);
     expect(same?.caption).toBeNull();
 
     const [different] = groupReview(
-      [movement({ id: 1, descriptionHint: "COMPRA MERCADONA SA" })],
+      [movement({ id: 1, description: "Mercadona Gran Via" })],
       catalog,
       [],
     );
-    expect(different?.caption).toBe("COMPRA MERCADONA SA");
+    expect(different?.caption).toBe("Mercadona Gran Via");
   });
 
   test("no proposal means no alternatives", () => {

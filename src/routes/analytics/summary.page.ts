@@ -96,7 +96,7 @@ function LatestMovements(code: string, latest: TransactionView[], today: string)
         ? html`<p class="card-pad t-caption">Encara no hi ha cap moviment.</p>`
         : html`<ul class="inici-llista">
           ${latest.map((movement) => {
-            const name = movement.merchantName ?? movement.description;
+            const name = movement.title;
             const meta = [
               day(movement.bookingDate),
               movement.categoryName ?? "Sense classificar",

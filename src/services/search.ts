@@ -21,6 +21,7 @@ import {
 import type { MoneyString } from "../lib/money.ts";
 import { lastBalance } from "./balances.ts";
 import { listCategories } from "./categories.ts";
+import { merchantLabel } from "./merchant-label.ts";
 import { listSeries } from "./recurring-list.ts";
 import { fold, type Vocabulary } from "./search-query.ts";
 import { listTags, workspaceTags } from "./tags.ts";
@@ -152,7 +153,7 @@ async function merchantsNamed(ledgerId: number, text: string, limit: number, sin
   const all = await db
     .selectDistinct({
       id: merchants.id,
-      name: merchants.displayName,
+      name: merchantLabel,
       bankName: merchants.normalizedName,
       category: categories.name,
     })
@@ -160,7 +161,7 @@ async function merchantsNamed(ledgerId: number, text: string, limit: number, sin
     .innerJoin(transactions, eq(transactions.merchantId, merchants.id))
     .leftJoin(categories, eq(categories.id, merchants.defaultCategoryId))
     .where(and(eq(merchants.ledgerId, ledgerId), visible))
-    .orderBy(asc(merchants.displayName));
+    .orderBy(asc(merchantLabel));
 
   const chosen = byName(all, text, ({ name, bankName }) => [name, bankName]).slice(0, limit);
   if (chosen.length === 0) return [];

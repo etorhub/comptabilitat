@@ -24,6 +24,7 @@ const normal: TransactionView = {
   amount: "-45.20",
   currency: "EUR",
   status: "booked",
+  title: "Clinica Discreta",
   description: "Clinica Discreta",
   descriptionHint: "COMPRA TARJ. CLINICA DISCRETA",
   last4: null,
@@ -50,6 +51,7 @@ const normal: TransactionView = {
 const hidden: TransactionView = {
   ...normal,
   id: 2,
+  title: "Despesa personal",
   description: "Despesa personal",
   descriptionHint: null,
   last4: null,
@@ -85,6 +87,7 @@ describe("CSV", () => {
   test("the PAN does not appear in the CSV when the concept is already parsed", () => {
     const withPan: TransactionView = {
       ...normal,
+      title: "Amazon",
       description: "Amazon",
       descriptionHint: "COMPRA WWW.AMAZON, LUXEMBOURG",
       last4: "4017",

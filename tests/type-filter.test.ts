@@ -181,7 +181,7 @@ describe("filter by operation type", () => {
       operationType: ["targeta", "bizum"],
     });
     const descriptions = page.items.map((i) => i.description).toSorted();
-    expect(descriptions).toEqual(["Joan", "Mercadona"]);
+    expect(descriptions).toEqual(["BIZUM a Joan", "Mercadona"]);
   });
 
   test("others excludes card, transfer, bizum and direct debit", async () => {
