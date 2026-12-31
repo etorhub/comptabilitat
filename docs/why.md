@@ -341,6 +341,20 @@ saved is not stored either, so correcting an old movement corrects the month.
 The stamp is the exception on purpose: it keeps the figures it was given with,
 and no job and no later correction takes it back.
 
+## Why the forecast expects a transfer that Informes leaves out
+
+A monthly transfer from one espai to another is neither income nor spending, so
+the recurring detection used to skip it with the same filter as Informes. An
+espai that lives on that money saw its bills coming and not what pays them, and
+the espai that sends it looked richer than it was. A forecast is about the
+balance, and the transfer moves both balances.
+
+Those series group by the espai at the other end, not by the merchant, because
+the bank gives the same name to every transfer between your own accounts. The
+signature keeps that espai's id and the screen never names it. When the pair
+appears after the series was confirmed as income, the series is kept and takes
+the new signature: a second one would count the money twice.
+
 ## Why a utility is a category, and its forecast looks a year back
 
 A recurring series hangs off whoever charges, so changing electricity company

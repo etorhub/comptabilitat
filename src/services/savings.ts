@@ -10,7 +10,7 @@
  * The month a movement belongs to is the one Informes gives it.
  */
 
-import { and, asc, eq, gte, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import {
@@ -27,9 +27,10 @@ import { AppError, ConflictError, NotFoundError } from "../lib/http.ts";
 import { Decimal, money, toMoneyString, ZERO, type MoneyString } from "../lib/money.ts";
 import { addDays, addMonths, daysBetween } from "../lib/time.ts";
 import { categoryInWorkspace } from "./categories.ts";
+import { countableTransactions } from "./filters.ts";
 import { expectedFlow, HIGH_DAILY_SPEND } from "./forecast.ts";
 import { autoReportingDate, effectiveReportingDate } from "./reporting-date.ts";
-import { isFixedExpense, otherWorkspace } from "./reports.ts";
+import { isFixedExpense } from "./reports.ts";
 import {
   average,
   inForce,
@@ -60,14 +61,7 @@ const lastDay = (month: string) => addDays(`${addMonths(month, 1)}-01`, -1);
 
 /** What `countableTransactions` takes, plus the transfers with another workspace. */
 function savingRows(ledgerId: number, from: string, to: string): SQL | undefined {
-  return and(
-    eq(transactions.ledgerId, ledgerId),
-    eq(transactions.status, "booked"),
-    eq(transactions.isExcluded, false),
-    or(isNull(transactions.transferGroupId), otherWorkspace),
-    gte(effectiveReportingDate, from),
-    lte(effectiveReportingDate, to),
-  );
+  return countableTransactions({ workspaces: ledgerId, des: from, to, crossWorkspace: true });
 }
 
 export interface MonthSaving {

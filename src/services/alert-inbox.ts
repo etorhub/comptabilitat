@@ -20,7 +20,7 @@ import { ConflictError, NotFoundError } from "../lib/http.ts";
 import { Decimal, money, type MoneyString } from "../lib/money.ts";
 import { addDays, localDateOf, todayLocal } from "../lib/time.ts";
 import { resolveAlert } from "./alerts.ts";
-import { recordArrival, updateSeriesAmount } from "./recurring.ts";
+import { isContribution, recordArrival, updateSeriesAmount } from "./recurring.ts";
 import { listTransactions, type TransactionView } from "./transactions.ts";
 
 export type AlertView = "pendents" | "tots" | "descartats";
@@ -287,7 +287,7 @@ export async function arrivalCandidates(
     cards: [],
     onlyReview: false,
     onlyUnclassified: false,
-    includeTransfers: false,
+    includeTransfers: isContribution(series),
     limit: 200,
     offset: 0,
   });

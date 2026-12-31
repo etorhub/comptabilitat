@@ -143,6 +143,8 @@ test("accents and capitals do not matter, and a given name is found", async () =
     .select()
     .from(merchants)
     .where(eq(merchants.ledgerId, id.personal))
+    // The first is the payroll. Any other could have only transfers, which the list hides.
+    .orderBy(merchants.id)
     .limit(1);
   await db
     .update(merchants)

@@ -233,6 +233,9 @@ function utilityBillsFor(today: string): DemoBill[] {
 
 const PAYROLL = "NOMINA MES EMPRESA EXEMPLE SL";
 
+/** What Personal puts into Pardals every month. */
+const CONTRIBUTION = "TRANSFERENCIA A FAVOR DE LLAR PARDALS";
+
 /** [concept, amount, workspace, category slug]. Monthly, like the payroll. */
 const Income: readonly (readonly [string, string, string, string])[] = [
   [
@@ -243,9 +246,17 @@ const Income: readonly (readonly [string, string, string, string])[] = [
   ],
   [
     "TRANSFERENCIA RECIBIDA APORTACIO MENSUAL",
-    // Not 350: that is the rent paid to Maria, and within three days the
-    // transfer detector would pair the two and drop this income from the reports.
+    // Personal pays it: the pair is what both forecasts expect every month.
+    // Not 350: that is the rent paid to Maria, and the detector would pair them.
     "275.50",
+    "pardals",
+    "altres-ingressos-ingressos-diversos",
+  ],
+  [
+    // Whoever shares Pardals pays from a bank this installation does not know,
+    // so nothing pairs it and it stays income.
+    "TRANSFERENCIA RECIBIDA PARELLA APORTACIO",
+    "240.00",
     "pardals",
     "altres-ingressos-ingressos-diversos",
   ],
@@ -534,6 +545,7 @@ export async function fillForTests(
     // The salary, every month, and the other workspaces' income.
     if (personal) {
       await add(personal, addDays(base, 1), new Decimal("2150.00"), PAYROLL);
+      await add(personal, addDays(base, 2), new Decimal("-275.50"), CONTRIBUTION);
     }
     for (const [description, amount, workspaceCode] of Income) {
       const account = accountList.get(workspaceCode);
@@ -621,7 +633,7 @@ export async function fillForTests(
   // `detectTransfers` pairs those: opposite amounts, different accounts,
   // within three days, and the credit may sit in another workspace. Each
   // side then shows on that workspace's Traspassos line. A row that has to
-  // stay income uses a different amount (the 275.50 € transfer above).
+  // stay income uses a different amount.
   if (personal && calella) {
     const day = addDays(today, -20);
     await add(personal, day, new Decimal("-400.00"), "TRASPASO A CALELLA");
@@ -633,6 +645,7 @@ export async function fillForTests(
   // from writing the group.
   const TRANSFERS_BETWEEN_WORKSPACES: [string, string, string][] = [
     ["personal", "TRASPASO A CALELLA", "traspassos-traspas-entre-comptes-propis"],
+    ["personal", CONTRIBUTION, "traspassos-traspas-entre-comptes-propis"],
     ["calella", "TRANSFERENCIA RECIBIDA DE TU", "traspassos-traspas-entre-comptes-propis"],
   ];
 
