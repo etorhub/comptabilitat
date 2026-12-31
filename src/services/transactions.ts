@@ -503,7 +503,8 @@ function conditions(ledgerId: number, f: TransactionsFilters): SQL | undefined {
   }
   if (f.onlyUnclassified) parts.push(isNull(transactions.categoryId));
   // Transfers between the owner's own accounts are neither income nor
-  // expense: by default they are not listed.
+  // expense. Moviments lists them, because the account's balance has them;
+  // what explains an income or expense figure asks to leave them out.
   if (!f.includeTransfers) parts.push(isNull(transactions.transferGroupId));
 
   return and(...parts);
@@ -522,7 +523,7 @@ export interface TransactionsPage {
   offset: number;
 }
 
-/** The newest movements up to a day, the way Moviments lists them: without transfers. */
+/** The newest income and expenses up to a day, for Resum: without transfers. */
 export async function latestTransactions(
   ledgerId: number,
   until: string,
@@ -754,7 +755,7 @@ export async function tabCounts(
     cards: [],
     onlyReview: false,
     onlyUnclassified: false,
-    includeTransfers: false,
+    includeTransfers: true,
     limit: 0,
     offset: 0,
   };
@@ -768,7 +769,7 @@ export async function tabCounts(
   const [all, transfers] = await Promise.all([
     howMany(base),
     howMany(
-      { ...base, dateFrom: transfersFrom, onlyTransfers: true, includeTransfers: true },
+      { ...base, dateFrom: transfersFrom, onlyTransfers: true },
       sql`coalesce(${transactions.transferGroupId}, ${transactions.id}::text)`,
     ),
   ]);

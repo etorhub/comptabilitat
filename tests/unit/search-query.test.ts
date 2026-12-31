@@ -155,7 +155,7 @@ describe("states", () => {
     ["per revisar", { revisio: "1" }],
     ["sense categoria", { sense_classificar: "1" }],
     ["recurrents", { recurrents: "1" }],
-    ["transferències", { tipus: "transferencia", traspassos: "1" }],
+    ["transferències", { tipus: "transferencia" }],
   ];
   for (const [query, expected] of cases) {
     test(query, () => {

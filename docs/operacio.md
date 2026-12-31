@@ -60,7 +60,9 @@ dos espais, cada costat també surt dels ingressos i de les despeses, i es veu a
 de **Traspassos** d'aquell espai. Un pagament a una altra persona no té la segona cama
 aquí, i continua sent una despesa. El detall és a [`espais.md`](espais.md).
 
-Es veuen a **Moviments** marcant «Inclou traspassos».
+Es veuen a **Moviments › Tots** amb l'etiqueta «Traspàs», i la suma de la llista els
+compta. **Més filtres › Amaga els traspassos** els treu, i **Transferències** els ensenya
+per parelles.
 
 ## Avisos
 

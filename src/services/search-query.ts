@@ -337,10 +337,7 @@ const STATES: Record<string, Omit<Match, "words">> = {
     kind: "estat",
     label: null,
     value: "Transferències",
-    params: [
-      ["tipus", "transferencia"],
-      ["traspassos", "1"],
-    ],
+    params: [["tipus", "transferencia"]],
   },
 };
 

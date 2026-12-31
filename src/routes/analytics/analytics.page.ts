@@ -521,14 +521,19 @@ export function CategoriesContent(props: CategoriesContentProps): Html {
   </div>` as Html;
 }
 
-/** The movements behind a category, in Moviments. */
+/** The movements behind a category, in Moviments. Without transfers, like the figure. */
 function movementsOf(
   code: string,
   category: CategoryTrend,
   direction: ReportFilters["direction"],
   [from, to]: [string, string],
 ): string {
-  const query = new URLSearchParams({ des: from, fins: to, sentit: direction });
+  const query = new URLSearchParams({
+    des: from,
+    fins: to,
+    sentit: direction,
+    sense_traspassos: "1",
+  });
   if (category.id === null) query.set("sense_classificar", "1");
   else query.set("categoria", String(category.id));
   return `/e/${code}/moviments?${query.toString()}`;

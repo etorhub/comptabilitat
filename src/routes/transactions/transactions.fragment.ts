@@ -718,10 +718,10 @@ function OtherFilters({
           marked: filters.revisio,
         })}
         ${Checkbox({
-          name: "traspassos",
+          name: "sense_traspassos",
           value: "1",
-          tag: "Inclou els traspassos",
-          marked: filters.traspassos,
+          tag: "Amaga els traspassos",
+          marked: filters.sense_traspassos,
         })}
         ${Checkbox({
           name: "recurrents",
@@ -937,7 +937,7 @@ export function TransferDetail({ code, pair }: { code: string; pair: TransferPai
       : apart === 0
         ? ", el mateix dia"
         : `, amb ${counted(apart, "dia", "dies")} de diferència`;
-  const link = `/e/${code}/moviments?des=${own.bookingDate}&fins=${own.bookingDate}&traspassos=1&moviment=${String(own.id)}`;
+  const link = `/e/${code}/moviments?des=${own.bookingDate}&fins=${own.bookingDate}&moviment=${String(own.id)}`;
 
   return html`<div class="detall-cos">
     <div class="detall-cap">

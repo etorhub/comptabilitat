@@ -27,7 +27,6 @@ export interface EspaiResults {
   average: MoneyString;
   /** The same set, in Moviments. */
   href: string;
-  withTransfers: boolean;
   /** Null once there is a chip: then the results are movements only. */
   names: NamesFound | null;
   places: Place[];
@@ -281,7 +280,7 @@ function sectionsOf(props: ResultsProps): Section[] {
         ),
         amount: item.count === 0 ? null : item.total,
         // The same year it has counted, or all of history when it is empty.
-        href: `/e/${espai.code}/moviments?comerc=${item.id}&${
+        href: `/e/${espai.code}/moviments?comerc=${item.id}&sense_traspassos=1&${
           item.count === 0 ? "periode=tot" : `des=${thisYear()}-01-01`
         }`,
       })),
@@ -297,7 +296,7 @@ function sectionsOf(props: ResultsProps): Section[] {
           `${item.parent === null ? "" : `${item.parent} · `}${movementsWord(item.count)} aquest mes`,
         ),
         amount: item.count === 0 ? null : item.total,
-        href: `/e/${espai.code}/moviments?categoria=${item.id}`,
+        href: `/e/${espai.code}/moviments?categoria=${item.id}&sense_traspassos=1`,
       })),
     ),
     section(
@@ -308,7 +307,7 @@ function sectionsOf(props: ResultsProps): Section[] {
         title: marked(item.name, text),
         meta: where(espai, movementsWord(item.count)),
         amount: item.total,
-        href: `/e/${espai.code}/moviments?${new URLSearchParams({ etiqueta: item.name, periode: "tot" })}`,
+        href: `/e/${espai.code}/moviments?${new URLSearchParams({ etiqueta: item.name, periode: "tot", sense_traspassos: "1" })}`,
       })),
     ),
     section(
@@ -486,7 +485,6 @@ function Summary(props: { results: EspaiResults[]; total: number; query: string 
     money(0),
   );
   const average = toMoneyString(sum.dividedBy(total));
-  const withTransfers = found.some((result) => result.withTransfers);
 
   return html`<section class="cerca-costat" aria-label="Resum d'aquesta cerca">
     <h3 class="t-overline">Resum d'aquesta cerca</h3>
@@ -496,13 +494,7 @@ function Summary(props: { results: EspaiResults[]; total: number; query: string 
         total > 1 ? html` · uns ${balance(money(average).abs().toFixed(2))} de mitjana` : ""
       }
     </p>
-    <p class="t-caption">
-      ${
-        withTransfers
-          ? "Inclou els traspassos entre els teus comptes."
-          : "Sense els traspassos entre els teus comptes."
-      }
-    </p>
+    <p class="t-caption">Inclou els traspassos entre els teus comptes.</p>
     ${
       found.length > 1
         ? html`<ul class="llista-neta cerca-espais">

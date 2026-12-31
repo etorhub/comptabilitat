@@ -86,7 +86,8 @@ export const transactionFiltersSchema = z
     card: cardSchema,
     sense_classificar: checkbox,
     revisio: checkbox,
-    traspassos: checkbox,
+    /** Tots lists the paired transfers too. A link from a figure that leaves them out says so. */
+    sense_traspassos: checkbox,
     /** Money in or money out. Absent means both. */
     sentit: z.enum(["ingressos", "despeses"]).nullable().catch(null).default(null),
     recurrents: checkbox,
@@ -165,7 +166,7 @@ export function listFilters(
     cards: f.card,
     onlyReview: f.revisio,
     onlyUnclassified: f.sense_classificar,
-    includeTransfers: f.traspassos || f.vista === "transferencies",
+    includeTransfers: !f.sense_traspassos || f.vista === "transferencies",
     onlyTransfers: f.vista === "transferencies",
     direction: f.sentit,
     onlyRecurring: f.recurrents,
@@ -188,7 +189,7 @@ export function transactionFiltersToQuery(f: TransactionFilters): string {
   for (const t of f.card) p.append("targeta", t);
   if (f.sense_classificar) p.set("sense_classificar", "1");
   if (f.revisio) p.set("revisio", "1");
-  if (f.traspassos) p.set("traspassos", "1");
+  if (f.sense_traspassos) p.set("sense_traspassos", "1");
   if (f.sentit) p.set("sentit", f.sentit);
   if (f.recurrents) p.set("recurrents", "1");
   // Said only while it changes something: a date or a search already say more.
