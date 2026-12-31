@@ -183,9 +183,10 @@ Els altres tipus (`docs`, `test`, `chore`…) no fan cap versió. Per passar a l
 un commit amb la línia `Release-As: 1.0.0` al final del missatge.
 
 Perquè la pull request es pugui obrir, a GitHub ha d'estar activat **Settings → Actions →
-General → Allow GitHub Actions to create and approve pull requests**. Les pull requests
-que obre release-please no passen la CI: GitHub no l'engega per a les que crea un robot
-amb el permís per defecte. Només canvien el número i la llista de canvis.
+General → Allow GitHub Actions to create and approve pull requests**. A les pull requests
+que obre release-please, la CI espera que algú l'aprovi des de la mateixa pull request,
+perquè les crea un robot. Aprovar-la no cal per fusionar: només canvien el número i la
+llista de canvis.
 
 ## Mirar què passa
 
