@@ -9,7 +9,7 @@
  * it is the only part called from a route and not from a scheduled job.
  */
 
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, notInArray, or } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import {
@@ -108,14 +108,19 @@ export async function beginAuthorization(options: {
  *
  * The bank's uid only lasts as long as its session, so a renewed consent, or
  * a bank deleted and connected again, can bring the same account under
- * another one. Then the IBAN and the currency say it. Two candidates, a card
- * and its account, say nothing, and an account another open connection feeds
- * is not taken from it.
+ * another one. Then the IBAN, the currency and the type say it. An account
+ * another open connection feeds is not taken from it.
+ *
+ * Several candidates are copies left by renewals from when only the uid was
+ * looked at. Inserting one more would never end, so the one with an espai is
+ * taken. Only when the bank itself sends two that look the same (two cards of
+ * one account) do several candidates say nothing.
  */
 async function storedAccount(
   data: AccountAnalyzed,
   connectionId: number,
   taken: Set<number>,
+  repeatedInSession: boolean,
 ): Promise<Account | undefined> {
   const [byUid] = await db
     .select()
@@ -136,8 +141,17 @@ async function storedAccount(
       ),
     );
   const candidates = rows.filter((row) => !taken.has(row.id));
-  return candidates.length === 1 ? candidates[0] : undefined;
+  if (repeatedInSession) return candidates.length === 1 ? candidates[0] : undefined;
+  return candidates.toSorted(
+    (a, b) =>
+      Number(b.ledgerId !== null) - Number(a.ledgerId !== null) ||
+      Number(b.isActive) - Number(a.isActive) ||
+      b.id - a.id,
+  )[0];
 }
+
+const identity = (data: AccountAnalyzed) =>
+  `${data.iban}|${data.currency}|${data.cashAccountType}`;
 
 /**
  * Closes the authorization with the code the bank returns.
@@ -145,6 +159,10 @@ async function storedAccount(
  * An account that is already here is updated, not inserted, so renewing the
  * consent, or connecting a deleted bank again, **keeps the assigned workspace
  * and the history**.
+ *
+ * One of this connection's that the new session does not bring is closed: its
+ * uid died with the old session, and asking for it can only fail. It keeps its
+ * espai and its history, and comes back if the bank shares it again.
  */
 export async function finishAuthorization(
   code: string,
@@ -177,11 +195,10 @@ export async function finishAuthorization(
     .returning();
 
   const taken = new Set<number>();
-  for (const raw of session.accounts ?? []) {
-    const data = parseAccount(raw);
-    if (!data.ebAccountUid) continue;
-
-    const ja = await storedAccount(data, connection.id, taken);
+  const shared = (session.accounts ?? []).map(parseAccount).filter((data) => data.ebAccountUid);
+  for (const data of shared) {
+    const repeated = shared.filter((other) => identity(other) === identity(data)).length > 1;
+    const ja = await storedAccount(data, connection.id, taken, repeated);
 
     if (ja) {
       taken.add(ja.id);
@@ -202,22 +219,37 @@ export async function finishAuthorization(
         })
         .where(eq(accounts.id, ja.id));
     } else {
-      await db.insert(accounts).values({
-        connectionId: connection.id,
-        ledgerId: null,
-        ebAccountUid: data.ebAccountUid,
-        name: data.name,
-        product: data.product,
-        iban: data.iban,
-        currency: data.currency,
-        cashAccountType: data.cashAccountType,
-        usage: data.usage,
-        isActive: true,
-        historyStartDate: null,
-        lastBookedDate: null,
-        raw: data.raw,
-      });
+      const [created] = await db
+        .insert(accounts)
+        .values({
+          connectionId: connection.id,
+          ledgerId: null,
+          ebAccountUid: data.ebAccountUid,
+          name: data.name,
+          product: data.product,
+          iban: data.iban,
+          currency: data.currency,
+          cashAccountType: data.cashAccountType,
+          usage: data.usage,
+          isActive: true,
+          historyStartDate: null,
+          lastBookedDate: null,
+          raw: data.raw,
+        })
+        .returning({ id: accounts.id });
+      if (created) taken.add(created.id);
     }
+  }
+
+  // A session with no accounts at all is a bank having a bad day, not a person
+  // who stopped sharing every one of them.
+  if (taken.size > 0) {
+    await db
+      .update(accounts)
+      .set({ isActive: false })
+      .where(
+        and(eq(accounts.connectionId, connection.id), notInArray(accounts.id, [...taken])),
+      );
   }
 
   return updated ?? connection;
