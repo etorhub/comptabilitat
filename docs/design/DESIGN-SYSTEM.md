@@ -68,11 +68,13 @@ Set pages on `surface` and the app frame and sidebar on `bg`. Use `surface-2` fo
 
 Parent categories take `cat-*` in this fixed order: habitatge, transport, salut, alimentacio, subscripcions, compres, oci, subministraments. Neighbours were checked for colour-blind separation. Subcategories inherit the parent's colour. A ninth parent folds into `cat-altres`. A category dot always sits next to its name.
 
-Charts use `chart-*`: real balance in `ink`, the forecast in `chart-forecast` with a 10% band, income `chart-income`, fixed and variable spending `chart-fixed` and `chart-variable` (two steps of one orange, the darker one fixed), gridlines `chart-grid`, a tag's bars `chart-tag`. The threshold is a dashed `neg` line labelled "Llindar 0 €". Mark today with an "Avui" line. Paint SVG marks through the tokens (`style="fill: var(--chart-forecast)"`, `stroke: var(--surface)` for the 2 px gaps), never `fill="#2B4FD8"`, or the chart stays light in dark mode.
+Charts use `chart-*`: real balance in `ink`, the forecast in `chart-forecast` with a 10% band, income `chart-income`, fixed and variable spending `chart-fixed` and `chart-variable` (two steps of one orange, the darker one fixed), gridlines `chart-grid`, a tag's bars `chart-tag`, the same months a year before `chart-previous`. The threshold is a dashed `neg` line labelled "Llindar 0 €". Mark today with an "Avui" line. Paint SVG marks through the tokens (`style="fill: var(--chart-forecast)"`, `stroke: var(--surface)` for the 2 px gaps), never `fill="#2B4FD8"`, or the chart stays light in dark mode.
 
 ## Dark mode
 
 Dark mode is the same app with a second set of values. Layout, type, spacing, copy and the meaning of every colour stay as they are.
+
+**Designs are drawn in light only.** There are no dark boards to keep. A board paints with tokens and never with a colour of its own, and the dark version comes from the second set of values. A colour that needs a different treatment in dark, an opacity included, needs a token with both values.
 
 - **Switching.** The person picks Sistema, Clar or Fosc in the user menu (`ThemeSwitch`); Sistema is the default and follows the device. The choice is theirs, not the espai's. The page carries `data-theme="light"` or `"dark"` on `<html>`, or nothing for Sistema, where a `prefers-color-scheme` block applies the dark values. No script, no flash.
 - **Neutrals.** A cool near-black ladder: `bg` #0E1014 (frame and sidebar), `surface` #15181D (pages, cards), `surface-2`, `surface-3`, then `surface-overlay` and `surface-raised` above them. Text is near-white `ink` #ECEEF2, never pure white, with `ink-3` at 6.6:1 on `surface`.

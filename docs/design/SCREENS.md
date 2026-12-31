@@ -21,7 +21,7 @@ These hold on every screen. The task that closes each one is in the queue; the o
 - **One filled button per view.** Everything else is outlined or ghost.
 - **Catalan accents** everywhere. Task [`36-accents.md`](tasks/36-accents.md), last.
 
-**Dark, everywhere:** no hard-coded colours (charts paint with `style="fill: var(--…)"`); colour dots show their `--dot-ring`; nothing uses pure black or white.
+**Dark, everywhere:** boards are drawn in light only, and the tokens give the dark version; no hard-coded colours (charts paint with `style="fill: var(--…)"`); colour dots show their `--dot-ring`; nothing uses pure black or white.
 
 ---
 

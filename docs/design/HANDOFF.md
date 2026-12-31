@@ -25,7 +25,6 @@ Still open: the tasks in [`tasks/README.md`](tasks/README.md). The story of each
 | `reference/desktop/*.dc.html` | The eight redesigned desktop screens, plus three added later: `Recurrents`, `InformesEtiquetes`, `XatPanel`. |
 | `reference/mobile/*.dc.html` | The five phone screens, plus `MCategoria` (the category menu as a bottom sheet). |
 | `reference/shared/` | The sidebar, the phone tab bar and `CategoryMenu` (the category picker used on every screen with a category chip). The sidebar and tab bar take a `theme` prop. |
-| `reference/dark/DarkMode.dc.html` | The dark-mode spec: switching, neutrals and depth, the espai colour in dark, state, categories and charts, components, rules. The canvas also has every screen in dark (`Dark*.dc.html`): the same markup with `data-theme="dark"` on the root, so they aren't repeated here. |
 | `SCREENS.md` | Per screen: what was wrong, what the redesign does instead, a Done-when checklist and the dark-mode checks. A status table to tick as screens pass. |
 
 The `.dc.html` files are design-canvas artboards. Read the markup inside `<x-dc>…</x-dc>`: it uses the classes in `css/components.css` directly, so it is the best guide to the intended HTML. Ignore `<helmet>`, `<dc-import>` (it mounts `reference/shared/Sidebar.dc.html` or `MTabBar.dc.html`), `{{…}}` holes and the `<script type="text/x-dc">` block. Data in them is illustrative.
@@ -40,7 +39,7 @@ The `.dc.html` files are design-canvas artboards. Read the markup inside `<x-dc>
 
 ## Dark mode
 
-Designed: the tokens, the components and every screen exist in dark. In code it is mostly free once screens use the tokens, with four pieces of work:
+The boards are drawn in light only. The rules for dark are in [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md#dark-mode), its values are in `css/tokens.css`, and `tests/unit/dark-tokens.test.ts` fails when a colour has no dark value. In code it is mostly free once screens use the tokens, with four pieces of work:
 
 1. **The preference.** A `theme` on the user: `system` (default), `light` or `dark`. It belongs to the person, not the espai. Mirror it in a `theme` cookie so the first paint is right, including on the login page. This is one new column with a default, so it's additive, but it is still a schema migration: ask before running it.
 2. **The layout.** Render `<html data-theme="light">` or `"dark"` when the person chose one, and no attribute for Sistema; `css/tokens.css` handles Sistema with `prefers-color-scheme`, so there's no script and no flash. Add `<meta name="color-scheme" content="light dark">` and two `theme-color` metas (`#F4F5F7` light, `#0E1014` dark, each with its `media` query) for the phone's browser bar.

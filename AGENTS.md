@@ -147,6 +147,11 @@ what has shipped. The xat panel was removed and is not to be built.
 [`docs/design/SCREENS.md`](docs/design/SCREENS.md) is the story of each screen.
 The acceptance criteria live on the tasks.
 
+**Designs are drawn in light only.** Never add a dark board, on the canvas or in
+`docs/design/reference/`. Dark comes from the tokens: a new colour gets its light
+and its dark value in `tokens.json` and `css/tokens.css` in the same commit, and
+`tests/unit/dark-tokens.test.ts` fails when one is missing.
+
 `docs/design/css` and `docs/design/icons` are served as static files. The layout
 links `tokens.css` and `components.css`. A page that still uses the old classes
 keeps `legacy` (the default), which wraps the body in `.legacy` and keeps that
