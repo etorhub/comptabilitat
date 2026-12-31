@@ -420,6 +420,51 @@ describe("the detail panel's actions", () => {
   });
 });
 
+describe("the account under a movement", () => {
+  const label = async () => {
+    const { items } = await listTransactions(ownId, unfiltered);
+    return items.find((item) => item.id === ownRows[0])?.accountLabel;
+  };
+  const addAccount = async (name: string, iban: string) => {
+    const [own] = await db.select().from(accounts).where(eq(accounts.id, ownAccountId));
+    if (!own) throw new Error("no account");
+    const { id: _id, ...rest } = own;
+    await db.insert(accounts).values({ ...rest, ebAccountUid: `uid-${iban}`, name, iban });
+  };
+
+  test("the espai's only account is not named, in the list or in the panel", async () => {
+    // The other espai has an account with this same name: it does not count.
+    await db
+      .update(accounts)
+      .set({ name: "TITULAR INVENTAT" })
+      .where(eq(accounts.id, ownAccountId));
+    expect(await label()).toBeNull();
+
+    // The account filter names it too, so look only at the line under a movement.
+    const pages = ["moviments?periode=tot", `moviments/${ownRows[0] ?? 0}/fragment/detall`];
+    for (const path of pages) {
+      const html = await (await requestAs(session, `/e/personal/${path}`)).text();
+      expect(html).toContain("Floristeria");
+      expect(html).not.toMatch(/class="m-meta">\s*TITULAR/);
+    }
+  });
+
+  test("accounts with different names go by their name", async () => {
+    await addAccount("Estalvis", "ES000000111111333333");
+    expect(await label()).toBe("Compte");
+  });
+
+  test("accounts that share the holder's name go by their last digits", async () => {
+    await addAccount("COMPTE ", "ES000000111111333333");
+    expect(await label()).toBe("Compte ·2222");
+  });
+
+  test("a second copy of the same account is not another account", async () => {
+    await addAccount("Compte", "ES000000111111222222");
+    expect(await label()).toBeNull();
+  });
+});
+
 /** What the reports count for this workspace in February 2026, per day listed. */
 async function monthly(): Promise<string[]> {
   const rows = await db

@@ -56,6 +56,7 @@ function transaction(id: number): TransactionView {
     transferGroupId: null,
     accountId: 1,
     accountName: "Compte",
+    accountLabel: null,
     isMasked: false,
     seriesId: null,
     seriesLabel: null,

@@ -413,9 +413,13 @@ function movementOption(
     title: marked(title, text),
     meta: where(
       espai,
-      `${shortDate(item.bookingDate)} · ${item.last4 ? `·${item.last4}` : (item.accountName ?? "")}${
-        item.categoryName ? ` · ${item.categoryName}` : ""
-      }${why}`,
+      `${[
+        shortDate(item.bookingDate),
+        item.last4 ? `·${item.last4}` : item.accountLabel,
+        item.categoryName,
+      ]
+        .filter(Boolean)
+        .join(" · ")}${why}`,
     ),
     amount: item.amount,
     href: `/e/${espai.code}/moviments?${period}`,
