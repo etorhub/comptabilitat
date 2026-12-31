@@ -89,6 +89,7 @@
   --chart-variable: #E8873A;
   --chart-grid: #EEF0F3;
   --chart-tag: #5B3FB0;
+  --chart-previous: #C7CBD1;
   --segell-hivern-soft: #E6EEF6;
   --segell-hivern: #2C5A89;
   --segell-primavera-soft: #E5F2E9;
@@ -160,6 +161,7 @@
   --chart-variable: #F2A465;
   --chart-grid: #23272E;
   --chart-tag: #A78BFA;
+  --chart-previous: #4F5661;
   --segell-hivern-soft: #1F2C3A;
   --segell-hivern: #94BCE4;
   --segell-primavera-soft: #1D3026;
@@ -232,6 +234,7 @@
     --chart-variable: #F2A465;
     --chart-grid: #23272E;
     --chart-tag: #A78BFA;
+    --chart-previous: #4F5661;
     --segell-hivern-soft: #1F2C3A;
     --segell-hivern: #94BCE4;
     --segell-primavera-soft: #1D3026;

@@ -13,10 +13,9 @@
  * un altre. El document complet és a `handoff/README.md` del projecte de
  * disseny «Comptabilitat».
  *
- * No hi ha mode fosc: el testimoni és una sola paleta (paper clar, tinta
- * fosca), com un full imprès. `<meta name="color-scheme">` es va deixar en
- * "light" a `components/layout.tsx` i `components/shell.tsx` en fer aquest
- * canvi.
+ * Aquesta paleta és la clara. En fosc, cada color d'aquí apunta a un
+ * testimoni de tokens.css, al bloc de sota; `tests/unit/dark-tokens.test.ts`
+ * comprova que no en falti cap.
  */
 
 @theme {
@@ -118,6 +117,11 @@
   --accent-ink: var(--info-ink);
   --accent-wash: var(--info-soft);
   --accent-line: var(--info-line);
+  --shadow-float: var(--shadow-2);
+  --accent: var(--info);
+  --on-accent: var(--on-ink);
+  --accent-bright: var(--on-ink); /* the title of a toast, whose fill is --ink */
+  --alert: var(--neg);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -136,6 +140,11 @@
     --accent-ink: var(--info-ink);
     --accent-line: var(--info-line);
     --accent-wash: var(--info-soft);
+    --shadow-float: var(--shadow-2);
+    --accent: var(--info);
+    --on-accent: var(--on-ink);
+    --accent-bright: var(--on-ink); /* the title of a toast, whose fill is --ink */
+    --alert: var(--neg);
   }
 }
 
@@ -484,7 +493,7 @@ select[aria-invalid="true"] {
 }
 
 .boto-perill:hover {
-  background: #a80056;
+  background: color-mix(in oklab, var(--alert) 80%, #000);
 }
 
 /* --- Taules -------------------------------------------------------------- */
@@ -588,7 +597,7 @@ table.dades tbody tr:hover {
 }
 
 .toast-cos small {
-  color: var(--rule-control);
+  color: var(--on-ink);
   opacity: 0.85;
 }
 
@@ -6159,8 +6168,7 @@ dialog.cerca::backdrop {
 }
 
 .subm-llegenda .is-abans {
-  background: var(--ink-4);
-  opacity: 0.6;
+  background: var(--chart-previous);
 }
 
 .subm-llegenda .is-previst {

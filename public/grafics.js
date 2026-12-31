@@ -30,6 +30,7 @@
       text: token("--ink", "#14161B"),
       suau: token("--ink-3", "#5F6675"),
       fluix: token("--ink-4", "#9AA0AC"),
+      abans: token("--chart-previous", "#C7CBD1"),
       vora: token("--chart-grid", "#EEF0F3"),
       income: token("--chart-income", "#2B4FD8"),
       forecast: token("--chart-forecast", "#2B4FD8"),
@@ -40,7 +41,6 @@
       alerta: token("--neg", "#B42318"),
       positiu: token("--pos", "#0E7C50"),
       paper: token("--surface", "#FFFFFF"),
-      fosc: estil.colorScheme === "dark",
       onInk: token("--on-ink", "#FFFFFF"),
     };
   }
@@ -622,12 +622,7 @@
       }
 
       opcions.series = [
-        barres(
-          "Un any abans",
-          "abans",
-          { color: c.fluix, opacity: c.fosc ? 0.8 : 0.55 },
-          camp("before"),
-        ),
+        barres("Un any abans", "abans", { color: c.abans }, camp("before")),
         ara,
         previst,
       ];
