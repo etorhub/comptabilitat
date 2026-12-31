@@ -1,5 +1,11 @@
 # Canvis
 
+## 0.2.2 (2026-12-31)
+
+### Correccions
+
+- always show a movement's tags in Moviments (#95)
+
 ## 0.2.1 (2026-12-31)
 
 ### Correccions
