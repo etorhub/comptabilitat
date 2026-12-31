@@ -197,7 +197,7 @@ describe("Avisos and Configuració follow the role in the espai", () => {
       await app.request("/e/personal", { headers: { Cookie: cookie } })
     ).text();
     const idxConfig = html.indexOf(">Configuració<");
-    const idxAdmin = html.indexOf(">Administració<");
+    const idxAdmin = html.indexOf('aria-label="Administració"');
     expect(idxConfig).toBeGreaterThan(-1);
     expect(idxAdmin).toBeGreaterThan(-1);
     expect(idxConfig).toBeLessThan(idxAdmin);
