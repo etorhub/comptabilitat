@@ -82,6 +82,13 @@ export function places(espai: {
       words: ["rebuts", "subscripcions"],
     },
     {
+      label: copy.estalvi,
+      meta: name,
+      icon: "wallet",
+      href: `${base}/estalvi`,
+      words: ["objectiu", "reptes", "segells", "ratxa"],
+    },
+    {
       label: copy.informes,
       meta: name,
       icon: "bars",

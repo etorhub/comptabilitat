@@ -1,17 +1,20 @@
 /**
- * The analysis job: recurring series, missing bills and the overdraft forecast.
+ * The analysis job: recurring series, missing bills, the overdraft forecast
+ * and the savings stamps nobody put.
  */
 
 import { eq } from "drizzle-orm";
 
 import { db } from "../../db/client.ts";
 import { ledgers } from "../../db/schema/index.ts";
+import { todayLocal } from "../../lib/time.ts";
 import { checkOverdrafts } from "../../services/forecast.ts";
 import {
   checkMissingBills,
   detectRecurring,
   summaryRecurring,
 } from "../../services/recurring.ts";
+import { placeDueStamps } from "../../services/savings.ts";
 
 export async function analysisJob(): Promise<string> {
   const lines: string[] = [];
@@ -20,8 +23,9 @@ export async function analysisJob(): Promise<string> {
     const recurring = await detectRecurring(workspace.id);
     const missing = await checkMissingBills(workspace.id);
     const overdrafts = await checkOverdrafts(workspace);
+    const stamps = await placeDueStamps(workspace.id, todayLocal());
     lines.push(
-      `${workspace.name}: ${summaryRecurring(recurring)}, ${missing} rebuts que falten, ${overdrafts} avisos de descobert`,
+      `${workspace.name}: ${summaryRecurring(recurring)}, ${missing} rebuts que falten, ${overdrafts} avisos de descobert, ${stamps} segells d'estalvi`,
     );
   }
 

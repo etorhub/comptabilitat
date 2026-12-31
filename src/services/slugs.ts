@@ -14,6 +14,8 @@ export const SLUG_INTERNAL_TRANSFER = "traspassos-traspas-entre-comptes-propis";
 export const SLUG_CASH_WITHDRAWAL = "altres-despeses-efectiu-retirat";
 /** Salary. Late-month bookings can count in the next month's reports. */
 export const SLUG_SALARY = "ingressos-del-treball-nomina";
+/** Money put into an investment. Estalvi counts it as saved, Informes as spent. */
+export const SLUG_INVESTMENT = "serveis-financers-inversio";
 
 /**
  * System categories that cannot be deleted under any circumstances: there is

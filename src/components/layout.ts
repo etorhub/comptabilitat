@@ -276,6 +276,7 @@ function Sidebar({
           counter: ReviewCounter(toReview),
         },
         { href: `/e/${code}/previsio`, text: copy.previsio, icon: "trend" },
+        { href: `/e/${code}/estalvi`, text: copy.estalvi, icon: "wallet" },
         { href: `/e/${code}/informes`, text: "Informes", icon: "bars" },
         {
           href: `/e/${code}/avisos`,
@@ -491,6 +492,7 @@ function MorePanel({ user, workspaces, workspace, admin, theme }: PhoneNavProps)
         ? ""
         : html`<div class="card">
             ${MoreSearch(base)}
+            ${MoreLink(`${base}/estalvi`, "wallet", copy.estalvi)}
             ${MoreLink(`${base}/informes`, "bars", copy.informes)}
             ${MoreLink(`${base}/avisos`, "bell", copy.avisos)}
             ${

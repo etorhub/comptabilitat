@@ -89,6 +89,14 @@
   --chart-variable: #E8873A;
   --chart-grid: #EEF0F3;
   --chart-tag: #5B3FB0;
+  --segell-hivern-soft: #E6EEF6;
+  --segell-hivern: #2C5A89;
+  --segell-primavera-soft: #E5F2E9;
+  --segell-primavera: #276F43;
+  --segell-estiu-soft: #FBF0D6;
+  --segell-estiu: #855B00;
+  --segell-tardor-soft: #FAEAE1;
+  --segell-tardor: #9C441A;
   /* Elevation */
   --shadow-1: 0 1px 2px rgba(20,22,27,.06), 0 0 0 1px rgba(20,22,27,.04);
   --shadow-2: 0 10px 28px rgba(20,22,27,.10), 0 1px 3px rgba(20,22,27,.08);
@@ -152,6 +160,14 @@
   --chart-variable: #F2A465;
   --chart-grid: #23272E;
   --chart-tag: #A78BFA;
+  --segell-hivern-soft: #1F2C3A;
+  --segell-hivern: #94BCE4;
+  --segell-primavera-soft: #1D3026;
+  --segell-primavera: #7FCD9B;
+  --segell-estiu-soft: #332B1A;
+  --segell-estiu: #E5BB60;
+  --segell-tardor-soft: #38271F;
+  --segell-tardor: #F0A07A;
   /* Elevation */
   --shadow-1: 0 1px 2px rgba(0,0,0,.40), 0 0 0 1px rgba(255,255,255,.06);
   --shadow-2: 0 12px 32px rgba(0,0,0,.50), 0 0 0 1px rgba(255,255,255,.07);
@@ -216,6 +232,14 @@
     --chart-variable: #F2A465;
     --chart-grid: #23272E;
     --chart-tag: #A78BFA;
+    --segell-hivern-soft: #1F2C3A;
+    --segell-hivern: #94BCE4;
+    --segell-primavera-soft: #1D3026;
+    --segell-primavera: #7FCD9B;
+    --segell-estiu-soft: #332B1A;
+    --segell-estiu: #E5BB60;
+    --segell-tardor-soft: #38271F;
+    --segell-tardor: #F0A07A;
     /* Elevation */
     --shadow-1: 0 1px 2px rgba(0,0,0,.40), 0 0 0 1px rgba(255,255,255,.06);
     --shadow-2: 0 12px 32px rgba(0,0,0,.50), 0 0 0 1px rgba(255,255,255,.07);

@@ -5545,3 +5545,572 @@ dialog.cerca::backdrop {
     height: 44px;
   }
 }
+
+/* --- Estalvi ----------------------------------------------------------------
+
+   It borrows the frame of Previsió: answer, figures, chart and calculation. */
+
+.estalvi,
+.tria-objectiu,
+.objectiu-historia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.estalvi-resposta > p:first-child {
+  text-wrap: balance;
+}
+
+.app .estalvi-resposta > .page-sub {
+  max-width: none;
+}
+
+.estalvi-mes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.estalvi-mes > .t-h3 {
+  min-width: 150px;
+  text-align: center;
+}
+
+.app .estalvi-pendent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.estalvi-pendent > .ic:last-child {
+  margin-left: auto;
+}
+
+.estalvi-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+  gap: var(--space-5);
+}
+
+.estalvi-baix {
+  align-items: start;
+}
+
+.estalvi .card-head {
+  flex-wrap: wrap;
+}
+
+.previsio-compte.is-total {
+  font-weight: 600;
+}
+
+.estalvi .previsio-calcul > .t-caption {
+  margin-top: auto;
+}
+
+.estalvi-seguent {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.estalvi-seguent p,
+.reptes-cos p,
+.llibreta p {
+  margin: 0;
+}
+
+/* The stamps. */
+
+.segell {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--ink-3);
+  --segell-paper: var(--surface-2);
+}
+
+.segell-hivern {
+  color: var(--segell-hivern);
+  --segell-paper: var(--segell-hivern-soft);
+}
+
+.segell-primavera {
+  color: var(--segell-primavera);
+  --segell-paper: var(--segell-primavera-soft);
+}
+
+.segell-estiu {
+  color: var(--segell-estiu);
+  --segell-paper: var(--segell-estiu-soft);
+}
+
+.segell-tardor {
+  color: var(--segell-tardor);
+  --segell-paper: var(--segell-tardor-soft);
+}
+
+.segell-paper {
+  fill: var(--segell-paper);
+}
+
+/* The perforation is the colour of what the stamp lies on. */
+.segell-dents {
+  fill: none;
+  stroke: var(--segell-fons, var(--surface));
+  stroke-width: 5.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0 9.63;
+}
+
+.segell-marc,
+.segell-contorn,
+.segell .linia {
+  fill: none;
+}
+
+.segell-marc {
+  stroke: currentColor;
+  stroke-opacity: 0.45;
+  stroke-width: 1.2;
+}
+
+.segell-contorn {
+  stroke: var(--line-2);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 5;
+}
+
+.segell :is(.ple, .linia) {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.segell .ple {
+  fill: currentColor;
+  fill-opacity: 0.18;
+}
+
+.segell .punt {
+  fill: currentColor;
+}
+
+.segell text {
+  fill: currentColor;
+}
+
+.segell-import {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.segell-mes {
+  font: 600 15px var(--font-ui);
+  text-anchor: middle;
+}
+
+.segell-buit .segell-mes {
+  font-weight: 500;
+}
+
+.segell-buit.is-viu {
+  color: var(--ink-2);
+}
+
+.segell-buit .segell-dibuix {
+  color: var(--ink-4);
+}
+
+.segell.is-posat {
+  animation: segell-posat 0.38s cubic-bezier(0.2, 0.8, 0.3, 1) 1;
+}
+
+@keyframes segell-posat {
+  from {
+    transform: scale(1.35) rotate(-7deg);
+    opacity: 0.2;
+  }
+
+  60% {
+    transform: scale(0.96) rotate(1deg);
+    opacity: 1;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segell.is-posat {
+    animation: none;
+  }
+}
+
+.llibreta {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.llibreta > ol {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.llibreta a {
+  display: block;
+  border-radius: var(--r-xs);
+}
+
+.llibreta a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.segell-gran {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+  overflow: hidden;
+}
+
+.segell-taula {
+  --segell-fons: var(--surface-2);
+  display: grid;
+  place-items: center;
+  padding: 36px 24px;
+  background: var(--surface-2);
+}
+
+.segell-taula > .segell {
+  width: 196px;
+  rotate: -4deg;
+}
+
+.segell-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  padding: 32px;
+}
+
+/* Challenges. */
+
+.reptes-cos,
+.reptes-llista,
+.reptes-resultat {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.reptes-llista,
+.reptes-resultat {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.repte {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.repte-cap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.repte-nom {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.repte-cap > .repte-nom {
+  flex: 1;
+  font: 600 14px/20px var(--font-ui);
+}
+
+.repte-barra {
+  position: relative;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--surface-3);
+}
+
+.repte-barra > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fet);
+  border-radius: 99px;
+}
+
+.repte-barra > i {
+  position: absolute;
+  inset: -4px auto -4px var(--avui);
+  width: 2px;
+  background: var(--ink-3);
+}
+
+.t-caption.repte-just {
+  color: var(--warn);
+}
+
+.reptes-idea {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.reptes-idea > p {
+  display: flex;
+  gap: 8px;
+}
+
+.reptes-idea .ic-bulb {
+  color: var(--primary-mark);
+}
+
+.reptes-propi > summary {
+  width: fit-content;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.reptes-propi > form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.reptes-propi .field {
+  width: 100%;
+}
+
+.reptes-resultat {
+  gap: 12px;
+}
+
+.segell-text .reptes-resultat {
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
+}
+
+.reptes-resultat > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.reptes-resultat > li > .t-body {
+  flex: 1 1 180px;
+}
+
+/* In a narrow card the amount goes under the challenge. */
+.card-pad > .reptes-resultat > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.card-pad > .reptes-resultat .amt {
+  grid-row: 2;
+}
+
+.card-pad > .reptes-resultat .pill {
+  grid-area: 1 / 2 / 3;
+}
+
+/* The goal. */
+
+.objectiu-punts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+}
+
+.objectiu-punt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.objectiu-punt:hover {
+  background: var(--surface-2);
+}
+
+.objectiu-punt:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.objectiu-punt[aria-pressed="true"] {
+  border-color: var(--primary-mark);
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary-mark);
+}
+
+.objectiu-punt[aria-pressed="true"]:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.objectiu-mesos {
+  padding: 20px 20px 14px;
+  overflow-x: auto;
+}
+
+.objectiu-mesos > ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--mesos), minmax(0, 1fr));
+  gap: 14px;
+  min-width: calc(var(--mesos) * 52px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.objectiu-mesos li:not(.objectiu-ratlla) {
+  display: grid;
+  grid-template-rows: 200px auto auto;
+  justify-items: center;
+}
+
+.objectiu-barra {
+  align-self: end;
+  width: 100%;
+  max-width: 44px;
+  height: calc(2px * var(--alt));
+  margin-bottom: calc(2px * var(--base));
+  border-radius: 4px 4px 0 0;
+  background: var(--line-2);
+}
+
+.objectiu-barra.is-negatiu {
+  border-radius: 0 0 4px 4px;
+}
+
+.is-aconseguit > .objectiu-barra {
+  background: var(--pos);
+}
+
+.objectiu-mesos li > .t-caption:nth-child(2) {
+  width: 100%;
+  padding-top: 8px;
+  text-align: center;
+}
+
+.objectiu-xifra {
+  font-weight: 500;
+}
+
+.is-aconseguit > .objectiu-xifra {
+  color: var(--ink);
+}
+
+.objectiu-ratlla {
+  position: absolute;
+  inset: calc(200px - 2px * var(--base)) 0 auto;
+  border-top: 2px dashed var(--ink);
+}
+
+.objectiu-ratlla.is-zero {
+  border-top: 1px solid var(--line-2);
+}
+
+.objectiu-forma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+@media (max-width: 1000px) {
+  .estalvi-fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  .estalvi > .page-head {
+    flex-wrap: wrap;
+  }
+
+  .estalvi > .page-head .toolbar {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* The figures come after the chart, as in Previsió, and before the book. */
+  .estalvi > .estalvi-baix {
+    order: 2;
+  }
+
+  .estalvi-mes > .t-h3 {
+    min-width: 128px;
+  }
+
+  .llibreta > ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .segell-gran {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .segell-text {
+    padding: 20px 16px;
+  }
+
+  .segell-taula {
+    padding: 24px;
+  }
+
+  .segell-taula > .segell {
+    width: 150px;
+  }
+
+  .estalvi :is(.btn, .estalvi-pendent, .reptes-propi > summary, .input, .select) {
+    min-height: 44px;
+  }
+
+  .estalvi .btn-icon {
+    min-width: 44px;
+  }
+
+  .reptes-propi > summary {
+    padding-block: 12px;
+  }
+
+  .objectiu-forma > * {
+    width: 100%;
+  }
+}

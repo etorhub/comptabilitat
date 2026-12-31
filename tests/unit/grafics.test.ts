@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 
 import { ForecastChart, MonthlyChart } from "../../src/routes/analytics/analytics.fragment.ts";
+import { SavingsChart } from "../../src/routes/savings/savings.fragment.ts";
 import type { Forecast } from "../../src/services/forecast.ts";
 
 const graficsJs = readFileSync(join(import.meta.dir, "../../public/grafics.js"), "utf8");
@@ -94,5 +95,43 @@ describe("grafics contract", () => {
     expect(graficsJs).toContain("dades.billDays");
     expect(graficsJs).not.toContain("dades.historic");
     expect(graficsJs).not.toContain("dades.punts");
+  });
+
+  test("the savings chart keys are the ones grafics.js reads", () => {
+    const data = payloadOf(
+      SavingsChart({
+        goalMonth: {
+          month: "2026-11",
+          goal: "1200.00",
+          saved: "1440.22",
+          challengesMet: 0,
+          stamped: false,
+          standing: null,
+        },
+        projection: null,
+        points: [
+          { day: "2026-11-17", real: "1450.00", expected: null, low: null, high: null },
+          {
+            day: "2026-11-18",
+            real: "1440.22",
+            expected: "1440.22",
+            low: "1440.22",
+            high: "1440.22",
+          },
+        ],
+      }),
+    ) as { goal: number; points: Record<string, unknown>[] };
+
+    expect(data.goal).toBe(1200);
+    expect(data.points[0]).toEqual({
+      day: "2026-11-17",
+      real: 1450,
+      expected: null,
+      low: null,
+      high: null,
+    });
+    for (const key of ["dades.goal", "dades.points", "p.real", 'camp("expected")', "p.low"]) {
+      expect(graficsJs).toContain(key);
+    }
   });
 });

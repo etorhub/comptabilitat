@@ -391,6 +391,16 @@ export async function categoryOptions(
   return groups;
 }
 
+/** The top-level categories of one kind, for a list without their children. */
+export async function topCategories(
+  ledgerId: number,
+  kind: CategoryKind,
+): Promise<{ value: number; text: string }[]> {
+  return (await listCategories(ledgerId))
+    .filter((category) => category.parentId === null && category.kind === kind)
+    .map(({ id, name }) => ({ value: id, text: name }));
+}
+
 /** How many categories the workspace has. To know whether to seed the plan. */
 export async function countCategories(ledgerId: number): Promise<number> {
   const [row] = await db

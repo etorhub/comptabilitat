@@ -29,13 +29,14 @@ import { variableSpendRate } from "./reports.ts";
  * The top of the range, per day. A household that already spends more than
  * this gets its own average instead, or the range would not hold the estimate.
  */
-const HIGH_DAILY_SPEND = "25.00";
+export const HIGH_DAILY_SPEND = "25.00";
 
 export interface EventExpected {
   day: string;
   label: string;
   amount: MoneyString;
   seriesId: number | null;
+  categorySlug: string | null;
   categoryName: string | null;
   categoryColor: string | null;
 }
@@ -112,6 +113,7 @@ export async function eventsExpected(
       intervalDays: recurringSeries.intervalDays,
       nextExpectedDate: recurringSeries.nextExpectedDate,
       lastSeenDate: recurringSeries.lastSeenDate,
+      categorySlug: categories.slug,
       categoryName: categories.name,
       categoryColor: categories.color,
     })
@@ -140,6 +142,7 @@ export async function eventsExpected(
         label: series.label,
         amount: series.expectedAmount,
         seriesId: series.id,
+        categorySlug: series.categorySlug,
         categoryName: series.categoryName,
         categoryColor: series.categoryColor,
       });

@@ -307,3 +307,19 @@ so it needed no migration, and going back to an older version still works.
 An inactive account's balance no longer counts, so a bill that was paid from it
 cannot count either: subtracting it from what is left would announce an
 overdraft that is not coming. Those series are neither forecast nor awaited.
+
+## Why Estalvi and Informes can say different figures
+
+Informes leaves every transfer out, because moving your own money is neither
+income nor spending. Estalvi answers another question: what stayed in this
+espai. Money sent to another espai is gone from here, so it counts against the
+saving, and what comes from one counts for it. Between accounts of the same
+espai nothing changes. An investment is spending in Informes and saving in
+Estalvi. The page says it when the two differ, and it only says "altres
+espais": which one is something the reader may not be allowed to know.
+
+A goal and a challenge are stored by the month they start on, never by month
+closed. Changing today's goal cannot rewrite a month that is over. What a month
+saved is not stored either, so correcting an old movement corrects the month.
+The stamp is the exception on purpose: it keeps the figures it was given with,
+and no job and no later correction takes it back.
