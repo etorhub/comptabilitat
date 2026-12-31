@@ -45,7 +45,7 @@ import {
   withOob,
 } from "../../lib/http.ts";
 import { maskIban } from "../../lib/format.ts";
-import { daysBetween, todayLocal } from "../../lib/time.ts";
+import { daysBetween, localDateOf, todayLocal } from "../../lib/time.ts";
 import { currentUser } from "../../middleware/session.ts";
 import { moveAccountToWorkspace, type TransactionSummary } from "../../services/accounts.ts";
 import { lastBalance } from "../../services/balances.ts";
@@ -101,7 +101,7 @@ async function listConnections(): Promise<ConnectionView[]> {
       daysToExpiry:
         connection.validUntil === null
           ? null
-          : daysBetween(today, connection.validUntil.toISOString().slice(0, 10)),
+          : daysBetween(today, localDateOf(connection.validUntil)),
       accountList: await Promise.all(
         accountList.map(async (account) => ({
           id: account.id,
