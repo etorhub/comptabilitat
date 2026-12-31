@@ -13,6 +13,7 @@ import { copy } from "../../copy.ts";
 import { categoryColor } from "../../lib/category-color.ts";
 import {
   balance,
+  estimate,
   ofMonth,
   quantity,
   recentDay,
@@ -27,6 +28,8 @@ import type { Forecast } from "../../services/forecast.ts";
 import type { MonthToDate, UsualByNow, VariableByNow } from "../../services/reports.ts";
 import type { OpenMonth } from "../../services/savings.ts";
 import type { TransactionView } from "../../services/transactions.ts";
+import type { MonthBills } from "../../services/bills.ts";
+import { billNote, needsLook } from "../bills/bills.fragment.ts";
 import { openLead } from "../savings/savings.page.ts";
 import { ExpectedBalance } from "./analytics.page.ts";
 
@@ -46,6 +49,7 @@ export interface PersonalSummaryProps extends SummaryProps {
 }
 
 export interface ExpensesSummaryProps extends SummaryProps {
+  bills: MonthBills;
   coverage: Coverage;
 }
 
@@ -371,6 +375,48 @@ const INFLOW_STATE = {
   late: "No ha arribat. S'esperava",
 } as const;
 
+/** The month's bills, and the ones that ask for a look. */
+function BillsCard({ code, bills }: { code: string; bills: MonthBills }): Html {
+  const looks = bills.bills.filter(needsLook);
+  const total = bills.bills.length;
+  const width = total === 0 ? 0 : Math.round((bills.arrived / total) * 100);
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">${copy.rebuts} ${ofMonth(`${bills.month}-01`)}</h2>
+      ${more(`/e/${code}/rebuts`, "Tots")}
+    </div>
+    ${
+      total === 0
+        ? html`<p class="card-pad t-caption">Aquest mes no s'espera cap rebut.</p>`
+        : html`<div class="card-pad resum-estalvi">
+              ${Kpi({
+                label: "Han arribat",
+                value: `${bills.arrived} de ${total}`,
+                sub: html`<span class="num">${balance(bills.charged)}</span> cobrats`,
+              })}
+              <div class="bar" aria-hidden="true">
+                <span style="width:${String(width)}%;background:var(--primary-mark)"></span>
+              </div>
+            </div>
+            <ul class="inici-llista">
+              ${looks.slice(0, 4).map(
+                (bill) => html`<li class="li">
+                  <div class="m-body">
+                    <span class="m-name">${bill.name}</span>
+                    <span class="m-meta${bill.state === "missing" ? " resum-tard" : ""}"
+                      >${bill.state === "missing" ? "No ha arribat · " : ""}${billNote(bill)}</span
+                    >
+                  </div>
+                  <span class="amt num"
+                    >${bill.amount === null ? estimate(bill.expected ?? "0") : balance(bill.amount)}</span
+                  >
+                </li>`,
+              )}
+            </ul>`
+    }
+  </section>` as Html;
+}
+
 function Inflows({ inflows, today }: { inflows: Inflow[]; today: string }): Html {
   const shown = inflows.flatMap((inflow) =>
     inflow.thisMonth ? [{ ...inflow.thisMonth, name: nameOf(inflow) }] : [],
@@ -444,7 +490,10 @@ export function ExpensesSummary(props: ExpensesSummaryProps): Html {
         ${coverage.months > 0 ? CoverageCard({ coverage }) : ""}
         ${ExpectedBalance({ code, forecast })} ${LatestMovements(code, latest, today)}
       </div>
-      <div>${Inflows({ inflows: coverage.inflows, today })} ${NextBills({ code, forecast })}</div>
+      <div>
+        ${BillsCard({ code, bills: props.bills })}
+        ${Inflows({ inflows: coverage.inflows, today })} ${NextBills({ code, forecast })}
+      </div>
     </div>
   ` as Html;
 }

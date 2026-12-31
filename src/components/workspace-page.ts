@@ -8,8 +8,9 @@
 
 import type { Context } from "hono";
 
-import { Layout, type SidebarEspai } from "./layout.ts";
+import { EspaiNav, Layout, type SidebarEspai } from "./layout.ts";
 import { isApple } from "./search-dialog.ts";
+import type { Ledger } from "../db/schema/index.ts";
 import type { Html } from "../lib/html.ts";
 import { switcherFacts } from "../services/balances.ts";
 import { counters, countToReview } from "../services/counters.ts";
@@ -32,6 +33,21 @@ export async function sidebarEspais(userId: number): Promise<SidebarEspai[]> {
   }));
 }
 
+/** Whether the menu needs Subministraments. An espai for expenses always has it. */
+async function hasUtilities(workspace: Ledger): Promise<boolean> {
+  if (workspace.kind === "expenses") return true;
+  return (await followedUtilities(workspace.id, todayLocal())).length > 0;
+}
+
+/** The menu again, after the kind of espai has changed. */
+export async function espaiNav(workspace: Ledger): Promise<Html> {
+  const [{ toReview, newAlerts }, withUtilities] = await Promise.all([
+    counters(workspace.id),
+    hasUtilities(workspace),
+  ]);
+  return EspaiNav({ workspace, toReview, newAlerts, hasUtilities: withUtilities });
+}
+
 export async function workspacePage(
   c: Context,
   title: string,
@@ -41,13 +57,10 @@ export async function workspacePage(
   const user = currentUser(c);
   const workspace = currentWorkspace(c);
 
-  const [workspaces, { toReview, newAlerts }, hasUtilities] = await Promise.all([
+  const [workspaces, { toReview, newAlerts }, withUtilities] = await Promise.all([
     sidebarEspais(user.id),
     counters(workspace.id),
-    // The other kind has the link anyway.
-    workspace.kind === "personal"
-      ? followedUtilities(workspace.id, todayLocal()).then((all) => all.length > 0)
-      : true,
+    hasUtilities(workspace),
   ]);
 
   return Layout({
@@ -59,7 +72,7 @@ export async function workspacePage(
     workspace,
     toReview,
     newAlerts,
-    hasUtilities,
+    hasUtilities: withUtilities,
     apple: isApple(c.req.header("user-agent") ?? ""),
     legacy: options?.legacy ?? true,
     ...(options?.section ? { section: options.section } : {}),

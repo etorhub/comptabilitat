@@ -66,6 +66,11 @@ export const OOB_TARGETS = {
     when: "the espai's name or colour changes",
     mode: "outerHTML",
   },
+  "nav-espai": {
+    owner: "components/layout.ts",
+    when: "the kind of espai changes, and its pages with it",
+    mode: "outerHTML",
+  },
   "nav-estalvi": {
     owner: "components/layout.ts",
     when: "Estalvi is switched on or off in the espai",

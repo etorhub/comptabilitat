@@ -30,6 +30,7 @@ import {
   type BalancePoint,
 } from "./balances.ts";
 import { seriesOfClosedAccounts } from "./connections.ts";
+import { isContribution } from "./recurring.ts";
 import { variableSpendRate } from "./reports.ts";
 import { followedUtilities } from "./utilities.ts";
 import { coming, shiftMonths } from "./utility-rules.ts";
@@ -46,6 +47,10 @@ export interface EventExpected {
   amount: MoneyString;
   /** The category, when Subministraments forecasts it. */
   utilityId: number | null;
+  /** It comes once or twice a year. */
+  isYearly: boolean;
+  /** It comes from another espai, or goes to one. */
+  isContribution: boolean;
   categorySlug: string | null;
   categoryName: string | null;
   categoryColor: string | null;
@@ -141,6 +146,8 @@ export async function expectedFlow(
         label: recurringSeries.label,
         expectedAmount: recurringSeries.expectedAmount,
         intervalDays: recurringSeries.intervalDays,
+        cadence: recurringSeries.cadence,
+        signature: recurringSeries.signature,
         nextExpectedDate: recurringSeries.nextExpectedDate,
         lastSeenDate: recurringSeries.lastSeenDate,
         includeInForecast: recurringSeries.includeInForecast,
@@ -163,7 +170,7 @@ export async function expectedFlow(
     series.includeInForecast && !closed.has(series.id);
 
   const byUtilities = new Set<number>();
-  for (const { categoryId, slug, name, bills } of utilities) {
+  for (const { categoryId, slug, name, bills, every } of utilities) {
     // Somebody paused its series, or its account is closed: it stays out.
     const own = activeSeries.filter((s) => s.categoryId === categoryId && isExpense(s));
     if (own.length > 0 && !own.some(isLive)) continue;
@@ -179,6 +186,8 @@ export async function expectedFlow(
         label: name,
         amount: toMoneyString(money(bill.amount).negated()),
         utilityId: categoryId,
+        isYearly: every >= 6,
+        isContribution: false,
         categorySlug: slug,
         categoryName: name,
         categoryColor: plan.find(({ id }) => id === categoryId)?.color ?? null,
@@ -199,6 +208,8 @@ export async function expectedFlow(
         label: series.label,
         amount: series.expectedAmount,
         utilityId: null,
+        isYearly: series.cadence === "annual" || series.cadence === "semiannual",
+        isContribution: isContribution(series),
         categorySlug: series.categorySlug,
         categoryName: series.categoryName,
         categoryColor: series.categoryColor,

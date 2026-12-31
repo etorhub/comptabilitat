@@ -22,6 +22,7 @@ registered there does not compile.
 | `#comptador-revisio`          | components/layout.ts | a transaction is categorised                                 |
 | `#selector-espai`             | components/layout.ts | the espai's name or colour changes                           |
 | `#color-espai`                | components/layout.ts | the espai's name or colour changes                           |
+| `#nav-espai`                  | components/layout.ts | the kind of espai changes, and its pages with it             |
 | `#nav-estalvi`                | components/layout.ts | Estalvi is switched on or off in the espai                   |
 | `#camp-savings_enabled`       | routes/workspaces    | the kind of espai changes, which sets Estalvi with it        |
 | `#espai-dalt`                 | components/layout.ts | the espai's name or colour changes                           |
@@ -61,6 +62,7 @@ its scope.
 | `alerts/`       | yes       | yes     | yes         | yes       |
 | `analytics/`    | yes       | yes     | yes         | yes       |
 | `auth/`         | yes       | yes     | yes         | yes       |
+| `bills/`        | yes       | yes     | yes         | yes       |
 | `categories/`   | yes       | yes     | yes         | yes       |
 | `connections/`  | yes       | yes     | yes         | yes       |
 | `exports/`      | yes       | —       | —           | yes       |

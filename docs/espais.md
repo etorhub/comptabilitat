@@ -59,12 +59,26 @@ Cada espai és **Personal** o **De despeses**. Es tria a **Configuració → Gen
 | El Resum respon      | Quant em queda, i en què se'n va?         | N'hi ha prou amb el que hi entra?                      |
 | El Resum ensenya     | Estalvi, saldo previst i despesa variable | Cobertura, cost real al mes, coixí i ingressos del mes |
 | Subministraments     | Al menú només si en segueix algun         | Sempre al menú                                         |
+| Rebuts               | No hi és                                  | Al menú i al Resum                                     |
 | Estalvi, en triar-lo | S'activa                                  | Es desactiva                                           |
 
 La **cobertura** compara els ingressos i les aportacions confirmats a Recurrents amb el cost
 mitjà dels últims dotze mesos sencers. Així un rebut anual pesa una dotzena part cada mes. El
 que s'envia a un altre espai no hi compta com a cost. El **coixí** és quants mesos d'aquest
 cost paga el saldo.
+
+La pàgina **Rebuts** diu com va cada rebut del mes:
+
+- **No ha arribat:** passa del dia i del marge que també fa servir l'avís.
+- **Import diferent:** surt de la tolerància del recurrent o, a Subministraments, del previst.
+- **Nou:** un càrrec domiciliat d'una empresa que no havia cobrat mai en aquest espai. Només
+  se'n diu quan l'espai té més de dos mesos d'història. Qui pot classificar el pot convertir
+  en un recurrent amb **És un rebut fix**. No envia cap correu.
+- **Arribat** i **Pendent:** la resta.
+
+Hi surten els recurrents confirmats i els subministraments que se segueixen, no el que
+s'envia a un altre espai. A sota hi ha els dotze mesos següents, amb els rebuts que venen un
+o dos cops l'any marcats.
 
 Els espais que ja existien són Personal fins que algú ho canviï, i conserven l'Estalvi com el
 tenien.

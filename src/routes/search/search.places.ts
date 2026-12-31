@@ -6,6 +6,7 @@
  * is left out all the same.
  */
 
+import type { LedgerKind } from "../../db/schema/index.ts";
 import type { IconName } from "../../components/ui.ts";
 import { copy } from "../../copy.ts";
 
@@ -28,9 +29,10 @@ export function places(espai: {
   /** "Pot configurar" in this espai. */
   canConfigure: boolean;
   savingsEnabled: boolean;
+  kind: LedgerKind;
   today: string;
 }): Place[] {
-  const { code, name, isAdmin, canConfigure, savingsEnabled, today } = espai;
+  const { code, name, isAdmin, canConfigure, savingsEnabled, kind, today } = espai;
   const base = `/e/${code}`;
   const settings = `${base}/configuracio?seccio=`;
   const setting = `${copy.configuracio} de ${name}`;
@@ -42,6 +44,15 @@ export function places(espai: {
       icon: "wallet",
       href: `${base}/estalvi`,
       words: ["objectiu", "reptes", "segells", "ratxa"],
+    },
+  ];
+  const bills: Place[] = [
+    {
+      label: copy.rebuts,
+      meta: name,
+      icon: "calendar",
+      href: `${base}/rebuts`,
+      words: ["domiciliacions", "rebuts anuals", "arribat"],
     },
   ];
   const own: Place[] = [
@@ -99,6 +110,7 @@ export function places(espai: {
       words: ["rebuts", "subscripcions"],
     },
     ...(savingsEnabled ? savings : []),
+    ...(kind === "expenses" ? bills : []),
     {
       label: copy.informes,
       meta: name,

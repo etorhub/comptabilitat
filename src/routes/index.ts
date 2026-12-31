@@ -13,8 +13,10 @@
 
 import { Hono, type Context } from "hono";
 
+import type { LedgerKind } from "../db/schema/index.ts";
 import { moved } from "../lib/http.ts";
 import { alertsRoutes } from "./alerts/alerts.routes.ts";
+import { billsRoutes } from "./bills/bills.routes.ts";
 import { callbackRoute, connectionsRoutes } from "./connections/connections.routes.ts";
 import { analyticsRoutes } from "./analytics/analytics.routes.ts";
 import { authRoutes } from "./auth/auth.routes.ts";
@@ -55,6 +57,16 @@ function withSavings(routes: Hono): Hono {
   const sub = new Hono();
   sub.use("*", (c, next) =>
     currentWorkspace(c).savingsEnabled ? next() : Promise.resolve(c.notFound()),
+  );
+  sub.route("/", routes);
+  return sub;
+}
+
+/** A page that only one kind of espai has. In the other it is not there. */
+function withKind(kind: LedgerKind, routes: Hono): Hono {
+  const sub = new Hono();
+  sub.use("*", (c, next) =>
+    currentWorkspace(c).kind === kind ? next() : Promise.resolve(c.notFound()),
   );
   sub.route("/", routes);
   return sub;
@@ -122,6 +134,7 @@ export function registerRoutes(app: Hono): void {
   workspace.route("/previsio/recurrents", recurringRoutes);
   workspace.route("/recurrents", recurringRoutes);
   workspace.route("/estalvi", withSavings(savingsRoutes));
+  workspace.route("/rebuts", withKind("expenses", billsRoutes));
   workspace.route("/subministraments", utilitiesRoutes);
   // Downloads hang off Transactions and Reports, which is where they come
   // from. Each program knows only its own routes: before, a single one was
