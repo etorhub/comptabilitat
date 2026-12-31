@@ -8,6 +8,8 @@
 
 import { z } from "zod/v4";
 
+import { localPath } from "../../lib/page-address.ts";
+
 /** Password minimum. The same as the Python had. */
 export const MIN_PASSWORD = 10;
 
@@ -24,10 +26,7 @@ export const loginSchema = z.object({
    * path is accepted: otherwise this would be an open redirect and would serve
    * to take someone somewhere else from a link that looks like ours.
    */
-  target: z
-    .string()
-    .optional()
-    .transform((v) => (v && v.startsWith("/") && !v.startsWith("//") ? v : "/")),
+  desti: z.string().optional().transform(localPath),
 });
 
 export const passwordChangeSchema = z

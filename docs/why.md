@@ -122,6 +122,29 @@ identical, and that is why nobody saw it coming. Now the limit is **declared**
 
 ---
 
+## A fragment opened as a page had dead buttons
+
+A fragment has no `<head>` and no htmx. Opened from the address bar or from a
+restored tab, nothing on it answers and reloading brings back the same piece, so
+whoever navigates to one is sent to its page.
+
+Sign-in could have led there too. With the session run out, the next press is an
+htmx request, and its own address was kept as the way back. It never did any harm
+only because the form sent `desti` and the schema read `target`: everybody landed
+on Inici. Now sign-in takes you back, and to the page that was open, which htmx
+sends in `HX-Current-URL`.
+
+## The last transfer's button covered the whole window
+
+`.m-obre::after` stretches a button over its cell with `position: absolute`. The
+cells of Transferències had no `position: relative`, so each one stretched over
+the window instead, and the last one lay on top. Any press, the menu included,
+asked for that same transfer.
+
+No test of the markup could see it. The stretch now only exists inside a cell
+that holds it, and `tests/unit/stretched-buttons.test.ts` checks that every such
+button has one.
+
 ## Decisions that look arbitrary and are not
 
 ### The `#toast` changes its content, not its container

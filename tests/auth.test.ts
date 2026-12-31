@@ -193,6 +193,44 @@ describe("protected pages", () => {
     expect(res.headers.get("location")).toContain(encodeURIComponent("/e/personal/avisos"));
   });
 
+  test("a press after the session ran out leads back to the open page, not to the fragment", async () => {
+    const res = await app.request("/e/pardals/moviments/2315/fragment/traspas", {
+      headers: {
+        Accept: "*/*",
+        "HX-Request": "true",
+        "HX-Current-URL": "https://nas.example/e/pardals/moviments?vista=transferencies",
+      },
+    });
+    expect(res.headers.get("hx-redirect")).toBe(
+      `/entrada?desti=${encodeURIComponent("/e/pardals/moviments?vista=transferencies")}`,
+    );
+  });
+
+  test("a fragment opened as a page leads to its page, whatever the espai", async () => {
+    for (const code of ["personal", "no-existeix"]) {
+      const res = await app.request(`/e/${code}/moviments/2315/fragment/traspas?pagina=2`, {
+        headers: { Accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
+      });
+      expect(res.status).toBe(303);
+      expect(res.headers.get("location")).toBe(`/e/${code}/moviments?pagina=2`);
+    }
+  });
+
+  test("signing in leads to the page you were going to", async () => {
+    const { seedCookie, csrfField } = await prepareLogin();
+    const res = await app.request("/entrada", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Cookie: seedCookie },
+      body: signInBody({
+        _csrf: csrfField,
+        email: "pau@exemple.cat",
+        password: PASSWORD,
+        desti: "/e/personal/avisos",
+      }),
+    });
+    expect(res.headers.get("location")).toBe("/e/personal/avisos");
+  });
+
   test("the destination cannot lead to another website", async () => {
     const { seedCookie, csrfField } = await prepareLogin();
     const res = await app.request("/entrada", {
@@ -202,7 +240,7 @@ describe("protected pages", () => {
         _csrf: csrfField,
         email: "pau@exemple.cat",
         password: PASSWORD,
-        target: "//maliciós.example.com/",
+        desti: "//maliciós.example.com/",
       }),
     });
 
