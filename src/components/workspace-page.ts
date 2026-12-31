@@ -34,7 +34,7 @@ export async function workspacePage(
   c: Context,
   title: string,
   children: unknown,
-  options?: { legacy?: boolean },
+  options?: { legacy?: boolean; section?: string },
 ): Promise<Html> {
   const user = currentUser(c);
   const workspace = currentWorkspace(c);
@@ -55,6 +55,7 @@ export async function workspacePage(
     newAlerts,
     apple: isApple(c.req.header("user-agent") ?? ""),
     legacy: options?.legacy ?? true,
+    ...(options?.section ? { section: options.section } : {}),
     children,
   });
 }

@@ -66,8 +66,8 @@ These are the checks that used to sit across the whole app, and the task that cl
 | The access matrix                                              | 27                              |
 | Bank cards and the consent warning                             | 28                              |
 | One jobs table                                                 | 29                              |
-| The phone tab bar                                              | 30                              |
-| Més                                                            | 31                              |
+| The phone tab bar                                              | 30, replaced by 49              |
+| Més                                                            | 31, replaced by 49              |
 | Phone Inici, Moviments, Revisa, Previsió                       | 32, 33, 34, 35                  |
 | The other screens at 390 px                                    | 37                              |
 | Accents                                                        | 36, last                        |
@@ -131,6 +131,7 @@ Nothing is eligible. Do not start a task.
 | 46  | [Delete a bank, and access that fits](46-admin-delete-banks.md)                      | done           |      | `27`, `28`                               | `src/routes/connections/`, `src/routes/users/`, `src/services/connections.ts`, `src/services/consent.ts`                                                                | Administració    |
 | 47  | [Subministraments](47-subministraments.md)                                           | done           |      | —                                        | `src/routes/utilities/`, `src/services/utilities.ts`, `src/services/utility-rules.ts`, `public/grafics.js`, `public/consums.js`, `drizzle/`                             | Subministraments |
 | 48  | [Subministraments in Previsió, and its alert](48-subministraments-forecast-alert.md) | done           |      | `47`                                     | `src/services/forecast.ts`, `src/services/recurring.ts`, `src/services/utilities.ts`, `src/db/schema/enums.ts`, `docs/operacio.md`                                      | Previsió         |
+| 49  | [The phone menu and the bar on top](49-phone-menu.md)                                | done           |      | `30`, `31`, `37`                         | `src/components/layout.ts`, `src/components/ui.ts`, `src/styles/app.css`, `src/lib/oob.ts`                                                                              | Phone            |
 
 Waiting on a person: 42 The split dialog. An agent does not take these.
 Not designed, do not start: 45.

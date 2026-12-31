@@ -53,11 +53,15 @@ beforeAll(async () => {
   }
 }, 120_000);
 
-async function read(who: keyof typeof cookies, url: string): Promise<string> {
+async function whole(who: keyof typeof cookies, url: string): Promise<string> {
   const res = await app.request(url, { headers: { Cookie: cookies[who] } });
   expect(res.status).toBe(200);
-  // The page without the shell, which has its own espai picker.
-  const html = await res.text();
+  return res.text();
+}
+
+/** The page without the shell, which has its own espai picker. */
+async function read(who: keyof typeof cookies, url: string): Promise<string> {
+  const html = await whole(who, url);
   return html.slice(html.indexOf("<main"), html.indexOf("</main>"));
 }
 
@@ -94,9 +98,11 @@ describe("the espai cards", () => {
     expect(html).not.toContain("Calella");
     expect(html).not.toContain("/e/calella");
     expect(html).not.toContain("/e/personal");
-    // Every member reads Avisos, and only their own.
-    expect(html).toContain("/e/pardals/avisos");
     expect(html).not.toContain("/configuracio");
+    // Every member reads Avisos, and only their own.
+    const menu = await whole("parella", "/e/pardals");
+    expect(menu).toContain('href="/e/pardals/avisos"');
+    expect(menu).not.toContain("/configuracio");
   });
 
   test("a viewer is not asked to review", async () => {
@@ -171,14 +177,23 @@ describe("the figures", () => {
   });
 });
 
-describe("the phone head", () => {
-  test("says the espai, and opens Més instead of a second list", async () => {
-    const html = await read("demo", "/e/personal");
-    const head = /<div class="inici-mobil.*?<\/div>/s.exec(html)?.[0] ?? "";
-    expect(head).toContain('for="mes-obert"');
-    expect(words(head)).toContain("Personal");
-    expect(head).toContain('href="/e/personal/moviments?cerca="');
-    expect(head).toContain('href="/e/personal/avisos"');
-    expect(html).toContain("Veure la previsió");
+describe("the phone bar", () => {
+  test("says the espai and the section on every page", async () => {
+    const sections = {
+      "": "Inici Personal",
+      "/moviments?vista=revisar": "Moviments Personal",
+      "/previsio/recurrents": "Previsió Personal",
+      "/configuracio": "Configuració Personal",
+      "/etiquetes/vacances": "Etiquetes Personal",
+    };
+    for (const [path, where] of Object.entries(sections)) {
+      const html = await whole("demo", `/e/personal${path}`);
+      const bar = /<header class="dalt">.*?<\/header>/s.exec(html)?.[0] ?? "";
+      expect(words(bar)).toContain(where);
+      expect(bar).toContain('popovertarget="menu"');
+    }
+    const admin = await whole("demo", "/administracio/bancs");
+    const bar = /<header class="dalt">.*?<\/header>/s.exec(admin)?.[0] ?? "";
+    expect(words(bar)).toContain("Bancs Administració");
   });
 });

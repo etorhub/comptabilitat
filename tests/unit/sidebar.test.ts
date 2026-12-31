@@ -102,6 +102,7 @@ describe("aria-current in the sidebar", () => {
   });
 
   test("a URL belonging to no link marks none", async () => {
+    expect(marked(await bar("/e/personal/etiquetes/vacances"))).toEqual([]);
     expect(marked(await bar("/contrasenya"))).toEqual([]);
   });
 
@@ -111,12 +112,9 @@ describe("aria-current in the sidebar", () => {
 });
 
 /**
- * The mobile drawer.
- *
- * It is pure CSS: a hidden checkbox and some `<label>`s pointing at it. If
- * somebody changes the id on one side and not the other, the menu stops
- * opening and nothing breaks —the browser does not complain about a `for`
- * pointing nowhere—, so what is checked here is that both sides say the same.
+ * On a phone the sidebar is a popover. If somebody changes its id on one side
+ * and not the other, the menu stops opening and nothing breaks, so what is
+ * checked here is that both sides say the same.
  */
 describe("the sidebar", () => {
   test("the leave button has a name", async () => {
@@ -133,8 +131,7 @@ describe("the sidebar", () => {
     // `Button` is `type="button"` unless told otherwise, and that sends nothing.
     const page = await bar("/e/personal");
     const forms = page.match(/<form hx-post="\/sortida"[\s\S]*?<\/form>/g) ?? [];
-    // The sidebar's, and the one under Més.
-    expect(forms).toHaveLength(2);
+    expect(forms).toHaveLength(1);
     for (const form of forms) expect(form).toContain('type="submit"');
   });
 
@@ -185,7 +182,7 @@ describe("the sidebar", () => {
     expect([...page.matchAll(/id="comptador-avisos"/g)]).toHaveLength(1);
   });
 
-  test("a phone reads the one count from its tab, and Més lists the other espais", async () => {
+  test("the phone bar opens the sidebar, which counts what the other espais have", async () => {
     const page = String(
       await Layout({
         title: "Prova",
@@ -207,20 +204,14 @@ describe("the sidebar", () => {
         children: "",
       }),
     );
-    const tabs = page.match(/<nav class="tabbar[\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(tabs.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(tabs).toMatch(/aria-current="page"\s+aria-describedby="comptador-revisio"/);
-
-    const more = page.match(/<nav class="mes-panel"[\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(more).toContain('aria-label="7 per revisar"');
-    // The open one is on the tab: here it would keep the old number.
-    expect(more).not.toContain('aria-label="4 per revisar"');
-    expect(more).toContain("/e/personal/informes");
-    expect(more).not.toContain("/administracio");
-    expect(more).not.toContain("/configuracio");
-    expect(more).toContain("/e/personal/avisos");
-    expect(more).toContain('hx-post="/sortida"');
-    expect(more).toContain('hx-post="/aparença"');
+    expect(page).toContain('id="menu" popover');
+    // Two in the bar, and the one that closes it.
+    expect(page.match(/popovertarget="menu"/g)).toHaveLength(3);
+    expect(page).toContain('aria-label="7 per revisar"');
+    // The open one is on Moviments, where a swap updates it, and nowhere else.
+    expect(page.match(/aria-label="4 per revisar"/g)).toHaveLength(1);
+    expect(page).not.toContain("/administracio");
+    expect(page).not.toContain("/configuracio");
   });
 
   test("the switcher names the workspace", async () => {
@@ -310,7 +301,6 @@ describe("Cerca opens the existing search", () => {
     const open = String(
       await TransactionsPage({
         code: "personal",
-        espai: { name: "Personal", color: "#2563eb" },
         list: html`` as Html,
         groups: [],
         accountList: [],
@@ -321,7 +311,6 @@ describe("Cerca opens the existing search", () => {
     const closed = String(
       await TransactionsPage({
         code: "personal",
-        espai: { name: "Personal", color: "#2563eb" },
         list: html`` as Html,
         groups: [],
         accountList: [],

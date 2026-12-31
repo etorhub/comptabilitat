@@ -227,7 +227,6 @@ transactionsRoutes.get("/", async (c) => {
       "Moviments",
       TransactionsPage({
         code: workspace.code,
-        espai: workspace,
         list: filters.vista
           ? await transfersData(c, filters)
           : Table({ code: workspace.code, page: paged, groups, filters, canEdit }),

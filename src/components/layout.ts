@@ -53,6 +53,8 @@ export interface LayoutProps {
   newAlerts?: number;
   /** The browser says it is an Apple one: the shortcuts are ⌘ instead of Ctrl. */
   apple?: boolean;
+  /** The section in the phone bar, for a page the menu has no link to. */
+  section?: string;
   children: unknown;
 }
 
@@ -64,6 +66,8 @@ export interface LayoutProps {
  *   be let through. No extensions.
  * - `afterSwap`: redraws any charts that came in with a fragment. It does
  *   nothing unless the page has charts.
+ * - `pagehide`: closes the phone menu, or the browser's back button would
+ *   bring the page back with it open on top.
  */
 const SCRIPT_BASE = raw(`
 document.body.addEventListener("htmx:beforeSwap", function (e) {
@@ -78,6 +82,10 @@ document.body.addEventListener("htmx:afterSwap", function () {
 });
 document.body.addEventListener("htmx:afterSettle", function () {
   if (window.Grafics) window.Grafics.dibuixaTots();
+});
+window.addEventListener("pagehide", function () {
+  var menu = document.getElementById("menu");
+  if (menu && menu.matches(":popover-open")) menu.hidePopover();
 });
 document.querySelectorAll("[data-aparença-ara]").forEach(function (el) {
   if (!window.matchMedia) return;
@@ -136,8 +144,7 @@ export function Layout(props: LayoutProps): Html {
   } = props;
 
   const theme = parseTheme(user.theme);
-  // Administration is inside no espai, but its tabs still have to go somewhere.
-  const phoneEspai = workspace ?? workspaces[0];
+  const menu = menuOf({ user, workspaces, workspace, toReview, newAlerts, path, admin });
 
   return html`<!doctype html>
     <html lang="ca" ${raw(themeAttribute(theme))}>
@@ -163,9 +170,10 @@ export function Layout(props: LayoutProps): Html {
         hx-headers='{"${raw(CSRF_HEADER)}": "${csrfToken}"}'
       >
         <a class="salta" href="#contingut">Ves al contingut</a>
+        ${PhoneBar({ workspace, admin, section: menu.active?.text ?? props.section ?? title })}
         <div class="shell">
-          <div class="shell-side">
-            ${Sidebar({ user, workspaces, workspace, toReview, newAlerts, path, admin, theme, apple })}
+          <div class="shell-side" id="menu" popover>
+            ${Sidebar({ user, workspaces, workspace, admin, theme, apple, menu })}
           </div>
           <main
             id="contingut"
@@ -177,7 +185,6 @@ export function Layout(props: LayoutProps): Html {
             </div>
           </main>
         </div>
-        ${phoneEspai ? PhoneNav({ user, workspaces, workspace: phoneEspai, path, admin, theme, counted: workspace !== undefined }) : ""}
         ${workspace ? SearchDialog({ code: workspace.code, apple, hasOthers: workspaces.length > 1 }) : ""}
         <div id="toast" aria-live="polite"></div>
         <script>
@@ -204,7 +211,7 @@ export type SidebarEspai = Ledger & {
   toReview?: number;
 };
 
-interface SidebarProps {
+interface MenuProps {
   user: User;
   workspaces: SidebarEspai[];
   workspace?: Ledger | undefined;
@@ -212,20 +219,27 @@ interface SidebarProps {
   newAlerts: number;
   path: string;
   admin: boolean;
+}
+
+interface SidebarProps extends Pick<MenuProps, "user" | "workspaces" | "workspace" | "admin"> {
   theme: ThemeChoice;
   apple: boolean;
+  menu: Menu;
 }
 
 /**
  * Which menu link is the current page.
  *
- * The **longest** match wins, not the first: `/e/x` is the start of all the
- * others, and `/administracio` is the start of `/administracio/bancs`.
+ * The **longest** match wins, not the first: `/administracio` is the start of
+ * `/administracio/bancs`. Inici is the start of every page of the espai, so it
+ * only matches itself: a page with no link of its own is not Inici.
  */
-function activeLink(routes: string[], url: string): string | undefined {
+function activeLink(items: NavItem[], url: string): NavItem | undefined {
   const path = url.split("?")[0] ?? "";
-  const paths = routes.filter((href) => path === href || path.startsWith(`${href}/`));
-  return paths.toSorted((a, b) => b.length - a.length)[0];
+  const found = items.filter(
+    ({ href, exact }) => path === href || (!exact && path.startsWith(`${href}/`)),
+  );
+  return found.toSorted((a, b) => b.href.length - a.href.length)[0];
 }
 
 /** Configuració asks for the role in that espai, so its link does too. */
@@ -239,6 +253,7 @@ interface NavItem {
   text: string;
   icon: IconName;
   counter?: Html;
+  exact?: boolean;
 }
 
 function NavLink(item: NavItem, current: boolean): Html {
@@ -253,43 +268,34 @@ function NavLink(item: NavItem, current: boolean): Html {
   </a>` as Html;
 }
 
-const savingsHref = (workspace: Ledger) => `/e/${workspace.code}/estalvi`;
+const savingsLink = (workspace: Ledger): NavItem => ({
+  href: `/e/${workspace.code}/estalvi`,
+  text: copy.estalvi,
+  icon: "wallet",
+});
 
 /** Estalvi in the sidebar. Empty where the espai has it off. */
 export function SavingsNav(workspace: Ledger, current = false, oob = false): Html {
   return html`<div class="nav-opcional" ${oobAttributes("nav-estalvi", oob)}>
-    ${
-      workspace.savingsEnabled
-        ? NavLink({ href: savingsHref(workspace), text: copy.estalvi, icon: "wallet" }, current)
-        : ""
-    }
+    ${workspace.savingsEnabled ? NavLink(savingsLink(workspace), current) : ""}
   </div>` as Html;
 }
 
-/** The same link in Més. */
-export function SavingsMore(workspace: Ledger, oob = false): Html {
-  return html`<div class="nav-opcional" ${oobAttributes("mes-estalvi", oob)}>
-    ${workspace.savingsEnabled ? MoreLink(savingsHref(workspace), "wallet", copy.estalvi) : ""}
-  </div>` as Html;
+interface Menu {
+  links: NavItem[];
+  espaiLinks: NavItem[];
+  adminLinks: NavItem[];
+  /** The section this page belongs to: marked in the menu, named in the phone bar. */
+  active: NavItem | undefined;
 }
 
-function Sidebar({
-  user,
-  workspaces,
-  workspace,
-  apple,
-  toReview,
-  newAlerts,
-  path,
-  admin,
-  theme,
-}: SidebarProps) {
+function menuOf(props: MenuProps): Menu {
+  const { user, workspaces, workspace, toReview, newAlerts, path, admin } = props;
   const code = workspace?.code;
-  const back = workspaces[0];
 
   const links: NavItem[] = code
     ? [
-        { href: `/e/${code}`, text: copy.inici, icon: "home" },
+        { href: `/e/${code}`, text: copy.inici, icon: "home", exact: true },
         {
           href: `/e/${code}/moviments`,
           text: copy.moviments,
@@ -325,15 +331,31 @@ function Sidebar({
     { href: "/administracio/tasques", text: "Tasques", icon: "clock" },
   ];
 
-  const shown = admin ? adminLinks : [...links, ...espaiLinks];
-  const active = activeLink(
-    [
-      ...shown.map((e) => e.href),
-      ...(workspace && !admin ? [savingsHref(workspace)] : []),
-      ...(user.isAdmin && !admin ? ["/administracio"] : []),
-    ],
-    path,
-  );
+  const shown = admin
+    ? adminLinks
+    : [
+        ...links,
+        ...espaiLinks,
+        ...(workspace ? [savingsLink(workspace)] : []),
+        ...(user.isAdmin
+          ? [{ href: "/administracio", text: copy.administracio, icon: "shield" } as const]
+          : []),
+      ];
+
+  return { links, espaiLinks, adminLinks, active: activeLink(shown, path) };
+}
+
+function Sidebar({ user, workspaces, workspace, apple, admin, theme, menu }: SidebarProps) {
+  const { links, espaiLinks, adminLinks } = menu;
+  const active = menu.active?.href;
+  const code = workspace?.code;
+  const back = workspaces[0];
+  const goBack = back
+    ? html`<a class="nav-item" href="/e/${back.code}">
+        ${Icon("chev-left")}
+        <span>Torna a ${back.name}</span>
+      </a>`
+    : "";
 
   const initial = initialOf(user.fullName || user.email);
   const name = user.fullName || user.email;
@@ -342,30 +364,33 @@ function Sidebar({
     <div class="brand">
       <span class="brand-mark">${MARK}</span>
       Comptabilitat
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon nomes-mobil"
+        popovertarget="menu"
+        popovertargetaction="hide"
+        aria-label="Tanca el menú"
+      >
+        ${Icon("x")}
+      </button>
     </div>
 
     ${
       admin
         ? html`<div class="nav">
-            ${
-              back
-                ? html`<a class="nav-item" href="/e/${back.code}">
-                    ${Icon("chev-left")}
-                    <span>Torna a ${back.name}</span>
-                  </a>`
-                : ""
-            }
+            ${goBack}
             <div class="nav-label">Administració</div>
             <p class="t-caption nav-nota">Afecta tota la instal·lació, no un espai.</p>
             ${adminLinks.map((item) => NavLink(item, item.href === active))}
           </div>`
         : html`${code ? EspaiTools(workspaces, workspace, apple) : ""}
           <div class="nav">
+            ${code ? "" : goBack}
             ${links.map(
               (item) => html`${NavLink(item, item.href === active)}
               ${
                 workspace && item.href === `/e/${code}/previsio`
-                  ? SavingsNav(workspace, active === savingsHref(workspace))
+                  ? SavingsNav(workspace, active === savingsLink(workspace).href)
                   : ""
               }`,
             )}
@@ -406,185 +431,41 @@ function Sidebar({
   </nav>` as Html;
 }
 
-function tabLink(
-  href: string,
-  icon: IconName,
-  label: string,
-  active: boolean,
-  describedBy?: string,
-): Html {
-  return html`<a
-    href="${href}"
-    class="${active ? "is-active" : ""}"
-    ${active ? raw('aria-current="page"') : ""}
-    ${describedBy ? raw(`aria-describedby="${describedBy}"`) : ""}
-  >
-    ${Icon(icon)}
-    <span>${label}</span>
-  </a>` as Html;
+/** The espai's name in the phone bar. Its dot follows `EspaiColor`. */
+export function PhoneEspai(workspace: Ledger, oob = false): Html {
+  return html`<span ${oobAttributes("espai-dalt", oob)}
+    >${Dot("var(--espai)")}<span>${workspace.name}</span></span
+  >` as Html;
 }
 
-interface PhoneNavProps {
-  user: User;
-  workspaces: SidebarEspai[];
-  workspace: Ledger;
-  path: string;
+/**
+ * The head of every page on a phone: the menu, the section and the espai, which
+ * opens the menu too, because the espais are there.
+ *
+ * Under 800px the sidebar is a popover that this opens: the browser gives it
+ * Esc, the tap outside and the focus, with no script. It is the same sidebar,
+ * so no link or counter is drawn twice.
+ */
+function PhoneBar(props: {
+  workspace: Ledger | undefined;
   admin: boolean;
-  theme: ThemeChoice;
-  /** Whether this page drew the pending count. */
-  counted: boolean;
-}
-
-/**
- * Phone navigation: four jobs with a tab each, and the rest under Més.
- *
- * Under 800px the stylesheet hides the sidebar and shows this. Més opens over
- * the page with a checkbox, so it needs no script and no route.
- *
- * The pending count is not drawn here. Its node is the sidebar's, the only
- * one there is, and the stylesheet sets it on Revisa: a second copy would keep
- * the old number after a swap.
- */
-function PhoneNav(props: PhoneNavProps): Html {
-  return html`<input type="checkbox" id="mes-obert" class="visualment-ocult" aria-label="Més" />
-    ${MorePanel(props)} ${TabBar(props)}` as Html;
-}
-
-/**
- * The espai in the head of a phone page. It opens Més, where the espais are:
- * a second list of them here would be a second switcher.
- */
-export function PhoneEspai({ name, color }: { name: string; color: string }): Html {
-  return html`<label for="mes-obert" class="m-espai nomes-mobil">
-    ${Dot(color)}${name}${Icon("chev-down", "sm")}
-  </label>` as Html;
-}
-
-function TabBar({ workspace, path, admin, counted }: PhoneNavProps): Html {
-  const base = `/e/${workspace.code}`;
-  const at = path.split("?")[0] ?? "";
-  const revisa = !admin && path.includes("vista=revisar");
-  const moviments = at.startsWith(`${base}/moviments`) && !revisa;
-  const inici = at === base || at === `${base}/`;
-  const previsio = at.startsWith(`${base}/previsio`);
-  const more = !(revisa || moviments || inici || previsio);
-
-  return html`<nav class="tabbar tabbar-live" aria-label="Navegació">
-    ${tabLink(base, "home", copy.inici, inici)}
-    ${tabLink(`${base}/moviments`, "list", copy.moviments, moviments)}
-    ${tabLink(`${base}/moviments?vista=revisar`, "inbox", copy.revisa, revisa, counted ? "comptador-revisio" : undefined)}
-    ${tabLink(`${base}/previsio`, "trend", copy.previsio, previsio)}
-    <label for="mes-obert" class="${more ? "is-active" : ""}">
-      ${Icon("grid")}
-      <span>Més</span>
-    </label>
-  </nav>` as Html;
-}
-
-function MoreLink(href: string, icon: IconName, label: string, sub?: string): Html {
-  return html`<a class="mes-fila" href="${href}">
-    ${Icon(icon)}
-    <span class="mes-text">
-      ${label}${sub ? html`<span class="t-caption">${sub}</span>` : ""}
-    </span>
-    ${Icon("chev-right", "sm")}
-  </a>` as Html;
-}
-
-function MoreSearch(base: string): Html {
-  return html`<a class="mes-fila" href="${base}/moviments?cerca=" data-cerca>
-    ${Icon("search")}<span class="mes-text">Cerca</span>${Icon("chev-right", "sm")}
-  </a>` as Html;
-}
-
-/** What has no tab. It shows the links the sidebar would, and no others. */
-function MorePanel({ user, workspaces, workspace, admin, theme }: PhoneNavProps): Html {
-  const base = `/e/${workspace.code}`;
-  const name = user.fullName || user.email;
-
-  return html`<nav class="mes-panel" aria-label="Més">
-    <h2 class="t-h1">Més</h2>
-    ${
-      admin
-        ? html`<div class="card">
-            ${MoreLink("/administracio", "users", copy.acces)}
-            ${MoreLink("/administracio/bancs", "bank", copy.bancs)}
-            ${MoreLink("/administracio/tasques", "clock", copy.tasques)}
-          </div>`
-        : ""
-    }
-    <section aria-label="Espais">
-      <h3 class="t-overline">Espai</h3>
-      <div class="card">
-        ${workspaces.map((espai) => MoreEspai(espai, !admin && espai.code === workspace.code))}
-      </div>
-    </section>
-    ${
-      admin
-        ? ""
-        : html`<div class="card">
-            ${MoreSearch(base)}
-            ${SavingsMore(workspace)}
-            ${MoreLink(`${base}/informes`, "bars", copy.informes)}
-            ${MoreLink(`${base}/subministraments`, "bolt", copy.subministraments)}
-            ${MoreLink(`${base}/avisos`, "bell", copy.avisos)}
-            ${
-              canConfigure(workspaces, workspace.code)
-                ? MoreLink(
-                    `${base}/configuracio`,
-                    "sliders",
-                    `${copy.configuracio} de ${workspace.name}`,
-                  )
-                : ""
-            }
-          </div>
-          ${
-            user.isAdmin
-              ? html`<div class="card">
-                  ${MoreLink(
-                    "/administracio",
-                    "shield",
-                    copy.administracio,
-                    "Bancs, accés i tasques",
-                  )}
-                </div>`
-              : ""
-          }`
-    }
-    ${ThemeSwitch(theme, "aparença-mes")}
-    <div class="mes-qui">
-      <span class="av av-round av-membre" aria-hidden="true">${initialOf(name)}</span>
-      <span class="mes-text">
-        ${name}${user.fullName ? html`<span class="t-caption">${user.email}</span>` : ""}
-      </span>
-      <form hx-post="/sortida" hx-swap="none" hx-disabled-elt="find button">
-        ${Button({ type: "submit", variant: "ghost", size: "lg", icon: "logout", label: copy.surt })}
-      </form>
-    </div>
-  </nav>` as Html;
-}
-
-/**
- * The open espai has no count: it is on the Revisa tab, which a swap updates.
- * The others can only change by going to them.
- */
-function MoreEspai(espai: SidebarEspai, current: boolean): Html {
-  const { toReview = 0, switcher } = espai;
-  return html`<a
-    class="mes-fila${current ? " is-actual" : ""}"
-    href="/e/${espai.code}"
-    ${current ? raw('aria-current="true"') : ""}
-  >
-    ${Dot(espai.color, true)}
-    <span class="mes-text">${espai.name}</span>
-    ${
-      !current && toReview > 0
-        ? html`<span class="count" aria-label="${reviewLabel(toReview)}">${String(toReview)}</span>`
-        : ""
-    }
-    ${switcher && switcher.total !== null ? Amount(switcher.total, "balance") : ""}
-    <span class="mes-marca">${current ? Icon("check") : ""}</span>
-  </a>` as Html;
+  section: string;
+}): Html {
+  const { workspace, admin, section } = props;
+  return html`<header class="dalt">
+    <button
+      type="button"
+      class="btn btn-ghost btn-icon dalt-menu"
+      popovertarget="menu"
+      aria-label="Menú"
+    >
+      ${Icon("menu", "xl")}
+    </button>
+    <span class="dalt-seccio">${section}</span>
+    <button type="button" class="dalt-espai" popovertarget="menu">
+      ${workspace ? PhoneEspai(workspace) : admin ? copy.administracio : "Comptabilitat"}
+    </button>
+  </header>` as Html;
 }
 
 /**
@@ -594,9 +475,9 @@ function MoreEspai(espai: SidebarEspai, current: boolean): Html {
  * almost everything after every mutation. Now whoever changes the number
  * returns it, and that is all. See `AGENTS.md`.
  *
- * Each id is drawn once. A second copy, on a phone tab for instance, would
- * leave the other one stuck with the old number. On a phone the stylesheet
- * moves the review one onto its tab.
+ * Each id is drawn once. A second copy, in the phone bar for instance, would
+ * leave the other one stuck with the old number. With the phone menu closed,
+ * the stylesheet puts a dot on its button while either has something in it.
  */
 export function ReviewCounter(n: number, oob = false) {
   return html`<span
@@ -643,7 +524,8 @@ function switcherMeta(facts: SwitcherFacts | undefined): Html {
 
 /**
  * The closed control shows the current espai. The list shows every espai the
- * person can open, each with its own dot, name and balance.
+ * person can open, each with its own dot, name and balance. On a phone it also
+ * says what the others have to review: the open one's count is on Moviments.
  */
 export function EspaiSwitch(
   workspaces: SidebarEspai[],
@@ -667,6 +549,13 @@ export function EspaiSwitch(
             ${e.name}
             ${switcherMeta(e.switcher)}
           </span>
+          ${
+            e.code !== workspace?.code && e.toReview
+              ? html`<span class="count nomes-mobil" aria-label="${reviewLabel(e.toReview)}"
+                  >${String(e.toReview)}</span
+                >`
+              : ""
+          }
         </a>`,
       )}
     </div>
