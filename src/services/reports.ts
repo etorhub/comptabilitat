@@ -37,6 +37,7 @@ import {
 } from "../lib/money.ts";
 import { addDays, addMonths, daysBetween, todayLocal } from "../lib/time.ts";
 import { countableTransactions, otherWorkspace } from "./filters.ts";
+import { merchantLabel } from "./merchant-label.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
 import { transactionViewsWhere, type TransactionView } from "./transactions.ts";
 
@@ -456,14 +457,14 @@ export async function categoryTrends(
 }
 
 export interface MerchantPart {
-  merchantId: number | null;
   merchantName: string;
   amount: MoneyString;
   transactions: number;
 }
 
 /**
- * The merchants where the most was spent.
+ * The merchants where the most was spent. Two merchants that read the same are
+ * one line: the bank words that told them apart are not shown.
  *
  * **Masked transactions do not appear here**: the merchant's name is
  * precisely what was meant to be hidden, and a ranking like this would show
@@ -481,8 +482,7 @@ export async function merchantBreakdown(
 
   const rows = await db
     .select({
-      merchantId: transactions.merchantId,
-      merchantName: merchants.displayName,
+      merchantName: merchantLabel,
       amount: total,
       transactionCount: count(transactions.id),
     })
@@ -495,13 +495,12 @@ export async function merchantBreakdown(
         isNull(transactions.displayDescription),
       ),
     )
-    .groupBy(transactions.merchantId, merchants.displayName)
+    .groupBy(merchantLabel)
     .orderBy(sql`sum(abs(${transactions.amount})) desc`)
     .limit(limit);
 
   return rows.map((f) => ({
-    merchantId: f.merchantId,
-    merchantName: f.merchantName ?? "—",
+    merchantName: f.merchantName,
     amount: toMoneyString(decimal(f.amount)),
     transactions: f.transactionCount,
   }));
@@ -689,9 +688,7 @@ export async function tagReports(ledgerId: number): Promise<TagReports> {
       categoryName: categories.name,
       color: categories.color,
       merchantId: sql<number | null>`case when ${visibleMerchant} then ${merchants.id} end`,
-      merchantName: sql<
-        string | null
-      >`case when ${visibleMerchant} then ${merchants.displayName} end`,
+      merchantName: sql<string | null>`case when ${visibleMerchant} then ${merchantLabel} end`,
     })
     .from(transactions)
     .leftJoin(categories, eq(categories.id, transactions.categoryId))

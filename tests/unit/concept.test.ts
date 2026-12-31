@@ -97,4 +97,47 @@ describe("parseDescription", () => {
     expect(r.last4).toBe("1234");
     expect(r.title).not.toContain("5402");
   });
+
+  test("a contactless purchase loses the bank's words", () => {
+    for (const text of [
+      "Transaccion Contactless en Forn Vila",
+      "TRANSACCIÓN CONTACTLESS EN FORN VILA, GIRONA ES, TARJ. :*484017",
+      "Transaccion en Forn Vila",
+    ]) {
+      expect(parseDescription(text).title).toBe("Forn Vila");
+    }
+    expect(parseDescription("Transaccion Contactless en Forn Vila").cleanedOriginal).toBe(
+      "Transaccion Contactless en Forn Vila",
+    );
+  });
+
+  test("a transfer written in Spanish loses its prefix too", () => {
+    expect(parseDescription("TRANSFERENCIA INMEDIATA A FAVOR DE Pau Roca").title).toBe(
+      "Pau Roca",
+    );
+  });
+
+  test("a transfer is its concept, as it was written", () => {
+    for (const [text, title] of [
+      ["TRANSFERENCIA DE PAU ROCA VILA, CONCEPTO Lloguer del pis.", "Lloguer del pis."],
+      ["TRANSFERENCIA INMEDIATA A FAVOR DE Pau Roca, concepto: Regal 1/2", "Regal 1/2"],
+      ["TRANSFERENCIA DE PAU ROCA, CONCEPTO", "Pau Roca"],
+    ] as const) {
+      expect(parseDescription(text).title).toBe(title);
+    }
+  });
+
+  test("a Bizum is its concept, as it was written", () => {
+    for (const [text, title] of [
+      ["BIZUM DE ANNA MARIA ROCA VILA CONCEPTO Pizzes del Pau", "BIZUM - Pizzes del Pau"],
+      ["BIZUM ENVIADO A PAU ROCA CONCEPTO: SOPAR", "BIZUM - SOPAR"],
+      ["ENVIO BIZUM A PAU ROCA, concepto: Cafè 3/4", "BIZUM - Cafè 3/4"],
+      // With no concept there is only the person.
+      ["BIZUM DE PAU ROCA", "BIZUM de Pau Roca"],
+      ["BIZUM ENVIADO A PAU ROCA CONCEPTO", "BIZUM a Pau Roca"],
+      ["BIZUM", "BIZUM"],
+    ] as const) {
+      expect(parseDescription(text).title).toBe(title);
+    }
+  });
 });

@@ -75,16 +75,11 @@ function CardMeta({ last4 }: { last4: string }): Html {
   >` as Html;
 }
 
-/** The clean name. A masked movement only ever has its alias. */
-function titleOf(transaction: TransactionView): string {
-  return transaction.merchantName ?? transaction.description;
-}
-
 /** The bank's text, only when it says something the name does not. */
 function bankText(transaction: TransactionView): string {
   const same =
     transaction.description.trim().toLocaleLowerCase("ca") ===
-    titleOf(transaction).trim().toLocaleLowerCase("ca");
+    transaction.title.trim().toLocaleLowerCase("ca");
   return same ? "" : transaction.description;
 }
 
@@ -413,7 +408,7 @@ function CategoryCell({ code, transaction, canEdit }: RowProps): Html {
 }
 
 export function Row({ code, transaction, canEdit }: RowProps): Html {
-  const title = titleOf(transaction);
+  const title = transaction.title;
   const secondary = bankText(transaction);
 
   return html`<tr
@@ -1494,7 +1489,7 @@ function BankSection({ transaction }: { transaction: TransactionView }): Html {
 /** The side panel for one movement. Not a page. */
 export function Detail(props: DetailProps): Html {
   const { code, transaction, canEdit, errors = {} } = props;
-  const title = titleOf(transaction);
+  const title = transaction.title;
   const base = `/e/${code}/moviments/${transaction.id}`;
   // Every form of the panel swaps the row and asks for the panel back.
   const form = (action: string) =>

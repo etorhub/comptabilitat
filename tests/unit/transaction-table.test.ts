@@ -37,6 +37,7 @@ function transaction(id: number): TransactionView {
     amount: "-30.00",
     currency: "EUR",
     status: "booked",
+    title: `Compra ${id}`,
     description: `Compra ${id}`,
     descriptionHint: null,
     last4: null,
@@ -174,6 +175,7 @@ describe("the transaction table", () => {
   test("the card chip shows the last 4 and never the PAN", async () => {
     const withCard: TransactionView = {
       ...transaction(9),
+      title: "Amazon",
       description: "Amazon",
       descriptionHint: "COMPRA WWW.AMAZON, LUXEMBOURG",
       last4: "4017",
@@ -204,6 +206,7 @@ describe("the transaction table", () => {
   test("a transfer shows the label without being an own-account transfer", async () => {
     const transfer: TransactionView = {
       ...transaction(10),
+      title: "María Lourdes Cortés Braña",
       description: "María Lourdes Cortés Braña",
       operationType: "transferencia",
       transferGroupId: null,
@@ -232,8 +235,8 @@ describe("the transaction table", () => {
 describe("the row", () => {
   test("the bank's text shows only when it differs from the clean name", async () => {
     const items: TransactionView[] = [
-      { ...transaction(1), merchantName: "Amazon EU SARL", description: "Amazon Eu Sarl" },
-      { ...transaction(2), merchantName: "Farmacia Central", description: "Rebut farmacia" },
+      { ...transaction(1), title: "Amazon EU SARL", description: "Amazon Eu Sarl" },
+      { ...transaction(2), title: "Farmacia Central", description: "Rebut farmacia" },
     ];
     const markup = String(
       await Table({
@@ -260,6 +263,7 @@ describe("the row", () => {
     const row: TransactionView = {
       ...transaction(1),
       merchantName: "Farmacia Central",
+      title: "Farmacia Central",
       description: "Rebut farmacia",
       tags: ["casament", "obres"],
       notes: "Meitat cadascú",

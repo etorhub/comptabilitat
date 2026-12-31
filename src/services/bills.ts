@@ -24,6 +24,7 @@ import { seriesOfClosedAccounts } from "./connections.ts";
 import { countableTransactions } from "./filters.ts";
 import { expectedFlow } from "./forecast.ts";
 import { detectOperationType, parseDescription } from "./concept.ts";
+import { merchantLabel } from "./merchant-label.ts";
 import {
   amountToleranceFor,
   createSeriesManual,
@@ -213,7 +214,7 @@ async function newBills(ledgerId: number, month: string, first: string): Promise
       day: transactions.bookingDate,
       amount: transactions.amount,
       description: transactions.description,
-      merchant: merchants.displayName,
+      merchant: merchantLabel,
       categoryId: transactions.categoryId,
       categoryName: categories.name,
     })
@@ -407,7 +408,7 @@ export async function makeFixed(ledgerId: number, transactionId: number): Promis
       amount: transactions.amount,
       categoryId: transactions.categoryId,
       merchantId: transactions.merchantId,
-      merchant: merchants.displayName,
+      merchant: merchantLabel,
       seriesId: recurringOccurrences.seriesId,
     })
     .from(transactions)

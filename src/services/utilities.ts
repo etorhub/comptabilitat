@@ -21,6 +21,7 @@ import { money, type MoneyString } from "../lib/money.ts";
 import { addDays } from "../lib/time.ts";
 import { categoryInWorkspace, listCategories } from "./categories.ts";
 import { countableTransactions } from "./filters.ts";
+import { merchantLabelOrNull } from "./merchant-label.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
 import { SLUG_ELECTRICITY, SLUG_GAS, SLUG_WATER } from "./slugs.ts";
 import {
@@ -100,7 +101,7 @@ async function billsByCategory(
       quantity: utilityBills.quantity,
       energy: utilityBills.energyAmount,
       isOneOff: sql<boolean>`coalesce(${utilityBills.isOneOff}, false)`,
-      company: merchants.displayName,
+      company: merchantLabelOrNull,
     })
     .from(transactions)
     .leftJoin(utilityBills, eq(utilityBills.transactionId, transactions.id))

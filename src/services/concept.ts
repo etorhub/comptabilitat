@@ -27,10 +27,13 @@ export interface ParsedDescription {
   cleanedOriginal: string;
   /** Operation type for the label and the filter. */
   type: OperationType;
+  /** The title says more than the merchant, who is only the other person. */
+  saysMore: boolean;
 }
 
 /** Operation prefixes that are not part of the readable concept. */
 const PREFIXOS: RegExp[] = [
+  /^TRANSACCI[OÓ]N\s+(?:CONTACTLESS\s+)?EN\s+/i,
   /^COMPRA\s+INTERNET\s+(?:EN\s+)?/i,
   /^COMPRA\s+WWW\.?/i,
   /^COMPRA\s+(?:CON\s+)?TARJ(?:ETA)?\.?\s*(?:DE\s+CREDITO|DE\s+DEBITO)?\s*/i,
@@ -43,7 +46,7 @@ const PREFIXOS: RegExp[] = [
   /^ADEUDO\s+/i,
   /^RECIBO\s+(?:DE\s+)?/i,
   // IMMEDIATA/URGENTE before the direction; long alternatives before DE/A.
-  /^TRANSFERENCIA\s+(?:(?:IMMEDIATA|URGENTE|ORDINARIA)\s+)*(?:RECIBIDA\s+DE|A\s+FAVOR\s+DE|EMITIDA\s+A|RECIBIDA|DE|A)\s*/i,
+  /^TRANSFERENCIA\s+(?:(?:IMMEDIATA|INMEDIATA|URGENTE|ORDINARIA)\s+)*(?:RECIBIDA\s+DE|A\s+FAVOR\s+DE|EMITIDA\s+A|RECIBIDA|DE|A)\s*/i,
   /^TRANSF\.?\s+(?:DE|A)\s*/i,
   /^BIZUM\s+(?:RECIBIDO\s+DE|ENVIADO\s+A|DE|A)\s*/i,
   /^ENVIO\s+BIZUM\s+A?\s*/i,
@@ -289,6 +292,25 @@ function present(text: string): string {
 }
 
 /**
+ * What a person wrote in a Bizum or a transfer, left as it is. The bank puts it
+ * after «CONCEPTO», behind the name of the other person.
+ */
+function writtenConcept(text: string): string | null {
+  if (!/^(?:(?:ENVIO\s+)?BIZUM|TRANSFERENCIA|TRANSF)\b/i.test(text)) return null;
+  return /[\s,;]CONCEPTO\b\s*:?\s*(.+)$/i.exec(text)?.[1]?.trim() ?? null;
+}
+
+/** A Bizum with nothing written: who it is with is all there is. */
+function bizumWith(text: string): string {
+  const [who = ""] = text.split(/[\s,;]+CONCEPTO\b/i);
+  const match = /^(?:ENVIO\s+)?BIZUM\s+(?:(?:RECIBIDO\s+|ENVIADO\s+)?(DE|A)\s+)?(.+)$/i.exec(
+    who,
+  );
+  if (!match) return "BIZUM";
+  return ["BIZUM", match[1]?.toLowerCase(), present(match[2] ?? "")].filter(Boolean).join(" ");
+}
+
+/**
  * Parses a bank concept for the UI.
  *
  * If it does not recognize the pattern, it returns the original text
@@ -297,13 +319,21 @@ function present(text: string): string {
 export function parseDescription(text: string): ParsedDescription {
   const raw = text.trim();
   if (!raw) {
-    return { title: "", last4: null, cleanedOriginal: "", type: "altres" };
+    return { title: "", last4: null, cleanedOriginal: "", type: "altres", saysMore: false };
   }
 
   const type = detectOperationType(raw);
   const { text: withoutCard, last4 } = removeCard(raw);
   const withoutFee = stripFee(withoutCard);
   const cleanedOriginal = collapseSpaces(withoutFee);
+
+  const isBizum = /^(?:ENVIO\s+)?BIZUM\b/i.test(cleanedOriginal);
+  const written = writtenConcept(cleanedOriginal);
+  if (isBizum || written !== null) {
+    const title =
+      written === null ? bizumWith(cleanedOriginal) : isBizum ? `BIZUM - ${written}` : written;
+    return { title, last4, cleanedOriginal, type, saysMore: true };
+  }
 
   // «concepto:» — the title is what comes after.
   const matchDescription = /(?:^|[,;]\s*)concepto\s*:\s*(.*)$/i.exec(cleanedOriginal);
@@ -316,6 +346,7 @@ export function parseDescription(text: string): ParsedDescription {
       last4,
       cleanedOriginal,
       type,
+      saysMore: false,
     };
   }
 
@@ -339,5 +370,6 @@ export function parseDescription(text: string): ParsedDescription {
     last4,
     cleanedOriginal,
     type,
+    saysMore: false,
   };
 }

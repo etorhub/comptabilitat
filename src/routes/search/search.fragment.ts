@@ -391,7 +391,7 @@ function movementOption(
   espai: EspaiResults["espai"],
   where: (espai: EspaiResults["espai"], meta: unknown) => unknown,
 ): Option {
-  const title = item.merchantName ?? item.description;
+  const title = item.title;
   const has = (value: string) => fold(value).includes(fold(text));
   // Found by something the row does not show: say where.
   const why =

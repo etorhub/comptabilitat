@@ -25,7 +25,6 @@ export interface ReviewMovementInput {
   bookingDate: string;
   amount: string;
   description: string;
-  descriptionHint: string | null;
   last4: string | null;
   merchantId: number | null;
   merchantName: string | null;
@@ -198,12 +197,6 @@ function byId(catalog: readonly CatalogCategory[]): Map<number, CatalogCategory>
   return new Map(catalog.map((c) => [c.id, c]));
 }
 
-function bankText(row: ReviewMovementInput): string {
-  const hint = row.descriptionHint?.trim() ?? "";
-  if (hint !== "") return hint;
-  return row.description.trim();
-}
-
 function sameName(a: string, b: string): boolean {
   return a.trim().toLocaleLowerCase("ca") === b.trim().toLocaleLowerCase("ca");
 }
@@ -251,8 +244,9 @@ export function groupReview(
     const displayName = masked ? first.description : (first.merchantName ?? first.description);
     const caption = masked
       ? null
-      : (list.map(bankText).find((text) => text !== "" && !sameName(text, displayName)) ??
-        null);
+      : (list
+          .map((row) => row.description.trim())
+          .find((text) => text !== "" && !sameName(text, displayName)) ?? null);
 
     const proposal = masked ? null : storedProposal(list, catalogById);
 

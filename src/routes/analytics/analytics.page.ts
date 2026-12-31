@@ -307,7 +307,7 @@ function TransfersNote({ amount, transfers }: LeftOutTransfers): Html | "" {
           ${transfers.map(
             (transfer) => html`<tr>
               <td class="num">${withYear(transfer.movement.reportingDate)}</td>
-              <td>${transfer.movement.merchantName ?? transfer.movement.description}</td>
+              <td>${transfer.movement.title}</td>
               <td>${transferRoute(transfer)}</td>
               <td class="r">${Amount(transfer.amount, "balance")}</td>
             </tr>`,

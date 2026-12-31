@@ -7,7 +7,7 @@ Comptabilitat is a family accounting app: espais (Personal, Pardals, Calella…)
 - Put a verb on every button: "Accepta", "Desa", "Renova el consentiment", "Connecta un banc". Never "OK". Never use "Confirma" for everything.
 - Lead with the answer, as a sentence: "Arribes a la nòmina del 10 de gener amb uns 2.390 € de marge." / "7 moviments de 6 comerços esperen categoria." Not "Llindar de descobert 0,00 €".
 - Keep help to one line under the title. Longer explanations belong in empty states ("Encara no hi ha etiquetes…").
-- Show a cleaned merchant name ("Condis 581") as the title and the bank's raw text ("Transaccion Contactless en Condis 581 Barc") as `caption` metadata, never twice.
+- Show a cleaned merchant name ("Condis 581") as the title and the bank's text without its operation words ("Condis 581 Barc", not "Transaccion Contactless en Condis 581 Barc") as `caption` metadata, never twice. A Bizum is "BIZUM - Sopar" and a transfer is the concept written in it. The raw text is only in the movement's panel, under "Del banc".
 - Group repeats instead of listing them: "5 moviments previstos no han arribat", "Bar el Racó · 2 moviments".
 - No emoji, no exclamation marks.
 
