@@ -185,3 +185,84 @@ describe("grafics contract", () => {
     }
   });
 });
+
+type ChartOptions = {
+  series: { name: string }[];
+  legend: { data: { name: string }[] };
+  xAxis: { name?: string };
+  yAxis: { scale?: boolean };
+};
+
+/** Runs `grafics.js` against a stand-in page and returns the options ECharts got. */
+function optionsFor(type: string, payload: unknown): ChartOptions {
+  const drawn: ChartOptions[] = [];
+  const node = {
+    clientHeight: 320,
+    getAttribute: () => type,
+    setAttribute() {},
+    removeAttribute() {},
+    querySelector: () => ({ textContent: JSON.stringify(payload) }),
+  };
+  const chart = {
+    isDisposed: () => false,
+    setOption: (o: ChartOptions) => drawn.push(o),
+    resize() {},
+  };
+  const window = {
+    Grafics: { dibuixaTots() {} },
+    echarts: { init: () => chart },
+    addEventListener() {},
+    matchMedia: () => ({ addEventListener() {} }),
+  };
+  const document = {
+    documentElement: {},
+    addEventListener() {},
+    querySelectorAll: () => [node],
+  };
+  const style = () => ({ getPropertyValue: () => "" });
+  new Function("window", "document", "getComputedStyle", graficsJs)(window, document, style);
+  window.Grafics.dibuixaTots();
+  if (!drawn[0]) throw new Error("the chart was not drawn");
+  return drawn[0];
+}
+
+describe("the forecast scale", () => {
+  function forecastFrom(balance: number, threshold: number) {
+    const options = optionsFor("previsio", {
+      history: [
+        { day: "2026-01-01", balance: balance + 1000 },
+        { day: "2026-01-02", balance },
+      ],
+      points: [{ day: "2026-01-02", expected: balance, low: balance, high: balance }],
+      threshold,
+      billDays: [],
+    });
+    return {
+      drawn: options.series.some((s) => s.name === "Llindar"),
+      inLegend: options.legend.data.some((d) => d.name === "Llindar"),
+      corner: options.xAxis.name,
+    };
+  }
+
+  test("a threshold far below the balance is named in the corner, not drawn", () => {
+    const far = forecastFrom(50_000, 0);
+    expect(far.drawn).toBe(false);
+    expect(far.inLegend).toBe(false);
+    expect(far.corner).toContain("Llindar");
+  });
+
+  test("a threshold the balance is near, or under, is drawn", () => {
+    for (const balance of [400, -300, -5000]) {
+      expect(forecastFrom(balance, 0)).toEqual({
+        drawn: true,
+        inLegend: true,
+        corner: undefined,
+      });
+    }
+  });
+
+  test("bars keep starting at zero", () => {
+    const monthly = optionsFor("mensual", [{ periode: "2026-01", income: 5000 }]);
+    expect(monthly.yAxis.scale).toBeUndefined();
+  });
+});
