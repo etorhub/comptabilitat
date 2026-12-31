@@ -2823,12 +2823,15 @@ textarea:focus {
   text-decoration: underline;
 }
 
-/* The whole merchant cell opens the panel; its own links stay on top. */
-.taula-moviments .mv-qui {
+/* The whole cell opens the panel; its own links stay on top. The cell holds the
+   `::after`: outside one it would cover the window, the menu included. */
+.mv-qui,
+.traspas-qui {
   position: relative;
 }
 
-.m-obre::after {
+.mv-qui .m-obre::after,
+.traspas-qui .m-obre::after {
   content: "";
   position: absolute;
   inset: 0;

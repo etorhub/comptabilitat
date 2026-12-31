@@ -764,7 +764,7 @@ function PairRow({ code, espai, pair }: { code: string; espai: string; pair: Tra
         : "Fora d'aquest espai";
   return html`<tr>
     <td class="traspas-dia num t-2">${day}</td>
-    <td>
+    <td class="traspas-qui">
       <button
         type="button"
         class="m-obre traspas-comptes"

@@ -122,6 +122,17 @@ identical, and that is why nobody saw it coming. Now the limit is **declared**
 
 ---
 
+## The last transfer's button covered the whole window
+
+`.m-obre::after` stretches a button over its cell with `position: absolute`. The
+cells of Transferències had no `position: relative`, so each one stretched over
+the window instead, and the last one lay on top. Any press, the menu included,
+asked for that same transfer.
+
+No test of the markup could see it. The stretch now only exists inside a cell
+that holds it, and `tests/unit/stretched-buttons.test.ts` checks that every such
+button has one.
+
 ## Decisions that look arbitrary and are not
 
 ### The `#toast` changes its content, not its container
