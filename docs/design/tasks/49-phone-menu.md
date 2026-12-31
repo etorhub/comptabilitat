@@ -9,7 +9,7 @@ Asked for by Etor on 31 December 2026: a hidden sidebar instead of the bottom ba
 
 ## Do
 
-Under 800 px the sidebar is a popover that opens from a button at the top left. It is the same node the wide window shows, so each link and each counter is drawn once. Every page has the same bar: the button, the espai, the section and Cerca. The section is the menu link the page belongs to.
+Under 800 px the sidebar is a popover that opens from a button at the top left. It is the same node the wide window shows, so each link and each counter is drawn once. Every page has the same bar: the button, the section, and the espai in a pill that opens the menu too. The section is the menu link the page belongs to.
 
 ## Do not
 

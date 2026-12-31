@@ -205,7 +205,8 @@ describe("the sidebar", () => {
       }),
     );
     expect(page).toContain('id="menu" popover');
-    expect(page.match(/popovertarget="menu"/g)).toHaveLength(2);
+    // Two in the bar, and the one that closes it.
+    expect(page.match(/popovertarget="menu"/g)).toHaveLength(3);
     expect(page).toContain('aria-label="7 per revisar"');
     // The open one is on Moviments, where a swap updates it, and nowhere else.
     expect(page.match(/aria-label="4 per revisar"/g)).toHaveLength(1);

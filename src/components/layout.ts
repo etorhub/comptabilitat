@@ -433,13 +433,14 @@ function Sidebar({ user, workspaces, workspace, apple, admin, theme, menu }: Sid
 
 /** The espai's name in the phone bar. Its dot follows `EspaiColor`. */
 export function PhoneEspai(workspace: Ledger, oob = false): Html {
-  return html`<span ${oobAttributes("espai-dalt", oob)} class="dalt-espai"
+  return html`<span ${oobAttributes("espai-dalt", oob)}
     >${Dot("var(--espai)")}<span>${workspace.name}</span></span
   >` as Html;
 }
 
 /**
- * The head of every page on a phone: the menu, the espai and the section.
+ * The head of every page on a phone: the menu, the section and the espai, which
+ * opens the menu too, because the espais are there.
  *
  * Under 800px the sidebar is a popover that this opens: the browser gives it
  * Esc, the tap outside and the focus, with no script. It is the same sidebar,
@@ -460,25 +461,10 @@ function PhoneBar(props: {
     >
       ${Icon("menu", "xl")}
     </button>
-    <div class="dalt-lloc">
-      ${
-        workspace
-          ? PhoneEspai(workspace)
-          : html`<span class="dalt-espai">${admin ? copy.administracio : "Comptabilitat"}</span>`
-      }
-      <span class="dalt-seccio">${section}</span>
-    </div>
-    ${
-      workspace
-        ? html`<a
-            class="btn btn-ghost btn-icon"
-            href="/e/${workspace.code}/moviments?cerca="
-            data-cerca
-            aria-label="Cerca"
-            >${Icon("search", "lg")}</a
-          >`
-        : ""
-    }
+    <span class="dalt-seccio">${section}</span>
+    <button type="button" class="dalt-espai" popovertarget="menu">
+      ${workspace ? PhoneEspai(workspace) : admin ? copy.administracio : "Comptabilitat"}
+    </button>
   </header>` as Html;
 }
 

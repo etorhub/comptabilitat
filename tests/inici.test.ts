@@ -180,21 +180,20 @@ describe("the figures", () => {
 describe("the phone bar", () => {
   test("says the espai and the section on every page", async () => {
     const sections = {
-      "": "Personal Inici",
-      "/moviments?vista=revisar": "Personal Moviments",
-      "/previsio/recurrents": "Personal Previsió",
-      "/configuracio": "Personal Configuració",
-      "/etiquetes/vacances": "Personal Etiquetes",
+      "": "Inici Personal",
+      "/moviments?vista=revisar": "Moviments Personal",
+      "/previsio/recurrents": "Previsió Personal",
+      "/configuracio": "Configuració Personal",
+      "/etiquetes/vacances": "Etiquetes Personal",
     };
     for (const [path, where] of Object.entries(sections)) {
       const html = await whole("demo", `/e/personal${path}`);
       const bar = /<header class="dalt">.*?<\/header>/s.exec(html)?.[0] ?? "";
       expect(words(bar)).toContain(where);
       expect(bar).toContain('popovertarget="menu"');
-      expect(bar).toContain('href="/e/personal/moviments?cerca="');
     }
     const admin = await whole("demo", "/administracio/bancs");
     const bar = /<header class="dalt">.*?<\/header>/s.exec(admin)?.[0] ?? "";
-    expect(words(bar)).toContain("Administració Bancs");
+    expect(words(bar)).toContain("Bancs Administració");
   });
 });

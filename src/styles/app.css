@@ -2998,32 +2998,48 @@ a.cmdk .kbd {
   display: none;
 }
 
-.dalt-lloc {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.dalt-espai {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font: 500 12px/16px var(--font-ui);
-  color: var(--ink-2);
-}
-
-.dalt-espai > span:last-child,
 .dalt-seccio {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font: 600 22px/28px var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
-.dalt-seccio {
-  font: 600 18px/24px var(--font-display);
-  letter-spacing: -0.01em;
-  color: var(--ink);
+/* The pill is 36px high; what a finger can touch is 44px. */
+.dalt-espai {
+  position: relative;
+  flex: none;
+  max-width: 42%;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--primary-soft);
+  font: 600 13px/18px var(--font-ui);
+  color: var(--primary-ink);
+  cursor: pointer;
+}
+
+.dalt-espai::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+#espai-dalt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#espai-dalt > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dalt-menu {
@@ -3230,11 +3246,27 @@ dialog.menu-categoria::backdrop {
     top: 0;
     z-index: 30;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     height: 60px;
-    padding: 0 8px;
+    padding: 0 16px 0 6px;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
+  }
+
+  /* At the top the bar is part of the page. The line comes with the scroll,
+     where the browser can tie one to the other. */
+  @supports (animation-timeline: scroll()) {
+    .dalt {
+      animation: dalt-ratlla linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 24px;
+    }
+
+    @keyframes dalt-ratlla {
+      from {
+        border-color: transparent;
+      }
+    }
   }
 
   .dalt .btn,
@@ -3248,9 +3280,9 @@ dialog.menu-categoria::backdrop {
     content: "";
     position: absolute;
     top: 9px;
-    right: 7px;
-    width: 9px;
-    height: 9px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
     border: 2px solid var(--surface);
     border-radius: 50%;
     background: var(--primary);
@@ -3323,6 +3355,7 @@ dialog.menu-categoria::backdrop {
   /* The bar already says it. It is still the heading of the page. */
   .page-head .page-title:not(.is-inner),
   .page-head > div:first-child:not(:has(.page-sub, .is-inner)),
+  .main:has(#filtres) .page-head > div:first-child,
   .page-head:not(:has(.page-sub, .toolbar, .is-inner)) {
     position: absolute;
     width: 1px;
@@ -3332,7 +3365,7 @@ dialog.menu-categoria::backdrop {
   }
 
   .main {
-    padding: 16px 16px 32px;
+    padding: 8px 16px 32px;
   }
 
   .bancs > .bancs-barra {

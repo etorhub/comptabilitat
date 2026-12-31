@@ -209,7 +209,7 @@ Removed in #41. The panel, the page and the shortcut are gone. Do not build them
 
 **Now.**
 - The menu is the sidebar, hidden behind the button at the top left. Etor replaced the tab bar and Més with it on 31 December 2026, so `MTabBar` is the old drawing. Every section, the espais with balance and pending count, Administració (admins), the person, Aparença and signing out are in it. A dot on the button says something waits: movements to review or alerts.
-- Every page has the same bar on top, which stays while scrolling: the menu button, the espai with its colour, the section, and Cerca. The page does not repeat its title under it, unless it is an inner page whose title says more ("Tria què segueixes").
+- Every page has the same bar on top, which stays while scrolling: the menu button, the section, and the espai in a pill of its colour, which opens the menu too. The bar is part of the page until it scrolls, and then it gets a line. Cerca is in the menu. The page does not repeat its title under it, unless it is an inner page whose title says more ("Tria què segueixes").
 - Inici: the espai's balance, the answer sentence, a small forecast chart and "Veure la previsió", what's pending across espais, the month's spending.
 - Moviments: horizontally scrolling filter chips (period, Categoria, Compte, Etiqueta); day groups headed "Avui", "Ahir", then dates.
 - Revisa: one merchant at a time ("Pardals · comerç 1 de 6", "Salta"), its moviments, the proposal as the main button, two alternatives, "Una altra categoria", and the note of what it reaches.
