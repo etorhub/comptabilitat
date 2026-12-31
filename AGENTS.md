@@ -276,9 +276,10 @@ There is very little and it has to stay that way.
 - **Do not introduce any client framework or any state that depends on a
   bundler.** If something looks like it is asking for one, stop and ask.
 - All there is: the `htmx:beforeSwap` for 4xx, the chart redraw, the
-  workspace picker's `onchange`, and `public/revisio.js` (the review keys, the
-  category menu's focus and filter, and the Desfés timer) and
-  `public/cerca.js` (opening Cerca and moving through its results). The server
+  workspace picker's `onchange`, `public/revisio.js` (the review keys, the
+  category menu's focus and filter, and the Desfés timer),
+  `public/cerca.js` (opening Cerca and moving through its results) and
+  `public/consums.js` (Enter goes to the box of the bill below). The server
   still draws the queue, the tree and every result.
 - **The charts are islands**: ECharts from a `<script>` tag, with the data in a
   `<script type="application/json">` the server draws.
