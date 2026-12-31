@@ -25,7 +25,7 @@ import {
   type Ledger,
 } from "../src/db/schema/index.ts";
 import { balanceSeries } from "../src/services/balances.ts";
-import { checkOverdrafts, buildForecast, eventsExpected } from "../src/services/forecast.ts";
+import { checkOverdrafts, buildForecast, expectedFlow } from "../src/services/forecast.ts";
 import { confirmSeries, detectRecurring } from "../src/services/recurring.ts";
 import { incomeAndExpenses, monthlySeries } from "../src/services/reports.ts";
 import { seedCategories } from "../src/services/seed.ts";
@@ -322,7 +322,7 @@ describe("the projection", () => {
     });
 
     const horitzo = addDays(todayLocal(), 400);
-    const events = await eventsExpected(workspace.id, horitzo);
+    const events = (await expectedFlow(workspace.id, horitzo)).events;
     expect(events.some((e) => e.amount === "-450.00")).toBe(true);
 
     const forecast = await buildForecast(workspace, 400);

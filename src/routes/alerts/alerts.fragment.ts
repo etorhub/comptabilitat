@@ -137,7 +137,10 @@ function look(alert: Alert): { tone: string; icon: IconName; word: string } {
   if (alert.severity === "info") return { tone: "neutral", icon: "clock", word: "Informatiu" };
   return {
     tone: "warn",
-    icon: alert.type === "recurring_amount_change" ? "trend" : "alert",
+    icon:
+      alert.type === "recurring_amount_change" || alert.type === "utility_spike"
+        ? "trend"
+        : "alert",
     word: "Atenció",
   };
 }
@@ -250,6 +253,25 @@ function Answers(props: { alert: Alert; url: string; query: string; canEdit: boo
       </button>` as Html;
   }
 
+  if (alert.type === "utility_spike") {
+    return html`<button
+        type="button"
+        class="btn btn-primary btn-sm"
+        hx-post="${url}/obre"
+        hx-swap="none"
+      >
+        Mira per què
+      </button>
+      ${
+        canEdit
+          ? html`<button type="button" class="btn btn-sm" hx-post="${url}/puntual${query}">
+                És puntual
+              </button>
+              ${Dismiss({ alert, url, query })}`
+          : ""
+      }` as Html;
+  }
+
   return html`${
     alert.type === "projected_overdraft"
       ? html`<button
@@ -262,18 +284,18 @@ function Answers(props: { alert: Alert; url: string; query: string; canEdit: boo
           </button>`
       : ""
   }
-  ${
-    canEdit
-      ? html`<button
-          type="button"
-          class="btn btn-ghost btn-sm btn-icon"
-          aria-label="Descarta «${alert.title}»"
-          hx-post="${url}/descarta${query}"
-        >
-          ${Icon("x", "sm")}
-        </button>`
-      : ""
-  }` as Html;
+  ${canEdit ? Dismiss({ alert, url, query }) : ""}` as Html;
+}
+
+function Dismiss(props: { alert: Alert; url: string; query: string }): Html {
+  return html`<button
+    type="button"
+    class="btn btn-ghost btn-sm btn-icon"
+    aria-label="Descarta «${props.alert.title}»"
+    hx-post="${props.url}/descarta${props.query}"
+  >
+    ${Icon("x", "sm")}
+  </button>` as Html;
 }
 
 // --- Missing bills ---------------------------------------------------------

@@ -12,8 +12,8 @@ import type { AmountMode, Cadence } from "../../db/schema/index.ts";
 import { Field, Select, type FieldErrors } from "../../components/form.ts";
 import { Button, Icon, Merchant, initialOf, safeColor } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
-import { money, monthName, shortDate } from "../../lib/format.ts";
-import { money as decimal } from "../../lib/money.ts";
+import { estimate, money, monthName, shortDate } from "../../lib/format.ts";
+import { money as decimal, type MoneyString } from "../../lib/money.ts";
 import { oobAttributes } from "../../lib/oob.ts";
 import { todayLocal } from "../../lib/time.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
@@ -181,6 +181,8 @@ export interface ConfirmedProps {
   histories: Map<number, SeriesHistory>;
   canEdit: boolean;
   selected: number | null;
+  /** The next bill of each category that Subministraments forecasts. */
+  utilities: Map<number, MoneyString>;
   oob?: boolean;
 }
 
@@ -192,6 +194,7 @@ export function Confirmed({
   histories,
   canEdit,
   selected,
+  utilities,
   oob = false,
 }: ConfirmedProps): Html {
   const { net } = monthlyNet(series);
@@ -222,6 +225,7 @@ export function Confirmed({
                   canEdit,
                   selected: selected === item.id,
                   selectedId: selected,
+                  utility: utilities.get(item.categoryId),
                 }),
               )}
             </tbody>
@@ -271,8 +275,10 @@ function ConfirmedRow({
   canEdit,
   selected,
   selectedId,
+  utility,
 }: {
   code: string;
+  utility: MoneyString | undefined;
   series: SeriesView;
   history: SeriesHistory;
   canEdit: boolean;
@@ -303,7 +309,17 @@ function ConfirmedRow({
     <td class="t-2">${CADENCES[series.cadence]}${day === null ? "" : `, dia ${day}`}</td>
     <td class="r">
       ${Amt(series.expectedAmount)}
-      <div class="t-caption">${MODES[series.amountMode].caption}</div>
+      <div class="t-caption">
+        ${
+          utility !== undefined &&
+          series.includeInForecast &&
+          decimal(series.expectedAmount).isNegative()
+            ? html`<a href="/e/${code}/subministraments/${String(series.categoryId)}"
+                >propera, ${estimate(utility)}</a
+              >`
+            : MODES[series.amountMode].caption
+        }
+      </div>
     </td>
     <td class="num t-2">
       ${series.nextExpectedDate ? shortDate(series.nextExpectedDate) : "—"}

@@ -30,6 +30,7 @@ import { Decimal, money, toMoneyString, type MoneyString } from "../lib/money.ts
 import { createAlert, resolveAlert, stillWaiting } from "./alerts.ts";
 import { categoryInWorkspace } from "./categories.ts";
 import { seriesOfClosedAccounts } from "./connections.ts";
+import { followedUtilities } from "./utilities.ts";
 
 const CADENCE_TOLERANCE_DAYS: Record<Cadence, number> = {
   weekly: 2,
@@ -174,8 +175,11 @@ export async function detectRecurring(ledgerId: number): Promise<RecurringStats>
     else groups.set(key, [row]);
   }
 
+  const utilities = await followedUtilities(ledgerId, todayLocal());
+  const followed = new Set(utilities.map(({ categoryId }) => categoryId));
+
   for (const [key, items] of groups) {
-    await evaluateGroup(ledgerId, key, items, stats);
+    await evaluateGroup(ledgerId, key, items, stats, followed);
   }
 
   return stats;
@@ -186,6 +190,8 @@ async function evaluateGroup(
   key: string,
   items: TransactionSeries[],
   stats: RecurringStats,
+  /** Categories whose bills are compared in Subministraments. */
+  followed: Set<number>,
 ): Promise<void> {
   const [existing] = await db
     .select()
@@ -239,7 +245,10 @@ async function evaluateGroup(
 
     stats.updatedRows += 1;
 
-    if (
+    if (followed.has(last.categoryId) && money(last.amount).isNegative()) {
+      // `utility-alerts.ts` says when one of these shoots up.
+      await resolveAlert(`amount-change:${existing.id}`);
+    } else if (
       existing.amountMode === "exact" &&
       money(last.amount)
         .minus(money(existing.expectedAmount))

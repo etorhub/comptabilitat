@@ -9,6 +9,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../src/db/client.ts";
 import {
   accounts,
+  alerts,
   bankConnections,
   categories,
   ledgers,
@@ -24,6 +25,10 @@ import {
 import { hashPassword } from "../src/lib/auth.ts";
 import { espaiUi } from "../src/lib/espai-color.ts";
 import { todayLocal } from "../src/lib/time.ts";
+import { expectedFlow } from "../src/services/forecast.ts";
+import { notifyPending } from "../src/services/notify.ts";
+import { confirmSeries, detectRecurring } from "../src/services/recurring.ts";
+import { checkUtilities } from "../src/services/utility-alerts.ts";
 import { deleteCategory } from "../src/services/categories.ts";
 import { seedCategories } from "../src/services/seed.ts";
 import {
@@ -118,6 +123,7 @@ async function person(email: string, access: Record<number, LedgerRole>, isAdmin
 }
 
 beforeEach(async () => {
+  await db.delete(alerts);
   await db.delete(recurringSeries);
   await db.delete(transactions);
   await db.delete(merchants);
@@ -283,6 +289,169 @@ describe("what is typed", () => {
     const after = await electricity();
     expect(after.last?.hasSpiked).toBe(false);
     expect(after.coming[0]?.amount).toBe("50.00");
+  });
+});
+
+describe("in Previsió", () => {
+  const horizon = shiftMonths(TODAY, 2);
+  const flow = () => expectedFlow(personal, horizon, TODAY);
+
+  async function confirmed() {
+    await detectRecurring(personal);
+    const [series] = await db.select().from(recurringSeries);
+    if (!series) throw new Error("calia una sèrie");
+    await confirmSeries(series.id, { cadence: "monthly", amountMode: "exact" });
+    return series.id;
+  }
+
+  test("a utility takes the place of its series, and leaves the daily spending", async () => {
+    await bills(["-60", "-60", "-60", "-60", "-60", "-90"]);
+    // Without a series, its bills would be in the daily average.
+    const alone = await flow();
+    expect(alone.daily).toBe("0.00");
+    expect(alone.events.map(({ amount }) => amount)).toEqual(["-65.00", "-65.00"]);
+
+    await confirmed();
+    const both = await flow();
+    expect(both.events).toEqual(alone.events);
+    expect(both.daily).toBe("0.00");
+    expect(both.events[0]).toMatchObject({
+      label: "Electricitat",
+      utilityId: slug(ELECTRICITY),
+      day: shiftMonths(TODAY, 1),
+    });
+  });
+
+  test("what is not followed goes on as before", async () => {
+    await bills(["-60", "-60", "-60", "-60", "-60", "-90"]);
+    const seriesId = await confirmed();
+    await bill(2, "-365", { category: slug("restauracio-restaurants") });
+    expect(Number((await flow()).daily)).toBeCloseTo(1, 1);
+
+    await unfollow(personal, slug(ELECTRICITY));
+    const { events } = await flow();
+    expect(events.length).toBeGreaterThan(0);
+    expect(events.every((event) => event.utilityId === null)).toBe(true);
+    expect(events[0]?.amount).toBe("-60.00");
+
+    // Paused by somebody: following it does not bring it back.
+    await follow(personal, slug(ELECTRICITY), "kWh");
+    await db
+      .update(recurringSeries)
+      .set({ includeInForecast: false })
+      .where(eq(recurringSeries.id, seriesId));
+    expect((await flow()).events).toEqual([]);
+  });
+
+  test("the alert of a changed amount gives way to the one of the utility", async () => {
+    await bills(["-60", "-60", "-60", "-60"]);
+    await confirmed();
+    await bill(0, "-90");
+    await detectRecurring(personal);
+    await checkUtilities(personal, TODAY);
+    expect((await db.select().from(alerts)).map(({ type }) => type)).toEqual(["utility_spike"]);
+  });
+});
+
+describe("the alert", () => {
+  const read = () => db.select().from(alerts);
+
+  test.each([
+    ["20 % and 16 € over", ["-80", "-80", "-80", "-96"], 0],
+    ["29 % and 23 € over", ["-80", "-80", "-80", "-103"], 1],
+    ["40 % and 6 € over", ["-15", "-15", "-15", "-21"], 0],
+  ] as const)("%s", async (_name, amounts, expected) => {
+    await bills([...amounts]);
+    expect(await checkUtilities(personal, TODAY)).toBe(expected);
+    expect(await read()).toHaveLength(expected);
+  });
+
+  test("is one per bill, never urgent, and says why", async () => {
+    await bills(["-80", "-80", "-80", "-103"]);
+    await checkUtilities(personal, TODAY);
+    expect(await checkUtilities(personal, TODAY)).toBe(0);
+    const [alert] = await read();
+    expect(alert).toMatchObject({ severity: "warning", status: "new", notifiedAt: null });
+    expect(alert?.title).toContain("La factura d'electricitat");
+    expect(alert?.body).toBe("Són 103,00\u00a0€ i n'esperàvem uns 80\u00a0€.");
+    // The hourly job leaves it for the digest.
+    expect(await notifyPending(true)).toBe("Cap avís pendent d'enviar");
+  });
+
+  test("dismissing a bill says nothing about the next one", async () => {
+    await bills(["-80", "-80", "-80", "-80"]);
+    const first = await bill(0, "-103");
+    await checkUtilities(personal, TODAY);
+    await db.update(alerts).set({ status: "dismissed" });
+    expect(await checkUtilities(personal, TODAY)).toBe(0);
+    expect((await read())[0]?.status).toBe("dismissed");
+
+    // A month later comes a cheaper one, and still far over.
+    await db
+      .update(transactions)
+      .set({ bookingDate: shiftMonths(TODAY, -1) })
+      .where(eq(transactions.id, first));
+    const second = await bill(0, "-120");
+    expect(await checkUtilities(personal, TODAY)).toBe(1);
+    const rows = await read();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "new", payload: { transaction_id: second } });
+  });
+
+  test("is over with a normal bill, a higher percentage or nobody following", async () => {
+    const session = await person("fa@exemple.cat", { [personal]: "editor" });
+    const url = `/e/personal/subministraments/${slug(ELECTRICITY)}`;
+    const send = (path: string, body: string) =>
+      requestAs(session, `${url}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
+      });
+    const status = async () => (await read())[0]?.status;
+    await bills(["-80", "-80", "-80", "-80"]);
+    const id = await bill(0, "-103");
+    await checkUtilities(personal, TODAY);
+    expect(await status()).toBe("new");
+
+    await send("/avis", "avis=40");
+    expect(await status()).toBe("resolved");
+    await send("/avis", "avis=25");
+    expect(await status()).toBe("new");
+    await send("/deixa", "");
+    expect(await status()).toBe("resolved");
+
+    await follow(personal, slug(ELECTRICITY), "kWh");
+    await checkUtilities(personal, TODAY);
+    expect(await status()).toBe("new");
+    await db
+      .update(transactions)
+      .set({ bookingDate: shiftMonths(TODAY, -1) })
+      .where(eq(transactions.id, id));
+    await bill(0, "-81");
+    await checkUtilities(personal, TODAY);
+    expect(await status()).toBe("resolved");
+  });
+
+  test("Avisos answers it: opens the utility, and one-off for who can edit", async () => {
+    await bills(["-80", "-80", "-80", "-103"]);
+    await checkUtilities(personal, TODAY);
+    const [alert] = await read();
+    const url = `/e/personal/avisos/${alert?.id}`;
+    const viewer = await person("mira@exemple.cat", { [personal]: "viewer" });
+    const page = await (await requestAs(viewer, "/e/personal/avisos")).text();
+    expect(page).toContain("Mira per què");
+    expect(page).not.toContain("És puntual");
+    expect((await requestAs(viewer, `${url}/puntual`, { method: "POST" })).status).toBe(403);
+    const opened = await requestAs(viewer, `${url}/obre`, { method: "POST" });
+    expect(opened.headers.get("HX-Redirect") ?? opened.headers.get("location")).toBe(
+      `/e/personal/subministraments/${slug(ELECTRICITY)}`,
+    );
+
+    const editor = await person("fa@exemple.cat", { [personal]: "editor" });
+    expect((await requestAs(editor, `${url}/puntual`, { method: "POST" })).status).toBe(200);
+    expect((await read())[0]?.status).toBe("resolved");
+    expect((await electricity()).last?.bill.isOneOff).toBe(true);
+    expect((await requestAs(editor, `${url}/puntual`, { method: "POST" })).status).toBe(409);
   });
 });
 

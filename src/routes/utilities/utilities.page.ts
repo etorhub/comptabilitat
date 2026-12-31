@@ -25,6 +25,7 @@ import {
 import type { Html } from "../../lib/html.ts";
 import { money, sum, toMoneyString, type MoneyString } from "../../lib/money.ts";
 import { shownBills, type LastBill, type UtilityView } from "../../services/utilities.ts";
+import { ofUtility, spikeWords } from "../../services/utility-alerts.ts";
 import { unitPrice, yearBefore, type Bill } from "../../services/utility-rules.ts";
 import {
   baseOf,
@@ -37,7 +38,6 @@ import {
   inBox,
   Legend,
   Line,
-  ofUtility,
   pace,
   Progress,
   ReasonsCard,
@@ -103,19 +103,6 @@ function overviewLead(utilities: UtilityView[]): Html {
   );
 }
 
-/** «Has consumit 93 kWh més que fa un any i el kWh és un 11 % més car.» */
-function spikeReason({ unit }: UtilityView, { bill, before }: LastBill): string {
-  if (!before || unit === null || bill.quantity === null || before.quantity === null) return "";
-  const gap = money(bill.quantity).minus(before.quantity);
-  const consumed = gap.isZero()
-    ? "Has consumit el mateix que fa un any"
-    : `Has consumit ${quantity(gap.abs())} ${unit} ${gap.isNegative() ? "menys" : "més"} que fa un any`;
-  const [now, old] = [unitPrice(bill), unitPrice(before)];
-  const moved = now && old && !old.isZero() ? now.dividedBy(old).minus(1).toNumber() : 0;
-  if (Math.abs(moved) < 0.01) return `${consumed}.`;
-  return `${consumed} i el ${unit} és un ${percentChange(Math.abs(moved)).replace("+", "")} més ${moved > 0 ? "car" : "barat"}.`;
-}
-
 function OneOffForm(props: {
   url: string;
   bill: Bill;
@@ -132,18 +119,14 @@ function OneOffForm(props: {
 
 function SpikeCard(props: OverviewProps, utility: UtilityView): Html | "" {
   const { last } = utility;
-  if (!last?.hasSpiked || !last.expected) return "";
+  const words = spikeWords(utility);
+  if (!last || !words) return "";
   const url = urlOf({ code: props.code, utility });
   return html`<section class="card subm-avis" aria-label="Factura disparada">
     <span class="sev sev-warn">${Icon("alert")}</span>
     <div>
-      <h2 class="t-h3">
-        La factura ${ofUtility(utility.name)} ${theMonth(last.bill.day, "del")} s'ha disparat
-      </h2>
-      <p class="t-body t-2">
-        Són <span class="amt num">${balance(last.bill.amount)}</span> i, per l'època de l'any,
-        n'esperàvem uns ${rounded(last.expected.amount)}. ${spikeReason(utility, last)}
-      </p>
+      <h2 class="t-h3">${words.title}</h2>
+      <p class="t-body t-2">${words.body}</p>
     </div>
     <div class="toolbar">
       ${Button({ label: "Mira per què", size: "sm", variant: "primary", href: url })}
@@ -490,7 +473,7 @@ export function UtilityPage(props: UtilityProps): Html {
         ${
           canEdit
             ? html`<label class="subm-llindar t-small">
-                Marca les que passin d'un
+                Avisa'm si en passa una d'un
                 <select
                   class="select"
                   name="avis"
