@@ -5546,6 +5546,15 @@ dialog.cerca::backdrop {
   }
 }
 
+/* A link that a setting adds or takes away. The box is only there to be swapped. */
+.nav-opcional {
+  display: contents;
+}
+
+.app .nav-opcional > .mes-fila {
+  border-bottom: 1px solid var(--line);
+}
+
 /* --- Estalvi ----------------------------------------------------------------
 
    It borrows the frame of Previsió: answer, figures, chart and calculation. */

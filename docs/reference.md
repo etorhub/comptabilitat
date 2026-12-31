@@ -22,6 +22,8 @@ registered there does not compile.
 | `#comptador-revisio`          | components/layout.ts | a transaction is categorised                                 |
 | `#selector-espai`             | components/layout.ts | the espai's name or colour changes                           |
 | `#color-espai`                | components/layout.ts | the espai's name or colour changes                           |
+| `#nav-estalvi`                | components/layout.ts | Estalvi is switched on or off in the espai                   |
+| `#mes-estalvi`                | components/layout.ts | Estalvi is switched on or off in the espai                   |
 | `#titol-configuracio`         | routes/workspaces    | the espai's name or colour changes                           |
 | `#detall` _(content)_         | routes/transactions  | a movement is changed from its panel, or the list is redrawn |
 | `#etiqueta-periode`           | routes/transactions  | the list's period changes                                    |

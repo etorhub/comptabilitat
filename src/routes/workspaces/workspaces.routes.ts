@@ -11,7 +11,7 @@ import { Hono } from "hono";
 
 import { zodErrors } from "../../components/form.ts";
 import { espaiUi } from "../../lib/espai-color.ts";
-import { EspaiColor, EspaiSwitch } from "../../components/layout.ts";
+import { EspaiColor, EspaiSwitch, SavingsMore, SavingsNav } from "../../components/layout.ts";
 import { sidebarEspais, workspacePage } from "../../components/workspace-page.ts";
 import { db } from "../../db/client.ts";
 import { ledgers, roleAtLeast, userLedgerPermissions, users } from "../../db/schema/index.ts";
@@ -140,6 +140,7 @@ workspacesRoutes.post("/", requireWorkspaceAdmin, async (c) => {
       color: data.color,
       colorUi: data.color === undefined ? undefined : espaiUi(data.color),
       overdraftThreshold: data.overdraft_threshold,
+      savingsEnabled: data.savings_enabled,
     })
     .where(eq(ledgers.id, workspace.id))
     .returning();
@@ -153,6 +154,9 @@ workspacesRoutes.post("/", requireWorkspaceAdmin, async (c) => {
           EspaiColor(updated, true),
           EspaiSwitch(await sidebarEspais(currentUser(c).id), updated, true),
         ];
+  if (data.savings_enabled !== undefined) {
+    shell.push(SavingsNav(updated, false, true), SavingsMore(updated, true));
+  }
 
   return fragment(
     c,
