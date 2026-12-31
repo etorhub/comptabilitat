@@ -199,6 +199,7 @@ export const ALERT_TYPES = values(
   "recurring_amount_change",
   "recurring_missing",
   "sync_failed",
+  "utility_spike",
 );
 export type AlertType = (typeof ALERT_TYPES)[number];
 export const alertTypeSchema = z.enum(ALERT_TYPES);

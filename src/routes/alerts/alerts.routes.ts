@@ -45,6 +45,7 @@ import {
 import { countNewAlerts } from "../../services/counters.ts";
 import { recipientsOf } from "../../services/notify.ts";
 import { dismissSeries } from "../../services/recurring.ts";
+import { spikeIsOneOff, utilityOfAlert } from "../../services/utility-alerts.ts";
 import { Inbox, MissingRow, type InboxProps } from "./alerts.fragment.ts";
 import { AlertsPage } from "./alerts.page.ts";
 import { alertFiltersSchema, arrivalSchema } from "./alerts.schema.ts";
@@ -123,8 +124,14 @@ alertsRoutes.get("/:id/fragment/arribat", requireEditor, async (c) => {
 
 /** Opening it is reading it. */
 alertsRoutes.post("/:id/obre", async (c) => {
-  await markRead(await alertFromRoute(c));
-  return redirect(c, `/e/${currentWorkspace(c).code}/previsio`);
+  const alert = await alertFromRoute(c);
+  await markRead(alert);
+  const base = `/e/${currentWorkspace(c).code}`;
+  const utility = utilityOfAlert(alert);
+  return redirect(
+    c,
+    utility === null ? `${base}/previsio` : `${base}/subministraments/${utility}`,
+  );
 });
 
 // Before `/:id/descarta`, which would take it for an id.
@@ -146,7 +153,12 @@ alertsRoutes.post("/:id/import-nou", requireEditor, async (c) => {
 });
 
 alertsRoutes.post("/:id/puntual", requireEditor, async (c) => {
-  await keepAmount(await alertFromRoute(c), currentWorkspace(c).id);
+  const alert = await alertFromRoute(c);
+  if (alert.type === "utility_spike") {
+    await spikeIsOneOff(alert, currentWorkspace(c).id);
+    return answered(c, "Aquesta factura no comptarà per preveure les següents");
+  }
+  await keepAmount(alert, currentWorkspace(c).id);
   return answered(c, "L'import habitual es queda com estava");
 });
 

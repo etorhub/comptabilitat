@@ -33,6 +33,7 @@ import {
   shownBills,
   unfollow,
 } from "../../services/utilities.ts";
+import { checkUtilities } from "../../services/utility-alerts.ts";
 import type { Bill } from "../../services/utility-rules.ts";
 import {
   BillResult,
@@ -130,6 +131,7 @@ utilitiesRoutes.post("/tria", requireEditor, async (c) => {
 utilitiesRoutes.post("/:id/deixa", requireEditor, async (c) => {
   const { utility } = await current(c);
   await unfollow(currentWorkspace(c).id, utility.categoryId);
+  await checkUtilities(currentWorkspace(c).id);
   return fragment(c, await withOob(Chooser(await chooser(c)), clearToast()));
 });
 
@@ -144,6 +146,7 @@ utilitiesRoutes.post("/:id/avis", requireEditor, async (c) => {
   const { utility } = await current(c);
   const { avis } = valid(alertSchema, await c.req.parseBody());
   await setAlertPct(currentWorkspace(c).id, utility.categoryId, avis);
+  await checkUtilities(currentWorkspace(c).id);
   return redirect(c, `/e/${currentWorkspace(c).code}/subministraments/${utility.categoryId}`);
 });
 
@@ -251,6 +254,7 @@ utilitiesRoutes.post("/:id/factures/:factura/puntual", requireEditor, async (c) 
   const { code, utility } = await current(c);
   const { puntual, torna } = valid(oneOffSchema, await c.req.parseBody());
   await setOneOff(utility, billId(c), puntual);
+  await checkUtilities(currentWorkspace(c).id);
   const base = `/e/${code}/subministraments`;
   return redirect(c, torna === "inici" ? base : `${base}/${utility.categoryId}`);
 });

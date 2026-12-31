@@ -1,6 +1,6 @@
 # 48. Subministraments in Previsió, and its alert
 
-Status: ready
+Status: done
 Depends: 47
 Touches: src/services/forecast.ts, src/services/recurring.ts, src/services/utilities.ts, src/db/schema/enums.ts, docs/operacio.md
 Screen: Previsió
