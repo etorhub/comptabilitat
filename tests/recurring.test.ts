@@ -851,20 +851,56 @@ describe("starting from a movement", () => {
     nextExpectedDate: addDays(today, 73),
   } as const;
 
-  test("a bill that repeats is found once, with what it says about itself", async () => {
+  test("a bill that repeats comes first, with what it says about itself, and then its charges", async () => {
     const { c } = await quarterly();
     expect(await searchBills(ledgerId, everything, 8)).toMatchObject([
       {
+        count: 3,
         label: "Mutua Exemple",
         categoryId: c,
         amount: "-84.50",
-        lastDay: ago(18),
+        day: ago(18),
         cadence: "quarterly",
         nextDate: addDays(today, 73),
         series: null,
         charges: [{ day: ago(200) }, { day: ago(109) }, { day: ago(18) }],
       },
+      { count: 1, day: ago(109), amount: "-80.00" },
+      { count: 1, day: ago(200), amount: "-80.00" },
     ]);
+  });
+
+  test("a merchant that charges several things shows each amount, the repeated one first", async () => {
+    const c = await category("escola");
+    const m = await merchant("Escola Exemple");
+    for (const [i, days] of [95, 65, 35, 5].entries()) {
+      await transaction(`quota${i}`, ago(days), "-150.00", c, m);
+    }
+    await transaction("menjador", ago(50), "-60.00", c, m);
+    await transaction("sortida", ago(2), "-25.00", c, m);
+
+    const bills = await searchBills(ledgerId, everything, 8);
+    expect(bills).toMatchObject([
+      { amount: "-150.00", count: 4, day: ago(5), cadence: "monthly", nextDate: ago(-25) },
+      { amount: "-25.00", count: 1, day: ago(2) },
+      { amount: "-60.00", count: 1, day: ago(50) },
+    ]);
+    // They are one series for the detector, so any of them links the six.
+    for (const bill of bills) {
+      expect(bill.charges).toHaveLength(6);
+      expect(bill.mixed).toBe(true);
+    }
+  });
+
+  test("three merchants are enough: each one is a single result", async () => {
+    const c = await category("coses");
+    for (const name of ["A", "B", "C"]) {
+      const m = await merchant(name);
+      await transaction(`${name}1`, ago(40), "-10.00", c, m);
+      await transaction(`${name}2`, ago(10), "-90.00", c, m);
+    }
+    const bills = await searchBills(ledgerId, everything, 8);
+    expect(bills.map(({ count }) => count)).toEqual([2, 2, 2]);
   });
 
   test("a single charge is taken as monthly, and an old one is not expected in the past", async () => {
@@ -894,6 +930,7 @@ describe("starting from a movement", () => {
     expect(bills.map(({ label, charges }) => [label, charges.length])).toEqual([
       ["Mutua Exemple", 2],
       ["Regal", 1],
+      ["Mutua Exemple", 2],
     ]);
   });
 
@@ -967,7 +1004,8 @@ describe("starting from a movement", () => {
 
     expect(await text(page)).toContain("/e/personal/recurrents/fragment/cerca");
     expect(await text(search("mútua"))).toContain(`fragment/nou?moviment=${id}`);
-    expect(await text(search("84,50"))).toContain("3 càrrecs");
+    expect(await text(search("mutua"))).toContain("3 càrrecs");
+    expect(await text(search("84,50"))).toContain("−84,50");
     expect(await text(search("<b>res"))).toContain("Cap moviment per «&lt;b&gt;res»");
 
     const form = await text(`/e/personal/recurrents/fragment/nou?moviment=${id}`);
@@ -999,7 +1037,9 @@ describe("starting from a movement", () => {
     expect(await done.text()).toContain('id="taula-recurrents-propostes"');
     const [series] = await listSeries(ledgerId);
     expect(series).toMatchObject({ expectedAmount: "-84.50", occurrencesCount: 3 });
-    expect(await text(search("mutua"))).toContain(`recurrents?serie=${series?.id}`);
+    const after = await text(search("mutua"));
+    expect(after).toContain(`recurrents?serie=${series?.id}`);
+    expect(after.split("<li>")).toHaveLength(2);
   });
 
   test("only who can edit searches, and only in their own espai", async () => {
