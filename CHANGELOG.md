@@ -1,5 +1,11 @@
 # Canvis
 
+## 0.2.3 (2026-12-31)
+
+### Correccions
+
+- hide the bank's words from the name of a movement (#97)
+
 ## 0.2.2 (2026-12-31)
 
 ### Correccions
