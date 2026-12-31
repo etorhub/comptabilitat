@@ -15,6 +15,7 @@ import { themeFromRequest } from "./lib/appearance.ts";
 import { config, validateConfig } from "./lib/config.ts";
 import { describeError, toastOnly } from "./lib/http.ts";
 import { csrfMiddleware } from "./middleware/csrf.ts";
+import { navigationMiddleware } from "./middleware/navigation.ts";
 import { sessionMiddleware } from "./middleware/session.ts";
 import { registerRoutes } from "./routes/index.ts";
 
@@ -73,6 +74,7 @@ app.use("/fonts/*", serveStatic({ root: "./public", onFound: staticCache }));
 
 app.get("/salut", (c) => c.json({ status: "ok", environment: config.environment }));
 
+app.use("*", navigationMiddleware);
 app.use("*", sessionMiddleware);
 app.use("*", csrfMiddleware);
 

@@ -168,6 +168,10 @@ body light. The shell around it follows the person's theme. Do not unpack a seco
 return. A URL returns one thing; otherwise history, shared links and the tests
 all turn ambiguous.
 
+A fragment is never left open as a page: `middleware/navigation.ts` sends a
+browser that navigates to one to its page
+([why](docs/why.md#a-fragment-opened-as-a-page-had-dead-buttons)).
+
 **Filter and pagination state lives in the query string**, not in any client
 variable. The fragment route reads the same parameters and answers with
 `pushUrl()` pointing at **the page's URL**.

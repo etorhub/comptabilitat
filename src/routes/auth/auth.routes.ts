@@ -28,6 +28,7 @@ import {
 import { config } from "../../lib/config.ts";
 import { CSRF_SEED_COOKIE, csrfTokenFor, newCsrfSeed } from "../../lib/csrf.ts";
 import { fragment, page, redirect, toastOnly } from "../../lib/http.ts";
+import { localPath } from "../../lib/page-address.ts";
 import { currentUser, requireUser } from "../../middleware/session.ts";
 import { myWorkspaces } from "../../middleware/workspace.ts";
 
@@ -56,12 +57,11 @@ authRoutes.get("/entrada", async (c) => {
     setCookie(c, CSRF_SEED_COOKIE, seed, { ...cookieBase, maxAge: 3600 });
   }
 
-  const target = c.req.query("desti");
   return page(
     c,
     LoginPage({
       csrfToken: await csrfTokenFor(seed),
-      target: target && target.startsWith("/") && !target.startsWith("//") ? target : "/",
+      target: localPath(c.req.query("desti")),
       theme: themeFromRequest(c),
     }),
   );
@@ -88,7 +88,7 @@ authRoutes.post("/entrada", async (c) => {
     );
   }
 
-  const { email, password, target } = parsed.data;
+  const { email, password, desti: target } = parsed.data;
   const ip =
     c.req.header("X-Forwarded-For")?.split(",")[0]?.trim() ??
     c.req.header("X-Real-IP") ??

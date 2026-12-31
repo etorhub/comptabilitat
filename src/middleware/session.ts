@@ -13,6 +13,7 @@ import { resolveSession } from "../lib/auth.ts";
 import { config } from "../lib/config.ts";
 import { csrfTokenFor } from "../lib/csrf.ts";
 import { redirect } from "../lib/http.ts";
+import { localPath } from "../lib/page-address.ts";
 
 export interface SessionVars {
   user: User | null;
@@ -52,14 +53,24 @@ export function currentUser(c: Context): User {
 }
 
 /**
+ * Where signing in takes you back to. For htmx it is the page that was open:
+ * the request's own address can be a fragment's, and opened as a page nothing
+ * on it answers.
+ */
+function destination(c: Context): string {
+  const open = c.req.header("HX-Current-URL");
+  const url = open && URL.canParse(open) ? open : c.req.url;
+  const { pathname, search } = new URL(url);
+  return localPath(pathname + search);
+}
+
+/**
  * Demands a session. Without one, it sends you to the login page keeping where
  * you were headed, so that signing in takes you back there.
  */
 export const requireUser: MiddlewareHandler = async (c, next) => {
   if (c.get("user") === null) {
-    const target = new URL(c.req.url).pathname + new URL(c.req.url).search;
-    const safeTarget = target.startsWith("/") && !target.startsWith("//") ? target : "/";
-    return redirect(c, `/entrada?desti=${encodeURIComponent(safeTarget)}`);
+    return redirect(c, `/entrada?desti=${encodeURIComponent(destination(c))}`);
   }
   await next();
 };
