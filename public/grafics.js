@@ -74,6 +74,17 @@
     return dia.slice(8) === "01";
   }
 
+  /**
+   * Whether the threshold goes on the chart. A line includes itself in the
+   * scale, so one far below the balance would flatten the balance against the
+   * top. A balance that gets near it, or under it, always shows it.
+   */
+  function capLlindar(llindar, valors) {
+    var baix = Math.min.apply(null, valors);
+    var dalt = Math.max.apply(null, valors);
+    return baix - llindar <= (dalt - baix) / 2;
+  }
+
   function diaDelMes(dia) {
     return String(Number(dia.slice(8)));
   }
@@ -184,6 +195,22 @@
         })
         .concat(Object.keys(previsPerDia));
 
+      var ambLlindar = capLlindar(
+        dades.threshold,
+        historic
+          .map(function (h) {
+            return h.balance;
+          })
+          .concat(
+            punts.map(function (p) {
+              return p.low;
+            }),
+            punts.map(function (p) {
+              return p.high;
+            }),
+          ),
+      );
+
       var rebuts = {};
       (dades.billDays || []).forEach(function (dia) {
         rebuts[dia] = true;
@@ -229,9 +256,14 @@
           { name: "Previst", icon: "path://M0 4h5v2H0zM7 4h5v2H7zM14 4h4v2h-4z" },
           { name: "Rang: només rebuts ↔ despesa alta", icon: "roundRect" },
           { name: "Rebut", icon: "circle" },
-          { name: "Llindar", icon: "path://M0 4h4v2H0zM7 4h4v2H7zM14 4h4v2h-4z" },
         ],
       };
+      if (ambLlindar) {
+        opcions.legend.data.push({
+          name: "Llindar",
+          icon: "path://M0 4h4v2H0zM7 4h4v2H7zM14 4h4v2h-4z",
+        });
+      }
       opcions.xAxis = {
         type: "category",
         boundaryGap: false,
@@ -247,9 +279,17 @@
           },
         },
       };
+      if (!ambLlindar) {
+        // Off the scale: the corner says where it is instead of drawing it.
+        opcions.xAxis.name = "Llindar\n↓ " + euros(dades.threshold);
+        opcions.grid.right = 72;
+        opcions.xAxis.nameGap = 8;
+        opcions.xAxis.nameTextStyle = { color: c.alerta, align: "left", lineHeight: 16 };
+      }
       opcions.yAxis = {
         type: "value",
         scale: true,
+        minInterval: 1,
         splitLine: { lineStyle: { color: c.vora } },
         axisLabel: { color: c.suau, formatter: euros },
       };
@@ -308,7 +348,6 @@
           }),
           0.14,
         ),
-        llindar,
         serieReal,
         linia("Previst", c.forecast, "dashed", perDia(previst("expected"))),
         {
@@ -323,10 +362,14 @@
         },
       ];
 
+      // Between the band and the balance, so the balance stays on top.
+      if (ambLlindar) opcions.series.splice(2, 0, llindar);
+
       // At this height the axis of euros and the legend would be the drawing.
       if (compacte) {
         opcions.legend.show = false;
         opcions.yAxis.show = false;
+        opcions.xAxis.name = "";
         opcions.grid = { left: 14, right: 14, top: 18, bottom: 22 };
         llindar.endLabel.show = false;
       }
@@ -393,6 +436,8 @@
       };
       opcions.yAxis = {
         type: "value",
+        scale: true,
+        minInterval: 1,
         splitNumber: 4,
         splitLine: { lineStyle: { color: c.vora } },
         axisLabel: { color: c.suau, formatter: euros },
