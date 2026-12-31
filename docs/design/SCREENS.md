@@ -68,7 +68,7 @@ Tasks, in order: [`03-review-one-merchant.md`](tasks/03-review-one-merchant.md),
 - Filter bar: period ("Desembre 2026"), Categoria, Comerç, Compte, Etiqueta, Import. "Exporta" is a secondary button in the header.
 - A summary line: "13 moviments · −719,74 €". Tots lists the paired transfers, with the Traspàs badge, and the sums include them, so the list can be held against the bank (decided 2026-12-31). "Amaga els traspassos" leaves them out, and the links from Informes and Cerca open the list that way.
 - Grouped by day, with the day's total in the group heading.
-- One column per moviment: initial, clean merchant name, account (or card ·1234), system flags as badges (Recurrent, Transferència), the category chip, the amount. The category chip is the edit target; tags and notes appear on hover.
+- One column per moviment: initial, clean merchant name, account (or card ·1234), system flags as badges (Recurrent, Transferència), the category chip, the amount. The category chip is the edit target; tags always show, on the same line as the badges, and the bank's text is cut before them. Notes appear on hover.
 - "Mostra novembre" loads the previous month.
 - Wide screens: a detail panel (`hx-get`), with merchant, date, account and amount; Categoria, Etiquetes ("Afegeix"), Nota; the rule in words ("Tots els moviments d'Amazon EU SARL van a Electrònica, en aquest espai." · "Canvia la regla"); the bank's own data (Concepte, masked IBAN); and three actions: "Divideix en parts", "És una transferència entre comptes", "Deixa'l fora dels informes".
 - Multi-select uses `BulkBar` from the design system ("3 seleccionats", total, Categoria). It isn't drawn on this board.

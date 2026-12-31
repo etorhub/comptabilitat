@@ -1126,21 +1126,32 @@ tr.exclos {
   text-decoration: underline;
 }
 
+/* Marks and tags always show whole: they wrap when they do not fit. */
 .taula-moviments .m-meta {
+  flex-wrap: wrap;
+  row-gap: 4px;
   overflow: hidden;
 }
 
-.m-banc {
+.taula-moviments .m-meta .tag {
+  max-width: 100%;
+  height: auto;
+  min-height: 22px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The bank's text takes what is left. With no basis it never opens a line. */
+.taula-moviments .m-banc {
+  flex: 1 1 0;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Tags and notes wait for the pointer. A touch screen has none, so they stay. */
+/* A note waits for the pointer. A touch screen has none, so it stays. */
 .m-extra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  display: block;
   visibility: hidden;
   height: 0;
 }

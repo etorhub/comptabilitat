@@ -454,15 +454,12 @@ export function Row({ code, transaction, canEdit }: RowProps): Html {
                 ? CardMeta({ last4: transaction.last4 })
                 : (transaction.accountLabel ?? "")
             }
-            ${Flags({ code, transaction })}
+            ${Flags({ code, transaction })} ${transaction.tags.map((t) => TagLink(code, t))}
             ${secondary ? html`<span class="m-banc">${secondary}</span>` : ""}
           </span>
           ${
-            transaction.tags.length > 0 || transaction.notes
-              ? html`<span class="m-extra">
-                ${transaction.tags.map((t) => TagLink(code, t))}
-                ${transaction.notes ? html`<span class="t-caption">${transaction.notes}</span>` : ""}
-              </span>`
+            transaction.notes
+              ? html`<span class="m-extra t-caption">${transaction.notes}</span>`
               : ""
           }
         </div>
