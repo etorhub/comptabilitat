@@ -486,7 +486,7 @@ export function TagCard({ code, tag, canRemove, kept }: TagCardProps): Html {
   const suggestion = kept.includes(tag.name) ? null : tag.onlyMerchant;
   // Moviments opens on the current month, so the link says where the tag starts.
   const movements = (filter: Record<string, string>) =>
-    `/e/${code}/moviments?${new URLSearchParams({ ...filter, des: tag.from }).toString()}`;
+    `/e/${code}/moviments?${new URLSearchParams({ ...filter, des: tag.from, sense_traspassos: "1" }).toString()}`;
 
   return html`<article class="card">
     <header class="etiqueta-cap">

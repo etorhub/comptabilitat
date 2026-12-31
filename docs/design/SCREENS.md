@@ -66,7 +66,7 @@ Tasks, in order: [`03-review-one-merchant.md`](tasks/03-review-one-merchant.md),
 - Tabs: Tots (count), Per revisar (count), Transferències (count).
 - Transferències (`reference/desktop/MovimentsTransferencies.dc.html`) starts in January and has its own lists. "Entre els teus comptes" is one line a pair, out of the totals, and opens both sides and why it does not count. "A altres persones" and "D'altres persones" are ordinary movements. An account in an espai the person cannot open is "Un altre compte", with no name.
 - Filter bar: period ("Desembre 2026"), Categoria, Comerç, Compte, Etiqueta, Import. "Exporta" is a secondary button in the header.
-- A summary line: "13 moviments · −719,74 €".
+- A summary line: "13 moviments · −719,74 €". Tots lists the paired transfers, with the Traspàs badge, and the sums include them, so the list can be held against the bank (decided 2026-12-31). "Amaga els traspassos" leaves them out, and the links from Informes and Cerca open the list that way.
 - Grouped by day, with the day's total in the group heading.
 - One column per moviment: initial, clean merchant name, account (or card ·1234), system flags as badges (Recurrent, Transferència), the category chip, the amount. The category chip is the edit target; tags and notes appear on hover.
 - "Mostra novembre" loads the previous month.

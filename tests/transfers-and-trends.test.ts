@@ -24,7 +24,12 @@ import { hashPassword } from "../src/lib/auth.ts";
 import { espaiUi } from "../src/lib/espai-color.ts";
 import { addMonths, todayLocal } from "../src/lib/time.ts";
 import { categoryTrends } from "../src/services/reports.ts";
-import { tabCounts } from "../src/services/transactions.ts";
+import { money } from "../src/lib/money.ts";
+import {
+  listFilters,
+  transactionFiltersSchema,
+} from "../src/routes/transactions/transactions.schema.ts";
+import { listTransactions, tabCounts } from "../src/services/transactions.ts";
 import { PASSWORD, requestAs, signIn, type Session } from "./helpers.ts";
 
 const year = todayLocal().slice(0, 4);
@@ -249,6 +254,44 @@ describe("Transferències", () => {
     );
     expect(res.headers.get("HX-Push-Url")).toContain("vista=transferencies");
     expect(await res.text()).toContain("Cap transferència");
+  });
+});
+
+describe("Tots", () => {
+  const all = "/e/personal/moviments/fragment/taula?periode=tot";
+  const badge = />Traspàs<\/span>/g;
+
+  test("a paired transfer is in the list, badged, and in its count and sum", async () => {
+    const filters = transactionFiltersSchema.parse({ periode: "tot" });
+    const shown = await listTransactions(personal, {
+      ...listFilters(filters, todayLocal()),
+      limit: 50,
+      offset: 0,
+    });
+    expect(shown.items.map((item) => item.id)).toContain(crossLeg);
+    const without = transactionFiltersSchema.parse({ periode: "tot", sense_traspassos: "1" });
+    const fewer = await listTransactions(personal, {
+      ...listFilters(without, todayLocal()),
+      limit: 50,
+      offset: 0,
+    });
+    // Two pairs inside the espai add up to nothing; the third left it.
+    const paired = shown.items.filter((item) => item.transferGroupId !== null);
+    expect(shown.total - fewer.total).toBe(paired.length);
+    const moved = money(shown.totalAmount).minus(money(fewer.totalAmount));
+    expect(moved.toFixed(2)).toBe("-100.00");
+    expect((await tabCounts(personal)).all).toBe(shown.total);
+
+    expect((await text(both, all)).match(badge)).toHaveLength(paired.length);
+    expect(await text(both, `${all}&sense_traspassos=1`)).not.toMatch(badge);
+  });
+
+  test("the link from Informes opens the list its figure adds up", async () => {
+    const html = await text(
+      one,
+      `/e/personal/informes?tab=categories&des=2020-03-01&fins=2020-04-30&categoria=${String(transport)}`,
+    );
+    expect(html).toContain("sense_traspassos=1");
   });
 });
 

@@ -72,7 +72,6 @@ async function searchEspai(
       movements.total === 0 ? 0 : money(movements.totalAmount).dividedBy(movements.total),
     ),
     href: `/e/${espai.code}/moviments${transactionFiltersToQuery(filters)}`,
-    withTransfers: filters.traspassos,
     names,
     places:
       parsed.chips.length > 0

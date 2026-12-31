@@ -93,7 +93,7 @@ describe("the transaction filters", () => {
       des: "2026-07-01",
       fins: "2026-07-31",
       categoria: "3",
-      traspassos: "1",
+      sense_traspassos: "1",
     });
     expect(transactionFiltersSchema.parse(fromQuery(transactionFiltersToQuery(f)))).toEqual(f);
   });
