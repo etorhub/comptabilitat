@@ -306,117 +306,6 @@ h3 {
   font-weight: var(--weight-semibold);
 }
 
-/* --- Mobil: barra de dalt i calaix ---------------------------------------- */
-
-/*
- * Per sota de 60rem la barra lateral no cap al costat. Abans es desapilava:
- * passava a ser un bloc d'amplada sencera **per sobre** del contingut, de
- * manera que cada pagina començava fent-te baixar pel selector d'espai, quinze
- * enllaços i el boto de sortir. Ara es un calaix.
- *
- * Tot amb una casella i uns `<label>` (`#menu-obert`, a `components/
- * layout.tsx`): cap JavaScript, com mana la casa. El preu es que no hi ha
- * `aria-expanded` ni captura del focus; a canvi els `<label>` duen
- * `aria-label`, el calaix ja es un `<nav aria-label>` i te un boto de tancar
- * propi. Es el mateix tracte que el cercador plegable dels moviments.
- */
-
-.barra-mobil {
-  display: none;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 0.5rem 0.75rem;
-  background: var(--paper);
-  border-bottom: 1px solid var(--rule);
-}
-
-.barra-mobil-espai {
-  margin-left: auto;
-  font-size: var(--text-meta);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.boto-menu,
-.tanca-menu {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  margin: -0.5rem 0;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.boto-menu:hover,
-.tanca-menu:hover {
-  color: var(--accent-ink);
-}
-
-/* El `<label>` no rep el focus del teclat sol; la casella si, i esta al costat. */
-.toggle-menu:focus-visible + .barra-mobil .boto-menu {
-  outline: 2px solid var(--accent-ink);
-  outline-offset: 1px;
-}
-
-/* A l'escriptori no hi ha ni barra de dalt, ni calaix, ni res per tancar. */
-.tanca-menu,
-.rerefons-menu {
-  display: none;
-}
-
-@media (max-width: 60rem) {
-  .barra-mobil {
-    display: flex;
-    position: sticky;
-    top: 0;
-    z-index: 50;
-  }
-
-  .barra {
-    position: fixed;
-    inset: 0 auto 0 0;
-    width: min(18rem, 84vw);
-    z-index: 70;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    transform: translateX(-100%);
-    transition: transform 180ms ease;
-    box-shadow: var(--shadow-float);
-  }
-
-  #menu-obert:checked ~ .disposicio .barra {
-    transform: none;
-  }
-
-  .barra-cap {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-
-  .tanca-menu {
-    display: inline-flex;
-  }
-
-  #menu-obert:checked ~ .disposicio .rerefons-menu {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    background: rgb(0 0 0 / 45%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .barra {
-    transition: none;
-  }
-}
-
 /* --- Pagines centrades (entrada, errors) --------------------------------- */
 
 .cos-centrat {
@@ -3087,111 +2976,64 @@ a.cmdk .kbd {
   margin-left: auto;
 }
 
-/* Phone navigation. Wide screens keep the sidebar. */
-.tabbar-live,
-.mes-panel {
+/* The sidebar is a popover, so a phone can keep it out of the way. On a wide
+   screen it is a column of the page: this undoes what the browser gives a
+   popover. */
+@media (min-width: 800.02px) {
+  .shell-side {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border-width: 0 1px 0 0;
+    overflow: visible;
+    color: inherit;
+  }
+}
+
+/* The head of every page on a phone. */
+.dalt {
   display: none;
 }
 
-.tabbar.tabbar-live {
-  background: var(--surface);
-}
-
-.tabbar-live label {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 56px;
-  font: 500 11px/14px var(--font-ui);
-  color: var(--ink-3);
-  cursor: pointer;
-}
-
-.tabbar-live label.is-active {
-  color: var(--primary-mark);
-}
-
-.mes-panel {
-  position: fixed;
-  inset: 0 0 84px;
-  z-index: 30;
-  flex-direction: column;
-  gap: 14px;
-  padding: 20px 16px;
-  overflow-y: auto;
-  background: var(--bg);
-}
-
-.mes-panel > * {
-  flex: none;
-}
-
-.mes-panel .card {
-  overflow: hidden;
-}
-
-.mes-panel .t-overline {
-  margin: 0 4px 8px;
-}
-
-.app .mes-fila {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--line);
-  font: 500 15px/20px var(--font-ui);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.app .mes-fila:last-child {
-  border-bottom: 0;
-}
-
-.app .mes-fila.is-actual {
-  background: var(--primary-soft);
-}
-
-.mes-fila > .ic {
-  color: var(--ink-3);
-}
-
-.mes-text {
+.dalt-lloc {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
 }
 
-.mes-fila .amt {
-  font-size: 13px;
-}
-
-.mes-marca {
-  display: inline-flex;
-  width: 18px;
-  color: var(--primary-mark);
-}
-
-.mes-panel .aparença {
-  padding: 0 4px;
-}
-
-.mes-panel .seg button {
-  min-height: 44px;
-}
-
-.mes-qui {
+.dalt-espai {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px;
-  font: 500 15px/20px var(--font-ui);
+  gap: 6px;
+  font: 500 12px/16px var(--font-ui);
+  color: var(--ink-2);
+}
+
+.dalt-espai > span:last-child,
+.dalt-seccio {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dalt-seccio {
+  font: 600 18px/24px var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.dalt-menu {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .shell-side {
+    transition: none;
+  }
 }
 
 /* Per revisar: one row per comerç, the answer, and what accepting will do. */
@@ -3378,66 +3220,126 @@ dialog.menu-categoria::backdrop {
 }
 
 @media (max-width: 800px) {
-  /* Out of sight and out of the way, but not `display: none`: the pending
-     count is in here, and it is the only one. It is shown on the Revisa tab,
-     the third of five, so its middle is the middle of the screen. */
-  .shell-side {
-    position: absolute;
-    z-index: 31;
-    width: 0;
-    height: 0;
-    overflow: hidden;
-    visibility: hidden;
+  html {
+    scroll-padding-top: 68px;
   }
 
-  .shell-side #comptador-revisio {
-    position: fixed;
-    bottom: 61px;
-    left: calc(50% + 6px);
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    background: var(--primary);
-    font-size: 10px;
-    color: var(--on-primary);
-    pointer-events: none;
-    visibility: visible;
-  }
-
-  #mes-obert:checked ~ .mes-panel {
+  .dalt {
     display: flex;
-  }
-
-  #mes-obert:checked ~ .tabbar-live a {
-    color: var(--ink-3);
-  }
-
-  #mes-obert:checked ~ .tabbar-live label {
-    color: var(--primary-mark);
-  }
-
-  #mes-obert:focus-visible ~ .tabbar-live label {
-    box-shadow: inset var(--focus);
-  }
-
-  .tabbar-live {
-    display: grid;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    position: sticky;
+    top: 0;
     z-index: 30;
+    align-items: center;
+    gap: 4px;
+    height: 60px;
+    padding: 0 8px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .dalt .btn,
+  .brand .btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Something waits behind the closed menu: movements to review, or alerts. */
+  body:has(:is(#comptador-revisio, #comptador-avisos):not(:empty)) .dalt-menu::after {
+    content: "";
+    position: absolute;
+    top: 9px;
+    right: 7px;
+    width: 9px;
+    height: 9px;
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+    background: var(--primary);
+    box-sizing: content-box;
+  }
+
+  .shell-side {
+    inset: 0 auto 0 0;
+    width: min(320px, 86vw);
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border-width: 0 1px 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: inherit;
+    transform: translateX(-100%);
+    transition:
+      transform 180ms ease,
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  .shell-side:popover-open {
+    transform: none;
+  }
+
+  @starting-style {
+    .shell-side:popover-open {
+      transform: translateX(-100%);
+    }
+  }
+
+  .shell-side::backdrop {
+    background: var(--scrim);
+  }
+
+  html:has(.shell-side:popover-open) {
+    overflow: hidden;
+  }
+
+  .side {
+    position: static;
+    min-height: 100%;
+  }
+
+  .brand .btn {
+    margin-left: auto;
+  }
+
+  .nav-item,
+  .side .cmdk,
+  .side .btn,
+  .side .seg button,
+  .espai-menu a {
+    min-height: 44px;
+  }
+
+  .cmdk .kbd {
+    display: none;
+  }
+
+  /* It makes room for itself: over the menu it would hide the first links. */
+  .espai-menu {
+    position: static;
+    margin-top: 4px;
+    box-shadow: none;
+  }
+
+  /* The bar already says it. It is still the heading of the page. */
+  .page-head .page-title:not(.is-inner),
+  .page-head > div:first-child:not(:has(.page-sub, .is-inner)),
+  .page-head:not(:has(.page-sub, .toolbar, .is-inner)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .main {
-    padding: 16px 16px 96px;
+    padding: 16px 16px 32px;
   }
 
-  /* Above the tab bar, and short enough to leave the rows in view. */
-  .barra-bloc {
-    bottom: 88px;
+  .bancs > .bancs-barra {
+    top: 68px;
   }
 
+  /* Short enough to leave the rows in view. */
   .barra-bloc .bulkbar {
     gap: 6px;
     padding: 8px;
@@ -3563,26 +3465,6 @@ dialog.menu-categoria::backdrop {
 
   .app .nomes-mobil {
     display: inline-flex;
-  }
-
-  .app .m-espai {
-    height: 44px;
-    cursor: pointer;
-  }
-
-  .app .inici-mobil {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .inici-mobil > .m-espai {
-    margin-right: auto;
-  }
-
-  .inici-mobil .btn {
-    width: 44px;
-    height: 44px;
   }
 
   /* Read out, not drawn: the espai takes the place of the greeting. */
@@ -3724,24 +3606,12 @@ dialog.menu-categoria::backdrop {
     gap: 10px;
   }
 
-  .main:has(#filtres) .page-title {
-    line-height: 44px;
-  }
-
   .main:has(#filtres) .page-sub {
     display: none;
   }
 
   .main:has(#filtres) .page-head > .toolbar {
     width: 100%;
-  }
-
-  .page-head .m-espai {
-    position: absolute;
-    top: 0;
-    right: 0;
-    height: 44px;
-    font-size: 14px;
   }
 
   .moviments-cerca {

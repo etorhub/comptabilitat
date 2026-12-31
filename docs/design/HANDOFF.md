@@ -44,7 +44,7 @@ Designed: the tokens, the components and every screen exist in dark. In code it 
 
 1. **The preference.** A `theme` on the user: `system` (default), `light` or `dark`. It belongs to the person, not the espai. Mirror it in a `theme` cookie so the first paint is right, including on the login page. This is one new column with a default, so it's additive, but it is still a schema migration: ask before running it.
 2. **The layout.** Render `<html data-theme="light">` or `"dark"` when the person chose one, and no attribute for Sistema; `css/tokens.css` handles Sistema with `prefers-color-scheme`, so there's no script and no flash. Add `<meta name="color-scheme" content="light dark">` and two `theme-color` metas (`#F4F5F7` light, `#0E1014` dark, each with its `media` query) for the phone's browser bar.
-3. **The switch.** `ThemeSwitch` (Sistema · Clar · Fosc) in the avatar menu at the foot of the sidebar, and under Més on a phone. It posts the choice and applies at once: `HX-Refresh: true` is enough for something people change rarely.
+3. **The switch.** `ThemeSwitch` (Sistema · Clar · Fosc) in the avatar menu at the foot of the sidebar, which on a phone opens from the menu button. It posts the choice and applies at once: `HX-Refresh: true` is enough for something people change rarely.
 4. **No hard-coded colours.** Every colour comes from a token. SVG charts paint with `style="fill: var(--chart-forecast)"`, never `fill="#2B4FD8"` (presentation attributes don't follow the theme); the 2 px gaps between stacked bars are `stroke: var(--surface)`. A test that fails on a hex colour in a template, outside the colour picker's swatches, keeps it that way.
 
 Exports (CSV, PDF, emails) stay light.

@@ -484,8 +484,7 @@ describe("who gets in", () => {
     const search = await requestAs(session, "/e/personal/cerca?q=segells");
     expect(await search.text()).not.toContain("/e/personal/estalvi");
 
-    // The sidebar and Més.
-    expect((await (await toggle("1")).text()).split(nav)).toHaveLength(3);
+    expect((await (await toggle("1")).text()).split(nav)).toHaveLength(2);
     expect(await (await requestAs(session, "/e/personal/estalvi")).text()).toContain("500,00");
   });
 

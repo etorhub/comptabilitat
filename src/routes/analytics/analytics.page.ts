@@ -15,8 +15,6 @@ import {
   Tabs,
   type IconName,
 } from "../../components/ui.ts";
-import { PhoneEspai } from "../../components/layout.ts";
-import { copy } from "../../copy.ts";
 import type { Html } from "../../lib/html.ts";
 import { categoryColor } from "../../lib/category-color.ts";
 import {
@@ -413,18 +411,8 @@ function NextBills({ code, forecast }: Pick<DashboardPageProps, "code" | "foreca
 export function DashboardPage(props: DashboardPageProps): Html {
   const { code, personName, today, syncedOn, espais, latest, forecast, month } = props;
   const firstName = personName.trim().split(/\s+/)[0] ?? "";
-  const here = espais.find((espai) => espai.code === code);
 
   return html`
-    <div class="inici-mobil nomes-mobil">
-      ${here ? PhoneEspai(here) : ""}
-      <a class="btn btn-ghost btn-icon" href="/e/${code}/moviments?cerca=" data-cerca aria-label="Cerca"
-        >${Icon("search")}</a
-      >
-      <a class="btn btn-ghost btn-icon" href="/e/${code}/avisos" aria-label="${copy.avisos}"
-        >${Icon("bell")}</a
-      >
-    </div>
     <div class="page-head inici-cap">
       <div class="inici-salutacio">
         <span class="t-small t-muted">${dayHeader(today)}</span>

@@ -157,6 +157,7 @@ tagsRoutes.get("/:nom", async (c) => {
         knownTags,
         menu,
       }),
+      { section: "Etiquetes" },
     ),
   );
 });

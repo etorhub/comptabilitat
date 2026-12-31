@@ -97,6 +97,7 @@ describe("saving one setting", () => {
     const name = await (await save({ name: "Casa" })).text();
     expect(name).toContain("toast-success");
     expect(name).toMatch(/id="selector-espai" hx-swap-oob="true"[\s\S]*Casa/);
+    expect(name).toMatch(/id="espai-dalt" hx-swap-oob="true"[\s\S]*Casa/);
     expect(name).toMatch(/id="titol-configuracio" hx-swap-oob="true"[\s\S]*Casa/);
 
     const color = await (await save({ color: "#0E9384" })).text();

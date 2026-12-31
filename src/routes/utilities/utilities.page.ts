@@ -302,7 +302,7 @@ export function ChooserPage(props: ChooserProps): Html {
   return html`<div class="previsio subm">
     <div>
       ${Back(baseOf(props.code), "Subministraments")}
-      ${PageHead({ title: "Tria què segueixes" })}
+      ${PageHead({ title: "Tria què segueixes", inner: true })}
     </div>
     ${Chooser(props)}
   </div>` as Html;
@@ -604,6 +604,7 @@ export function BillsPage(props: UtilityProps & { onlyMissing: boolean }): Html 
       ${Back(url, name)}
       ${PageHead({
         title: unit === null ? `Factures ${ofUtility(name)}` : `Consums ${ofUtility(name)}`,
+        inner: true,
         actions:
           unit === null
             ? undefined
@@ -664,7 +665,7 @@ export function BillPage(props: BillFormProps): Html {
   return html`<div id="factura" class="previsio subm subm-una">
     <div>
       ${Back(`${url}/consums`, unit === null ? "Factures" : "Consums")}
-      ${PageHead({ title: unit === null ? "Factura" : "Afegeix el consum" })}
+      ${PageHead({ title: unit === null ? "Factura" : "Afegeix el consum", inner: true })}
     </div>
     <section class="card card-pad subm-factura">
       <span class="subm-icona">${Icon(utilityIcon(slug))}</span>

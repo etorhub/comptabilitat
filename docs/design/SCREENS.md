@@ -205,17 +205,17 @@ Removed in #41. The panel, the page and the shortcut are gone. Do not build them
 
 `reference/mobile/` · `reference/shared/MTabBar.dc.html`
 
-**Was.** Not covered by the screenshots. The Architecture board's decision: four jobs get a tab, the rest lives under Més.
+**Was.** Not covered by the screenshots. The Architecture board's decision: four jobs get a tab, the rest lives under Més. That was built, and then replaced.
 
 **Now.**
-- Tab bar: Inici, Moviments, Revisa (count), Previsió, Més.
+- The menu is the sidebar, hidden behind the button at the top left. Etor replaced the tab bar and Més with it on 31 December 2026, so `MTabBar` is the old drawing. Every section, the espais with balance and pending count, Administració (admins), the person, Aparença and signing out are in it. A dot on the button says something waits: movements to review or alerts.
+- Every page has the same bar on top, which stays while scrolling: the menu button, the espai with its colour, the section, and Cerca. The page does not repeat its title under it, unless it is an inner page whose title says more ("Tria què segueixes").
 - Inici: the espai's balance, the answer sentence, a small forecast chart and "Veure la previsió", what's pending across espais, the month's spending.
 - Moviments: horizontally scrolling filter chips (period, Categoria, Compte, Etiqueta); day groups headed "Avui", "Ahir", then dates.
 - Revisa: one merchant at a time ("Pardals · comerç 1 de 6", "Salta"), its moviments, the proposal as the main button, two alternatives, "Una altra categoria", and the note of what it reaches.
 - Previsió: 30 d / 90 d / 180 d, the answer, the chart, four figures, upcoming bills with the balance after each.
-- Més: espais with balance and pending count, then Informes, Avisos, "Configuració de {espai}", Administració (admins), the person, "Surt". Aparença lives here too. The xat was removed in #41.
 
-Tasks: [`30-phone-tabs.md`](tasks/30-phone-tabs.md), [`31-phone-more.md`](tasks/31-phone-more.md), [`32-phone-inici.md`](tasks/32-phone-inici.md), [`33-phone-moviments.md`](tasks/33-phone-moviments.md), [`34-phone-review.md`](tasks/34-phone-review.md), [`35-phone-forecast.md`](tasks/35-phone-forecast.md), and the remaining screens at 390 px in [`37-phone-rest.md`](tasks/37-phone-rest.md). The login page is not designed ([`44-login.md`](tasks/44-login.md)).
+Tasks: [`49-phone-menu.md`](tasks/49-phone-menu.md) for the menu and the bar, which replace [`30-phone-tabs.md`](tasks/30-phone-tabs.md), [`31-phone-more.md`](tasks/31-phone-more.md), [`32-phone-inici.md`](tasks/32-phone-inici.md), [`33-phone-moviments.md`](tasks/33-phone-moviments.md), [`34-phone-review.md`](tasks/34-phone-review.md), [`35-phone-forecast.md`](tasks/35-phone-forecast.md), and the remaining screens at 390 px in [`37-phone-rest.md`](tasks/37-phone-rest.md). The login page is not designed ([`44-login.md`](tasks/44-login.md)).
 
 ## 12. Subministraments
 

@@ -71,9 +71,9 @@ export const OOB_TARGETS = {
     when: "Estalvi is switched on or off in the espai",
     mode: "outerHTML",
   },
-  "mes-estalvi": {
+  "espai-dalt": {
     owner: "components/layout.ts",
-    when: "Estalvi is switched on or off in the espai",
+    when: "the espai's name or colour changes",
     mode: "outerHTML",
   },
   "titol-configuracio": {
