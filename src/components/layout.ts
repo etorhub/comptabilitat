@@ -40,7 +40,7 @@ export interface LayoutProps {
    * The URL being viewed (`c.req.path`), so it can be marked in the menu.
    */
   path?: string;
-  /** Administració: no espai, a neutral accent. Usuaris, connexions, tasques. */
+  /** Administració: its own menu. Usuaris, connexions, tasques. */
   admin?: boolean;
   /**
    * Unmigrated page bodies. `components.css` zeroes heading margins and
@@ -166,14 +166,14 @@ export function Layout(props: LayoutProps): Html {
         ${workspace ? html`<script src="${staticHref("cerca.js")}" defer></script>` : ""}
       </head>
       <body
-        class="${admin ? "app is-admin" : "app"}"
+        class="${workspace ? "app" : "app is-admin"}"
         hx-headers='{"${raw(CSRF_HEADER)}": "${csrfToken}"}'
       >
         <a class="salta" href="#contingut">Ves al contingut</a>
-        ${PhoneBar({ workspace, admin, section: menu.active?.text ?? props.section ?? title })}
+        ${PhoneBar({ workspace, admin, anyEspai: workspaces.length > 0, section: menu.active?.text ?? props.section ?? title })}
         <div class="shell">
           <div class="shell-side" id="menu" popover>
-            ${Sidebar({ user, workspaces, workspace, admin, theme, apple, menu })}
+            ${Sidebar({ user, workspaces, workspace, admin, theme, apple, menu, atHome: path === "/" })}
           </div>
           <main
             id="contingut"
@@ -225,14 +225,16 @@ interface SidebarProps extends Pick<MenuProps, "user" | "workspaces" | "workspac
   theme: ThemeChoice;
   apple: boolean;
   menu: Menu;
+  /** Inici is open: the brand is its link. */
+  atHome: boolean;
 }
 
 /**
  * Which menu link is the current page.
  *
  * The **longest** match wins, not the first: `/administracio` is the start of
- * `/administracio/bancs`. Inici is the start of every page of the espai, so it
- * only matches itself: a page with no link of its own is not Inici.
+ * `/administracio/bancs`. Resum is the start of every page of the espai, so it
+ * only matches itself: a page with no link of its own is not Resum.
  */
 function activeLink(items: NavItem[], url: string): NavItem | undefined {
   const path = url.split("?")[0] ?? "";
@@ -268,6 +270,20 @@ function NavLink(item: NavItem, current: boolean): Html {
   </a>` as Html;
 }
 
+function EspaiLink(espai: SidebarEspai): Html {
+  return html`<a class="nav-item" href="/e/${espai.code}">
+    ${Dot(espai.color, true)}
+    <span>${espai.name}</span>
+    ${
+      espai.toReview
+        ? html`<span class="count" aria-label="${reviewLabel(espai.toReview)}"
+            >${String(espai.toReview)}</span
+          >`
+        : ""
+    }
+  </a>` as Html;
+}
+
 const savingsLink = (workspace: Ledger): NavItem => ({
   href: `/e/${workspace.code}/estalvi`,
   text: copy.estalvi,
@@ -295,7 +311,7 @@ function menuOf(props: MenuProps): Menu {
 
   const links: NavItem[] = code
     ? [
-        { href: `/e/${code}`, text: copy.inici, icon: "home", exact: true },
+        { href: `/e/${code}`, text: copy.resum, icon: "grid", exact: true },
         {
           href: `/e/${code}/moviments`,
           text: copy.moviments,
@@ -345,25 +361,34 @@ function menuOf(props: MenuProps): Menu {
   return { links, espaiLinks, adminLinks, active: activeLink(shown, path) };
 }
 
-function Sidebar({ user, workspaces, workspace, apple, admin, theme, menu }: SidebarProps) {
+function Sidebar(props: SidebarProps) {
+  const { user, workspaces, workspace, apple, admin, theme, menu, atHome } = props;
   const { links, espaiLinks, adminLinks } = menu;
   const active = menu.active?.href;
   const code = workspace?.code;
-  const back = workspaces[0];
-  const goBack = back
-    ? html`<a class="nav-item" href="/e/${back.code}">
-        ${Icon("chev-left")}
-        <span>Torna a ${back.name}</span>
-      </a>`
-    : "";
+  // Outside an espai there is no switcher: the espais are the menu.
+  const espais =
+    code || workspaces.length === 0
+      ? ""
+      : html`<div class="nav">
+          <div class="nav-label">Espais</div>
+          ${workspaces.map(EspaiLink)}
+        </div>`;
 
   const initial = initialOf(user.fullName || user.email);
   const name = user.fullName || user.email;
 
   return html`<nav class="side" aria-label="Navegació principal">
     <div class="brand">
-      <span class="brand-mark">${MARK}</span>
-      Comptabilitat
+      <a
+        class="brand-inici${atHome ? " is-active" : ""}"
+        href="/"
+        aria-label="Comptabilitat: ${copy.inici}"
+        ${atHome ? raw('aria-current="page"') : ""}
+      >
+        <span class="brand-mark">${MARK}</span>
+        Comptabilitat
+      </a>
       <button
         type="button"
         class="btn btn-ghost btn-icon nomes-mobil"
@@ -378,14 +403,13 @@ function Sidebar({ user, workspaces, workspace, apple, admin, theme, menu }: Sid
     ${
       admin
         ? html`<div class="nav">
-            ${goBack}
             <div class="nav-label">Administració</div>
             <p class="t-caption nav-nota">Afecta tota la instal·lació, no un espai.</p>
             ${adminLinks.map((item) => NavLink(item, item.href === active))}
-          </div>`
-        : html`${code ? EspaiTools(workspaces, workspace, apple) : ""}
+            </div>
+            ${espais}`
+        : html`${code ? EspaiTools(workspaces, workspace, apple) : espais}
           <div class="nav">
-            ${code ? "" : goBack}
             ${links.map(
               (item) => html`${NavLink(item, item.href === active)}
               ${
@@ -449,9 +473,10 @@ export function PhoneEspai(workspace: Ledger, oob = false): Html {
 function PhoneBar(props: {
   workspace: Ledger | undefined;
   admin: boolean;
+  anyEspai: boolean;
   section: string;
 }): Html {
-  const { workspace, admin, section } = props;
+  const { workspace, admin, anyEspai, section } = props;
   return html`<header class="dalt">
     <button
       type="button"
@@ -463,7 +488,7 @@ function PhoneBar(props: {
     </button>
     <span class="dalt-seccio">${section}</span>
     <button type="button" class="dalt-espai" popovertarget="menu">
-      ${workspace ? PhoneEspai(workspace) : admin ? copy.administracio : "Comptabilitat"}
+      ${workspace ? PhoneEspai(workspace) : admin ? copy.administracio : anyEspai ? "Tots els espais" : "Comptabilitat"}
     </button>
   </header>` as Html;
 }

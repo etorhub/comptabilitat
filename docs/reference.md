@@ -50,7 +50,7 @@ registered there does not compile.
 ## Resources
 
 The four-file rule, as it stands right now. The two exceptions (`exports/` and
-`home/`) have no `GET <base>` returning a page, which is why they are outside
+`search/`) have no `GET <base>` returning a page, which is why they are outside
 its scope.
 
 <!-- generated:resources -->
@@ -63,7 +63,7 @@ its scope.
 | `categories/`   | yes       | yes     | yes         | yes       |
 | `connections/`  | yes       | yes     | yes         | yes       |
 | `exports/`      | yes       | —       | —           | yes       |
-| `home/`         | yes       | —       | —           | —         |
+| `home/`         | yes       | yes     | yes         | yes       |
 | `jobs/`         | yes       | yes     | yes         | yes       |
 | `recurring/`    | yes       | yes     | yes         | yes       |
 | `savings/`      | yes       | yes     | yes         | yes       |

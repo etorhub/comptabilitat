@@ -50,7 +50,8 @@ import { PASSWORD, requestAs, signIn, type Session } from "./helpers.ts";
  */
 const Pages: { resource: string; url: string; what: string }[] = [
   { resource: "auth", url: "/contrasenya", what: "canvi de contrasenya" },
-  { resource: "analytics", url: "/e/personal", what: "panell de l'espai" },
+  { resource: "home", url: "/", what: "inici" },
+  { resource: "analytics", url: "/e/personal", what: "resum de l'espai" },
   { resource: "analytics", url: "/e/personal/informes", what: "informes" },
   {
     resource: "analytics",
@@ -116,7 +117,6 @@ const Pages: { resource: string; url: string; what: string }[] = [
 const WITHOUT_PAGE: Record<string, string> = {
   exports: "nomes descarregues (CSV, XLSX, PDF), penjades de Moviments i d'Informes",
   search: "es un quadre sobre cada pagina: nomes respon la llista",
-  home: "nomes redirigeix a l'espai actiu",
 };
 
 let session: Session;

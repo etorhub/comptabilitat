@@ -11,17 +11,14 @@ import {
   initialOf,
   Kpi,
   PageHead,
-  safeColor,
   Tabs,
-  type IconName,
 } from "../../components/ui.ts";
+import { copy } from "../../copy.ts";
 import type { Html } from "../../lib/html.ts";
 import { categoryColor } from "../../lib/category-color.ts";
 import {
   balance,
-  dayHeader,
   estimate,
-  greeting,
   monthName,
   onDay,
   recentDay,
@@ -33,7 +30,6 @@ import {
 import { money as decimal } from "../../lib/money.ts";
 import { addDays, daysBetween, formatMonth } from "../../lib/time.ts";
 import type { Forecast } from "../../services/forecast.ts";
-import type { EspaiOverview, PendingAlert } from "../../services/overview.ts";
 import type { TransactionView } from "../../services/transactions.ts";
 import {
   type MonthlyPoint,
@@ -58,139 +54,13 @@ import {
 } from "./analytics.fragment.ts";
 import { reportFiltersToQuery, type ReportFilters } from "./analytics.schema.ts";
 
-export interface DashboardPageProps {
+export interface SummaryPageProps {
   code: string;
-  personName: string;
   today: string;
   syncedOn: Date | null;
-  /** Only the espais this person can open. */
-  espais: (EspaiOverview & { canReview: boolean })[];
   latest: TransactionView[];
-  /** Avisos is a 404 for everybody else. */
   forecast: Forecast;
   month: MonthToDate;
-}
-
-/** An espai's card: how much it holds and whether it needs anything. */
-function EspaiCard(espai: EspaiOverview, current: boolean): Html {
-  return html`<a
-    class="inici-espai${current ? " is-current" : ""}"
-    href="/e/${espai.code}"
-    ${current ? raw('aria-current="page"') : ""}
-  >
-    <span class="inici-espai-nom">
-      <span class="dot dot-lg" style="background:${safeColor(espai.color) ?? ""}"></span>
-      ${espai.name} ${current ? html`<span class="t-caption">Ara mateix</span>` : ""}
-    </span>
-    <span class="t-kpi-sm">${balance(espai.balance)}</span>
-    <span class="inici-espai-estat">
-      ${
-        espai.toReview === 0
-          ? html`<span class="pill pill-ok">${Icon("check")}Tot revisat</span>`
-          : html`<span class="pill pill-info"
-            >${Icon("inbox")}${String(espai.toReview)} per revisar</span
-          >`
-      }
-      ${
-        espai.riskDay === null
-          ? ""
-          : html`<span class="pill pill-neg"
-            >${Icon("alert")}Risc ${shortDate(espai.riskDay)}</span
-          >`
-      }
-    </span>
-  </a>` as Html;
-}
-
-interface Todo {
-  icon: IconName;
-  tone: "info" | "warn" | "neg";
-  title: string;
-  detail: string;
-  href: string;
-  action: string;
-}
-
-function alertTodo(code: string, alert: PendingAlert): Todo {
-  const base = { href: `/e/${code}/avisos`, action: "Mira", detail: "" };
-  if (alert.type === "projected_overdraft") {
-    return {
-      ...base,
-      icon: "alert",
-      tone: "neg",
-      title: alert.day ? `Possible descobert ${onDay(alert.day)}` : alert.title,
-      detail: alert.amount ? `baixaria a ${balance(alert.amount)}` : "",
-    };
-  }
-  if (alert.type === "recurring_missing") {
-    return {
-      ...base,
-      icon: "clock",
-      tone: "warn",
-      title: alert.count === 1 ? alert.title : `${alert.count} rebuts no han arribat`,
-      detail: alert.day ? `des ${onDay(alert.day, "del")}` : "",
-    };
-  }
-  return {
-    ...base,
-    icon: "bell",
-    tone: "warn",
-    title: alert.count === 1 ? alert.title : `${alert.title}, i ${alert.count - 1} més`,
-  };
-}
-
-function todosOf(espai: DashboardPageProps["espais"][number]): Todo[] {
-  const review: Todo = {
-    icon: "inbox",
-    tone: "info",
-    title: `${espai.toReview} ${espai.toReview === 1 ? "moviment" : "moviments"} per revisar`,
-    detail:
-      espai.reviewMerchants === 0
-        ? ""
-        : `${espai.reviewMerchants} ${espai.reviewMerchants === 1 ? "comerç" : "comerços"}`,
-    href: `/e/${espai.code}/moviments?vista=revisar`,
-    action: "Revisa",
-  };
-  return [
-    ...(espai.toReview > 0 && espai.canReview ? [review] : []),
-    ...espai.alerts.map((alert) => alertTodo(espai.code, alert)),
-  ];
-}
-
-function PendingEverywhere(espais: DashboardPageProps["espais"]): Html {
-  const items = espais.flatMap((espai) => todosOf(espai).map((todo) => ({ espai, todo })));
-
-  return html`<section class="card inici-tot-pendent">
-    <div class="card-head">
-      <h2 class="t-h2">Pendent</h2>
-      <span class="t-caption">a tots els espais</span>
-    </div>
-    ${
-      items.length === 0
-        ? html`<p class="card-pad t-caption">No hi ha res pendent.</p>`
-        : html`<ul class="inici-llista">
-          ${items.map(
-            ({ espai, todo }) => html`<li class="li">
-              <span class="sev sev-${todo.tone}">${Icon(todo.icon)}</span>
-              <div class="m-body">
-                <span class="inici-pendent">${todo.title}</span>
-                <span class="m-meta">
-                  <span class="dot" style="background:${safeColor(espai.color) ?? ""}"></span>
-                  ${espai.name}${todo.detail ? ` · ${todo.detail}` : ""}
-                </span>
-              </div>
-              <a
-                class="btn btn-sm"
-                href="${todo.href}"
-                aria-label="${todo.action}: ${todo.title}, ${espai.name}"
-                ><span class="nomes-gran">${todo.action}</span
-                ><span class="nomes-mobil">${Icon("chev-right", "sm")}</span></a
-              >
-            </li>`,
-          )}
-        </ul>`
-    }
-  </section>` as Html;
 }
 
 function LatestMovements(code: string, latest: TransactionView[], today: string): Html {
@@ -246,7 +116,7 @@ const spendLegend = (label: string, amount: string, token: string) =>
 export function ExpectedBalance({
   code,
   forecast,
-}: Pick<DashboardPageProps, "code" | "forecast">): Html {
+}: Pick<SummaryPageProps, "code" | "forecast">): Html {
   const { horizonDays, lowPoint, nextIncome } = forecast;
   const answer = forecastAnswer(forecast);
 
@@ -319,7 +189,7 @@ function topCategories(parts: CategoryPart[]) {
   ];
 }
 
-function MonthSoFar({ code, month }: Pick<DashboardPageProps, "code" | "month">): Html {
+function MonthSoFar({ code, month }: Pick<SummaryPageProps, "code" | "month">): Html {
   const [first, today] = month.range;
   const spent = decimal(month.expenses);
   const lines = topCategories(month.categories);
@@ -380,7 +250,7 @@ function MonthSoFar({ code, month }: Pick<DashboardPageProps, "code" | "month">)
   </section>` as Html;
 }
 
-function NextBills({ code, forecast }: Pick<DashboardPageProps, "code" | "forecast">): Html {
+function NextBills({ code, forecast }: Pick<SummaryPageProps, "code" | "forecast">): Html {
   const next = forecast.events.slice(0, 4);
 
   return html`<section class="card nomes-gran">
@@ -408,35 +278,25 @@ function NextBills({ code, forecast }: Pick<DashboardPageProps, "code" | "foreca
   </section>` as Html;
 }
 
-export function DashboardPage(props: DashboardPageProps): Html {
-  const { code, personName, today, syncedOn, espais, latest, forecast, month } = props;
-  const firstName = personName.trim().split(/\s+/)[0] ?? "";
+/** Where an espai opens: only what is in it. What spans the espais is in Inici. */
+export function SummaryPage(props: SummaryPageProps): Html {
+  const { code, today, syncedOn, latest, forecast, month } = props;
 
   return html`
-    <div class="page-head inici-cap">
-      <div class="inici-salutacio">
-        <span class="t-small t-muted">${dayHeader(today)}</span>
-        <h1 class="page-title">${greeting()}${firstName ? `, ${firstName}` : ""}</h1>
-      </div>
-      ${
-        syncedOn
-          ? html`<span class="t-small t-muted inici-sincronitzat"
+    ${PageHead({
+      title: copy.resum,
+      actions: syncedOn
+        ? html`<span class="t-small t-muted inici-sincronitzat"
             >${Icon("refresh", "sm")}Sincronitzat ${syncedAt(syncedOn)}</span
           >`
-          : ""
-      }
-    </div>
-
-    <section class="inici-espais nomes-gran" aria-label="Els teus espais">
-      ${espais.map((espai) => EspaiCard(espai, espai.code === code))}
-    </section>
-
+        : undefined,
+    })}
     <div class="inici-cos">
       <div>
         ${ExpectedBalance({ code, forecast })} ${MonthSoFar({ code, month })}
         ${LatestMovements(code, latest, today)}
       </div>
-      <div>${PendingEverywhere(espais)} ${NextBills({ code, forecast })}</div>
+      <div>${NextBills({ code, forecast })}</div>
     </div>
   ` as Html;
 }

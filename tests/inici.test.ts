@@ -1,5 +1,6 @@
 /**
  * Inici: the espais a person can open, and nothing from the ones they cannot.
+ * And Resum, where each espai opens.
  */
 
 import { beforeAll, describe, expect, test } from "bun:test";
@@ -75,7 +76,7 @@ async function ledger(code: string) {
 
 describe("the espai cards", () => {
   test("the owner of three sees three, with balance, review count and risk", async () => {
-    const html = await read("demo", "/e/personal");
+    const html = await read("demo", "/");
     expect(cards(html)).toBe(3);
 
     const overviews = await espaiOverviews(
@@ -93,20 +94,24 @@ describe("the espai cards", () => {
   });
 
   test("somebody with one espai gets nothing from the others", async () => {
-    const html = await read("parella", "/e/pardals");
+    const html = await read("parella", "/");
     expect(cards(html)).toBe(1);
     expect(html).not.toContain("Calella");
     expect(html).not.toContain("/e/calella");
     expect(html).not.toContain("/e/personal");
     expect(html).not.toContain("/configuracio");
+    for (const url of ["/", "/e/pardals"]) {
+      // eslint-disable-next-line no-await-in-loop
+      const page = await whole("parella", url);
+      expect(page).not.toContain("Calella");
+      expect(page).not.toContain("/configuracio");
+    }
     // Every member reads Avisos, and only their own.
-    const menu = await whole("parella", "/e/pardals");
-    expect(menu).toContain('href="/e/pardals/avisos"');
-    expect(menu).not.toContain("/configuracio");
+    expect(await whole("parella", "/e/pardals")).toContain('href="/e/pardals/avisos"');
   });
 
   test("a viewer is not asked to review", async () => {
-    const html = await read("sogra", "/e/calella");
+    const html = await read("sogra", "/");
     expect(html).toContain("per revisar");
     expect(html).not.toContain("vista=revisar");
   });
@@ -116,7 +121,7 @@ describe("the espai cards", () => {
     const pending = and(eq(transactions.ledgerId, id), eq(transactions.needsReview, true));
     const ids = await db.select({ id: transactions.id }).from(transactions).where(pending);
     await db.update(transactions).set({ needsReview: false }).where(pending);
-    expect(await read("parella", "/e/pardals")).toContain("Tot revisat");
+    expect(await read("parella", "/")).toContain("Tot revisat");
     for (const row of ids) {
       // eslint-disable-next-line no-await-in-loop
       await db
@@ -133,6 +138,15 @@ const words = (html: string) =>
     .replaceAll(/<[^>]*>/g, " ")
     .replaceAll("&#39;", "'")
     .replaceAll(/\s+/g, " ");
+
+describe("Resum", () => {
+  test("says nothing about the other espais", async () => {
+    const html = await read("demo", "/e/personal");
+    expect(cards(html)).toBe(0);
+    expect(html).not.toContain("/e/calella");
+    expect(html).not.toContain("/e/pardals");
+  });
+});
 
 describe("the figures", () => {
   test.each([30, 90])("the forecast at %i dies is the one of Previsió", async (days) => {
@@ -180,7 +194,7 @@ describe("the figures", () => {
 describe("the phone bar", () => {
   test("says the espai and the section on every page", async () => {
     const sections = {
-      "": "Inici Personal",
+      "": "Resum Personal",
       "/moviments?vista=revisar": "Moviments Personal",
       "/previsio/recurrents": "Previsió Personal",
       "/configuracio": "Configuració Personal",
@@ -192,6 +206,10 @@ describe("the phone bar", () => {
       expect(words(bar)).toContain(where);
       expect(bar).toContain('popovertarget="menu"');
     }
+    const home = await whole("demo", "/");
+    expect(words(/<header class="dalt">.*?<\/header>/s.exec(home)?.[0] ?? "")).toContain(
+      "Inici Tots els espais",
+    );
     const admin = await whole("demo", "/administracio/bancs");
     const bar = /<header class="dalt">.*?<\/header>/s.exec(admin)?.[0] ?? "";
     expect(words(bar)).toContain("Bancs Administració");

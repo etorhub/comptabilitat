@@ -67,7 +67,8 @@ MERCADONA, BARCELONA` i companyia), repartides pels tres espais:
 
 - **El selector d'espai** a dalt de tot de la barra lateral: tot el que hi ha a sota és
   d'un sol espai, mai barrejat.
-- **Inici**: saldo, ingressos i despeses del mes, evolució i repartiment per categoria.
+- **Inici** (el botó «Comptabilitat»): els teus espais, amb el saldo, i què hi ha pendent.
+- **Resum**, dins de cada espai: saldo previst i despesa del mes per categoria.
 - **Moviments**: uns 300 apunts per espai amb filtres, edició de categoria i exportació a
   CSV i Excel. El comptador de revisió no és zero: queden uns quants moviments d'un comerç
   que encara no s'ha confirmat. També n'hi ha de pendents de liquidar al banc.

@@ -40,19 +40,12 @@ const cookieBase = {
   path: "/",
 } as const;
 
-/** URL of the first useful page: the first workspace the user can access. */
-async function firstPage(userId: number): Promise<string> {
-  const workspaces = await myWorkspaces(userId);
-  const first = workspaces[0];
-  return first ? `/e/${first.code}` : "/sense-espais";
-}
-
 // --- Sign in ---------------------------------------------------------------
 
 authRoutes.get("/entrada", async (c) => {
   const user = c.get("user");
   if (user !== null) {
-    return c.redirect(await firstPage(user.id), 303);
+    return c.redirect("/", 303);
   }
 
   // Single-use seed so that the form can carry a CSRF token while there is
@@ -154,7 +147,7 @@ authRoutes.post("/entrada", async (c) => {
   deleteCookie(c, CSRF_SEED_COOKIE, { path: "/" });
   setThemeCookie(c, parseTheme(user.theme));
 
-  return c.redirect(target !== "/" ? target : await firstPage(user.id), 303);
+  return c.redirect(target, 303);
 });
 
 // --- Sign out --------------------------------------------------------------

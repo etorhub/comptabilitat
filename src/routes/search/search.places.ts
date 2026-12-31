@@ -75,7 +75,14 @@ export function places(espai: {
       words: ["mode clar", "tema clar"],
       theme: "light",
     },
-    { label: copy.inici, meta: name, icon: "home", href: base, words: ["saldo"] },
+    {
+      label: copy.inici,
+      meta: "Tots els espais",
+      icon: "home",
+      href: "/",
+      words: ["espais", "pendent"],
+    },
+    { label: copy.resum, meta: name, icon: "grid", href: base, words: ["saldo", "inici"] },
     { label: copy.moviments, meta: name, icon: "list", href: `${base}/moviments`, words: [] },
     {
       label: copy.previsio,

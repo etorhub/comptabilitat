@@ -132,6 +132,7 @@ Nothing is eligible. Do not start a task.
 | 47  | [Subministraments](47-subministraments.md)                                           | done           |      | —                                        | `src/routes/utilities/`, `src/services/utilities.ts`, `src/services/utility-rules.ts`, `public/grafics.js`, `public/consums.js`, `drizzle/`                             | Subministraments |
 | 48  | [Subministraments in Previsió, and its alert](48-subministraments-forecast-alert.md) | done           |      | `47`                                     | `src/services/forecast.ts`, `src/services/recurring.ts`, `src/services/utilities.ts`, `src/db/schema/enums.ts`, `docs/operacio.md`                                      | Previsió         |
 | 49  | [The phone menu and the bar on top](49-phone-menu.md)                                | done           |      | `30`, `31`, `37`                         | `src/components/layout.ts`, `src/components/ui.ts`, `src/styles/app.css`, `src/lib/oob.ts`                                                                              | Phone            |
+| 50  | [Inici is above the espais](50-inici-above.md)                                       | done           |      | `19`, `20`, `49`                         | `src/routes/home/`, `src/routes/analytics/`, `src/routes/auth/`, `src/components/layout.ts`                                                                             | Inici            |
 
 Waiting on a person: 42 The split dialog. An agent does not take these.
 Not designed, do not start: 45.
