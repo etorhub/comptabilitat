@@ -36,7 +36,7 @@ import {
   type MoneyString,
 } from "../lib/money.ts";
 import { addDays, addMonths, daysBetween, todayLocal } from "../lib/time.ts";
-import { countableTransactions } from "./filters.ts";
+import { countableTransactions, otherWorkspace } from "./filters.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
 import { transactionViewsWhere, type TransactionView } from "./transactions.ts";
 
@@ -774,13 +774,6 @@ function pairedTransfers(
     dateTo == null ? undefined : lte(effectiveReportingDate, dateTo),
   );
 }
-
-/** The other leg of the pair is in another workspace. */
-export const otherWorkspace = sql`exists (
-  select 1 from transactions as altre
-  where altre.transfer_group_id = ${transactions.transferGroupId}
-    and altre.ledger_id <> ${transactions.ledgerId}
-)`;
 
 /**
  * How much paired transfers took out of this report, and the cross-workspace

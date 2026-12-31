@@ -18,10 +18,17 @@
  * what counts has to change, it changes here.
  */
 
-import { and, eq, gte, inArray, isNull, lt, lte, type SQL } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, lte, or, sql, type SQL } from "drizzle-orm";
 
 import { transactions } from "../db/schema/index.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
+
+/** The other leg of the pair is in another workspace. */
+export const otherWorkspace = sql`exists (
+  select 1 from transactions as altre
+  where altre.transfer_group_id = ${transactions.transferGroupId}
+    and altre.ledger_id <> ${transactions.ledgerId}
+)`;
 
 export interface FilterOptions {
   /** One workspace or several. */
@@ -32,6 +39,11 @@ export interface FilterOptions {
   to?: string | null;
   /** Only the ones that take money out. */
   onlyExpenses?: boolean;
+  /**
+   * Also the transfers with another workspace. They are neither income nor
+   * spending, but they do change what this workspace has.
+   */
+  crossWorkspace?: boolean;
 }
 
 export function countableTransactions(options: FilterOptions): SQL | undefined {
@@ -42,7 +54,9 @@ export function countableTransactions(options: FilterOptions): SQL | undefined {
   const parts: (SQL | undefined)[] = [
     inArray(transactions.ledgerId, workspaces),
     eq(transactions.status, "booked"),
-    isNull(transactions.transferGroupId),
+    options.crossWorkspace === true
+      ? or(isNull(transactions.transferGroupId), otherWorkspace)
+      : isNull(transactions.transferGroupId),
     eq(transactions.isExcluded, false),
   ];
 

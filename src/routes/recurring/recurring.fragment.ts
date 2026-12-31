@@ -55,6 +55,17 @@ const base = (code: string, id: number) => `/e/${code}/recurrents/${id}`;
 const pageUrl = (code: string, selected: number | null) =>
   `/e/${code}/previsio/recurrents${selected === null ? "" : `?serie=${selected}`}`;
 
+/**
+ * Never which espai: whoever reads this may have no access to it, and must not
+ * learn that it exists.
+ */
+function categoryText(series: SeriesView): string {
+  if (!series.isContribution) return series.categoryName ?? "";
+  return decimal(series.expectedAmount).isPositive()
+    ? "Aportació d'un altre espai"
+    : "Aportació a un altre espai";
+}
+
 function dayOf(value: string): number {
   return Number(value.slice(8, 10));
 }
@@ -144,7 +155,7 @@ export function Candidates({
                   >${String(item.occurrencesCount)} ${RUN_UNITS[item.cadence]}${
                     day === null ? "" : `, cap al dia ${day}`
                   }
-                  · ${item.categoryName ?? ""}</span
+                  · ${categoryText(item)}</span
                 >
               </div>
               ${Dots({ history, total: Math.max(history.charges.length, 3) })}
@@ -258,7 +269,7 @@ export function Confirmed({
               (item) =>
                 html`<li>
                   <span class="m-name">${item.label}</span>
-                  <span class="t-caption">${item.categoryName ?? ""}</span>
+                  <span class="t-caption">${categoryText(item)}</span>
                   <span class="amt num">${money(item.expectedAmount)}</span>
                 </li>`,
             )}
@@ -302,7 +313,7 @@ function ConfirmedRow({
               class="dot"
               style="background: ${safeColor(series.categoryColor ?? undefined) ?? "var(--ink-4)"}"
             ></span
-            >${series.categoryName ?? ""}`,
+            >${categoryText(series)}`,
         })}
       </a>
     </td>
@@ -403,7 +414,7 @@ export function Detail({
       <span class="av av-lg">${initialOf(series.label)}</span>
       <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
         <span class="t-h3" style="font-size: 16px">${series.label}</span>
-        <span class="t-caption">${series.categoryName ?? ""} · des de ${since}</span>
+        <span class="t-caption">${categoryText(series)} · des de ${since}</span>
       </div>
       ${Button({
         icon: "x",

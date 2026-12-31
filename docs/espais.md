@@ -67,6 +67,12 @@ dels desglossaments, i cada espai el veu a la seva línia de **Traspassos**: −
 Personal i +400 € a Calella. El resultat (ingressos menys despeses) no hi suma els
 traspassos. L'informe diu quant s'ha deixat fora.
 
+La **previsió** sí que els compta quan es repeteixen: una aportació mensual de Personal a
+Pardals surt a **Previsió → Recurrents** dels dos espais com a proposta i, un cop
+confirmada, resta a l'un i suma a l'altre. Si un mes no arriba, avisa com qualsevol altre
+recurrent. A la pantalla només hi diu «un altre espai», perquè qui la mira potser no té
+accés a l'altre.
+
 ## Moure un compte d'espai
 
 Es fa des de **Administració → Bancs** (cal ser administrador de l'aplicació). Arrossega

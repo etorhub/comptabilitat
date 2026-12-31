@@ -8,9 +8,13 @@
  *
  * It groups by category + merchant + direction. It needs ≥3 occurrences at
  * regular intervals (or an already existing active/suggested series refreshed).
+ *
+ * What crosses to or from another workspace is a series too: it is not income
+ * nor spending, but one workspace lives on it and the other one pays it. Those
+ * group by the workspace at the other end, whoever the bank says it is.
  */
 
-import { and, asc, desc, eq, isNotNull, max } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, max, sql } from "drizzle-orm";
 
 import { countableTransactions } from "./filters.ts";
 import { db, type Transactor } from "../db/client.ts";
@@ -105,11 +109,21 @@ interface TransactionSeries {
   normalizedDescription: string;
   description: string;
   displayDescription: string | null;
+  /** The workspace at the other end, when it is a transfer with one. */
+  otherLedgerId: number | null;
+}
+
+const CONTRIBUTION = "t|";
+
+/** The series follows a transfer with another workspace. */
+export function isContribution(series: Pick<RecurringSeries, "signature">): boolean {
+  return series.signature.startsWith(CONTRIBUTION);
 }
 
 function signature(m: TransactionSeries): string {
   const counterparty = m.merchantId !== null ? `m${m.merchantId}` : "-";
   const sentit = money(m.amount).isPositive() ? "in" : "out";
+  if (m.otherLedgerId !== null) return `${CONTRIBUTION}e${m.otherLedgerId}|${sentit}`;
   return `c${m.categoryId}|${counterparty}|${sentit}`;
 }
 
@@ -154,12 +168,18 @@ export async function detectRecurring(ledgerId: number): Promise<RecurringStats>
       normalizedDescription: transactions.normalizedDescription,
       description: transactions.description,
       displayDescription: transactions.displayDescription,
+      otherLedgerId: sql<number | null>`(
+        select altre.ledger_id from transactions as altre
+        where altre.transfer_group_id = ${transactions.transferGroupId}
+          and altre.ledger_id <> ${transactions.ledgerId}
+        limit 1
+      )`,
     })
     .from(transactions)
     .leftJoin(merchants, eq(merchants.id, transactions.merchantId))
     .where(
       and(
-        countableTransactions({ workspaces: ledgerId, des }),
+        countableTransactions({ workspaces: ledgerId, des, crossWorkspace: true }),
         isNotNull(transactions.categoryId),
       ),
     )
@@ -193,11 +213,12 @@ async function evaluateGroup(
   /** Categories whose bills are compared in Subministraments. */
   followed: Set<number>,
 ): Promise<void> {
-  const [existing] = await db
+  const [known] = await db
     .select()
     .from(recurringSeries)
     .where(and(eq(recurringSeries.ledgerId, ledgerId), eq(recurringSeries.signature, key)))
     .limit(1);
+  const existing = known ?? (await adoptSeries(ledgerId, key, items));
 
   if (existing && (existing.status === "dismissed" || existing.status === "ended")) {
     return;
@@ -351,6 +372,47 @@ async function evaluateGroup(
 
   stats.updatedRows += 1;
   await linkOccurrences(existing.id, items);
+}
+
+/**
+ * The series that already followed these transfers before they were paired,
+ * when they still looked like income or spending. It takes the new signature,
+ * so nobody has to confirm it twice and the forecast does not count it twice.
+ */
+async function adoptSeries(
+  ledgerId: number,
+  key: string,
+  items: TransactionSeries[],
+): Promise<RecurringSeries | undefined> {
+  if (!isContribution({ signature: key })) return undefined;
+
+  const own = inArray(
+    recurringOccurrences.transactionId,
+    items.map((item) => item.id),
+  );
+  const [candidate] = await db
+    .select({ id: recurringSeries.id })
+    .from(recurringSeries)
+    .innerJoin(recurringOccurrences, eq(recurringOccurrences.seriesId, recurringSeries.id))
+    .where(
+      and(
+        eq(recurringSeries.ledgerId, ledgerId),
+        inArray(recurringSeries.status, ["active", "suggested", "dismissed"]),
+      ),
+    )
+    .groupBy(recurringSeries.id)
+    // One odd pair does not take a series away from the merchant it follows.
+    .having(sql`count(*) filter (where ${own}) * 2 > count(*)`)
+    .orderBy(desc(count()))
+    .limit(1);
+  if (!candidate) return undefined;
+
+  const [adopted] = await db
+    .update(recurringSeries)
+    .set({ signature: key })
+    .where(eq(recurringSeries.id, candidate.id))
+    .returning();
+  return adopted;
 }
 
 function recentAmounts(items: TransactionSeries[]): string[] {
@@ -556,6 +618,7 @@ function manualSignature(
     normalizedDescription: "",
     description: "",
     displayDescription: null,
+    otherLedgerId: null,
   });
 }
 
@@ -691,6 +754,7 @@ export async function checkMissingBills(
       intervalDays: recurringSeries.intervalDays,
       expectedAmount: recurringSeries.expectedAmount,
       amountMode: recurringSeries.amountMode,
+      signature: recurringSeries.signature,
     })
     .from(recurringSeries)
     .where(
@@ -737,9 +801,11 @@ export async function checkMissingBills(
       type: "recurring_missing",
       ledgerId,
       dedupKey: `missing:${series.id}`,
-      title: income
-        ? `${series.label}: no ha arribat l'ingrés previst`
-        : `${series.label}: no ha arribat el rebut previst`,
+      title: isContribution(series)
+        ? `${series.label}: encara no consta l'aportació prevista`
+        : income
+          ? `${series.label}: no ha arribat l'ingrés previst`
+          : `${series.label}: no ha arribat el rebut previst`,
       body: `S'esperava un import aproximat de ${money(series.expectedAmount).abs().toFixed(2)} EUR i encara no consta.`,
       severity: "info",
       situation: { day: expected, amount: series.expectedAmount },
