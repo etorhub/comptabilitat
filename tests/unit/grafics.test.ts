@@ -13,6 +13,7 @@ import { describe, expect, test } from "bun:test";
 
 import { ForecastChart, MonthlyChart } from "../../src/routes/analytics/analytics.fragment.ts";
 import { SavingsChart } from "../../src/routes/savings/savings.fragment.ts";
+import { UtilityChart } from "../../src/routes/utilities/utilities.fragment.ts";
 import type { Forecast } from "../../src/services/forecast.ts";
 
 const graficsJs = readFileSync(join(import.meta.dir, "../../public/grafics.js"), "utf8");
@@ -131,6 +132,55 @@ describe("grafics contract", () => {
       high: null,
     });
     for (const key of ["dades.goal", "dades.points", "p.real", 'camp("expected")', "p.low"]) {
+      expect(graficsJs).toContain(key);
+    }
+  });
+
+  test("the utility chart keys are the ones grafics.js reads", () => {
+    const bill = { quantity: "331", energy: null, isOneOff: false };
+    const chart = UtilityChart({
+      id: "g",
+      utility: {
+        categoryId: 1,
+        slug: "subministraments-electricitat",
+        name: "Electricitat",
+        unit: "kWh",
+        alertPct: 25,
+        every: 1,
+        bills: [
+          { ...bill, id: 1, day: "2025-12-05", amount: "61.90" },
+          { ...bill, id: 2, day: "2026-12-05", amount: "85.43" },
+        ],
+        company: "",
+        last: null,
+        year: { now: "85.43", before: "61.90" },
+        coming: [
+          {
+            day: "2027-01-05",
+            amount: "84.07",
+            low: "77.00",
+            high: "91.00",
+            basis: "adjusted",
+            base: "74.00",
+            baseDay: "2026-01-05",
+            trend: 0.136,
+          },
+        ],
+        margin: 0.08,
+      },
+      today: "2026-12-10",
+      what: "euros",
+      height: 220,
+      ahead: 1,
+    });
+    const data = payloadOf(chart) as { unit: string; points: Record<string, unknown>[] };
+
+    expect(data.unit).toBe("€");
+    expect(data.points).toEqual([
+      { day: "2026-12-05", now: 85.43, before: 61.9, expected: null, low: null, high: null },
+      { day: "2027-01-05", now: null, before: null, expected: 84.07, low: 77, high: 91 },
+    ]);
+    for (const key of ["dades.unit", 'camp("now")', 'camp("before")', 'camp("expected")']) {
       expect(graficsJs).toContain(key);
     }
   });

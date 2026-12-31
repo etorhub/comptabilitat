@@ -28,6 +28,7 @@ import { searchRoutes } from "./search/search.routes.ts";
 import { tagsRoutes } from "./tags/tags.routes.ts";
 import { transactionsRoutes } from "./transactions/transactions.routes.ts";
 import { usersRoutes } from "./users/users.routes.ts";
+import { utilitiesRoutes } from "./utilities/utilities.routes.ts";
 import { workspacesRoutes } from "./workspaces/workspaces.routes.ts";
 import { requireAdmin, requireUser } from "../middleware/session.ts";
 import {
@@ -111,6 +112,7 @@ export function registerRoutes(app: Hono): void {
   workspace.route("/previsio/recurrents", recurringRoutes);
   workspace.route("/recurrents", recurringRoutes);
   workspace.route("/estalvi", savingsRoutes);
+  workspace.route("/subministraments", utilitiesRoutes);
   // Downloads hang off Transactions and Reports, which is where they come
   // from. Each program knows only its own routes: before, a single one was
   // mounted at both URLs and each download answered twice, once at its own

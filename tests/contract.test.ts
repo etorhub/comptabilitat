@@ -71,6 +71,13 @@ const Pages: { resource: string; url: string; what: string }[] = [
   { resource: "savings", url: "/e/personal/estalvi", what: "estalvi" },
   { resource: "savings", url: "/e/personal/estalvi/objectiu", what: "objectiu d'estalvi" },
   { resource: "savings", url: "/e/pardals/estalvi", what: "estalvi sense objectiu" },
+  { resource: "utilities", url: "/e/pardals/subministraments", what: "subministraments" },
+  {
+    resource: "utilities",
+    url: "/e/personal/subministraments",
+    what: "subministraments amb una sola categoria",
+  },
+  { resource: "utilities", url: "/e/pardals/subministraments/tria", what: "què se segueix" },
   { resource: "transactions", url: "/e/personal/moviments", what: "llista de moviments" },
   {
     resource: "transactions",
@@ -150,6 +157,22 @@ describe("every page meets the contract", () => {
       expect(violations, `${url}\n${formatViolations(violations)}`).toEqual([]);
     });
   }
+});
+
+describe("the pages of a utility, which carry an id", () => {
+  test("the utility, its bills and one bill meet the contract", async () => {
+    const list = await (await requestAs(session, "/e/pardals/subministraments")).text();
+    const utility = /\/e\/pardals\/subministraments\/\d+/.exec(list)?.[0] ?? "";
+    const bills = await (await requestAs(session, `${utility}/consums`)).text();
+    const bill = /\/e\/pardals\/subministraments\/\d+\/factures\/\d+/.exec(bills)?.[0] ?? "";
+
+    for (const url of [utility, `${utility}/consums?mostra=sense`, bill]) {
+      const res = await requestAs(session, url);
+      expect(res.status, url).toBe(200);
+      const violations = await checkDocument(await res.text());
+      expect(violations, `${url}\n${formatViolations(violations)}`).toEqual([]);
+    }
+  });
 });
 
 describe("old urls redirect to the new ones", () => {

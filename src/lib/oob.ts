@@ -126,6 +126,21 @@ export const OOB_TARGETS = {
     when: "a series is selected, changed or dismissed",
     mode: "outerHTML",
   },
+  "progres-consums": {
+    owner: "routes/utilities",
+    when: "a consumption is typed on the bills page",
+    mode: "outerHTML",
+  },
+  "grafics-subministrament": {
+    owner: "routes/utilities",
+    when: "a consumption is typed on the page of a utility",
+    mode: "outerHTML",
+  },
+  "motius-subministrament": {
+    owner: "routes/utilities",
+    when: "a consumption is typed on the page of a utility",
+    mode: "outerHTML",
+  },
   "llista-connexions": {
     owner: "routes/connections",
     when: "an account is connected, moved or deleted",

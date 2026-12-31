@@ -95,6 +95,13 @@ export function places(espai: {
       href: `${base}/informes`,
       words: ["despeses per categoria", "estalvi"],
     },
+    {
+      label: copy.subministraments,
+      meta: name,
+      icon: "bolt",
+      href: `${base}/subministraments`,
+      words: ["llum", "electricitat", "gas", "aigua", "consum", "factures"],
+    },
     { label: copy.avisos, meta: name, icon: "bell", href: `${base}/avisos`, words: [] },
     {
       label: "Contrasenya",

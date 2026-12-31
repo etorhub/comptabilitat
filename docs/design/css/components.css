@@ -229,6 +229,7 @@
 .ic-bank{--i:url(/icons/bank.svg)}
 .ic-bars{--i:url(/icons/bars.svg)}
 .ic-bell{--i:url(/icons/bell.svg)}
+.ic-bolt{--i:url(/icons/bolt.svg)}
 .ic-bulb{--i:url(/icons/bulb.svg)}
 .ic-calendar{--i:url(/icons/calendar.svg)}
 .ic-card{--i:url(/icons/card.svg)}
@@ -238,9 +239,11 @@
 .ic-chev-right{--i:url(/icons/chev-right.svg)}
 .ic-clock{--i:url(/icons/clock.svg)}
 .ic-download{--i:url(/icons/download.svg)}
+.ic-drop{--i:url(/icons/drop.svg)}
 .ic-edit{--i:url(/icons/edit.svg)}
 .ic-eye-off{--i:url(/icons/eye-off.svg)}
 .ic-filter{--i:url(/icons/filter.svg)}
+.ic-flame{--i:url(/icons/flame.svg)}
 .ic-grid{--i:url(/icons/grid.svg)}
 .ic-home{--i:url(/icons/home.svg)}
 .ic-inbox{--i:url(/icons/inbox.svg)}

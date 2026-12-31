@@ -36,9 +36,11 @@
       fixed: token("--chart-fixed", "#B8580F"),
       variable: token("--chart-variable", "#E8873A"),
       altres: token("--cat-altres", "#8A919E"),
+      subministrament: token("--cat-subministraments", "#159FB5"),
       alerta: token("--neg", "#B42318"),
       positiu: token("--pos", "#0E7C50"),
       paper: token("--surface", "#FFFFFF"),
+      fosc: estil.colorScheme === "dark",
       onInk: token("--on-ink", "#FFFFFF"),
     };
   }
@@ -455,6 +457,179 @@
         real,
         linia("Previst", c.forecast, "dashed", camp("expected")),
       ];
+      return opcions;
+    },
+
+    /**
+     * The bills of a utility: each one beside its own a year before, and the
+     * ones to come dashed, with how far off they can be.
+     */
+    subministrament: function (dades, c, compacte) {
+      var opcions = base(c);
+      var punts = dades.points;
+      var esEuros = dades.unit === "€";
+      var gruix = compacte ? 11 : 14;
+      var darrera = -1;
+      punts.forEach(function (p, i) {
+        if (p.now != null) darrera = i;
+      });
+
+      function xifra(valor) {
+        return esEuros
+          ? euros(valor)
+          : new Intl.NumberFormat("ca-ES", { useGrouping: "always" }).format(valor) +
+              " " +
+              dades.unit;
+      }
+      function mes(dia, any) {
+        return dataCurta(dia, {
+          month: any ? "long" : "short",
+          year: any ? "numeric" : undefined,
+          timeZone: "UTC",
+        });
+      }
+      function camp(nom) {
+        return punts.map(function (p) {
+          return p[nom];
+        });
+      }
+
+      opcions.legend = { show: false };
+      opcions.grid = {
+        left: 4,
+        right: 4,
+        top: compacte ? 10 : 24,
+        bottom: 4,
+        containLabel: true,
+      };
+      opcions.tooltip.trigger = "axis";
+      opcions.tooltip.axisPointer = { type: "none" };
+      opcions.tooltip.confine = true;
+      opcions.tooltip.formatter = function (items) {
+        var p = punts[items[0].dataIndex];
+        var linies = [mes(p.day, true)];
+        if (p.now != null) linies.push(xifra(p.now));
+        if (p.expected != null) {
+          linies.push("Previst: " + xifra(p.expected));
+          linies.push("Rang: " + xifra(p.low) + " – " + xifra(p.high));
+        }
+        if (p.before != null) linies.push("Un any abans: " + xifra(p.before));
+        return linies.join("<br>");
+      };
+      opcions.xAxis = {
+        type: "category",
+        data: punts.map(function (p) {
+          return mes(p.day, false);
+        }),
+        axisLine: { lineStyle: { color: c.vora } },
+        axisTick: { show: false },
+        axisLabel: { color: c.suau, hideOverlap: true, fontSize: compacte ? 11 : 12 },
+      };
+      opcions.yAxis = {
+        type: "value",
+        splitNumber: compacte ? 2 : 4,
+        splitLine: { lineStyle: { color: c.vora } },
+        axisLabel: {
+          color: c.suau,
+          fontSize: compacte ? 11 : 12,
+          formatter: esEuros ? euros : undefined,
+        },
+      };
+
+      var disposicio = { barMaxWidth: gruix, barGap: "12%", barCategoryGap: "22%" };
+      function barres(nom, stack, estil, data) {
+        return Object.assign({}, disposicio, {
+          name: nom,
+          type: "bar",
+          stack: stack,
+          cursor: "default",
+          itemStyle: Object.assign({ borderRadius: [3, 3, 0, 0] }, estil),
+          emphasis: { disabled: true },
+          data: data,
+        });
+      }
+
+      var ara = barres("Aquest any", "ara", { color: c.subministrament }, camp("now"));
+      var previst = barres(
+        "Previst",
+        "ara",
+        {
+          color: window.echarts.color.modifyAlpha(c.forecast, 0.16),
+          borderColor: c.forecast,
+          borderType: [4, 3],
+          borderWidth: 1.5,
+        },
+        camp("expected"),
+      );
+      if (!compacte && darrera >= 0) {
+        ara.data[darrera] = {
+          value: punts[darrera].now,
+          label: {
+            show: true,
+            position: "top",
+            color: c.text,
+            fontWeight: 600,
+            formatter: function (p) {
+              return esEuros ? euros(p.value) : String(Math.round(p.value));
+            },
+          },
+        };
+      }
+
+      opcions.series = [
+        barres(
+          "Un any abans",
+          "abans",
+          { color: c.fluix, opacity: c.fosc ? 0.8 : 0.55 },
+          camp("before"),
+        ),
+        ara,
+        previst,
+      ];
+      if (compacte) return opcions;
+
+      opcions.series.push({
+        name: "Rang",
+        type: "custom",
+        silent: true,
+        z: 5,
+        data: punts.map(function (p, i) {
+          return [i, p.low, p.high];
+        }),
+        encode: { x: 0, y: [1, 2] },
+        renderItem: function (_, api) {
+          if (punts[api.value(0)].expected == null) return null;
+          var lloc = api.barLayout(Object.assign({ count: 2 }, disposicio))[1];
+          var baix = api.coord([api.value(0), api.value(1)]);
+          var dalt = api.coord([api.value(0), api.value(2)]);
+          var x = baix[0] + lloc.offsetCenter;
+          return {
+            type: "path",
+            shape: {
+              d:
+                "M" +
+                (x - 3) +
+                " " +
+                dalt[1] +
+                "H" +
+                (x + 3) +
+                "M" +
+                x +
+                " " +
+                dalt[1] +
+                "V" +
+                baix[1] +
+                "M" +
+                (x - 3) +
+                " " +
+                baix[1] +
+                "H" +
+                (x + 3),
+            },
+            style: { stroke: c.forecast, fill: "none", lineWidth: 1.5 },
+          };
+        },
+      });
       return opcions;
     },
 
