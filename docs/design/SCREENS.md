@@ -216,3 +216,13 @@ Removed in #41. The panel, the page and the shortcut are gone. Do not build them
 - Més: espais with balance and pending count, then Informes, Avisos, "Configuració de {espai}", Administració (admins), the person, "Surt". Aparença lives here too. The xat was removed in #41.
 
 Tasks: [`30-phone-tabs.md`](tasks/30-phone-tabs.md), [`31-phone-more.md`](tasks/31-phone-more.md), [`32-phone-inici.md`](tasks/32-phone-inici.md), [`33-phone-moviments.md`](tasks/33-phone-moviments.md), [`34-phone-review.md`](tasks/34-phone-review.md), [`35-phone-forecast.md`](tasks/35-phone-forecast.md), and the remaining screens at 390 px in [`37-phone-rest.md`](tasks/37-phone-rest.md). The login page is not designed ([`44-login.md`](tasks/44-login.md)).
+
+## 12. Subministraments
+
+`/e/<codi>/subministraments` · boards: the page "Subministraments" of the canvas, on desktop and phone. They are not in `reference/`.
+
+**Was.** Not there. The electricity bill was one more line in Recurrents, compared only with the one before.
+
+**Now.** Each bill beside its own a year before, in euros and in consumption; the next ones, with their margin; the consumption typed by hand, and why a bill went up.
+
+Tasks: [`47-subministraments.md`](tasks/47-subministraments.md), [`48-subministraments-forecast-alert.md`](tasks/48-subministraments-forecast-alert.md).

@@ -323,3 +323,21 @@ closed. Changing today's goal cannot rewrite a month that is over. What a month
 saved is not stored either, so correcting an old movement corrects the month.
 The stamp is the exception on purpose: it keeps the figures it was given with,
 and no job and no later correction takes it back.
+
+## Why a utility is a category, and its forecast looks a year back
+
+A recurring series hangs off whoever charges, so changing electricity company
+ends one and starts another. In Subministraments the bills are the movements of
+a category, and the company is only a caption.
+
+An average of the last months is wrong twice a year for a bill that follows the
+weather: low before the winter and high after it. So the next bill starts from
+the same one of last year, which already carries the cold, and moves by how the
+last half year compares with the one before. The move stops at 30 %, because one
+odd bill should not double the forecast. How wrong that rule has been lately is
+the margin the page shows.
+
+The bill of a year before is the nearest to that day and not the one of that
+month: a charge on the 31st that slips to the 1st is still the same bill. Two
+contracts filed under one category are read as one history, and their forecast
+will not be good. Each one needs its own category.
