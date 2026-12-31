@@ -2834,6 +2834,16 @@ textarea:focus {
   inset: 0;
 }
 
+/* The ring goes round the cell: round the name, the line below covers it. */
+.taula-moviments .mv-qui .m-obre:focus-visible {
+  outline: none;
+}
+
+.taula-moviments .mv-qui .m-obre:focus-visible::after {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+}
+
 .taula-moviments .mv-qui a {
   position: relative;
   z-index: 1;

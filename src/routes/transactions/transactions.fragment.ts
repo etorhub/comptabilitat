@@ -452,7 +452,7 @@ export function Row({ code, transaction, canEdit }: RowProps): Html {
             ${
               transaction.last4
                 ? CardMeta({ last4: transaction.last4 })
-                : (transaction.accountName ?? "")
+                : (transaction.accountLabel ?? "")
             }
             ${Flags({ code, transaction })}
             ${secondary ? html`<span class="m-banc">${secondary}</span>` : ""}
@@ -1547,7 +1547,7 @@ export function Detail(props: DetailProps): Html {
 
   return html`<div class="detall-cos" data-obert="${String(transaction.id)}">
     <div class="detall-cap">
-      ${Merchant({ title, meta: transaction.accountName ?? "" })}
+      ${Merchant({ title, meta: transaction.accountLabel ?? "" })}
       <button
         type="button"
         class="btn btn-ghost btn-sm btn-icon"

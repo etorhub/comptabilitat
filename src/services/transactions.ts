@@ -62,6 +62,11 @@ export interface TransactionView {
   id: number;
   accountId: number;
   accountName: string | null;
+  /**
+   * What tells this account from the others of the espai. Null when it is the
+   * only one, because then it says nothing.
+   */
+  accountLabel: string | null;
   bookingDate: string;
   valueDate: string | null;
   /**
@@ -114,6 +119,19 @@ export interface TransactionView {
 }
 
 /**
+ * How many other accounts the espai has, optionally only the ones with this
+ * same name. Two rows with one IBAN are one account that a renewed consent
+ * left twice, so they do not count as another.
+ */
+const otherAccounts = (sameName: boolean) => sql<number>`(
+  select count(*)::int from accounts other
+  where other.ledger_id = ${accounts.ledgerId}
+    and other.id <> ${accounts.id}
+    and (other.iban <> ${accounts.iban} or other.iban = '')
+    ${sameName ? sql`and lower(trim(other.name)) = lower(trim(${accounts.name}))` : sql``}
+)`;
+
+/**
  * Explicit columns. Never a bare `select()` over `transactions`: the whole
  * row carries `raw`, which is the bank's response with names and IBAN.
  */
@@ -122,6 +140,8 @@ const Fields = {
   accountId: transactions.accountId,
   accountName: accounts.name,
   accountIban: accounts.iban,
+  accountsBeside: otherAccounts(false),
+  accountNamesakes: otherAccounts(true),
   bookingDate: transactions.bookingDate,
   valueDate: transactions.valueDate,
   reportingDate: transactions.reportingDate,
@@ -160,6 +180,9 @@ interface RawRow {
   accountName: string | null;
   /** Unmasked: read here, masked by `transactionView()`, never passed on. */
   accountIban: string | null;
+  /** The espai's other accounts, and how many of them share this one's name. */
+  accountsBeside: number;
+  accountNamesakes: number;
   bookingDate: string;
   valueDate: string | null;
   reportingDate: string | null;
@@ -188,6 +211,24 @@ interface RawRow {
 }
 
 /**
+ * The account, only as far as it is needed to tell it from the others.
+ *
+ * Many banks give the holder's name as the account's name. Under a movement it
+ * reads as who paid, and two accounts of one person come out the same.
+ */
+function accountLabel(
+  row: Pick<RawRow, "accountName" | "accountIban" | "accountsBeside" | "accountNamesakes">,
+): string | null {
+  if (row.accountsBeside === 0) return null;
+  const name = row.accountName?.trim() ?? "";
+  const iban = (row.accountIban ?? "").replace(/\s/g, "");
+  if ((name === "" || row.accountNamesakes > 0) && iban.length > 8) {
+    return `Compte ·${iban.slice(-4)}`;
+  }
+  return name || null;
+}
+
+/**
  * Turns a row into what can be shown, applying the masking.
  *
  * **It is the only door.** If a transaction is masked, this is where the
@@ -204,6 +245,7 @@ export function transactionView(row: RawRow): TransactionView {
       id: row.id,
       accountId: row.accountId,
       accountName: row.accountName,
+      accountLabel: accountLabel(row),
       bookingDate: row.bookingDate,
       valueDate: row.valueDate,
       reportingDate,
@@ -242,6 +284,7 @@ export function transactionView(row: RawRow): TransactionView {
     id: row.id,
     accountId: row.accountId,
     accountName: row.accountName,
+    accountLabel: accountLabel(row),
     bookingDate: row.bookingDate,
     valueDate: row.valueDate,
     reportingDate,
