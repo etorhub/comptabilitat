@@ -185,7 +185,11 @@ async function joinAccounts(): Promise<void> {
         `  moviments: ${plan.before} ara, ${plan.after} després`,
         `  repetits: ${plan.repeated}; només a una còpia que marxa, i es conserven: ${plan.moved}`,
         `  pendents que el banc ja no té: ${plan.stale}`,
-        `  a repassar, només a una còpia antiga en dies que el banc encara dona: ${plan.onlyInOld}`,
+        `  a repassar, el banc ja no els dona i es conserven: ${plan.doubtful.length}`,
+        ...plan.doubtful.map(({ day, amount }) => `    ${day}  ${amount}`),
+        plan.gap === null
+          ? "  sense prou saldos per comprovar si quadra"
+          : `  diferència amb el saldo del banc, del ${plan.gap.from} al ${plan.gap.to}: ${plan.gap.amount}`,
       ].join("\n"),
     );
     if (apply) {

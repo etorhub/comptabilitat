@@ -92,8 +92,9 @@ docker exec comptabilitat-app-1 bun run cli ajunta-comptes --aplica   # ho fa
 
 Es queda la còpia que té espai, amb les categories, les etiquetes i les notes, i passa a fer
 servir l'identificador viu. Els moviments repetits en queden un, i els que només eren a una
-còpia es conserven. Si la línia «a repassar» no és zero, mira-t'ho abans d'aplicar-ho: vol dir
-que una còpia antiga té moviments que el banc ja no dona. Per desfer-ho cal restaurar la còpia
+còpia es conserven. Els de la línia «a repassar» també es queden, però el banc ja no els dona:
+busca'ls a Moviments pel dia i l'import. La diferència amb el saldo del banc diu si sobren: si
+és la suma d'aquests moviments amb el signe canviat, no van existir mai. Per desfer-ho cal restaurar la còpia
 de seguretat.
 
 Si el consentiment caduca abans d'hora, la sincronització ho detecta (`EXPIRED_SESSION`),

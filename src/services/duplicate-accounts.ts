@@ -32,6 +32,7 @@ import { EnableBankingClient } from "../lib/enablebanking/client.ts";
 import { contentDedupKey } from "../lib/enablebanking/parsing.ts";
 import { maskIban } from "../lib/format.ts";
 import { ConflictError } from "../lib/http.ts";
+import { Decimal, money, toMoneyString } from "../lib/money.ts";
 import { daysBetween } from "../lib/time.ts";
 import { boxTheCounters, moveAccountToWorkspace } from "./accounts.ts";
 import { PENDING_MATCH_DAYS } from "./import.ts";
@@ -80,8 +81,18 @@ export type Movement = Awaited<ReturnType<typeof movementsOf>>[number];
 export interface Match {
   /** The same movement in the copy that stays and in the one that goes. */
   pairs: { stays: Movement; goes: Movement }[];
+  /**
+   * The bank gave it with no reference, later with one, and a dead copy kept
+   * both: `goes` is the one without. Both can be in the same copy.
+   */
+  echoes: { stays: Movement; goes: Movement }[];
   /** Only in the copy that goes. */
   moves: Movement[];
+  /**
+   * Booked, only in the dead copy, on a day the live one covers. The bank no
+   * longer gives them and nothing says why, so they stay and a person looks.
+   */
+  doubtful: Movement[];
   /** Pending entries of a dead session that the bank no longer reports. */
   stale: Movement[];
 }
@@ -93,8 +104,11 @@ export interface Match {
  * purchases of the same day stay two; then a pending entry with the booked one
  * it became, as the import does.
  *
- * `liveSince` is the first day the live copy covers. From there on, a pending
- * entry that is only in a dead copy will never be settled by anyone.
+ * `live.since` is the first day the live copy covers. After it the bank's own
+ * list says what exists, so what is only in a dead copy is explained by it:
+ * the bank books a weekend's purchase again on the working day, with another
+ * reference; it leaves the row it first gave without one; or a pending entry
+ * will never be settled. The first day itself comes cut short and says nothing.
  */
 export function matchMovements(
   stays: Movement[],
@@ -137,11 +151,43 @@ export function matchMovements(
     (m) => m.amount,
   );
 
-  const isStale = (m: Movement) =>
-    live !== null && m.status === "pending" && m.bookingDate >= live.since;
-  const stale = (live?.side === "goes" ? left : right).filter(isStale);
-  const gone = new Set(stale.map((m) => m.id));
-  return { pairs, moves: right.filter((m) => !gone.has(m.id)), stale };
+  if (live === null) return { pairs, echoes: [], moves: right, doubtful: [], stale: [] };
+
+  const liveGoes = live.side === "goes";
+  pairUp(
+    (a, b) => {
+      const [dead, current] = liveGoes ? [a, b] : [b, a];
+      const later = daysBetween(dead.bookingDate, current.bookingDate);
+      return dead.bookingDate > live.since && later > 0 && later <= PENDING_MATCH_DAYS;
+    },
+    (m) => contentDedupKey({ ...m, bookingDate: "" }),
+  );
+
+  const dead = liveGoes ? left : right;
+  const stale = dead.filter((m) => m.status === "pending" && m.bookingDate >= live.since);
+  const alone = dead.filter((m) => m.status === "booked" && m.bookingDate > live.since);
+  const echoes: Match["echoes"] = [];
+  for (const m of alone) {
+    if (m.entryReference) continue;
+    const twin = pairs.find((pair) => {
+      const other = liveGoes ? pair.stays : pair.goes;
+      return (
+        other.entryReference !== null &&
+        other.bookingDate === m.bookingDate &&
+        other.amount === m.amount
+      );
+    });
+    if (twin) echoes.push({ stays: twin.stays, goes: m });
+  }
+
+  const gone = new Set([...stale, ...echoes.map((echo) => echo.goes)].map((m) => m.id));
+  return {
+    pairs,
+    echoes,
+    moves: right.filter((m) => !gone.has(m.id)),
+    doubtful: alone.filter((m) => !gone.has(m.id)),
+    stale,
+  };
 }
 
 export interface Group {
@@ -267,18 +313,20 @@ export interface JoinSummary {
   repeated: number;
   moved: number;
   stale: number;
+  /** Kept, and worth a look: see `Match`. */
+  doubtful: { day: string; amount: string }[];
   /**
-   * Booked, only in a dead copy, on a day the live one covers. The bank should
-   * be giving them too, so they are worth a look before joining.
+   * What the balance moved between the first and the last snapshot, minus what
+   * the movements left in between add up to. Zero when everything is there
+   * once. Null with fewer than two snapshots.
    */
-  onlyInOld: number;
+  gap: { from: string; to: string; amount: string } | null;
 }
 
 /** What joining a group would do. It writes nothing. */
 export async function planJoin(group: Group): Promise<JoinSummary> {
   let kept = await movementsOf(group.stays.id);
   const since = await liveSince(group.liveId);
-  const liveMovements = await movementsOf(group.liveId);
   const summary: JoinSummary = {
     iban: group.iban,
     staysId: group.stays.id,
@@ -289,17 +337,20 @@ export async function planJoin(group: Group): Promise<JoinSummary> {
     repeated: 0,
     moved: 0,
     stale: 0,
-    onlyInOld: 0,
+    doubtful: [],
+    gap: null,
   };
 
   for (const account of group.goes) {
     const going = await movementsOf(account.id);
     const match = matchMovements(kept, going, liveSide(group, account.id, since));
-    const stale = new Set(match.stale.map((m) => m.id));
+    const gone = new Set(
+      [...match.stale, ...match.echoes.map((echo) => echo.goes)].map((m) => m.id),
+    );
     const settled = new Map(match.pairs.map(({ stays, goes }) => [stays.id, goes]));
     kept = [
       ...kept
-        .filter((m) => !stale.has(m.id))
+        .filter((m) => !gone.has(m.id))
         .map((m) => {
           const other = settled.get(m.id);
           return other && takesBankFields(m, other, account.id === group.liveId)
@@ -309,18 +360,51 @@ export async function planJoin(group: Group): Promise<JoinSummary> {
       ...match.moves,
     ];
     summary.before += going.length;
-    summary.repeated += match.pairs.length;
+    summary.repeated += match.pairs.length + match.echoes.length;
     summary.moved += match.moves.length;
     summary.stale += match.stale.length;
+    summary.doubtful.push(
+      ...match.doubtful.map((m) => ({ day: m.bookingDate, amount: m.amount })),
+    );
   }
 
   summary.after = kept.length;
-  if (since !== null) {
-    const inPeriod = kept.filter((m) => m.status === "booked" && m.bookingDate >= since);
-    const fromBank = liveMovements.filter((m) => m.status === "booked");
-    summary.onlyInOld = Math.max(0, inPeriod.length - fromBank.length);
-  }
+  summary.gap = await balanceGap(
+    [group.stays, ...group.goes].map((account) => account.id),
+    kept,
+  );
   return summary;
+}
+
+async function balanceGap(ids: number[], kept: Movement[]): Promise<JoinSummary["gap"]> {
+  const rows = await db
+    .select({
+      type: balances.balanceType,
+      day: balances.referenceDate,
+      amount: balances.amount,
+    })
+    .from(balances)
+    .where(inArray(balances.accountId, ids))
+    .orderBy(asc(balances.referenceDate), asc(balances.fetchedAt));
+  // One type on both ends: booked and available are different figures.
+  const type = ["CLBD", ...rows.map((row) => row.type)].find((candidate) =>
+    rows.some((row) => row.type === candidate),
+  );
+  const same = rows.filter((row) => row.type === type);
+  const first = same.findLast((row) => row.day === same[0]?.day);
+  const last = same.at(-1);
+  if (!first || !last || first.day === last.day) return null;
+
+  const between = kept
+    .filter(
+      (m) => m.status === "booked" && m.bookingDate > first.day && m.bookingDate <= last.day,
+    )
+    .reduce((total, m) => total.plus(money(m.amount)), new Decimal(0));
+  return {
+    from: first.day,
+    to: last.day,
+    amount: toMoneyString(money(last.amount).minus(money(first.amount)).minus(between)),
+  };
 }
 
 async function liveSince(accountId: number, connection: Tx | typeof db = db) {
@@ -356,7 +440,7 @@ export async function joinGroup(group: Group): Promise<void> {
   for (const going of group.goes) {
     // 1. What is in both copies is left once.
     await db.transaction(async (tx) => {
-      const { pairs, stale } = matchMovements(
+      const { pairs, echoes, stale } = matchMovements(
         await movementsOf(group.stays.id, tx),
         await movementsOf(going.id, tx),
         liveSide(group, going.id, since),
@@ -364,8 +448,10 @@ export async function joinGroup(group: Group): Promise<void> {
       for (const { stays, goes } of pairs) {
         await joinMovement(tx, stays, goes, going.id === group.liveId);
       }
-      const gone = [...pairs.map((pair) => pair.goes), ...stale];
-      for (const m of [...gone, ...pairs.map((pair) => pair.stays)]) {
+      for (const { stays, goes } of echoes) await joinMovement(tx, stays, goes, false);
+
+      const joined = [...pairs, ...echoes].flatMap(({ stays, goes }) => [stays, goes]);
+      for (const m of [...joined, ...stale]) {
         if (m.transferGroupId) transfers.add(m.transferGroupId);
       }
       if (stale.length > 0) {
@@ -398,10 +484,13 @@ const weight = (m: Movement) =>
 /** Two rows of the same movement into the first, with what a person decided on either. */
 async function joinMovement(
   tx: Tx,
-  stays: Movement,
+  { id }: Movement,
   goes: Movement,
   goesIsLive: boolean,
 ): Promise<void> {
+  // Read again: an echo joins a row that has just taken in its other copy.
+  const [stays] = await tx.select(columns).from(transactions).where(eq(transactions.id, id));
+  if (!stays) throw new ConflictError("Els moviments han canviat. Torna-ho a provar");
   const changes: Partial<typeof transactions.$inferInsert> = {};
 
   if (weight(goes) > weight(stays)) {

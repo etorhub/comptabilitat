@@ -301,7 +301,7 @@ describe("joining the copies", () => {
       before: 12,
       after: 6,
       stale: 1,
-      onlyInOld: 0,
+      doubtful: [],
     });
 
     await joinGroup(group);
@@ -341,6 +341,61 @@ describe("joining the copies", () => {
     ]);
     expect(again.inserted).toBe(0);
     expect((await findDuplicates()).groups).toEqual([]);
+  });
+
+  test("what the bank booked again, or left without a reference, is joined; the rest is said", async () => {
+    const old = await copy("u1", { ledgerId });
+    await feed(old, [
+      entry("2026-10-01", "1.00", "tall"),
+      entry("2026-10-05", "5.00", "r5"),
+      entry("2026-11-01", "20.00", "diumenge"),
+      entry("2026-11-06", "33.00", "perdut"),
+    ]);
+    // The same purchase as r5, given first without a reference and another text.
+    await feed(old, [
+      { ...entry("2026-10-05", "5.00", null), remittance_information: ["COMPRA PROVISIONAL"] },
+    ]);
+    const live = await copy("u2");
+    await feed(live, [
+      entry("2026-10-01", "2.00", "r1"),
+      entry("2026-10-05", "5.00", "r5"),
+      entry("2026-11-02", "20.00", "dilluns"),
+      entry("2026-11-09", "34.00", "r9"),
+    ]);
+    liveSession = ["u2"];
+    await balance(old.id, "100.00", "2026-10-02");
+    await balance(live.id, "41.00", "2026-12-01");
+    await db
+      .update(transactions)
+      .set({ notes: "meva" })
+      .where(eq(transactions.amount, "-20.00"));
+    await db
+      .update(transactions)
+      .set({ tags: ["eco"] })
+      .where(eq(transactions.description, "COMPRA PROVISIONAL"));
+
+    const [group] = (await findDuplicates()).groups;
+    if (!group) throw new Error("grup");
+    const plan = await planJoin(group);
+    expect(plan).toMatchObject({
+      before: 9,
+      after: 6,
+      repeated: 3,
+      doubtful: [{ day: "2026-11-06", amount: "-33.00" }],
+      // What the doubtful one adds: without it, the balance would match.
+      gap: { from: "2026-10-02", to: "2026-12-01", amount: "33.00" },
+    });
+
+    await joinGroup(group);
+    const left = await movements();
+    expect(left.map((m) => m.entryReference).toSorted()).toEqual(
+      ["dilluns", "perdut", "r1", "r5", "r9", "tall"].toSorted(),
+    );
+    expect(left.find((m) => m.entryReference === "dilluns")).toMatchObject({
+      bookingDate: "2026-11-02",
+      notes: "meva",
+    });
+    expect(left.find((m) => m.entryReference === "r5")?.tags).toEqual(["eco"]);
   });
 
   test("two copies in the same espai keep what a person decided on the one that goes", async () => {
