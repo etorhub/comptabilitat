@@ -5777,6 +5777,97 @@ dialog.cerca::backdrop {
   }
 }
 
+/* --- Subscripcions --------------------------------------------------------- */
+
+.subs-taula {
+  overflow: hidden;
+}
+
+.subs-taula .tbl th:first-child,
+.subs-taula .tbl td:first-child {
+  padding-left: 20px;
+}
+
+.subs-taula .tbl tr:last-child td {
+  border-bottom: 0;
+}
+
+.subs-nom > span {
+  display: block;
+}
+
+.subs-taula .resum-tard {
+  color: var(--neg);
+}
+
+.app .subs-peu {
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .subs-taula thead,
+  .subs-taula .subs-cada {
+    display: none;
+  }
+
+  .subs-taula .tbl,
+  .subs-taula .tbl tbody {
+    display: block;
+  }
+
+  .subs-taula .tbl tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 4px 12px;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .subs-taula .tbl tr:last-child {
+    border-bottom: 0;
+  }
+
+  .subs-taula .tbl td,
+  .subs-taula .tbl td:first-child {
+    padding: 0;
+    border: 0;
+  }
+
+  .subs-taula .subs-nom {
+    grid-area: 1 / 1;
+  }
+
+  .subs-taula .subs-any {
+    grid-area: 1 / 2;
+  }
+
+  .subs-taula .subs-any::after {
+    content: " l'any";
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  .subs-taula .subs-propera {
+    grid-area: 2 / 1;
+    font-size: 13px;
+  }
+
+  .subs-taula .subs-import {
+    grid-area: 2 / 2;
+    font-size: 13px;
+  }
+
+  .subs-taula .subs-estat {
+    grid-area: 3 / 1;
+    text-align: left;
+  }
+
+  .subs-taula .subs-estat:not(:has(*)) {
+    display: none;
+  }
+}
+
 /* --- Tipus d'espai --------------------------------------------------------- */
 
 .tipus-espai {

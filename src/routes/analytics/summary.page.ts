@@ -30,6 +30,8 @@ import type { OpenMonth } from "../../services/savings.ts";
 import type { TransactionView } from "../../services/transactions.ts";
 import type { MonthBills } from "../../services/bills.ts";
 import { billNote, needsLook } from "../bills/bills.fragment.ts";
+import type { Subscriptions } from "../../services/subscriptions.ts";
+import { nextCharge } from "../subscriptions/subscriptions.page.ts";
 import { openLead } from "../savings/savings.page.ts";
 import { ExpectedBalance } from "./analytics.page.ts";
 
@@ -46,6 +48,7 @@ export interface PersonalSummaryProps extends SummaryProps {
   variable: VariableByNow;
   /** Null where Estalvi is off, or has no goal yet. */
   saving: OpenMonth | null;
+  subscriptions: Subscriptions;
 }
 
 export interface ExpensesSummaryProps extends SummaryProps {
@@ -234,8 +237,41 @@ function Saving({ code, saving }: { code: string; saving: OpenMonth }): Html {
   </section>` as Html;
 }
 
+/** What the subscriptions cost, and the next ones to come. */
+function SubscriptionsCard({ code, found }: { code: string; found: Subscriptions }): Html {
+  const next = found.list
+    .filter((subscription) => subscription.next !== null)
+    .toSorted((a, b) => (a.next ?? "").localeCompare(b.next ?? ""));
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">${copy.subscripcions}</h2>
+      ${more(`/e/${code}/subscripcions`, "Totes")}
+    </div>
+    <div class="card-pad">
+      ${Kpi({
+        label: "Cada mes",
+        value: balance(found.monthlyCost),
+        sub: html`<span class="num">${balance(found.yearlyCost)}</span> l'any`,
+      })}
+    </div>
+    <ul class="inici-llista">
+      ${next.slice(0, 3).map(
+        (subscription) => html`<li class="li">
+          <div class="m-body">
+            <span class="m-name">${subscription.name}</span>
+            <span class="m-meta${subscription.daysLate > 0 ? " resum-tard" : ""}"
+              >${nextCharge(subscription)}</span
+            >
+          </div>
+          <span class="amt num">${balance(subscription.price)}</span>
+        </li>`,
+      )}
+    </ul>
+  </section>` as Html;
+}
+
 export function PersonalSummary(props: PersonalSummaryProps): Html {
-  const { code, today, syncedOn, latest, forecast, saving } = props;
+  const { code, today, syncedOn, latest, forecast, saving, subscriptions } = props;
   return html`
     ${Head(syncedOn)} ${saving ? openLead(saving) : ""}
     <div class="inici-cos">
@@ -243,7 +279,11 @@ export function PersonalSummary(props: PersonalSummaryProps): Html {
         ${ExpectedBalance({ code, forecast })} ${VariableSpending(props)}
         ${LatestMovements(code, latest, today)}
       </div>
-      <div>${saving ? Saving({ code, saving }) : ""} ${NextBills({ code, forecast })}</div>
+      <div>
+        ${saving ? Saving({ code, saving }) : ""}
+        ${subscriptions.list.length > 0 ? SubscriptionsCard({ code, found: subscriptions }) : ""}
+        ${NextBills({ code, forecast })}
+      </div>
     </div>
   ` as Html;
 }

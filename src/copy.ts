@@ -13,6 +13,7 @@ export const copy = {
   previsio: "Previsió",
   estalvi: "Estalvi",
   rebuts: "Rebuts",
+  subscripcions: "Subscripcions",
   subministraments: "Subministraments",
   recurrents: "Recurrents",
   informes: "Informes",

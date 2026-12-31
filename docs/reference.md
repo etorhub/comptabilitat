@@ -57,24 +57,25 @@ its scope.
 
 <!-- generated:resources -->
 
-| Resource        | `.routes` | `.page` | `.fragment` | `.schema` |
-| --------------- | --------- | ------- | ----------- | --------- |
-| `alerts/`       | yes       | yes     | yes         | yes       |
-| `analytics/`    | yes       | yes     | yes         | yes       |
-| `auth/`         | yes       | yes     | yes         | yes       |
-| `bills/`        | yes       | yes     | yes         | yes       |
-| `categories/`   | yes       | yes     | yes         | yes       |
-| `connections/`  | yes       | yes     | yes         | yes       |
-| `exports/`      | yes       | —       | —           | yes       |
-| `home/`         | yes       | yes     | yes         | yes       |
-| `jobs/`         | yes       | yes     | yes         | yes       |
-| `recurring/`    | yes       | yes     | yes         | yes       |
-| `savings/`      | yes       | yes     | yes         | yes       |
-| `search/`       | yes       | —       | yes         | yes       |
-| `tags/`         | yes       | yes     | yes         | yes       |
-| `transactions/` | yes       | yes     | yes         | yes       |
-| `users/`        | yes       | yes     | yes         | yes       |
-| `utilities/`    | yes       | yes     | yes         | yes       |
-| `workspaces/`   | yes       | yes     | yes         | yes       |
+| Resource         | `.routes` | `.page` | `.fragment` | `.schema` |
+| ---------------- | --------- | ------- | ----------- | --------- |
+| `alerts/`        | yes       | yes     | yes         | yes       |
+| `analytics/`     | yes       | yes     | yes         | yes       |
+| `auth/`          | yes       | yes     | yes         | yes       |
+| `bills/`         | yes       | yes     | yes         | yes       |
+| `categories/`    | yes       | yes     | yes         | yes       |
+| `connections/`   | yes       | yes     | yes         | yes       |
+| `exports/`       | yes       | —       | —           | yes       |
+| `home/`          | yes       | yes     | yes         | yes       |
+| `jobs/`          | yes       | yes     | yes         | yes       |
+| `recurring/`     | yes       | yes     | yes         | yes       |
+| `savings/`       | yes       | yes     | yes         | yes       |
+| `search/`        | yes       | —       | yes         | yes       |
+| `subscriptions/` | yes       | yes     | —           | —         |
+| `tags/`          | yes       | yes     | yes         | yes       |
+| `transactions/`  | yes       | yes     | yes         | yes       |
+| `users/`         | yes       | yes     | yes         | yes       |
+| `utilities/`     | yes       | yes     | yes         | yes       |
+| `workspaces/`    | yes       | yes     | yes         | yes       |
 
 <!-- /generated:resources -->

@@ -55,6 +55,15 @@ export function places(espai: {
       words: ["domiciliacions", "rebuts anuals", "arribat"],
     },
   ];
+  const subscriptions: Place[] = [
+    {
+      label: copy.subscripcions,
+      meta: name,
+      icon: "repeat",
+      href: `${base}/subscripcions`,
+      words: ["quotes", "pujades de preu"],
+    },
+  ];
   const own: Place[] = [
     {
       label: "Revisa els moviments",
@@ -110,7 +119,7 @@ export function places(espai: {
       words: ["rebuts", "subscripcions"],
     },
     ...(savingsEnabled ? savings : []),
-    ...(kind === "expenses" ? bills : []),
+    ...(kind === "expenses" ? bills : subscriptions),
     {
       label: copy.informes,
       meta: name,

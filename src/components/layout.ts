@@ -372,6 +372,15 @@ function menuOf(props: MenuProps): Menu {
           ? [{ href: `/e/${code}/rebuts`, text: copy.rebuts, icon: "calendar" as const }]
           : []),
         { href: `/e/${code}/previsio`, text: copy.previsio, icon: "trend" },
+        ...(workspace?.kind === "personal"
+          ? [
+              {
+                href: `/e/${code}/subscripcions`,
+                text: copy.subscripcions,
+                icon: "repeat" as const,
+              },
+            ]
+          : []),
         { href: `/e/${code}/informes`, text: "Informes", icon: "bars" },
         ...(showUtilities
           ? [{ href: utilities, text: copy.subministraments, icon: "bolt" as const }]

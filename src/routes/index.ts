@@ -29,6 +29,7 @@ import { savingsRoutes } from "./savings/savings.routes.ts";
 import { searchRoutes } from "./search/search.routes.ts";
 import { tagsRoutes } from "./tags/tags.routes.ts";
 import { transactionsRoutes } from "./transactions/transactions.routes.ts";
+import { subscriptionsRoutes } from "./subscriptions/subscriptions.routes.ts";
 import { usersRoutes } from "./users/users.routes.ts";
 import { utilitiesRoutes } from "./utilities/utilities.routes.ts";
 import { workspacesRoutes } from "./workspaces/workspaces.routes.ts";
@@ -134,6 +135,7 @@ export function registerRoutes(app: Hono): void {
   workspace.route("/previsio/recurrents", recurringRoutes);
   workspace.route("/recurrents", recurringRoutes);
   workspace.route("/estalvi", withSavings(savingsRoutes));
+  workspace.route("/subscripcions", withKind("personal", subscriptionsRoutes));
   workspace.route("/rebuts", withKind("expenses", billsRoutes));
   workspace.route("/subministraments", utilitiesRoutes);
   // Downloads hang off Transactions and Reports, which is where they come
