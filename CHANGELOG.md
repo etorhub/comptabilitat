@@ -1,5 +1,11 @@
 # Canvis
 
+## 0.2.0 (2026-12-31)
+
+### Novetats
+
+- start a recurrent from a movement you search for (#93)
+
 ## 0.1.0 (2026-12-31)
 
 ### Novetats
