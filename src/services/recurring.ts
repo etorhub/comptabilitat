@@ -99,6 +99,19 @@ function regularity(intervals: number[], expected: number, tolerance: number): n
   return good / intervals.length;
 }
 
+/** How often these days come, oldest first. Null when there is no clear pattern. */
+export function cadenceOf(days: string[]): Cadence | null {
+  const intervals = days
+    .slice(1)
+    .map((day, index) => daysBetween(days[index] as string, day))
+    .filter((interval) => interval > 0);
+  if (intervals.length === 0) return null;
+  const cadence = nextCadenceMonth(median(intervals));
+  if (cadence === null) return null;
+  const regular = regularity(intervals, CADENCE_DAYS[cadence], CADENCE_TOLERANCE_DAYS[cadence]);
+  return regular < MIN_REGULARITY ? null : cadence;
+}
+
 interface TransactionSeries {
   id: number;
   bookingDate: string;
@@ -629,9 +642,12 @@ export interface ManualSeriesData {
   /** Signed: positive = income, negative = expense. */
   expectedAmount: MoneyString;
   nextExpectedDate: string;
+  /** The movements it starts from, oldest first. The caller links them. */
+  charges?: { day: string }[];
 }
 
-function manualSignature(
+/** The signature the detector gives to the movements of this category, merchant and direction. */
+export function signatureOf(
   categoryId: number,
   merchantId: number | null,
   expectedAmount: MoneyString,
@@ -653,6 +669,9 @@ function manualSignature(
 /**
  * Creates an active series by hand (or revives a dismissed one with the same
  * signature). If there is already an active or suggested one, 409.
+ *
+ * With `charges`, the series starts from movements somebody picked: only an
+ * active one is a conflict, because picking the movement answers a proposal.
  */
 export async function createSeriesManual(
   ledgerId: number,
@@ -667,11 +686,26 @@ export async function createSeriesManual(
   }
 
   const merchantId = data.merchantId ?? null;
-  const seriesSignature = manualSignature(data.categoryId, merchantId, data.expectedAmount);
-  const intervalDays = CADENCE_DAYS[data.cadence];
-  const amount = toMoneyString(expectedAmount);
-  const amountTolerance = toMoneyString(amountToleranceFor(expectedAmount));
-  const day = data.nextExpectedDate;
+  const seriesSignature = signatureOf(data.categoryId, merchantId, data.expectedAmount);
+  const charges = data.charges ?? [];
+  const values = {
+    signature: seriesSignature,
+    label: data.label,
+    merchantId,
+    categoryId: data.categoryId,
+    cadence: data.cadence,
+    expectedAmount: toMoneyString(expectedAmount),
+    amountTolerance: toMoneyString(amountToleranceFor(expectedAmount)),
+    amountMode: "exact",
+    intervalDays: CADENCE_DAYS[data.cadence],
+    confidence: 1,
+    occurrencesCount: charges.length,
+    firstSeenDate: charges[0]?.day ?? data.nextExpectedDate,
+    lastSeenDate: charges.at(-1)?.day ?? data.nextExpectedDate,
+    nextExpectedDate: data.nextExpectedDate,
+    status: "active",
+    includeInForecast: true,
+  } as const;
 
   const [existing] = await connection
     .select()
@@ -685,55 +719,21 @@ export async function createSeriesManual(
     .limit(1);
 
   if (existing) {
-    if (existing.status !== "dismissed") {
+    const taken =
+      charges.length > 0 ? existing.status === "active" : existing.status !== "dismissed";
+    if (taken) {
       throw new ConflictError("Ja hi ha una sèrie amb la mateixa categoria, comerç i sentit");
     }
-
     await connection
       .update(recurringSeries)
-      .set({
-        label: data.label,
-        merchantId,
-        categoryId: data.categoryId,
-        cadence: data.cadence,
-        expectedAmount: amount,
-        amountTolerance,
-        amountMode: "exact",
-        intervalDays,
-        confidence: 1,
-        occurrencesCount: 0,
-        firstSeenDate: day,
-        lastSeenDate: day,
-        nextExpectedDate: day,
-        status: "active",
-        includeInForecast: true,
-      })
+      .set(values)
       .where(eq(recurringSeries.id, existing.id));
-
     return existing.id;
   }
 
   const [created] = await connection
     .insert(recurringSeries)
-    .values({
-      ledgerId,
-      signature: seriesSignature,
-      label: data.label,
-      merchantId,
-      categoryId: data.categoryId,
-      cadence: data.cadence,
-      expectedAmount: amount,
-      amountTolerance,
-      amountMode: "exact",
-      intervalDays,
-      confidence: 1,
-      occurrencesCount: 0,
-      firstSeenDate: day,
-      lastSeenDate: day,
-      nextExpectedDate: day,
-      status: "active",
-      includeInForecast: true,
-    })
+    .values({ ledgerId, ...values })
     .returning({ id: recurringSeries.id });
 
   if (!created) throw new ConflictError("No s'ha pogut crear la serie");
