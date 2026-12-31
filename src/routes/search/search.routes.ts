@@ -17,8 +17,8 @@ import { parseQuery, targetEspai, type Chip } from "../../services/search-query.
 import { byName, searchNames, searchVocabulary } from "../../services/search.ts";
 import { listTransactions } from "../../services/transactions.ts";
 import {
+  filtersOfQuery,
   listFilters,
-  transactionFiltersSchema,
   transactionFiltersToQuery,
 } from "../transactions/transactions.schema.ts";
 import { Results, Start, type EspaiResults } from "./search.fragment.ts";
@@ -44,14 +44,7 @@ async function searchEspai(
   const parsed = parseQuery(query, vocabulary, today);
   const many = (name: Group) => (group === name ? IN_GROUP : IN_ALL);
 
-  const params: Record<string, string | string[]> = {};
-  for (const [key, value] of parsed.params) {
-    // The two that the page reads as repeated ones.
-    if (key === "tipus") params.type = [value];
-    else if (key === "targeta") params.card = [value];
-    else params[key] = value;
-  }
-  const filters = transactionFiltersSchema.parse(params);
+  const filters = filtersOfQuery(parsed);
   const [movements, names] = await Promise.all([
     listTransactions(espai.id, {
       ...listFilters(filters, today),

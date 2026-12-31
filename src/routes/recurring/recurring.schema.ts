@@ -39,6 +39,15 @@ function amountField(signed: boolean) {
     });
 }
 
+/** The movement the form was filled from, or nothing when it is written by hand. */
+export const pickedSchema = z.object({
+  moviment: z.coerce.number().int().positive().optional().catch(undefined),
+});
+
+export const pickSearchSchema = z.object({
+  q: z.string().trim().max(200).catch(""),
+});
+
 export const createSeriesSchema = z.object({
   label: z.string().trim().min(1, "Cal un nom").max(200),
   category_id: z.coerce.number().int().positive("Cal una categoria"),

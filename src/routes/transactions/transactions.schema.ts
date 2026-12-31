@@ -5,6 +5,7 @@
 import { z } from "zod/v4";
 
 import { OPERATION_TYPES, type OperationType } from "../../services/concept.ts";
+import type { ParsedQuery } from "../../services/search-query.ts";
 import type { TransactionsFilters } from "../../services/transactions.ts";
 
 export const PER_PAGE = 50;
@@ -123,6 +124,18 @@ export function filtersQuery(c: {
 }
 
 export type TransactionFilters = z.infer<typeof transactionFiltersSchema>;
+
+/** The filters a typed query stands for. */
+export function filtersOfQuery(query: ParsedQuery): TransactionFilters {
+  const params: Record<string, string | string[]> = {};
+  for (const [key, value] of query.params) {
+    // The two that the page reads as repeated ones.
+    if (key === "tipus") params.type = [value];
+    else if (key === "targeta") params.card = [value];
+    else params[key] = value;
+  }
+  return transactionFiltersSchema.parse(params);
+}
 
 /** Catalan labels for the filter bar. */
 export const OPERATION_TYPE_LABELS: { value: OperationType; text: string }[] = [

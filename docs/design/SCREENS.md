@@ -93,7 +93,7 @@ Tasks: [`09-moviments-rows.md`](tasks/09-moviments-rows.md), [`10-moviments-filt
 **Now: Recurrents.**
 - A summary sentence: "Cada mes entren +2.150,00 € i en surten −447,38 € que ja saps que vindran."
 - "Sembla recurrent": candidates found by the nightly analysis ("3 mesos seguits, cap al dia 5"), each with "És recurrent" / "No ho és".
-- "Confirmats": Moviment, Cada, Import, Proper, Últims 6, and a "Previsió" switch per row ("Inclou … a la previsió"); "Net cada mes" at the foot; "Afegeix-ne un".
+- "Confirmats": Moviment, Cada, Import, Proper, Últims 6, and a "Previsió" switch per row ("Inclou … a la previsió"); "Net cada mes" at the foot; "Afegeix-ne un", which searches the movements and fills the form from the one that is picked, or takes it written by hand.
 - Discarded ones collapsed: "2 descartats: no entren a la previsió ni generen avisos. Mostra'ls".
 - A detail panel per recurrent: frequency, day with a margin ("cap al 12, amb marge de 3 dies"), expected amount (Fix · Mitjana · L'últim), "Avisa'm" (if it hasn't arrived 3 days later; if the amount changes by more than 20 %), the last charges with lateness, "Pausa-ho", "Ja no és recurrent".
 

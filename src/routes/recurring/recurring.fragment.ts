@@ -18,6 +18,7 @@ import { oobAttributes } from "../../lib/oob.ts";
 import { todayLocal } from "../../lib/time.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import type { SeriesHistory, SeriesView } from "../../services/recurring-list.ts";
+import type { PickedBill } from "../../services/recurring-pick.ts";
 import { ON_TIME_MARGIN_DAYS } from "../../services/recurring.ts";
 import { monthlyNet } from "../../services/recurring-list.ts";
 import type { CreateSeriesInput } from "./recurring.schema.ts";
@@ -580,75 +581,197 @@ export function Detail({
 export interface CreateFormProps {
   code: string;
   groups: CategoryGroup[];
+  /** The bill it is filled from. Without one, the form starts empty under the search. */
+  picked?: PickedBill | null;
   values?: Partial<CreateSeriesInput> & { amount?: string };
   errors?: FieldErrors;
 }
 
-/** Form for adding an active series by hand. */
-export function CreateForm({ code, groups, values = {}, errors }: CreateFormProps): Html {
-  return html`<form
-    id="form-recurrent-nou"
-    class="filtres"
-    hx-post="/e/${code}/recurrents"
-    hx-target="#form-recurrent-nou"
-    hx-swap="outerHTML"
-  >
-    ${Field({
-      name: "label",
-      tag: "Nom",
-      value: values.label ?? "",
-      errors,
-      required: true,
-      maxlength: 200,
+const chargesWord = (n: number) => (n === 1 ? "1 càrrec" : `${n} càrrecs`);
+
+function categoryChoices(groups: CategoryGroup[], picked: PickedBill | null) {
+  if (picked?.categoryId != null) {
+    // The movement has one already, and nothing here changes a movement.
+    return {
+      value: picked.categoryId,
+      options: [{ value: picked.categoryId, text: picked.categoryName ?? "" }],
+    };
+  }
+  return {
+    empty: "Tria’n una",
+    groups: groups.map((g) => ({
+      tag: g.tag,
+      options: g.options.map((o) => ({ value: o.value, text: o.text })),
+    })),
+  };
+}
+
+/**
+ * The panel of "Afegeix-ne un": the search among the movements and the form,
+ * which is filled from the one that is picked or written by hand.
+ */
+export function CreateForm(props: CreateFormProps): Html {
+  const { code, groups, values = {}, errors } = props;
+  const picked = props.picked ?? null;
+  const income = picked !== null && decimal(picked.amount).isPositive();
+  const directions = [
+    { value: "out", text: "Despesa" },
+    { value: "in", text: "Ingrés" },
+  ];
+  return html`<div id="recurrent-nou">
+    ${picked === null ? PickSearch(code) : Picked(code, picked)}
+    <form
+      class="rc-new-fields"
+      hx-post="/e/${code}/recurrents"
+      hx-target="#recurrent-nou"
+      hx-swap="outerHTML"
+    >
+      ${
+        picked === null
+          ? ""
+          : html`<input type="hidden" name="moviment" value="${picked.transactionId}" />`
+      }
+      ${Field({
+        name: "label",
+        tag: "Nom",
+        value: values.label ?? picked?.label ?? "",
+        errors,
+        required: true,
+        maxlength: 200,
+      })}
+      ${Select({
+        name: "category_id",
+        tag: "Categoria",
+        value: values.category_id ?? "",
+        errors,
+        ...categoryChoices(groups, picked),
+      })}
+      ${Select({
+        name: "cadence",
+        tag: "Cada",
+        value: values.cadence ?? picked?.cadence ?? "monthly",
+        options: (Object.keys(CADENCES) as Cadence[]).map((c) => ({
+          value: c,
+          text: CADENCES[c],
+        })),
+        errors,
+      })}
+      ${Field({
+        name: "amount",
+        tag: "Import",
+        value: values.amount ?? (picked ? decimal(picked.amount).abs().toFixed(2) : ""),
+        errors,
+        required: true,
+        step: "0.01",
+        placeholder: "12.99",
+      })}
+      ${Select({
+        name: "sentit",
+        tag: "Sentit",
+        value: picked === null ? (values.sentit ?? "out") : income ? "in" : "out",
+        options:
+          picked === null
+            ? directions
+            : directions.filter(({ value }) => (value === "in") === income),
+        errors,
+      })}
+      ${Field({
+        name: "next_expected_date",
+        tag: "Propera data",
+        type: "date",
+        value: values.next_expected_date ?? picked?.nextDate ?? todayLocal(),
+        errors,
+        required: true,
+      })}
+      <button type="submit" class="btn btn-primary">Afegeix</button>
+    </form>
+  </div>` as Html;
+}
+
+function PickSearch(code: string): Html {
+  return html`<div class="rc-pick">
+    <label class="label" for="rc-cerca">Busca'l entre els teus moviments</label>
+    <input
+      class="input"
+      type="search"
+      id="rc-cerca"
+      name="q"
+      autocomplete="off"
+      maxlength="200"
+      placeholder="Comerç, import, data, categoria…"
+      hx-get="/e/${code}/recurrents/fragment/cerca"
+      hx-trigger="input changed delay:250ms, search"
+      hx-target="#rc-trobats"
+      hx-sync="this:replace"
+    />
+    <div id="rc-trobats" aria-live="polite"></div>
+    <p class="t-caption">O escriu-lo a mà:</p>
+  </div>` as Html;
+}
+
+function Picked(code: string, bill: PickedBill): Html {
+  const n = bill.charges.length;
+  return html`<div class="rc-pick rc-picked">
+    <span class="t-small"
+      >${
+        n === 1
+          ? "S'hi enllaçarà el càrrec que has triat."
+          : `S'hi enllaçaran els ${n} càrrecs que ja tens.`
+      }</span
+    >
+    ${Button({
+      label: "Tria'n un altre",
+      variant: "ghost",
+      size: "sm",
+      attributes: html`hx-get="/e/${code}/recurrents/fragment/nou" hx-target="#recurrent-nou" hx-swap="outerHTML"`,
     })}
-    ${Select({
-      name: "category_id",
-      tag: "Categoria",
-      value: values.category_id ?? "",
-      groups: groups.map((g) => ({
-        tag: g.tag,
-        options: g.options.map((o) => ({ value: o.value, text: o.text })),
-      })),
-      empty: "Tria’n una",
-      errors,
+  </div>` as Html;
+}
+
+/** What the search found: each bill once, with its last amount. */
+export function FoundBills({
+  code,
+  query,
+  bills,
+}: {
+  code: string;
+  query: string;
+  bills: PickedBill[];
+}): Html {
+  if (query === "") return html`` as Html;
+  if (bills.length === 0) {
+    return html`<p class="t-small t-muted">Cap moviment per «${query}».</p>` as Html;
+  }
+  return html`<ul class="llista-neta">
+    ${bills.map((bill) => {
+      const n = bill.charges.length;
+      const inside = html`<span class="av">${initialOf(bill.label)}</span>
+        <span class="m-body">
+          <span class="m-name">${bill.label}</span>
+          <span class="m-meta"
+            >${
+              bill.series === null
+                ? `${n === 1 ? "" : `${chargesWord(n)} · `}${shortDate(bill.lastDay)} · ${bill.categoryName ?? "Sense categoria"}`
+                : `Ja és a «${bill.series.label}»`
+            }</span
+          >
+        </span>
+        ${Amt(bill.amount)}`;
+      return html`<li>
+        ${
+          bill.series === null
+            ? html`<button
+                type="button"
+                class="cerca-op"
+                hx-get="/e/${code}/recurrents/fragment/nou?moviment=${bill.transactionId}"
+                hx-target="#recurrent-nou"
+                hx-swap="outerHTML"
+              >
+                ${inside}
+              </button>`
+            : html`<a class="cerca-op" href="${pageUrl(code, bill.series.id)}">${inside}</a>`
+        }
+      </li>`;
     })}
-    ${Select({
-      name: "cadence",
-      tag: "Cada",
-      value: values.cadence ?? "monthly",
-      options: (Object.keys(CADENCES) as Cadence[]).map((c) => ({
-        value: c,
-        text: CADENCES[c],
-      })),
-      errors,
-    })}
-    ${Field({
-      name: "amount",
-      tag: "Import",
-      value: values.amount ?? "",
-      errors,
-      required: true,
-      step: "0.01",
-      placeholder: "12.99",
-    })}
-    ${Select({
-      name: "sentit",
-      tag: "Sentit",
-      value: values.sentit ?? "out",
-      options: [
-        { value: "out", text: "Despesa" },
-        { value: "in", text: "Ingrés" },
-      ],
-      errors,
-    })}
-    ${Field({
-      name: "next_expected_date",
-      tag: "Propera data",
-      type: "date",
-      value: values.next_expected_date ?? todayLocal(),
-      errors,
-      required: true,
-    })}
-    <button type="submit" class="btn btn-primary">Afegeix</button>
-  </form>` as Html;
+  </ul>` as Html;
 }

@@ -36,13 +36,30 @@ import {
   type SeriesHistory,
   type SeriesView,
 } from "../../services/recurring-list.ts";
+import {
+  createSeriesFromBill,
+  pickedBill,
+  searchBills,
+} from "../../services/recurring-pick.ts";
+import { parseQuery } from "../../services/search-query.ts";
+import { searchVocabulary } from "../../services/search.ts";
 import { followedUtilities } from "../../services/utilities.ts";
 import { todayLocal } from "../../lib/time.ts";
-import { Candidates, Confirmed, CreateForm, Detail, Summary } from "./recurring.fragment.ts";
+import { filtersOfQuery, listFilters } from "../transactions/transactions.schema.ts";
+import {
+  Candidates,
+  Confirmed,
+  CreateForm,
+  Detail,
+  FoundBills,
+  Summary,
+} from "./recurring.fragment.ts";
 import { RecurringPage } from "./recurring.page.ts";
 import {
   createSeriesSchema,
   forecastSwitchSchema,
+  pickedSchema,
+  pickSearchSchema,
   selectedSchema,
   settingsSchema,
   updateAmountSchema,
@@ -172,11 +189,47 @@ recurringRoutes.get("/:id/fragment/detall", async (c) => {
   );
 });
 
+const FOUND = 8;
+
+/** The search of "Afegeix-ne un". It understands what Cerca does. */
+recurringRoutes.get("/fragment/cerca", requireEditor, async (c) => {
+  const workspace = currentWorkspace(c);
+  const { q } = pickSearchSchema.parse(c.req.query());
+  const today = todayLocal();
+  const bills =
+    q === ""
+      ? []
+      : await searchBills(
+          workspace.id,
+          listFilters(
+            filtersOfQuery(parseQuery(q, await searchVocabulary(workspace.id), today)),
+            today,
+          ),
+          FOUND,
+        );
+  return fragment(c, FoundBills({ code: workspace.code, query: q, bills }));
+});
+
+/** The panel of "Afegeix-ne un", empty or filled from a movement. */
+recurringRoutes.get("/fragment/nou", requireEditor, async (c) => {
+  const workspace = currentWorkspace(c);
+  const { moviment } = pickedSchema.parse(c.req.query());
+  const [groups, picked] = await Promise.all([
+    categoryOptions(workspace.id),
+    moviment === undefined ? null : pickedBill(workspace.id, moviment),
+  ]);
+  return fragment(c, CreateForm({ code: workspace.code, groups, picked }));
+});
+
 recurringRoutes.post("/", requireEditor, async (c) => {
   const workspace = currentWorkspace(c);
   const body = await c.req.parseBody();
   const parsed = createSeriesSchema.safeParse(body);
-  const groups = await categoryOptions(workspace.id);
+  const { moviment } = pickedSchema.parse(body);
+  const [groups, picked] = await Promise.all([
+    categoryOptions(workspace.id),
+    moviment === undefined ? null : pickedBill(workspace.id, moviment),
+  ]);
 
   if (!parsed.success) {
     return fragment(
@@ -185,6 +238,7 @@ recurringRoutes.post("/", requireEditor, async (c) => {
         CreateForm({
           code: workspace.code,
           groups,
+          picked,
           values: {
             label: typeof body.label === "string" ? body.label : "",
             category_id:
@@ -206,21 +260,31 @@ recurringRoutes.post("/", requireEditor, async (c) => {
   }
 
   const data = parsed.data;
-  const signed = data.sentit === "out" ? money(data.amount).negated() : money(data.amount);
-
-  await createSeriesManual(workspace.id, {
+  const series = {
     label: data.label,
     categoryId: data.category_id,
     cadence: data.cadence,
-    expectedAmount: toMoneyString(signed),
     nextExpectedDate: data.next_expected_date,
-  });
+  };
+  if (picked === null) {
+    const signed = data.sentit === "out" ? money(data.amount).negated() : money(data.amount);
+    await createSeriesManual(workspace.id, {
+      ...series,
+      expectedAmount: toMoneyString(signed),
+    });
+  } else {
+    await createSeriesFromBill(workspace.id, picked, { ...series, amount: data.amount });
+  }
 
   return fragment(
     c,
     await withOob(
       CreateForm({ code: workspace.code, groups }),
-      ...(await redraw(c, workspace.id, workspace.code, undefined, ["summary", "confirmed"])),
+      ...(await redraw(c, workspace.id, workspace.code, undefined, [
+        "summary",
+        "candidates",
+        "confirmed",
+      ])),
       toast(`S'ha afegit «${data.label}»`, "success"),
     ),
   );

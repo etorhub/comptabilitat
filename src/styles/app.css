@@ -4008,6 +4008,26 @@ dialog.menu-categoria::backdrop {
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-2);
+  width: min(560px, calc(100% - 40px));
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.rc-new-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.rc-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.rc-picked {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
 }
 .rc-list .card-head {
   position: relative;

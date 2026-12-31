@@ -43,6 +43,11 @@ import {
   seriesInWorkspace,
 } from "../src/services/recurring-list.ts";
 import { listTransactions } from "../src/services/transactions.ts";
+import {
+  createSeriesFromBill,
+  pickedBill,
+  searchBills,
+} from "../src/services/recurring-pick.ts";
 import { ConflictError } from "../src/lib/http.ts";
 import { seedCategories } from "../src/services/seed.ts";
 import { addDays, todayLocal } from "../src/lib/time.ts";
@@ -684,6 +689,44 @@ describe("pausing, discarding and the panel", () => {
   });
 });
 
+async function member(role: "viewer" | "editor", workspace = ledgerId) {
+  const email = `${role}-${workspace}@exemple.cat`;
+  await db.delete(users).where(eq(users.email, email));
+  const [user] = await db
+    .insert(users)
+    .values({
+      email,
+      fullName: "",
+      passwordHash: await hashPassword(PASSWORD),
+      isActive: true,
+      isAdmin: true,
+    })
+    .returning();
+  await db
+    .insert(userLedgerPermissions)
+    .values({ userId: user?.id ?? 0, ledgerId: workspace, role });
+  return signIn(email);
+}
+
+async function otherEspai(): Promise<number> {
+  const [other] = await db
+    .insert(ledgers)
+    .values({
+      code: "altre",
+      name: "Altre",
+      description: "",
+      currency: "EUR",
+      color: "#2563eb",
+      colorUi: espaiUi("#2563eb"),
+      overdraftThreshold: "0.00",
+      position: 1,
+      isActive: true,
+      alertRecipients: [],
+    })
+    .returning();
+  return other?.id ?? 0;
+}
+
 describe("taking back a dismissal", () => {
   const today = todayLocal();
 
@@ -703,25 +746,6 @@ describe("taking back a dismissal", () => {
     await transaction("n3", addDays(today, -10), "1500.00", c, m);
     await detectRecurring(ledgerId);
     return proposal.id;
-  }
-
-  async function member(role: "viewer" | "editor", workspace = ledgerId) {
-    const email = `${role}-${workspace}@exemple.cat`;
-    await db.delete(users).where(eq(users.email, email));
-    const [user] = await db
-      .insert(users)
-      .values({
-        email,
-        fullName: "",
-        passwordHash: await hashPassword(PASSWORD),
-        isActive: true,
-        isAdmin: true,
-      })
-      .returning();
-    await db
-      .insert(userLedgerPermissions)
-      .values({ userId: user?.id ?? 0, ledgerId: workspace, role });
-    return signIn(email);
   }
 
   test("keeps its amount and expects the charge after the last one", async () => {
@@ -764,26 +788,236 @@ describe("taking back a dismissal", () => {
 
   test("a series of another espai is not there", async () => {
     const id = await dismissedIncome();
-    const [other] = await db
-      .insert(ledgers)
-      .values({
-        code: "altre",
-        name: "Altre",
-        description: "",
-        currency: "EUR",
-        color: "#2563eb",
-        colorUi: espaiUi("#2563eb"),
-        overdraftThreshold: "0.00",
-        position: 1,
-        isActive: true,
-        alertRecipients: [],
-      })
-      .returning();
-    const editor = await member("editor", other?.id);
+    const other = await otherEspai();
+    const editor = await member("editor", other);
     const res = await requestAs(editor, `/e/altre/recurrents/${id}/recupera`, {
       method: "POST",
     });
     expect(res.status).toBe(404);
     expect((await seriesInWorkspace(id, ledgerId)).status).toBe("dismissed");
+  });
+});
+
+describe("starting from a movement", () => {
+  const today = todayLocal();
+  const ago = (days: number) => addDays(today, -days);
+  const everything = {
+    accountId: null,
+    dateFrom: null,
+    dateTo: null,
+    categoryIds: [],
+    merchantId: null,
+    search: "",
+    tag: null,
+    operationType: [],
+    cards: [],
+    onlyReview: false,
+    onlyUnclassified: false,
+    includeTransfers: true,
+  };
+  const page = "/e/personal/previsio/recurrents";
+  const search = (q: string) =>
+    `/e/personal/recurrents/fragment/cerca?${new URLSearchParams({ q })}`;
+
+  /** Three quarterly bills of the same company, the last one dearer. */
+  async function quarterly() {
+    const c = await category("assegurances");
+    const m = await merchant("Mutua Exemple");
+    for (const [i, [days, amount]] of (
+      [
+        [200, "-80.00"],
+        [109, "-80.00"],
+        [18, "-84.50"],
+      ] as const
+    ).entries()) {
+      await transaction(`q${i}`, ago(days), amount, c, m);
+    }
+    return { c, m };
+  }
+
+  async function idOf(key: string): Promise<number> {
+    const [row] = await db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(eq(transactions.dedupKey, key));
+    return row?.id ?? 0;
+  }
+
+  const answers = {
+    label: "Assegurança",
+    categoryId: 0,
+    cadence: "quarterly",
+    amount: "84.50",
+    nextExpectedDate: addDays(today, 73),
+  } as const;
+
+  test("a bill that repeats is found once, with what it says about itself", async () => {
+    const { c } = await quarterly();
+    expect(await searchBills(ledgerId, everything, 8)).toMatchObject([
+      {
+        label: "Mutua Exemple",
+        categoryId: c,
+        amount: "-84.50",
+        lastDay: ago(18),
+        cadence: "quarterly",
+        nextDate: addDays(today, 73),
+        series: null,
+        charges: [{ day: ago(200) }, { day: ago(109) }, { day: ago(18) }],
+      },
+    ]);
+  });
+
+  test("a single charge is taken as monthly, and an old one is not expected in the past", async () => {
+    await transaction("un", ago(100), "-9.99", await category("oci"), await merchant("Un"));
+    const bill = await pickedBill(ledgerId, await idOf("un"));
+    expect(bill.cadence).toBe("monthly");
+    expect(bill.nextDate).toBe(addDays(ago(100), 120));
+  });
+
+  test("transfers and excluded movements cannot start one", async () => {
+    const c = await category("coses");
+    await transaction("tr", ago(5), "-10.00", c, null, { transferGroupId: "g" });
+    await transaction("ex", ago(5), "-10.00", c, null, { isExcluded: true });
+    expect(await searchBills(ledgerId, everything, 8)).toEqual([]);
+    for (const key of ["tr", "ex"]) {
+      expect(pickedBill(ledgerId, await idOf(key))).rejects.toThrow("no existeix");
+    }
+  });
+
+  test("a masked movement is not counted with the visible ones of its merchant", async () => {
+    await quarterly();
+    await db
+      .update(transactions)
+      .set({ displayDescription: "Regal" })
+      .where(eq(transactions.dedupKey, "q1"));
+    const bills = await searchBills(ledgerId, everything, 8);
+    expect(bills.map(({ label, charges }) => [label, charges.length])).toEqual([
+      ["Mutua Exemple", 2],
+      ["Regal", 1],
+    ]);
+  });
+
+  test("it links the earlier charges and leaves the movements alone", async () => {
+    const { c } = await quarterly();
+    const before = await db.select().from(transactions).orderBy(transactions.id);
+    const bill = await pickedBill(ledgerId, await idOf("q0"));
+    const id = await createSeriesFromBill(ledgerId, bill, answers);
+
+    expect(await listSeries(ledgerId)).toMatchObject([
+      {
+        id,
+        label: "Assegurança",
+        categoryId: c,
+        status: "active",
+        cadence: "quarterly",
+        expectedAmount: "-84.50",
+        occurrencesCount: 3,
+        firstSeenDate: ago(200),
+        lastSeenDate: ago(18),
+      },
+    ]);
+    expect(await seriesOccurrences(id, ledgerId)).toHaveLength(3);
+    expect(await db.select().from(transactions).orderBy(transactions.id)).toEqual(before);
+
+    // The nightly analysis agrees: nothing new, and nothing raised.
+    const stats = await detectRecurring(ledgerId);
+    expect(stats.createdRows).toBe(0);
+    expect(await listSeries(ledgerId)).toHaveLength(1);
+
+    const again = await pickedBill(ledgerId, await idOf("q0"));
+    expect(again.series?.id).toBe(id);
+    expect(createSeriesFromBill(ledgerId, again, answers)).rejects.toBeInstanceOf(
+      ConflictError,
+    );
+  });
+
+  test("a proposal is confirmed and a dismissed one comes back, without a second series", async () => {
+    await quarterly();
+    await detectRecurring(ledgerId);
+    const [proposal] = await listSeries(ledgerId, { statuses: ["suggested"] });
+    if (!proposal) throw new Error("no proposal");
+    const pick = async () =>
+      createSeriesFromBill(ledgerId, await pickedBill(ledgerId, await idOf("q2")), answers);
+
+    expect(await pick()).toBe(proposal.id);
+    await dismissSeries(proposal.id);
+    expect(await pick()).toBe(proposal.id);
+    expect(await db.select().from(recurringSeries)).toMatchObject([{ status: "active" }]);
+    expect(await seriesOccurrences(proposal.id, ledgerId)).toHaveLength(3);
+  });
+
+  test("a movement without a category takes one for the recurrent only", async () => {
+    const m = await merchant("Gimnas");
+    await transaction("g0", ago(10), "-30.00", null, m);
+    const c = await category("esport");
+    const bill = await pickedBill(ledgerId, await idOf("g0"));
+    expect(bill.categoryId).toBeNull();
+    await createSeriesFromBill(ledgerId, bill, { ...answers, categoryId: c });
+
+    expect(await listSeries(ledgerId)).toMatchObject([{ categoryId: c }]);
+    const [movement] = await db.select().from(transactions);
+    expect(movement).toMatchObject({ categoryId: null, categorySource: "none" });
+  });
+
+  test("the panel searches, fills the form and adds it", async () => {
+    const { c } = await quarterly();
+    const editor = await member("editor");
+    const text = async (url: string) => (await requestAs(editor, url)).text();
+    const id = await idOf("q2");
+
+    expect(await text(page)).toContain("/e/personal/recurrents/fragment/cerca");
+    expect(await text(search("mútua"))).toContain(`fragment/nou?moviment=${id}`);
+    expect(await text(search("84,50"))).toContain("3 càrrecs");
+    expect(await text(search("<b>res"))).toContain("Cap moviment per «&lt;b&gt;res»");
+
+    const form = await text(`/e/personal/recurrents/fragment/nou?moviment=${id}`);
+    expect(form).toContain('value="Mutua Exemple"');
+    expect(form).toContain('value="84.50"');
+    expect(form).toContain(`name="moviment" value="${id}"`);
+
+    const send = (label: string) =>
+      requestAs(editor, "/e/personal/recurrents", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          moviment: String(id),
+          label,
+          category_id: String(c),
+          cadence: "quarterly",
+          amount: "84,50",
+          // The direction is the movement's, whatever arrives.
+          sentit: "in",
+          next_expected_date: addDays(today, 73),
+        }).toString(),
+      });
+    const wrong = await send("");
+    expect(wrong.status).toBe(422);
+    expect(await wrong.text()).toContain(`name="moviment" value="${id}"`);
+
+    const done = await send("Assegurança");
+    expect(done.status).toBe(200);
+    expect(await done.text()).toContain('id="taula-recurrents-propostes"');
+    const [series] = await listSeries(ledgerId);
+    expect(series).toMatchObject({ expectedAmount: "-84.50", occurrencesCount: 3 });
+    expect(await text(search("mutua"))).toContain(`recurrents?serie=${series?.id}`);
+  });
+
+  test("only who can edit searches, and only in their own espai", async () => {
+    await quarterly();
+    const id = await idOf("q2");
+    const viewer = await member("viewer");
+    expect(await (await requestAs(viewer, page)).text()).not.toContain("rc-cerca");
+    expect((await requestAs(viewer, search("mutua"))).status).toBe(403);
+
+    const other = await member("editor", await otherEspai());
+    const found = await requestAs(other, "/e/altre/recurrents/fragment/cerca?q=mutua");
+    expect(await found.text()).toContain("Cap moviment");
+    const url = `/e/altre/recurrents/fragment/nou?moviment=${id}`;
+    expect((await requestAs(other, url)).status).toBe(404);
+
+    const closed = await requestAs(other, search("mutua"));
+    const missing = await requestAs(other, "/e/no-hi-es/recurrents/fragment/cerca?q=mutua");
+    expect([closed.status, missing.status]).toEqual([404, 404]);
+    expect(await closed.text()).toBe(await missing.text());
   });
 });
