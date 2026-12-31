@@ -13,6 +13,8 @@ import { fragment, page, pushUrl } from "../../lib/http.ts";
 import { todayLocal } from "../../lib/time.ts";
 import { currentRole, currentWorkspace } from "../../middleware/workspace.ts";
 import { switcherFacts } from "../../services/balances.ts";
+import type { MoneyString } from "../../lib/money.ts";
+import { monthBills } from "../../services/bills.ts";
 import { coverage } from "../../services/coverage.ts";
 import { savingsView } from "../../services/savings.ts";
 import { listSeries } from "../../services/recurring-list.ts";
@@ -78,13 +80,21 @@ analyticsRoutes.get("/", async (c) => {
       workspace.kind === "expenses"
         ? ExpensesSummary({
             ...common,
-            coverage: await coverage(workspace.id, forecast.openingBalance, today),
+            ...(await expensesData(workspace.id, forecast.openingBalance, today)),
           })
         : PersonalSummary({ ...common, ...(await personalData(workspace, today)) }),
       { legacy: false },
     ),
   );
 });
+
+async function expensesData(ledgerId: number, balance: MoneyString, today: string) {
+  const [covered, bills] = await Promise.all([
+    coverage(ledgerId, balance, today),
+    monthBills(ledgerId, today),
+  ]);
+  return { coverage: covered, bills };
+}
 
 async function personalData(workspace: Ledger, today: string) {
   const [month, variable, view] = await Promise.all([

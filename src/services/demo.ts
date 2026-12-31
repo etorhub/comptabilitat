@@ -38,7 +38,12 @@ import { checkOverdrafts } from "./forecast.ts";
 import { rememberMerchantChoice } from "./merchants.ts";
 import { normalizeDescription } from "./normalization.ts";
 import { checkUtilities } from "./utility-alerts.ts";
-import { checkMissingBills, confirmSeries, detectRecurring } from "./recurring.ts";
+import {
+  checkMissingBills,
+  confirmSeries,
+  createSeriesManual,
+  detectRecurring,
+} from "./recurring.ts";
 import { addTag } from "./tags.ts";
 import { placeDueStamps, setChallenge, setGoal } from "./savings.ts";
 import { seedLedgers } from "./seed.ts";
@@ -355,6 +360,8 @@ const Pending: readonly (readonly [string, string, string])[] = [
   ["pardals", "COMPRA TARJ. 5402XXXXXXXX1234 EN FARMACIA CENTRAL", "-9.15"],
 ];
 
+/** A company that had never charged Pardals: Rebuts calls it new. */
+const NEW_BILL = "RECIBO ALARMA LLAR";
 const SPOTIFY = "RECIBO SPOTIFY AB";
 const COMUNITAT = "ADEUDO POR DOMICILIACION DE COMUNITAT DE PROPIETARIS";
 /** Far enough from the confirmed −45.00 that the 10 % tolerance does not cover it. */
@@ -592,6 +599,7 @@ export async function fillForTests(
     for (const bill of utilityMovements) {
       await add(pardals, bill.day, bill.amount, bill.description);
     }
+    await add(pardals, today, new Decimal("-32.00"), NEW_BILL);
   }
 
   // The one-off transfers to a person: once only, not every month.
@@ -679,6 +687,7 @@ export async function fillForTests(
     ...Income.map(([description, , , slug]) => [description, slug] as [string, string]),
     ...Tagged.map(([description, , , slug]) => [description, slug] as [string, string]),
     [PAYROLL, "ingressos-del-treball-nomina"],
+    [NEW_BILL, "habitatge-reparacions-i-obres"],
   ];
 
   for (const account of accountList.values()) {
@@ -815,6 +824,18 @@ export async function fillForTests(
     }
 
     await checkOverdrafts(workspace);
+  }
+
+  // The IBI comes once a year, too seldom to be detected: somebody typed it in.
+  const taxes = pardals && perSlug.get(`${pardals.ledgerId}:habitatge-ibi-i-taxes`);
+  if (pardals && taxes !== undefined) {
+    await createSeriesManual(pardals.ledgerId, {
+      label: "IBI",
+      categoryId: taxes,
+      cadence: "annual",
+      expectedAmount: "-486.00",
+      nextExpectedDate: `${addMonths(today.slice(0, 7), 6)}-15`,
+    });
   }
 
   // What somebody would have copied from the electricity bills so far.

@@ -133,12 +133,14 @@ describe("the kind of espai", () => {
     const off = await (await save({ kind: "expenses" })).text();
     expect(await stored()).toMatchObject({ kind: "expenses", savingsEnabled: false });
     expect(off).toMatch(/id="camp-savings_enabled" hx-swap-oob="true"/);
-    expect(off).toMatch(/id="nav-estalvi" hx-swap-oob="true"/);
+    expect(off).toMatch(/id="nav-espai" hx-swap-oob="true"/);
     expect(off).not.toContain(nav);
+    expect(off).toContain('href="/e/personal/rebuts"');
 
     const on = await (await save({ kind: "personal" })).text();
     expect(await stored()).toMatchObject({ ...STORED, savingsEnabled: true });
     expect(on).toContain(nav);
+    expect(on).not.toContain('href="/e/personal/rebuts"');
   });
 
   test("choosing the one it already had leaves Estalvi as somebody set it", async () => {

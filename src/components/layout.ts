@@ -310,6 +310,38 @@ export function SavingsNav(workspace: Ledger, current = false, oob = false): Htm
   </div>` as Html;
 }
 
+/**
+ * The pages of the espai. Out of band when its kind changes: from
+ * Configuració, which is not one of them, so none is the current one.
+ */
+export function EspaiNav(props: Omit<MenuProps, "workspaces" | "path" | "admin">): Html {
+  const { workspace } = props;
+  return PageLinks(
+    menuOf({ ...props, workspaces: [], path: "", admin: false }).links,
+    workspace,
+    undefined,
+    true,
+  );
+}
+
+function PageLinks(
+  links: NavItem[],
+  workspace: Ledger | undefined,
+  active: string | undefined,
+  oob = false,
+): Html {
+  return html`<div class="nav" ${oobAttributes("nav-espai", oob)}>
+    ${links.map(
+      (item) => html`${NavLink(item, item.href === active)}
+      ${
+        workspace && item.href === `/e/${workspace.code}/previsio`
+          ? SavingsNav(workspace, active === savingsLink(workspace).href)
+          : ""
+      }`,
+    )}
+  </div>` as Html;
+}
+
 interface Menu {
   links: NavItem[];
   espaiLinks: NavItem[];
@@ -336,6 +368,9 @@ function menuOf(props: MenuProps): Menu {
           icon: "list",
           counter: ReviewCounter(toReview),
         },
+        ...(workspace?.kind === "expenses"
+          ? [{ href: `/e/${code}/rebuts`, text: copy.rebuts, icon: "calendar" as const }]
+          : []),
         { href: `/e/${code}/previsio`, text: copy.previsio, icon: "trend" },
         { href: `/e/${code}/informes`, text: "Informes", icon: "bars" },
         ...(showUtilities
@@ -422,16 +457,7 @@ function Sidebar(props: SidebarProps) {
             </div>
             ${espais}`
         : html`${code ? EspaiTools(workspaces, workspace, apple) : espais}
-          <div class="nav">
-            ${links.map(
-              (item) => html`${NavLink(item, item.href === active)}
-              ${
-                workspace && item.href === `/e/${code}/previsio`
-                  ? SavingsNav(workspace, active === savingsLink(workspace).href)
-                  : ""
-              }`,
-            )}
-          </div>
+          ${PageLinks(links, workspace, active)}
           ${
             espaiLinks.length > 0
               ? html`<div class="nav">

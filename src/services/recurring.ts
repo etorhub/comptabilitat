@@ -133,7 +133,7 @@ function seriesLabel(m: TransactionSeries): string {
   return m.normalizedDescription || m.description.slice(0, 80);
 }
 
-function amountToleranceFor(expectedAmount: Decimal): Decimal {
+export function amountToleranceFor(expectedAmount: Decimal): Decimal {
   return Decimal.max(expectedAmount.abs().times("0.10"), new Decimal("1.00")).toDecimalPlaces(
     2,
   );
