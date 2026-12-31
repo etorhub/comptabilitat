@@ -26,7 +26,7 @@ Paste this, and nothing else about the redesign:
    - The diff is the task's **Touches**, this task file, and the generated queue.
 9. Set this task's `Status` to `done`. Run `bun run docs` so the queue below is regenerated. One commit, and that status change is part of it.
 10. Run Bugbot on the branch changes. Fix every finding it reports, unslop again, and commit. Run Bugbot again. Repeat until Bugbot reports no bugs. Where Bugbot and this task disagree, the task and `AGENTS.md` win: do not "fix" your way into a second task.
-11. Push the branch and open a pull request. The title is the task's title. The body is the **Done when** list and how you verified it. One concern.
+11. Push the branch and open a pull request. The title is the task's title after its type, as in `feat: <title>`. The body is the **Done when** list and how you verified it. One concern.
 12. Stop. The following task is the next session's.
 
 ## Where the old checklist went

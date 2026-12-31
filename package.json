@@ -1,6 +1,6 @@
 {
   "name": "comptabilitat",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -24,6 +24,7 @@
     "format:check": "prettier --check .",
     "docs": "bun run scripts/agents-md.ts",
     "docs:check": "bun run scripts/agents-md.ts --check",
+    "commits": "bun run scripts/commit-format.ts",
     "check": "bun run scripts/check.ts",
     "ok": "bun run check && bun run test:unit",
     "db:apply": "bun run src/db/migrate.ts",

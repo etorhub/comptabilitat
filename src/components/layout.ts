@@ -20,6 +20,7 @@ import type { Html } from "../lib/html.ts";
 import { roleAtLeast, type Ledger, type LedgerRole, type User } from "../db/schema/index.ts";
 import { CSRF_HEADER } from "../lib/csrf.ts";
 import { staticHref } from "../lib/static-files.ts";
+import { VERSION } from "../lib/version.ts";
 import { parseTheme, themeAttribute, themeHead, type ThemeChoice } from "../lib/appearance.ts";
 import { espaiStyle } from "../lib/espai-color.ts";
 import { oobAttributes } from "../lib/oob.ts";
@@ -448,6 +449,7 @@ function Sidebar(props: SidebarProps) {
         </span>
       </div>
       ${ThemeSwitch(theme, "aparença-menu")}
+      <span class="t-caption">v${VERSION}</span>
       <form hx-post="/sortida" hx-swap="none" hx-disabled-elt="find button">
         ${Button({ type: "submit", variant: "ghost", size: "sm", block: true, label: "Tanca la sessió" })}
       </form>
