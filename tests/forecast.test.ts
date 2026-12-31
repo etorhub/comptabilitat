@@ -26,7 +26,12 @@ import {
 } from "../src/db/schema/index.ts";
 import { balanceSeries } from "../src/services/balances.ts";
 import { checkOverdrafts, buildForecast, expectedFlow } from "../src/services/forecast.ts";
-import { confirmSeries, detectRecurring } from "../src/services/recurring.ts";
+import {
+  confirmSeries,
+  detectRecurring,
+  dismissSeries,
+  setSeriesInForecast,
+} from "../src/services/recurring.ts";
 import { incomeAndExpenses, monthlySeries } from "../src/services/reports.ts";
 import { seedCategories } from "../src/services/seed.ts";
 import { addDays, addMonths, todayLocal } from "../src/lib/time.ts";
@@ -242,7 +247,7 @@ describe("the projection", () => {
     expect(forecast.range.high).toBe("1000.00");
   });
 
-  test("a suggested series does not lower the balance; a confirmed one does", async () => {
+  test("the spending of a series counts by day until it is confirmed, and again once dismissed", async () => {
     const [merchant] = await db
       .insert(merchants)
       .values({
@@ -282,8 +287,10 @@ describe("the projection", () => {
 
     await detectRecurring(workspace.id);
 
+    // Still a proposal: no bill is expected, and what it costs is in the rate.
     const unconfirmed = await buildForecast(workspace, 40);
-    expect(Number(unconfirmed.points[40]?.expected)).toBeCloseTo(1000, 1);
+    expect(unconfirmed.events).toEqual([]);
+    expect(money(unconfirmed.dailySpend).gt(money("0"))).toBe(true);
 
     const [proposal] = await db
       .select()
@@ -295,6 +302,17 @@ describe("the projection", () => {
 
     const withConfirm = await buildForecast(workspace, 40);
     expect(money(withConfirm.points[40]?.expected).lt(money("1000"))).toBe(true);
+    expect(withConfirm.events.length).toBeGreaterThan(0);
+    expect(withConfirm.dailySpend).toBe("0.00");
+
+    // Paused is a choice about the forecast, not a doubt about the bill.
+    await setSeriesInForecast(proposal.id, false);
+    expect((await buildForecast(workspace, 40)).dailySpend).toBe("0.00");
+
+    await dismissSeries(proposal.id);
+    const dismissed = await buildForecast(workspace, 40);
+    expect(dismissed.events).toEqual([]);
+    expect(dismissed.dailySpend).toBe(unconfirmed.dailySpend);
   });
 
   test("an active yearly series appears in the expected events", async () => {
