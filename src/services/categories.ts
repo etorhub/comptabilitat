@@ -14,6 +14,7 @@ import {
   recurringSeries,
   rules,
   transactions,
+  utilities,
   type Category,
   type CategoryKind,
 } from "../db/schema/index.ts";
@@ -329,6 +330,7 @@ export async function deleteCategory(
       .set({ defaultCategoryId: destination.id })
       .where(eq(merchants.defaultCategoryId, id));
     await moveSeries(tx, ledgerId, id, destination.id);
+    await moveUtility(tx, id, destination.id);
     await tx.delete(categories).where(eq(categories.id, id));
     return moved.length;
   });
@@ -352,6 +354,19 @@ async function moveSeries(tx: Transactor, ledgerId: number, from: number, to: nu
           select 1 from recurring_series as twin
           where twin.ledger_id = ${ledgerId} and twin.signature = ${signature}
         )`,
+      ),
+    );
+}
+
+/** What is followed in Subministraments, unless the destination already is. */
+async function moveUtility(tx: Transactor, from: number, to: number) {
+  await tx
+    .update(utilities)
+    .set({ categoryId: to })
+    .where(
+      and(
+        eq(utilities.categoryId, from),
+        sql`not exists (select 1 from utilities as twin where twin.category_id = ${to})`,
       ),
     );
 }
