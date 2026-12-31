@@ -319,7 +319,11 @@ candidate did not get out of it: with two copies there it added a third.
 So several candidates mean picking one, never inserting another, and what the
 new session does not bring is closed. The copies already made are joined by
 hand with `ajunta-comptes`, because it deletes rows. It matches movements by
-the import's key, which the bank keeps from one session to the next.
+content first and then by the import's key with the same amount. The key alone
+put two different movements in one row: the bank had numbered some days again,
+and a reference that was a coffee came back on a salary. The dry run took the
+amount from the bank and the join did not, so it said the balance would match
+when it did not. Now the command compares both when it finishes, and stops.
 
 ## Why Estalvi and Informes can say different figures
 

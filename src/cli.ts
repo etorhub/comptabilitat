@@ -22,7 +22,12 @@ import { espaiUi } from "./lib/espai-color.ts";
 import { workspaceCreateSchema } from "./routes/workspaces/workspaces.schema.ts";
 import { seedCategories } from "./services/seed.ts";
 import { fillForTests } from "./services/demo.ts";
-import { findDuplicates, joinGroup, planJoin } from "./services/duplicate-accounts.ts";
+import {
+  findDuplicates,
+  joinedState,
+  joinGroup,
+  planJoin,
+} from "./services/duplicate-accounts.ts";
 import { seedLedgers } from "./services/seed.ts";
 
 function arg(name: string): string | undefined {
@@ -194,7 +199,14 @@ async function joinAccounts(): Promise<void> {
     );
     if (apply) {
       await joinGroup(group);
-      console.log("  fet");
+      const now = await joinedState(plan.staysId);
+      if (now.after !== plan.after || now.gap?.amount !== plan.gap?.amount) {
+        throw new Error(
+          `El resultat no és el previst: ${now.after} moviments i ${now.gap?.amount ?? "cap"} ` +
+            "de diferència. S'atura aquí; restaura la còpia de seguretat.",
+        );
+      }
+      console.log("  fet, i coincideix amb el previst");
     }
   }
   for (const { iban, ids, reason } of skipped) {

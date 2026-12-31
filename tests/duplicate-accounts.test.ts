@@ -28,7 +28,12 @@ import { espaiUi } from "../src/lib/espai-color.ts";
 import { parseTransaction } from "../src/lib/enablebanking/parsing.ts";
 import { workspaceBalance } from "../src/services/balances.ts";
 import { beginAuthorization, finishAuthorization } from "../src/services/consent.ts";
-import { findDuplicates, joinGroup, planJoin } from "../src/services/duplicate-accounts.ts";
+import {
+  findDuplicates,
+  joinedState,
+  joinGroup,
+  planJoin,
+} from "../src/services/duplicate-accounts.ts";
 import { saveTransactions } from "../src/services/import.ts";
 import { seedCategories } from "../src/services/seed.ts";
 
@@ -396,6 +401,62 @@ describe("joining the copies", () => {
       notes: "meva",
     });
     expect(left.find((m) => m.entryReference === "r5")?.tags).toEqual(["eco"]);
+  });
+
+  test("a reference the bank gave to another movement does not join the two", async () => {
+    const old = await copy("u1", { ledgerId });
+    await feed(old, [
+      entry("2026-10-01", "1.00", "tall"),
+      entry("2026-10-23", "1.97", "n1"),
+      entry("2026-10-23", "29.00", "n2"),
+      entry("2026-10-23", "893.00", "n3"),
+      entry("2026-10-23", "17.00", "n4"),
+    ]);
+    await db
+      .update(transactions)
+      .set({ notes: sql`'nota ' || ${transactions.amount}` })
+      .where(eq(transactions.accountId, old.id));
+    // The same day, numbered again: two are gone and the others move up.
+    const live = await copy("u2");
+    const day = [entry("2026-10-23", "893.00", "n1"), entry("2026-10-23", "17.00", "n2")];
+    await feed(live, [entry("2026-10-01", "1.00", "tall"), ...day]);
+    // An older dead copy, that still has the first numbering.
+    const older = await copy("u0");
+    await feed(older, [
+      entry("2026-10-01", "1.00", "tall"),
+      entry("2026-10-23", "1.97", "n1"),
+      entry("2026-10-23", "893.00", "n3"),
+    ]);
+    liveSession = ["u2"];
+    await balance(old.id, "1000.00", "2026-10-02");
+    await balance(live.id, "90.00", "2026-12-01");
+
+    const [group] = (await findDuplicates()).groups;
+    if (!group) throw new Error("grup");
+    const plan = await planJoin(group);
+    expect(plan.doubtful.map((m) => m.amount).toSorted()).toEqual(["-1.97", "-29.00"]);
+    await joinGroup(group);
+
+    expect(await joinedState(old.id)).toEqual({ after: plan.after, gap: plan.gap });
+    const left = await movements();
+    expect(left).toHaveLength(5);
+    // Each one is still itself: amount, text and note.
+    for (const m of left) {
+      expect(m.notes).toBe(`nota ${m.amount}`);
+      expect(m.description).toContain(m.amount.slice(1));
+    }
+    const refs = Object.fromEntries(left.map((m) => [m.amount, m.entryReference]));
+    expect(refs).toEqual({
+      "-1.00": "tall",
+      "-893.00": "n1",
+      "-17.00": "n2",
+      "-1.97": null,
+      "-29.00": null,
+    });
+
+    const [now] = await stored();
+    if (!now) throw new Error("compte");
+    expect(await feed(now, day)).toMatchObject({ inserted: 0, updatedCount: 0 });
   });
 
   test("two copies in the same espai keep what a person decided on the one that goes", async () => {

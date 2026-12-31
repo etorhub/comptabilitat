@@ -95,14 +95,22 @@ export interface Match {
   doubtful: Movement[];
   /** Pending entries of a dead session that the bank no longer reports. */
   stale: Movement[];
+  /**
+   * The key left to a movement whose own is now another movement's, by the id
+   * of the row that remains. The bank's current list keeps the reference.
+   */
+  rekeyed: Map<number, string>;
 }
 
 /**
  * Which movements of two copies are the same one.
  *
- * By the import's key first; then by content, one to one, so that two equal
- * purchases of the same day stay two; then a pending entry with the booked one
- * it became, as the import does.
+ * By content, one to one, so that two equal purchases of the same day stay two;
+ * then by the import's key, for a text or a day the bank corrected; then a
+ * pending entry with the booked one it became, as the import does.
+ *
+ * The key alone is not enough: the bank numbers a day's entries again, and the
+ * same reference comes back on another movement. The amount has to agree.
  *
  * `live.since` is the first day the live copy covers. After it the bank's own
  * list says what exists, so what is only in a dead copy is explained by it:
@@ -141,9 +149,13 @@ export function matchMovements(
 
   pairUp(
     () => true,
-    (m) => m.dedupKey,
+    (m) => `${m.dedupKey}|${contentDedupKey(m)}`,
   );
   pairUp(() => true, contentDedupKey);
+  pairUp(
+    () => true,
+    (m) => `${m.dedupKey}|${m.amount}`,
+  );
   pairUp(
     (a, b) =>
       a.status !== b.status &&
@@ -151,7 +163,10 @@ export function matchMovements(
     (m) => m.amount,
   );
 
-  if (live === null) return { pairs, echoes: [], moves: right, doubtful: [], stale: [] };
+  if (live === null) {
+    const rekeyed = settleKeys(pairs, left, right, false);
+    return { pairs, echoes: [], moves: right, doubtful: [], stale: [], rekeyed };
+  }
 
   const liveGoes = live.side === "goes";
   pairUp(
@@ -181,13 +196,49 @@ export function matchMovements(
   }
 
   const gone = new Set([...stale, ...echoes.map((echo) => echo.goes)].map((m) => m.id));
+  const moves = right.filter((m) => !gone.has(m.id));
+  const remain = left.filter((m) => !gone.has(m.id));
   return {
     pairs,
     echoes,
-    moves: right.filter((m) => !gone.has(m.id)),
+    moves,
     doubtful: alone.filter((m) => !gone.has(m.id)),
     stale,
+    rekeyed: settleKeys(pairs, remain, moves, liveGoes),
   };
+}
+
+/**
+ * One account cannot hold a key twice. A movement in both copies has the first
+ * claim, then the live copy; whoever comes later is told by its content.
+ */
+function settleKeys(
+  pairs: Match["pairs"],
+  left: Movement[],
+  right: Movement[],
+  liveGoes: boolean,
+): Match["rekeyed"] {
+  const rows = [
+    ...pairs.map(({ stays, goes }) => ({
+      ...(takesBankFields(stays, goes, liveGoes) ? goes : stays),
+      id: stays.id,
+    })),
+    ...(liveGoes ? [...right, ...left] : [...left, ...right]),
+  ];
+  const taken = new Set<string>();
+  const late = rows.filter((m) => {
+    if (taken.has(m.dedupKey)) return true;
+    taken.add(m.dedupKey);
+    return false;
+  });
+  const rekeyed: Match["rekeyed"] = new Map();
+  for (const m of late) {
+    const content = contentDedupKey(m);
+    const key = taken.has(content) ? `row:${m.id}` : content;
+    taken.add(key);
+    rekeyed.set(m.id, key);
+  }
+  return rekeyed;
 }
 
 export interface Group {
@@ -348,6 +399,10 @@ export async function planJoin(group: Group): Promise<JoinSummary> {
       [...match.stale, ...match.echoes.map((echo) => echo.goes)].map((m) => m.id),
     );
     const settled = new Map(match.pairs.map(({ stays, goes }) => [stays.id, goes]));
+    const withKey = (m: Movement): Movement => {
+      const key = match.rekeyed.get(m.id);
+      return key === undefined ? m : { ...m, dedupKey: key, entryReference: null };
+    };
     kept = [
       ...kept
         .filter((m) => !gone.has(m.id))
@@ -358,7 +413,7 @@ export async function planJoin(group: Group): Promise<JoinSummary> {
             : m;
         }),
       ...match.moves,
-    ];
+    ].map(withKey);
     summary.before += going.length;
     summary.repeated += match.pairs.length + match.echoes.length;
     summary.moved += match.moves.length;
@@ -374,6 +429,14 @@ export async function planJoin(group: Group): Promise<JoinSummary> {
     kept,
   );
   return summary;
+}
+
+/** What is there now, to be held against what the plan said. */
+export async function joinedState(
+  accountId: number,
+): Promise<Pick<JoinSummary, "after" | "gap">> {
+  const kept = await movementsOf(accountId);
+  return { after: kept.length, gap: await balanceGap([accountId], kept) };
 }
 
 async function balanceGap(ids: number[], kept: Movement[]): Promise<JoinSummary["gap"]> {
@@ -440,20 +503,11 @@ export async function joinGroup(group: Group): Promise<void> {
   for (const going of group.goes) {
     // 1. What is in both copies is left once.
     await db.transaction(async (tx) => {
-      const { pairs, echoes, stale } = matchMovements(
+      const { pairs, echoes, stale, rekeyed } = matchMovements(
         await movementsOf(group.stays.id, tx),
         await movementsOf(going.id, tx),
         liveSide(group, going.id, since),
       );
-      for (const { stays, goes } of pairs) {
-        await joinMovement(tx, stays, goes, going.id === group.liveId);
-      }
-      for (const { stays, goes } of echoes) await joinMovement(tx, stays, goes, false);
-
-      const joined = [...pairs, ...echoes].flatMap(({ stays, goes }) => [stays, goes]);
-      for (const m of [...joined, ...stale]) {
-        if (m.transferGroupId) transfers.add(m.transferGroupId);
-      }
       if (stale.length > 0) {
         await tx.delete(transactions).where(
           inArray(
@@ -461,6 +515,36 @@ export async function joinGroup(group: Group): Promise<void> {
             stale.map((m) => m.id),
           ),
         );
+      }
+      // A reference can go from one row to the next, so all are let go first.
+      const goesIsLive = going.id === group.liveId;
+      const letGo = [
+        ...rekeyed.keys(),
+        ...pairs
+          .filter(
+            ({ stays, goes }) =>
+              stays.dedupKey !== goes.dedupKey && takesBankFields(stays, goes, goesIsLive),
+          )
+          .map(({ stays }) => stays.id),
+      ];
+      if (letGo.length > 0) {
+        await tx
+          .update(transactions)
+          .set({ dedupKey: sql`'row:' || ${transactions.id}` })
+          .where(inArray(transactions.id, letGo));
+      }
+      for (const { stays, goes } of pairs) await joinMovement(tx, stays, goes, goesIsLive);
+      for (const { stays, goes } of echoes) await joinMovement(tx, stays, goes, false);
+      for (const [id, dedupKey] of rekeyed) {
+        await tx
+          .update(transactions)
+          .set({ dedupKey, entryReference: null })
+          .where(eq(transactions.id, id));
+      }
+
+      const joined = [...pairs, ...echoes].flatMap(({ stays, goes }) => [stays, goes]);
+      for (const m of [...joined, ...stale]) {
+        if (m.transferGroupId) transfers.add(m.transferGroupId);
       }
     });
 
