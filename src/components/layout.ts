@@ -145,7 +145,7 @@ export function Layout(props: LayoutProps): Html {
   } = props;
 
   const theme = parseTheme(user.theme);
-  const menu = menuOf({ user, workspaces, workspace, toReview, newAlerts, path, admin });
+  const menu = menuOf({ workspaces, workspace, toReview, newAlerts, path, admin });
 
   return html`<!doctype html>
     <html lang="ca" ${raw(themeAttribute(theme))}>
@@ -213,7 +213,6 @@ export type SidebarEspai = Ledger & {
 };
 
 interface MenuProps {
-  user: User;
   workspaces: SidebarEspai[];
   workspace?: Ledger | undefined;
   toReview: number;
@@ -222,7 +221,8 @@ interface MenuProps {
   admin: boolean;
 }
 
-interface SidebarProps extends Pick<MenuProps, "user" | "workspaces" | "workspace" | "admin"> {
+interface SidebarProps extends Pick<MenuProps, "workspaces" | "workspace" | "admin"> {
+  user: User;
   theme: ThemeChoice;
   apple: boolean;
   menu: Menu;
@@ -307,7 +307,7 @@ interface Menu {
 }
 
 function menuOf(props: MenuProps): Menu {
-  const { user, workspaces, workspace, toReview, newAlerts, path, admin } = props;
+  const { workspaces, workspace, toReview, newAlerts, path, admin } = props;
   const code = workspace?.code;
 
   const links: NavItem[] = code
@@ -350,14 +350,7 @@ function menuOf(props: MenuProps): Menu {
 
   const shown = admin
     ? adminLinks
-    : [
-        ...links,
-        ...espaiLinks,
-        ...(workspace ? [savingsLink(workspace)] : []),
-        ...(user.isAdmin
-          ? [{ href: "/administracio", text: copy.administracio, icon: "shield" } as const]
-          : []),
-      ];
+    : [...links, ...espaiLinks, ...(workspace ? [savingsLink(workspace)] : [])];
 
   return { links, espaiLinks, adminLinks, active: activeLink(shown, path) };
 }
@@ -427,16 +420,6 @@ function Sidebar(props: SidebarProps) {
                   ${espaiLinks.map((item) => NavLink(item, item.href === active))}
                 </div>`
               : ""
-          }
-          ${
-            user.isAdmin
-              ? html`<div class="nav">
-                  <a class="nav-item" href="/administracio">
-                    ${Icon("shield")}
-                    <span>${copy.administracio}</span>
-                  </a>
-                </div>`
-              : ""
           }`
     }
 
@@ -447,6 +430,17 @@ function Sidebar(props: SidebarProps) {
           <span class="side-name">${name}</span>
           <span class="t-caption">${user.isAdmin ? "Administrador" : "Membre"}</span>
         </span>
+        ${
+          user.isAdmin
+            ? html`<a
+                class="btn btn-ghost btn-icon side-admin${admin ? " is-active" : ""}"
+                href="/administracio"
+                title="${copy.administracio}"
+                aria-label="${copy.administracio}"
+                >${Icon("shield")}</a
+              >`
+            : ""
+        }
       </div>
       ${ThemeSwitch(theme, "aparença-menu")}
       <span class="t-caption">v${VERSION}</span>

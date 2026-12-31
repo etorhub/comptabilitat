@@ -136,6 +136,13 @@ describe("aria-current in the sidebar", () => {
  * checked here is that both sides say the same.
  */
 describe("the sidebar", () => {
+  test("Administració is a named icon beside the person, not a menu entry", async () => {
+    const page = await bar("/e/personal");
+    expect(page.match(/href="\/administracio"/g)).toHaveLength(1);
+    const who = /<div class="side-who">[\s\S]*?<\/div>/.exec(page)?.[0] ?? "";
+    expect(who).toMatch(/href="\/administracio"[^>]*aria-label="Administració"/);
+  });
+
   test("the leave button has a name", async () => {
     const page = await bar("/e/personal");
 

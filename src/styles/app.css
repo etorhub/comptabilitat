@@ -2884,6 +2884,16 @@ textarea:focus {
   min-width: 0;
 }
 
+.app .side-admin {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.app .side-admin:is(:hover, .is-active) {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
 .side-id {
   flex: 1;
   min-width: 0;
@@ -3352,6 +3362,10 @@ dialog.menu-categoria::backdrop {
   .side .seg button,
   .espai-menu a {
     min-height: 44px;
+  }
+
+  .side .btn-icon {
+    min-width: 44px;
   }
 
   .cmdk .kbd {
