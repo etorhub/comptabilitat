@@ -141,7 +141,12 @@ export interface TransactionAnalyzed {
  * `entry_reference`. Used to recognise a row that was first saved as `h:…`
  * and comes back as `ref:…` on the next sync.
  */
-export function contentDedupKey(transaction: TransactionAnalyzed): string {
+export function contentDedupKey(
+  transaction: Pick<
+    TransactionAnalyzed,
+    "bookingDate" | "amount" | "currency" | "description" | "counterparty"
+  >,
+): string {
   const parts = [
     transaction.bookingDate,
     new Decimal(transaction.amount).toFixed(2),

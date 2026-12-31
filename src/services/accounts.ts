@@ -291,7 +291,7 @@ async function redoCounterparties(
  * it is what is shown in the merchant list and what orders the local model's
  * queue.
  */
-async function boxTheCounters(tx: Tx, workspaces: (number | null)[]): Promise<void> {
+export async function boxTheCounters(tx: Tx, workspaces: (number | null)[]): Promise<void> {
   const ids = [...new Set(workspaces.filter((e): e is number => e !== null))];
   if (ids.length === 0) return;
 
