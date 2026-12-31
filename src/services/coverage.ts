@@ -6,10 +6,10 @@
  * is not a surprise. Money sent to another espai is not a cost of this one.
  */
 
-import { min, sql } from "drizzle-orm";
+import { eq, min, sql } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
-import { transactions, type Cadence } from "../db/schema/index.ts";
+import { categories, transactions, type Cadence } from "../db/schema/index.ts";
 import { Decimal, money, toMoneyString, ZERO, type MoneyString } from "../lib/money.ts";
 import { addDays, addMonths } from "../lib/time.ts";
 import { seriesOfClosedAccounts } from "./connections.ts";
@@ -44,17 +44,24 @@ export interface Inflow {
   thisMonth: { day: string; amount: MoneyString; state: "arrived" | "due" | "late" } | null;
 }
 
+export interface CostGroup {
+  /** Null for what nobody has filed. */
+  name: string | null;
+  color: string | null;
+  monthly: MoneyString;
+}
+
 export interface Coverage {
   /** Complete months the cost is taken from, up to twelve. Zero: too soon to say. */
   months: number;
   /** Confirmed income, largest first. */
   inflows: Inflow[];
   income: MoneyString;
-  /** What an average month costs, and what it is made of. */
+  /** What an average month costs, and how much of it are bills of once or twice a year. */
   cost: MoneyString;
-  frequentBills: MoneyString;
   yearlyBills: MoneyString;
-  rest: MoneyString;
+  /** The same cost by group of categories, largest first. */
+  groups: CostGroup[];
   /** Income minus cost. */
   gap: MoneyString;
   /** What should come in every month, in whole euros. */
@@ -105,12 +112,12 @@ async function inflowsOf(ledgerId: number, today: string): Promise<Inflow[]> {
     .toSorted((a, b) => money(b.monthly).comparedTo(money(a.monthly)));
 }
 
-/** The expense belongs to a series that comes once or twice a year, or more often. */
-const inSeries = (yearly: boolean) => sql`exists (
+/** The expense belongs to a series that comes once or twice a year. */
+const isYearly = sql`exists (
   select 1 from recurring_occurrences as aparicio
   join recurring_series as serie on serie.id = aparicio.series_id
   where aparicio.transaction_id = ${transactions.id}
-    and ${yearly ? sql`serie.cadence in ('annual', 'semiannual')` : sql`serie.cadence not in ('annual', 'semiannual')`}
+    and serie.cadence in ('annual', 'semiannual')
 )`;
 
 const total = (when = sql`true`) =>
@@ -135,18 +142,31 @@ export async function coverage(
   today: string,
 ): Promise<Coverage> {
   const [from, to] = await costRange(ledgerId, today);
-  const [inflows, [spent]] = await Promise.all([
+  const spending = countableTransactions({
+    workspaces: ledgerId,
+    des: from,
+    to,
+    onlyExpenses: true,
+  });
+  const name = sql<string | null>`coalesce(pare.name, ${categories.name})`;
+  const color = sql<string | null>`coalesce(pare.color, ${categories.color})`;
+  const [inflows, [spent], groups] = await Promise.all([
     inflowsOf(ledgerId, today),
     db
       .select({
         all: total(),
-        yearly: total(inSeries(true)),
-        frequent: total(sql`${inSeries(false)} and not ${inSeries(true)}`),
+        yearly: total(isYearly),
       })
       .from(transactions)
-      .where(
-        countableTransactions({ workspaces: ledgerId, des: from, to, onlyExpenses: true }),
-      ),
+      .where(spending),
+    db
+      .select({ name, color, amount: total() })
+      .from(transactions)
+      .leftJoin(categories, eq(categories.id, transactions.categoryId))
+      .leftJoin(sql`categories as pare`, sql`pare.id = ${categories.parentId}`)
+      .where(spending)
+      .groupBy(name, color)
+      .orderBy(sql`sum(-${transactions.amount}) desc`),
   ]);
 
   const months = monthsInRange(from, to);
@@ -154,7 +174,6 @@ export async function coverage(
     money(toMoneyString(months === 0 ? ZERO : money(amount ?? "0").dividedBy(months)));
   const cost = mean(spent?.all);
   const yearly = mean(spent?.yearly);
-  const frequent = mean(spent?.frequent);
   const income = inflows.reduce((acc, inflow) => acc.plus(money(inflow.monthly)), ZERO);
 
   return {
@@ -162,9 +181,15 @@ export async function coverage(
     inflows,
     income: toMoneyString(income),
     cost: toMoneyString(cost),
-    frequentBills: toMoneyString(frequent),
     yearlyBills: toMoneyString(yearly),
-    rest: toMoneyString(cost.minus(yearly).minus(frequent)),
+    groups:
+      months === 0
+        ? []
+        : groups.map((group) => ({
+            name: group.name,
+            color: group.color,
+            monthly: toMoneyString(mean(group.amount)),
+          })),
     gap: toMoneyString(income.minus(cost)),
     recommended: toMoneyString(cost.toDecimalPlaces(0, Decimal.ROUND_UP)),
     cushion: cost.isZero()

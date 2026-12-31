@@ -189,9 +189,7 @@ describe("coverage", () => {
       months: 12,
       income: "140.00",
       cost: "160.00",
-      frequentBills: "100.00",
       yearlyBills: "50.00",
-      rest: "10.00",
       gap: "-20.00",
       recommended: "160.00",
       cushion: 2.5,
@@ -200,6 +198,21 @@ describe("coverage", () => {
         { isContribution: true, thisMonth: { state: "late" } },
       ],
     });
+  });
+
+  test("the cost is the same, group by group", async () => {
+    await movement("2026-10-20", "-10.00");
+    await movement("2026-11-03", "-300.00", "alimentacio-supermercat");
+    await movement("2026-11-04", "-50.00", "alimentacio");
+    await movement("2026-11-05", "-80.00", "habitatge-comunitat");
+    await movement("2026-11-06", "-20.00");
+    const { cost, groups } = await coverage(ledgerId, "0.00", TODAY);
+    expect(cost).toBe("450.00");
+    expect(groups.map(({ name, monthly }) => [name, monthly])).toEqual([
+      [expect.stringContaining("Alimentaci"), "350.00"],
+      ["Habitatge", "80.00"],
+      [null, "20.00"],
+    ]);
   });
 
   test("income of any cadence counts by the month", async () => {
@@ -285,11 +298,13 @@ describe("the Resum of each kind", () => {
     const short = await resum();
     expect(short).toMatch(/Falten uns 100\s€ al mes/);
     expect(short).toContain("Un altre espai");
+    expect(short).toContain("on van els diners");
+    expect(short).toMatch(/100,00\s€ del saldo/);
     expect(short).not.toContain("nòmina");
 
     await db.update(ledgers).set({ kind: "personal" }).where(eq(ledgers.id, ledgerId));
     const own = await resum();
     expect(own).toContain("Despesa variable");
-    expect(own).not.toContain("Cobertura");
+    expect(own).not.toContain("on van els diners");
   });
 });

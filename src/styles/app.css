@@ -5540,51 +5540,59 @@ dialog.cerca::backdrop {
   gap: 12px;
 }
 
-.cobertura-fila {
-  display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) max-content;
-  align-items: center;
-  gap: 12px;
-}
-
-.cobertura-fila > .amt {
-  min-width: 84px;
-  text-align: right;
-}
-
-.cobertura-barra {
-  display: flex;
-  gap: 2px;
-  height: 16px;
-  overflow: hidden;
-  border-radius: 4px;
-}
-
-.cobertura-parts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 8px 32px;
-  padding-top: 6px;
-}
-
-.cobertura-parts > ul {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.app .cobertura > p {
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.cobertura-parts li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--ink-2);
+.flux {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size: 13px;
 }
 
-.cobertura-parts .dot {
-  margin-right: 8px;
+.flux-mobil {
+  display: none;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.flux-cinta {
+  opacity: 0.24;
+}
+
+.flux-cinta:hover {
+  opacity: 0.4;
+}
+
+.flux-mig {
+  fill: var(--ink);
+}
+
+.flux-resta {
+  fill: var(--surface);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.flux-nom {
+  fill: var(--ink);
+  font-weight: 500;
+}
+
+.flux-import {
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 800px) {
+  .flux-gran {
+    display: none;
+  }
+
+  .flux-mobil {
+    display: block;
+  }
 }
 
 @media (max-width: 800px) {

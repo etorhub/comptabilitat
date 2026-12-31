@@ -81,6 +81,7 @@ analyticsRoutes.get("/", async (c) => {
       workspace.kind === "expenses"
         ? ExpensesSummary({
             ...common,
+            name: workspace.name,
             ...(await expensesData(workspace.id, forecast.openingBalance, today)),
           })
         : PersonalSummary({ ...common, ...(await personalData(workspace, today)) }),
