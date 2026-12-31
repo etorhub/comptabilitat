@@ -59,6 +59,7 @@ describe("grafics contract", () => {
   test("the forecast chart keys are the ones grafics.js reads", () => {
     const forecast: Forecast = {
       ledgerId: 1,
+      kind: "personal",
       ledgerName: "Personal",
       currency: "EUR",
       openingBalance: "100.00",

@@ -52,6 +52,8 @@ export interface LayoutProps {
   /** The sidebar counters. They are out-of-band targets. */
   toReview?: number;
   newAlerts?: number;
+  /** Subministraments has something in it. */
+  hasUtilities?: boolean;
   /** The browser says it is an Apple one: the shortcuts are ⌘ instead of Ctrl. */
   apple?: boolean;
   /** The section in the phone bar, for a page the menu has no link to. */
@@ -138,6 +140,7 @@ export function Layout(props: LayoutProps): Html {
     workspace,
     toReview = 0,
     newAlerts = 0,
+    hasUtilities = false,
     path = "",
     admin = false,
     legacy = true,
@@ -145,7 +148,15 @@ export function Layout(props: LayoutProps): Html {
   } = props;
 
   const theme = parseTheme(user.theme);
-  const menu = menuOf({ workspaces, workspace, toReview, newAlerts, path, admin });
+  const menu = menuOf({
+    workspaces,
+    workspace,
+    toReview,
+    newAlerts,
+    hasUtilities,
+    path,
+    admin,
+  });
 
   return html`<!doctype html>
     <html lang="ca" ${raw(themeAttribute(theme))}>
@@ -217,6 +228,7 @@ interface MenuProps {
   workspace?: Ledger | undefined;
   toReview: number;
   newAlerts: number;
+  hasUtilities: boolean;
   path: string;
   admin: boolean;
 }
@@ -307,8 +319,13 @@ interface Menu {
 }
 
 function menuOf(props: MenuProps): Menu {
-  const { workspaces, workspace, toReview, newAlerts, path, admin } = props;
+  const { workspaces, workspace, toReview, newAlerts, hasUtilities, path, admin } = props;
   const code = workspace?.code;
+  const utilities = `/e/${code}/subministraments`;
+  // A personal espai rarely pays them. Cerca still opens the page, and there
+  // the link is drawn: it is where one starts following a category.
+  const showUtilities =
+    workspace?.kind === "expenses" || hasUtilities || path.startsWith(utilities);
 
   const links: NavItem[] = code
     ? [
@@ -321,7 +338,9 @@ function menuOf(props: MenuProps): Menu {
         },
         { href: `/e/${code}/previsio`, text: copy.previsio, icon: "trend" },
         { href: `/e/${code}/informes`, text: "Informes", icon: "bars" },
-        { href: `/e/${code}/subministraments`, text: copy.subministraments, icon: "bolt" },
+        ...(showUtilities
+          ? [{ href: utilities, text: copy.subministraments, icon: "bolt" as const }]
+          : []),
         {
           href: `/e/${code}/avisos`,
           text: copy.avisos,

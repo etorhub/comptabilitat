@@ -7,7 +7,13 @@ import { html, raw } from "hono/html";
 import { Field, fieldError, type FieldErrors } from "../../components/form.ts";
 import { CategoryChip, Icon, Notice } from "../../components/ui.ts";
 import { colorNearState, espaiStyle, espaiUi } from "../../lib/espai-color.ts";
-import { LEDGER_ROLES, type Ledger, type LedgerRole } from "../../db/schema/index.ts";
+import {
+  LEDGER_KINDS,
+  LEDGER_ROLES,
+  type Ledger,
+  type LedgerKind,
+  type LedgerRole,
+} from "../../db/schema/index.ts";
 import { balance, maskIban } from "../../lib/format.ts";
 import type { Html } from "../../lib/html.ts";
 import type { MoneyString } from "../../lib/money.ts";
@@ -38,7 +44,7 @@ interface SettingProps {
 }
 
 const TEXT_SETTINGS: Record<
-  Exclude<SettingName, "color" | "overdraft_threshold" | "savings_enabled">,
+  Exclude<SettingName, "color" | "overdraft_threshold" | "kind" | "savings_enabled">,
   { tag: string; value: (workspace: Ledger) => string; required?: boolean; help?: string }
 > = {
   name: { tag: "Nom", value: (w) => w.name, required: true },
@@ -50,6 +56,7 @@ export function Setting(props: SettingProps & { name: SettingName }): Html {
   if (name === "color") return ColorSetting({ workspace, errors });
   if (name === "overdraft_threshold") return ThresholdSetting({ workspace, typed, errors });
 
+  if (name === "kind") return KindSetting(workspace);
   if (name === "savings_enabled") return SavingsSetting(workspace);
 
   const { tag, value, required, help } = TEXT_SETTINGS[name];
@@ -66,10 +73,55 @@ export function Setting(props: SettingProps & { name: SettingName }): Html {
   </div>` as Html;
 }
 
+const KINDS: Record<LedgerKind, { name: string; what: string }> = {
+  personal: {
+    name: "Personal",
+    what: "Hi entra la nòmina. El Resum diu quant queda, en què se'n va i com va l'estalvi.",
+  },
+  expenses: {
+    name: "De despeses",
+    what: "S'hi aporten diners per pagar despeses. El Resum diu si n'hi ha prou amb el que hi entra.",
+  },
+};
+
+function KindSetting(workspace: Ledger): Html {
+  return html`<fieldset
+    id="camp-kind"
+    class="tipus-espai"
+    aria-describedby="tipus-ajuda"
+    hx-post="/e/${workspace.code}/configuracio"
+    hx-trigger="change"
+    hx-include="this"
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-sync="this:drop"
+  >
+    <legend class="label">Tipus d'espai</legend>
+    ${LEDGER_KINDS.map(
+      (kind) => html`<label class="tipus-opcio">
+        <input
+          type="radio"
+          name="kind"
+          value="${kind}"
+          ${kind === workspace.kind ? raw("checked") : ""}
+        />
+        <span>
+          <span class="t-h3">${KINDS[kind].name}</span>
+          <span class="t-small t-2">${KINDS[kind].what}</span>
+        </span>
+      </label>`,
+    )}
+    <p class="help" id="tipus-ajuda">
+      Canvia el Resum i el menú per a tots els membres, i activa o desactiva Estalvi. Es pot
+      desfer: no s'esborra res.
+    </p>
+  </fieldset>` as Html;
+}
+
 /** A box that is off sends nothing, so the request says what it changes to. */
-function SavingsSetting(workspace: Ledger): Html {
+export function SavingsSetting(workspace: Ledger, oob = false): Html {
   const on = workspace.savingsEnabled;
-  return html`<div id="camp-savings_enabled" class="field">
+  return html`<div ${oobAttributes("camp-savings_enabled", oob)} class="field">
     <label class="check">
       <input
         type="checkbox"

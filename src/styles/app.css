@@ -5469,6 +5469,145 @@ dialog.cerca::backdrop {
   }
 }
 
+/* --- Resum ----------------------------------------------------------------- */
+
+.resum-resposta > p:first-child {
+  text-wrap: balance;
+}
+
+.app .resum-resposta > .page-sub {
+  max-width: none;
+}
+
+.resum-import {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.resum-variable .inici-mes > ul > li {
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 112px;
+}
+
+.resum-estalvi {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resum-estalvi > p {
+  margin: 0;
+}
+
+.app .inici-llista .m-meta.resum-tard {
+  color: var(--neg);
+}
+
+.cobertura {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cobertura-fila {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 12px;
+}
+
+.cobertura-fila > .amt {
+  min-width: 84px;
+  text-align: right;
+}
+
+.cobertura-barra {
+  display: flex;
+  gap: 2px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.cobertura-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 8px 32px;
+  padding-top: 6px;
+}
+
+.cobertura-parts > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cobertura-parts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-2);
+}
+
+.cobertura-parts .dot {
+  margin-right: 8px;
+}
+
+@media (max-width: 800px) {
+  .resum-variable .inici-mes > ul > li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content;
+  }
+
+  .resum-xifres {
+    order: 0;
+  }
+}
+
+/* --- Tipus d'espai --------------------------------------------------------- */
+
+.tipus-espai {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tipus-espai > legend {
+  padding: 0 0 6px;
+}
+
+.tipus-opcio {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.tipus-opcio:has(input:checked) {
+  border-color: var(--primary-mark);
+  background: var(--primary-soft);
+}
+
+.tipus-opcio > input {
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: var(--primary-mark);
+}
+
+.tipus-opcio > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 /* A link that a setting adds or takes away. The box is only there to be swapped. */
 .nav-opcional {
   display: contents;

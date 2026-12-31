@@ -30,6 +30,7 @@ const STORED = {
   colorUi: "#2563EB",
   overdraftThreshold: "-50.00",
   alertRecipients: ["avisos@exemple.cat"],
+  kind: "personal" as const,
   savingsEnabled: false,
 };
 
@@ -121,6 +122,43 @@ describe("saving one setting", () => {
     expect((await save({ code: "altre" })).status).toBe(422);
     expect((await save({ name: "Casa" }, viewer)).status).toBe(403);
     expect(await stored()).toMatchObject(STORED);
+  });
+});
+
+describe("the kind of espai", () => {
+  const nav = 'href="/e/personal/estalvi"';
+
+  test("switches Estalvi with it, and the switch and the menu come back changed", async () => {
+    await db.update(ledgers).set({ savingsEnabled: true }).where(eq(ledgers.id, ledgerId));
+    const off = await (await save({ kind: "expenses" })).text();
+    expect(await stored()).toMatchObject({ kind: "expenses", savingsEnabled: false });
+    expect(off).toMatch(/id="camp-savings_enabled" hx-swap-oob="true"/);
+    expect(off).toMatch(/id="nav-estalvi" hx-swap-oob="true"/);
+    expect(off).not.toContain(nav);
+
+    const on = await (await save({ kind: "personal" })).text();
+    expect(await stored()).toMatchObject({ ...STORED, savingsEnabled: true });
+    expect(on).toContain(nav);
+  });
+
+  test("choosing the one it already had leaves Estalvi as somebody set it", async () => {
+    const same = await (await save({ kind: "personal" })).text();
+    expect(await stored()).toMatchObject(STORED);
+    expect(same).not.toContain("camp-savings_enabled");
+  });
+
+  test("an unknown one, or one from whoever cannot configure, changes nothing", async () => {
+    expect((await save({ kind: "altres" })).status).toBe(422);
+    expect((await save({ kind: "expenses" }, viewer)).status).toBe(403);
+    expect(await stored()).toMatchObject(STORED);
+  });
+
+  test("Subministraments is in the menu of one for expenses", async () => {
+    const link = 'href="/e/personal/subministraments"';
+    const menu = async () => (await requestAs(admin, "/e/personal")).text();
+    expect(await menu()).not.toContain(link);
+    await save({ kind: "expenses" });
+    expect(await menu()).toContain(link);
   });
 });
 

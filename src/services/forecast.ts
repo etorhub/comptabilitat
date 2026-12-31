@@ -11,7 +11,13 @@
 import { and, eq, isNull, min, notInArray, or, type SQL } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
-import { categories, recurringSeries, transactions, type Ledger } from "../db/schema/index.ts";
+import {
+  categories,
+  recurringSeries,
+  transactions,
+  type Ledger,
+  type LedgerKind,
+} from "../db/schema/index.ts";
 import { config } from "../lib/config.ts";
 import { Decimal, money, toMoneyString, type MoneyString } from "../lib/money.ts";
 import { addDays, daysBetween, todayLocal } from "../lib/time.ts";
@@ -66,6 +72,8 @@ export interface ForecastMark {
 }
 
 export interface Forecast {
+  /** What the espai is for: the next income is a salary or a contribution. */
+  kind: LedgerKind;
   ledgerId: number;
   ledgerName: string;
   currency: string;
@@ -303,6 +311,7 @@ export async function buildForecast(
 
   return {
     ledgerId: workspace.id,
+    kind: workspace.kind,
     ledgerName: workspace.name,
     currency: workspace.currency,
     openingBalance: balance,

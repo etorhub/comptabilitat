@@ -4,7 +4,7 @@
  * The command names and their flags stay Catalan: they are the operator's
  * interface, like the URLs.
  *
- *   bun run src/cli.ts crea-espai  --codi nou --nom "Nom de l'espai" [--color #7c3aed]
+ *   bun run src/cli.ts crea-espai  --codi nou --nom "Nom de l'espai" [--color #7c3aed] [--tipus despeses]
  *   bun run src/cli.ts crea-usuari --email a@b.cat --password ... [--admin]
  *   bun run src/cli.ts dona-acces  --email a@b.cat --espai personal --rol admin
  *   bun run src/cli.ts neteja-sessions
@@ -124,6 +124,7 @@ async function createWorkspace(): Promise<void> {
     name: requireArg("nom"),
     description: arg("descripcio") ?? "",
     color: arg("color") ?? "#7c3aed",
+    kind: arg("tipus") === "despeses" ? "expenses" : (arg("tipus") ?? "personal"),
   });
 
   const [ja] = await db
@@ -150,6 +151,8 @@ async function createWorkspace(): Promise<void> {
       overdraftThreshold: "0.00",
       position: (last?.position ?? -1) + 1,
       isActive: true,
+      kind: data.kind,
+      savingsEnabled: data.kind === "personal",
       alertRecipients: [],
     })
     .returning();

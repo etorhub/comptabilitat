@@ -1,0 +1,450 @@
+/**
+ * Resum, where an espai opens. There are two, one for each kind.
+ *
+ * A personal espai asks how much is left and where it goes; one for expenses,
+ * whether what comes in is enough. Only what is in the espai: what spans all of
+ * them is in Inici.
+ */
+
+import { html } from "hono/html";
+
+import { Amount, Icon, initialOf, Kpi, Notice, PageHead } from "../../components/ui.ts";
+import { copy } from "../../copy.ts";
+import { categoryColor } from "../../lib/category-color.ts";
+import {
+  balance,
+  ofMonth,
+  quantity,
+  recentDay,
+  rounded,
+  shortDate,
+  syncedAt,
+} from "../../lib/format.ts";
+import type { Html } from "../../lib/html.ts";
+import { money } from "../../lib/money.ts";
+import type { Coverage, Inflow } from "../../services/coverage.ts";
+import type { Forecast } from "../../services/forecast.ts";
+import type { MonthToDate, UsualByNow, VariableByNow } from "../../services/reports.ts";
+import type { OpenMonth } from "../../services/savings.ts";
+import type { TransactionView } from "../../services/transactions.ts";
+import { openLead } from "../savings/savings.page.ts";
+import { ExpectedBalance } from "./analytics.page.ts";
+
+interface SummaryProps {
+  code: string;
+  today: string;
+  syncedOn: Date | null;
+  latest: TransactionView[];
+  forecast: Forecast;
+}
+
+export interface PersonalSummaryProps extends SummaryProps {
+  month: MonthToDate;
+  variable: VariableByNow;
+  /** Null where Estalvi is off, or has no goal yet. */
+  saving: OpenMonth | null;
+}
+
+export interface ExpensesSummaryProps extends SummaryProps {
+  coverage: Coverage;
+}
+
+const more = (href: string, label: string) =>
+  html`<a class="btn btn-ghost btn-sm" href="${href}">${label}${Icon("arrow-right", "sm")}</a>`;
+
+const Head = (syncedOn: Date | null): Html =>
+  PageHead({
+    title: copy.resum,
+    actions: syncedOn
+      ? html`<span class="t-small t-muted inici-sincronitzat"
+          >${Icon("refresh", "sm")}Sincronitzat ${syncedAt(syncedOn)}</span
+        >`
+      : undefined,
+  });
+
+const Lead = (lead: string, sub: unknown): Html =>
+  html`<div class="previsio-resposta resum-resposta">
+    <p>${lead}</p>
+    <p class="page-sub">${sub}</p>
+  </div>` as Html;
+
+function LatestMovements(code: string, latest: TransactionView[], today: string): Html {
+  const day = (value: string) => {
+    const label = recentDay(value, today);
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  };
+
+  return html`<section class="card nomes-gran">
+    <div class="card-head">
+      <h2 class="t-h2">Últims moviments</h2>
+      <a class="btn btn-ghost btn-sm" href="/e/${code}/moviments"
+        >Tots${Icon("arrow-right", "sm")}</a
+      >
+    </div>
+    ${
+      latest.length === 0
+        ? html`<p class="card-pad t-caption">Encara no hi ha cap moviment.</p>`
+        : html`<ul class="inici-llista">
+          ${latest.map((movement) => {
+            const name = movement.merchantName ?? movement.description;
+            const meta = [
+              day(movement.bookingDate),
+              movement.categoryName ?? "Sense classificar",
+              ...(movement.last4 ? [`·${movement.last4}`] : []),
+            ];
+            return html`<li class="li">
+              <span class="av" aria-hidden="true">${initialOf(name)}</span>
+              <div class="m-body">
+                <span class="m-name">${name}</span>
+                <span class="m-meta">${meta.join(" · ")}</span>
+              </div>
+              ${Amount(movement.amount)}
+            </li>`;
+          })}
+        </ul>`
+    }
+  </section>` as Html;
+}
+
+function NextBills({ code, forecast }: Pick<SummaryProps, "code" | "forecast">): Html {
+  // Income has its own place, and its own words.
+  const next = forecast.events.filter((event) => money(event.amount).isNegative()).slice(0, 4);
+
+  return html`<section class="card nomes-gran">
+    <div class="card-head">
+      <h2 class="t-h2">Propers rebuts</h2>
+      <a class="btn btn-ghost btn-sm" href="/e/${code}/previsio">Tots</a>
+    </div>
+    ${
+      next.length === 0
+        ? html`<p class="card-pad t-caption">No hi ha cap rebut previst.</p>`
+        : html`<ul class="inici-llista">
+          ${next.map(
+            (event) => html`<li class="li">
+              <div class="m-body">
+                <span class="m-name">${event.label}</span>
+                <span class="m-meta"
+                  >${[shortDate(event.day), event.categoryName].filter(Boolean).join(" · ")}</span
+                >
+              </div>
+              ${Amount(event.amount)}
+            </li>`,
+          )}
+        </ul>`
+    }
+  </section>` as Html;
+}
+
+// --- Personal --------------------------------------------------------------
+
+const TOP_CATEGORIES = 5;
+
+const usually = (usual: string | null) => (usual === null ? "" : `Habitual: ${rounded(usual)}`);
+
+function CategoryLine(row: UsualByNow, longest: number): Html {
+  const color = categoryColor(row.color);
+  const width = Math.round((money(row.amount).toNumber() / longest) * 100);
+  return html`<li>
+    <span class="t-small"><span class="dot" style="background:${color}"></span>${row.name}</span>
+    <div class="bar" aria-hidden="true">
+      <span style="width:${String(width)}%;background:${color}"></span>
+    </div>
+    <span class="resum-import">
+      <span class="amt t-small">${balance(row.amount)}</span>
+      <span class="t-caption num">${usually(row.usual)}</span>
+    </span>
+  </li>` as Html;
+}
+
+/** What one decides day by day, next to what it usually is by now. */
+function VariableSpending({
+  code,
+  month,
+  variable,
+}: Pick<PersonalSummaryProps, "code" | "month" | "variable">): Html {
+  const [first, today] = month.range;
+  const lines = variable.categories.slice(0, TOP_CATEGORIES);
+  const others = variable.categories.length - lines.length;
+  const longest = Math.max(1, ...lines.map((line) => money(line.amount).toNumber()));
+
+  return html`<section class="card resum-variable">
+    <div class="card-head">
+      <h2 class="t-h2">Despesa variable ${ofMonth(first)}</h2>
+      ${more(`/e/${code}/informes?criteri=dates&des=${first}&fins=${today}`, copy.informes)}
+    </div>
+    <div class="card-pad inici-mes">
+      <div>
+        ${Kpi({
+          label: "Fins avui",
+          value: balance(variable.amount),
+          sub:
+            variable.usual === null
+              ? undefined
+              : html`El dia ${Number(today.slice(8, 10))} en sols portar
+                  <span class="num">${rounded(variable.usual)}</span>`,
+        })}
+        <p class="t-caption">
+          Amb <span class="num">${balance(month.fixedExpenses)}</span> de despeses fixes, has gastat
+          <span class="num">${balance(month.expenses)}</span>.
+        </p>
+      </div>
+      ${
+        lines.length === 0
+          ? html`<p class="t-caption">Encara no hi ha cap despesa variable aquest mes.</p>`
+          : html`<ul>
+              ${lines.map((line) => CategoryLine(line, longest))}
+              ${others > 0 ? html`<li class="t-caption">I ${others} més</li>` : ""}
+            </ul>`
+      }
+    </div>
+  </section>` as Html;
+}
+
+function Saving({ code, saving }: { code: string; saving: OpenMonth }): Html {
+  const { goalMonth, projection } = saving;
+  const { goal, saved, month } = goalMonth;
+  const share = money(goal).isZero() ? 0 : money(saved).dividedBy(money(goal)).toNumber() * 100;
+  const width = String(Math.round(Math.min(100, Math.max(0, share))));
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">${copy.estalvi} ${ofMonth(`${month}-01`)}</h2>
+      ${more(`/e/${code}/estalvi`, "Obre")}
+    </div>
+    <div class="card-pad resum-estalvi">
+      ${Kpi({
+        label: "Estalviat fins avui",
+        value: balance(saved),
+        sub: html`Objectiu: <span class="num">${balance(goal)}</span>`,
+      })}
+      <div class="bar" aria-hidden="true">
+        <span style="width:${width}%;background:var(--pos)"></span>
+      </div>
+      ${
+        projection
+          ? html`<p class="t-small t-2">
+              Previst a final de mes: ${Amount(projection.expected, "estimate")}
+            </p>`
+          : ""
+      }
+    </div>
+  </section>` as Html;
+}
+
+export function PersonalSummary(props: PersonalSummaryProps): Html {
+  const { code, today, syncedOn, latest, forecast, saving } = props;
+  return html`
+    ${Head(syncedOn)} ${saving ? openLead(saving) : ""}
+    <div class="inici-cos">
+      <div>
+        ${ExpectedBalance({ code, forecast })} ${VariableSpending(props)}
+        ${LatestMovements(code, latest, today)}
+      </div>
+      <div>${saving ? Saving({ code, saving }) : ""} ${NextBills({ code, forecast })}</div>
+    </div>
+  ` as Html;
+}
+
+// --- De despeses -----------------------------------------------------------
+
+const inWholeEuros = (amount: string) => money(amount).abs().gte(1);
+
+/** The answer, and what it depends on. */
+function coverageLead({ code, coverage }: ExpensesSummaryProps): Html {
+  const { months, income, cost, gap, yearlyBills, inflows } = coverage;
+  const recurrents = html`<a href="/e/${code}/previsio/recurrents">${copy.recurrents}</a>`;
+  if (months === 0) {
+    return Lead(
+      "Encara és aviat per saber si n'hi ha prou.",
+      "Cal un mes sencer de moviments per calcular què costa aquest espai.",
+    );
+  }
+  if (inflows.length === 0) {
+    return Lead(
+      `Aquest espai costa uns ${rounded(cost)} al mes.`,
+      html`Per saber si n'hi ha prou, confirma a ${recurrents} els ingressos i les aportacions
+      que hi entren.`,
+    );
+  }
+
+  const missing = money(gap).isNegative() && inWholeEuros(gap);
+  const distance = rounded(money(gap).abs());
+  const caveat =
+    months < 12
+      ? ` Només hi ha ${months === 1 ? "1 mes sencer" : `${months} mesos sencers`} d'historial: hi poden faltar rebuts anuals.`
+      : "";
+  if (!missing) {
+    return Lead(
+      inWholeEuros(gap)
+        ? `El que hi entra cobreix les despeses de tot l'any, i en sobren uns ${distance} al mes.`
+        : "El que hi entra cobreix just les despeses de tot l'any.",
+      `Entren ${rounded(income)} al mes i el cost real és de ${rounded(cost)}.${caveat}`,
+    );
+  }
+  const onlyYearly = money(gap).plus(money(yearlyBills)).gte(0);
+  return Lead(
+    `Falten uns ${distance} al mes per cobrir les despeses de tot l'any.`,
+    (onlyYearly
+      ? "Les de cada mes estan cobertes. El que no hi cap són els rebuts anuals."
+      : `Entren ${rounded(income)} al mes i el cost real és de ${rounded(cost)}.`) + caveat,
+  );
+}
+
+const nameOf = (inflow: Inflow) => (inflow.isContribution ? "Un altre espai" : inflow.label);
+
+interface Part {
+  label: string;
+  amount: string;
+  color: string;
+}
+
+function CoverageBar(label: string, total: string, parts: Part[], longest: number): Html {
+  return html`<div class="cobertura-fila">
+    <span class="t-small t-2">${label}</span>
+    <span class="cobertura-barra" aria-hidden="true">
+      ${parts.map(
+        (part) => html`<span
+          style="width:${((money(part.amount).toNumber() / longest) * 100).toFixed(2)}%;background:${part.color}"
+        ></span>`,
+      )}
+    </span>
+    <span class="amt">${balance(total)}</span>
+  </div>` as Html;
+}
+
+const Parts = (parts: Part[]): Html =>
+  html`<ul>
+    ${parts.map(
+      (part) => html`<li>
+        <span><span class="dot" style="background:${part.color}"></span>${part.label}</span>
+        <span class="num">${balance(part.amount)}</span>
+      </li>`,
+    )}
+  </ul>` as Html;
+
+/** The same green, lighter for each income after the first. */
+const green = (index: number) =>
+  `color-mix(in srgb, var(--pos) ${Math.max(25, 100 - index * 40)}%, var(--surface))`;
+
+function CoverageCard({ coverage }: { coverage: Coverage }): Html {
+  const { inflows, income, cost, gap, recommended } = coverage;
+  const comes = inflows.map((inflow, index) => ({
+    label: nameOf(inflow),
+    amount: inflow.monthly,
+    color: green(index),
+  }));
+  const goes = [
+    { label: "Rebuts habituals", amount: coverage.frequentBills, color: "var(--chart-fixed)" },
+    {
+      label: "Rebuts anuals, repartits",
+      amount: coverage.yearlyBills,
+      color: "var(--primary-mark)",
+    },
+    { label: "Altres despeses", amount: coverage.rest, color: "var(--chart-variable)" },
+  ].filter((part) => !money(part.amount).isZero());
+  const longest = Math.max(1, money(income).toNumber(), money(cost).toNumber());
+  const missing = money(gap).isNegative() && inWholeEuros(gap);
+
+  return html`<section class="card">
+    <div class="card-head"><h2 class="t-h2">Cobertura</h2></div>
+    <div class="card-pad cobertura">
+      ${CoverageBar("Hi entra", income, comes, longest)}
+      ${CoverageBar("Costa", cost, goes, longest)}
+      <div class="cobertura-parts">${Parts(comes)} ${Parts(goes)}</div>
+      ${
+        missing && inflows.length > 0
+          ? Notice({
+              icon: "bulb",
+              children: html`<span
+                >Amb <b class="num">${rounded(recommended)} al mes</b> es cobreixen les despeses
+                de tot l'any. Són ${rounded(money(gap).abs())} més que ara.</span
+              >`,
+            })
+          : ""
+      }
+    </div>
+  </section>` as Html;
+}
+
+const INFLOW_STATE = {
+  arrived: "Ha arribat",
+  due: "S'espera",
+  late: "No ha arribat. S'esperava",
+} as const;
+
+function Inflows({ inflows, today }: { inflows: Inflow[]; today: string }): Html {
+  const shown = inflows.flatMap((inflow) =>
+    inflow.thisMonth ? [{ ...inflow.thisMonth, name: nameOf(inflow) }] : [],
+  );
+  return html`<section class="card">
+    <div class="card-head">
+      <h2 class="t-h2">Ingressos ${ofMonth(today)}</h2>
+    </div>
+    ${
+      shown.length === 0
+        ? html`<p class="card-pad t-caption">No se n'espera cap aquest mes.</p>`
+        : html`<ul class="inici-llista">
+            ${shown.map(
+              ({ name, state, day, amount }) => html`<li class="li">
+                <div class="m-body">
+                  <span class="m-name">${name}</span>
+                  <span class="m-meta${state === "late" ? " resum-tard" : ""}"
+                    >${INFLOW_STATE[state]} · ${shortDate(day)}</span
+                  >
+                </div>
+                ${state === "arrived" ? Amount(amount) : Amount(amount, "estimate")}
+              </li>`,
+            )}
+          </ul>`
+    }
+  </section>` as Html;
+}
+
+const figure = (label: string, value: string, sub: string) =>
+  html`<div class="kpi">
+    <span class="kpi-label">${label}</span>
+    <span class="t-kpi-sm">${value}</span>
+    <span class="kpi-sub">${sub}</span>
+  </div>`;
+
+function Figures({ coverage, forecast }: ExpensesSummaryProps): Html {
+  const { months, inflows, income, cost, cushion } = coverage;
+  return html`<section class="card previsio-xifres resum-xifres" aria-label="Xifres clau">
+    ${figure(
+      "Hi entra cada mes",
+      inflows.length === 0 ? "—" : balance(income),
+      inflows.length === 0
+        ? "Cap ingrés confirmat"
+        : inflows.length === 1
+          ? "1 ingrés confirmat"
+          : `${inflows.length} ingressos confirmats`,
+    )}
+    ${figure(
+      "Cost real al mes",
+      months === 0 ? "—" : balance(cost),
+      months === 0
+        ? "Encara no hi ha cap mes sencer"
+        : months === 1
+          ? "De l'últim mes"
+          : `Mitjana dels últims ${months} mesos`,
+    )}
+    ${figure(
+      "Coixí",
+      cushion === null ? "—" : cushion === 1 ? "1 mes" : `${quantity(cushion)} mesos`,
+      `${balance(forecast.openingBalance)} de saldo`,
+    )}
+  </section>` as Html;
+}
+
+export function ExpensesSummary(props: ExpensesSummaryProps): Html {
+  const { code, today, syncedOn, latest, forecast, coverage } = props;
+  return html`
+    ${Head(syncedOn)} ${coverageLead(props)} ${Figures(props)}
+    <div class="inici-cos">
+      <div>
+        ${coverage.months > 0 ? CoverageCard({ coverage }) : ""}
+        ${ExpectedBalance({ code, forecast })} ${LatestMovements(code, latest, today)}
+      </div>
+      <div>${Inflows({ inflows: coverage.inflows, today })} ${NextBills({ code, forecast })}</div>
+    </div>
+  ` as Html;
+}

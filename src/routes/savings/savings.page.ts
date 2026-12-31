@@ -134,7 +134,8 @@ const Lead = (lead: unknown, sub: unknown): Html =>
 
 // --- The open month --------------------------------------------------------
 
-function openLead(view: OpenMonth): Html {
+/** Also what the Resum of a personal espai opens with. */
+export function openLead(view: OpenMonth): Html {
   const { goalMonth, projection, daily } = view;
   const { month, saved, goal } = goalMonth;
   const name = named(month);

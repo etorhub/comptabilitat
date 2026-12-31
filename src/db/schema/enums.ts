@@ -43,6 +43,15 @@ export function roleAtLeast(role: LedgerRole | null, min: LedgerRole): boolean {
   return LEDGER_ROLE_LEVEL[role] >= LEDGER_ROLE_LEVEL[min];
 }
 
+/**
+ * What an espai is for. `personal` has the salary in it; `expenses` lives on
+ * contributions and pays bills. It decides what Resum and the menu show, never
+ * what is stored nor who gets in.
+ */
+export const LEDGER_KINDS = values("personal", "expenses");
+export type LedgerKind = (typeof LEDGER_KINDS)[number];
+export const ledgerKindSchema = z.enum(LEDGER_KINDS);
+
 // --- Bank connections ------------------------------------------------------
 
 export const CONNECTION_STATUSES = values("pending", "active", "expired", "revoked", "error");
