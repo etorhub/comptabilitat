@@ -35,6 +35,8 @@ import {
   type SeriesHistory,
   type SeriesView,
 } from "../../services/recurring-list.ts";
+import { followedUtilities } from "../../services/utilities.ts";
+import { todayLocal } from "../../lib/time.ts";
 import { Candidates, Confirmed, CreateForm, Detail, Summary } from "./recurring.fragment.ts";
 import { RecurringPage } from "./recurring.page.ts";
 import {
@@ -51,14 +53,20 @@ const NO_HISTORY: SeriesHistory = { charges: [], usualDay: null };
 
 /** Everything the screen shows, read once, with the panel's series if it is still confirmed. */
 async function load(ledgerId: number, selectedId: number | undefined) {
-  const [proposals, active, discarded] = await Promise.all([
+  const [proposals, active, discarded, followed] = await Promise.all([
     listSeries(ledgerId, { statuses: ["suggested"] }),
     listSeries(ledgerId, { statuses: ["active"] }),
     listSeries(ledgerId, { statuses: ["dismissed"] }),
+    followedUtilities(ledgerId, todayLocal()),
   ]);
   const histories = await seriesHistories(ledgerId, [...proposals, ...active]);
   const selected: SeriesView | null = active.find((item) => item.id === selectedId) ?? null;
-  return { proposals, active, discarded, histories, selected };
+  const utilities = new Map(
+    followed.flatMap(({ categoryId, coming: [next] }) =>
+      next ? [[categoryId, next.amount] as const] : [],
+    ),
+  );
+  return { proposals, active, discarded, histories, selected, utilities };
 }
 
 /**
@@ -77,7 +85,7 @@ async function redraw(
     "detail",
   ],
 ) {
-  const { proposals, active, discarded, histories, selected } = await load(
+  const { proposals, active, discarded, histories, selected, utilities } = await load(
     ledgerId,
     selectedId,
   );
@@ -93,6 +101,7 @@ async function redraw(
       series: active,
       discarded,
       histories,
+      utilities,
       canEdit,
       selected: selected?.id ?? null,
       oob: true,

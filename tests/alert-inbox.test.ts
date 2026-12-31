@@ -28,7 +28,7 @@ import { espaiUi } from "../src/lib/espai-color.ts";
 import { addDays, todayLocal } from "../src/lib/time.ts";
 import { createAlert } from "../src/services/alerts.ts";
 import { episodeOf } from "../src/services/alert-inbox.ts";
-import { eventsExpected } from "../src/services/forecast.ts";
+import { expectedFlow } from "../src/services/forecast.ts";
 import { checkMissingBills } from "../src/services/recurring.ts";
 import { PASSWORD, requestAs, signIn, type Session } from "./helpers.ts";
 
@@ -397,7 +397,7 @@ describe("a changed amount", () => {
     expect((await answer(id, "import-nou")).status).toBe(200);
     expect((await seriesRow(seriesId))?.expectedAmount).toBe("-60.00");
     expect((await read(id))?.status).toBe("resolved");
-    const events = await eventsExpected(ledgerId, addDays(today, 15));
+    const events = (await expectedFlow(ledgerId, addDays(today, 15))).events;
     expect(events.map(({ amount }) => Number(amount))).toEqual([-60]);
   });
 

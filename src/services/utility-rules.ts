@@ -139,6 +139,12 @@ export interface Coming extends Expectation {
   high: MoneyString;
 }
 
+/** Two bills without one: whatever it was, it is over. */
+export function hasStopped(bills: Pick<Bill, "day">[], today: string, every: number): boolean {
+  const last = bills.at(-1);
+  return !last || shiftMonths(last.day, every * 2) < today;
+}
+
 /**
  * The bills still to come up to a day. One that is late is expected today, and
  * a utility that has gone two bills without one has stopped.
@@ -146,7 +152,7 @@ export interface Coming extends Expectation {
 export function coming(bills: Bill[], today: string, until: string): Coming[] {
   const last = bills.at(-1);
   const every = cadence(bills);
-  if (!last || shiftMonths(last.day, every * 2) < today) return [];
+  if (!last || hasStopped(bills, today, every)) return [];
 
   const miss = margin(bills, every);
   const next: Coming[] = [];

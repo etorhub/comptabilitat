@@ -168,6 +168,7 @@ describe("the data", () => {
     expect(rows).toContainEqual({ type: "recurring_missing", code: "personal" });
     expect(rows).toContainEqual({ type: "recurring_amount_change", code: "calella" });
     expect(rows).toContainEqual({ type: "projected_overdraft", code: "calella" });
+    expect(rows).toContainEqual({ type: "utility_spike", code: "pardals" });
   });
 });
 

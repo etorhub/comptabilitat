@@ -27,9 +27,9 @@ import { AppError, ConflictError, NotFoundError } from "../lib/http.ts";
 import { Decimal, money, toMoneyString, ZERO, type MoneyString } from "../lib/money.ts";
 import { addDays, addMonths, daysBetween } from "../lib/time.ts";
 import { categoryInWorkspace } from "./categories.ts";
-import { eventsExpected, HIGH_DAILY_SPEND } from "./forecast.ts";
+import { expectedFlow, HIGH_DAILY_SPEND } from "./forecast.ts";
 import { autoReportingDate, effectiveReportingDate } from "./reporting-date.ts";
-import { isFixedExpense, otherWorkspace, variableSpendRate } from "./reports.ts";
+import { isFixedExpense, otherWorkspace } from "./reports.ts";
 import {
   average,
   inForce,
@@ -611,15 +611,21 @@ async function dailyPoints(
   return points;
 }
 
-/** Confirmed bills and income that will count in this month, from today on. */
-async function upcomingEvents(ledgerId: number, month: string, today: string) {
-  const events = await eventsExpected(ledgerId, lastDay(month), today);
-  return events.filter(
+/** What will count in this month, from today on, and the daily rate of the rest. */
+async function restOfMonth(ledgerId: number, month: string, today: string) {
+  const { events, daily } = await expectedFlow(
+    ledgerId,
+    lastDay(month),
+    today,
+    sql`not ${isInvestment}`,
+  );
+  const upcoming = events.filter(
     (event) =>
       event.categorySlug !== SLUG_INVESTMENT &&
       // A salary due on the last days already belongs to the next month.
       autoReportingDate(event.day, event.categorySlug) === null,
   );
+  return { events: upcoming, daily };
 }
 
 async function openMonth(ledgerId: number, data: Loaded, page: GoalPage): Promise<OpenMonth> {
@@ -650,10 +656,7 @@ async function openMonth(ledgerId: number, data: Loaded, page: GoalPage): Promis
     };
   }
 
-  const [events, { daily }] = await Promise.all([
-    upcomingEvents(ledgerId, month, today),
-    variableSpendRate([ledgerId], today, sql`not ${isInvestment}`),
-  ]);
+  const { events, daily } = await restOfMonth(ledgerId, month, today);
   const upcoming = toMoneyString(
     events.reduce((acc, event) => acc.plus(money(event.amount)), ZERO),
   );

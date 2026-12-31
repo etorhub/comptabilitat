@@ -1030,7 +1030,17 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
                     <td class="num previsio-dia">
                       <time datetime="${event.day}">${shortDate(event.day)}</time>
                     </td>
-                    <td class="previsio-nom"><span class="m-name">${event.label}</span></td>
+                    <td class="previsio-nom">
+                      ${
+                        event.utilityId === null
+                          ? html`<span class="m-name">${event.label}</span>`
+                          : html`<a
+                              class="m-name"
+                              href="/e/${code}/subministraments/${String(event.utilityId)}"
+                              >${event.label}</a
+                            >`
+                      }
+                    </td>
                     <td class="previsio-cat">
                       ${
                         event.categoryName
@@ -1066,7 +1076,7 @@ function Aside({ code, forecast, canConfigure }: ForecastPageProps): Html {
     <section class="card card-pad previsio-calcul">
       <h2 class="t-h3">Com es calcula</h2>
       ${CalcLine("Saldo d'avui", Amount(forecast.openingBalance, "balance"))}
-      ${CalcLine("Rebuts i nòmines confirmats", Amount(forecast.confirmedTotal))}
+      ${CalcLine("Rebuts i nòmines previstos", Amount(forecast.confirmedTotal))}
       ${CalcLine(`Despesa habitual, ${forecast.horizonDays} dies`, Amount(spent))}
       <hr class="divider" />
       ${CalcLine(
@@ -1075,7 +1085,8 @@ function Aside({ code, forecast, canConfigure }: ForecastPageProps): Html {
       )}
       <p class="t-caption">
         La despesa habitual és la mitjana diària dels moviments no recurrents dels últims 12
-        mesos. El rang va de no tenir cap despesa variable a tenir-ne
+        mesos. L'import de la llum i altres factures que varien ve de
+        <a href="/e/${code}/subministraments">Subministraments</a>. El rang va de no tenir cap despesa variable a tenir-ne
         ${rounded(forecast.highDailySpend)} al dia.
       </p>
     </section>

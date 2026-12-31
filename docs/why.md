@@ -341,3 +341,8 @@ The bill of a year before is the nearest to that day and not the one of that
 month: a charge on the 31st that slips to the 1st is still the same bill. Two
 contracts filed under one category are read as one history, and their forecast
 will not be good. Each one needs its own category.
+
+In Previsió a utility takes the place of the series of its category, and its
+bills leave the daily average. `expectedFlow` returns the bills and the average
+together, because asking for them apart is how something ends up counted twice.
+A paused series keeps its utility out too: somebody already said no.
