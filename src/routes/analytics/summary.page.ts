@@ -9,6 +9,7 @@
 import { html } from "hono/html";
 
 import { Amount, Icon, initialOf, Kpi, Notice, PageHead } from "../../components/ui.ts";
+import { Flow, type FlowNode, type FlowProps } from "../../components/flow.ts";
 import { copy } from "../../copy.ts";
 import { categoryColor } from "../../lib/category-color.ts";
 import {
@@ -52,6 +53,8 @@ export interface PersonalSummaryProps extends SummaryProps {
 }
 
 export interface ExpensesSummaryProps extends SummaryProps {
+  /** The espai's own name. */
+  name: string;
   bills: MonthBills;
   coverage: Coverage;
 }
@@ -335,65 +338,85 @@ function coverageLead({ code, coverage }: ExpensesSummaryProps): Html {
 
 const nameOf = (inflow: Inflow) => (inflow.isContribution ? "Un altre espai" : inflow.label);
 
-interface Part {
-  label: string;
-  amount: string;
-  color: string;
-}
-
-function CoverageBar(label: string, total: string, parts: Part[], longest: number): Html {
-  return html`<div class="cobertura-fila">
-    <span class="t-small t-2">${label}</span>
-    <span class="cobertura-barra" aria-hidden="true">
-      ${parts.map(
-        (part) => html`<span
-          style="width:${((money(part.amount).toNumber() / longest) * 100).toFixed(2)}%;background:${part.color}"
-        ></span>`,
-      )}
-    </span>
-    <span class="amt">${balance(total)}</span>
-  </div>` as Html;
-}
-
-const Parts = (parts: Part[]): Html =>
-  html`<ul>
-    ${parts.map(
-      (part) => html`<li>
-        <span><span class="dot" style="background:${part.color}"></span>${part.label}</span>
-        <span class="num">${balance(part.amount)}</span>
-      </li>`,
-    )}
-  </ul>` as Html;
-
 /** The same green, lighter for each income after the first. */
 const green = (index: number) =>
-  `color-mix(in srgb, var(--pos) ${Math.max(25, 100 - index * 40)}%, var(--surface))`;
+  `color-mix(in srgb, var(--pos) ${Math.max(40, 100 - index * 25)}%, var(--surface))`;
 
-function CoverageCard({ coverage }: { coverage: Coverage }): Html {
-  const { inflows, income, cost, gap, recommended } = coverage;
-  const comes = inflows.map((inflow, index) => ({
-    label: nameOf(inflow),
-    amount: inflow.monthly,
-    color: green(index),
-  }));
-  const goes = [
-    { label: "Rebuts habituals", amount: coverage.frequentBills, color: "var(--chart-fixed)" },
-    {
-      label: "Rebuts anuals, repartits",
-      amount: coverage.yearlyBills,
-      color: "var(--primary-mark)",
-    },
-    { label: "Altres despeses", amount: coverage.rest, color: "var(--chart-variable)" },
-  ].filter((part) => !money(part.amount).isZero());
-  const longest = Math.max(1, money(income).toNumber(), money(cost).toNumber());
+const MOST_GROUPS = 7;
+const MOST_INFLOWS = 5;
+
+/** The last ones together when there are too many to tell apart. */
+function fold(nodes: FlowNode[], most: number, name: string, color: string): FlowNode[] {
+  if (nodes.length <= most) return nodes;
+  const rest = nodes.slice(most - 1);
+  const amount = rest.reduce((all, node) => all + node.amount, 0);
+  return [...nodes.slice(0, most - 1), { name, amount, color }];
+}
+
+/** What comes in, what it costs, and what is missing or left over. */
+export function coverageFlow(
+  coverage: Pick<Coverage, "inflows" | "groups" | "gap" | "cost">,
+): Pick<FlowProps, "from" | "to"> {
+  const { inflows, groups, gap, cost } = coverage;
+  const from = fold(
+    inflows.map((inflow, index) => ({
+      name: nameOf(inflow),
+      amount: money(inflow.monthly).toNumber(),
+      color: green(index),
+    })),
+    MOST_INFLOWS,
+    "Altres ingressos",
+    green(MOST_INFLOWS),
+  );
+  const to = fold(
+    groups.map((group) => ({
+      name: group.name ?? "Sense classificar",
+      amount: money(group.monthly).toNumber(),
+      color: categoryColor(group.color),
+    })),
+    MOST_GROUPS,
+    "Altres categories",
+    "var(--cat-altres)",
+  ).filter((node) => node.amount > 0);
+
+  if (inflows.length === 0) {
+    const amount = money(cost).toNumber();
+    from.push({ name: "Sense confirmar", amount, color: "var(--ink-4)", isRemainder: true });
+  } else if (inWholeEuros(gap)) {
+    const amount = money(gap).abs().toNumber();
+    if (money(gap).isNegative()) {
+      from.push({
+        name: "Falten",
+        amount,
+        color: "var(--neg)",
+        isRemainder: true,
+        note: "del saldo",
+      });
+    } else {
+      to.push({ name: "Queda al compte", amount, color: "var(--pos)", isRemainder: true });
+    }
+  }
+  return { from, to };
+}
+
+function CoverageCard({ name, coverage }: { name: string; coverage: Coverage }): Html {
+  const { inflows, months, gap, recommended, yearlyBills } = coverage;
   const missing = money(gap).isNegative() && inWholeEuros(gap);
+  const flowing = missing || inflows.length === 0 ? coverage.cost : coverage.income;
 
   return html`<section class="card">
-    <div class="card-head"><h2 class="t-h2">Cobertura</h2></div>
+    <div class="card-head"><h2 class="t-h2">D'on venen i on van els diners</h2></div>
     <div class="card-pad cobertura">
-      ${CoverageBar("Hi entra", income, comes, longest)}
-      ${CoverageBar("Costa", cost, goes, longest)}
-      <div class="cobertura-parts">${Parts(comes)} ${Parts(goes)}</div>
+      <p class="t-caption">
+        ${months === 1 ? "L'últim mes sencer." : `Un mes mitjà dels últims ${months}.`}
+        ${
+          inWholeEuros(yearlyBills)
+            ? html`Els rebuts anuals hi compten repartits:
+                <span class="num">${balance(yearlyBills)}</span> al mes.`
+            : ""
+        }
+      </p>
+      ${Flow({ ...coverageFlow(coverage), through: name, amount: flowing })}
       ${
         missing && inflows.length > 0
           ? Notice({
@@ -527,7 +550,7 @@ export function ExpensesSummary(props: ExpensesSummaryProps): Html {
     ${Head(syncedOn)} ${coverageLead(props)} ${Figures(props)}
     <div class="inici-cos">
       <div>
-        ${coverage.months > 0 ? CoverageCard({ coverage }) : ""}
+        ${coverage.months > 0 ? CoverageCard({ name: props.name, coverage }) : ""}
         ${ExpectedBalance({ code, forecast })} ${LatestMovements(code, latest, today)}
       </div>
       <div>

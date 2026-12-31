@@ -53,20 +53,24 @@ teu Personal, i el nom d'un comerç sovint és el nom d'una persona (transferèn
 Cada espai és **Personal** o **De despeses**. Es tria a **Configuració → General** (cal el rol
 `admin`) i es pot canviar sempre: no toca cap dada ni cap permís, només què s'hi veu.
 
-|                      | Personal                                  | De despeses                                            |
-| -------------------- | ----------------------------------------- | ------------------------------------------------------ |
-| Per a                | L'espai on entra la nòmina                | El que viu d'aportacions i paga rebuts                 |
-| El Resum respon      | Quant em queda, i en què se'n va?         | N'hi ha prou amb el que hi entra?                      |
-| El Resum ensenya     | Estalvi, saldo previst i despesa variable | Cobertura, cost real al mes, coixí i ingressos del mes |
-| Subministraments     | Al menú només si en segueix algun         | Sempre al menú                                         |
-| Rebuts               | No hi és                                  | Al menú i al Resum                                     |
-| Subscripcions        | Al menú i al Resum                        | No hi és                                               |
-| Estalvi, en triar-lo | S'activa                                  | Es desactiva                                           |
+|                      | Personal                                  | De despeses                                       |
+| -------------------- | ----------------------------------------- | ------------------------------------------------- |
+| Per a                | L'espai on entra la nòmina                | El que viu d'aportacions i paga rebuts            |
+| El Resum respon      | Quant em queda, i en què se'n va?         | N'hi ha prou amb el que hi entra?                 |
+| El Resum ensenya     | Estalvi, saldo previst i despesa variable | D'on venen i on van els diners, coixí i ingressos |
+| Subministraments     | Al menú només si en segueix algun         | Sempre al menú                                    |
+| Rebuts               | No hi és                                  | Al menú i al Resum                                |
+| Subscripcions        | Al menú i al Resum                        | No hi és                                          |
+| Estalvi, en triar-lo | S'activa                                  | Es desactiva                                      |
 
 La **cobertura** compara els ingressos i les aportacions confirmats a Recurrents amb el cost
 mitjà dels últims dotze mesos sencers. Així un rebut anual pesa una dotzena part cada mes. El
 que s'envia a un altre espai no hi compta com a cost. El **coixí** és quants mesos d'aquest
 cost paga el saldo.
+
+El diagrama **D'on venen i on van els diners** dibuixa aquest mes mitjà: a l'esquerra els
+ingressos confirmats, a la dreta les categories, i el que falta o el que queda al compte. Tot
+passa pel mig perquè no es pot saber quin ingrés paga quina despesa.
 
 La pàgina **Rebuts** diu com va cada rebut del mes:
 
