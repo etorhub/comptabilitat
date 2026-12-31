@@ -71,6 +71,9 @@ export interface LayoutProps {
  *   nothing unless the page has charts.
  * - `pagehide`: closes the phone menu, or the browser's back button would
  *   bring the page back with it open on top.
+ * - `pageshow`: a page the browser froze and brings back whole is asked for
+ *   again. `no-store` does not stop every browser from freezing it, and its
+ *   figures may be from before the last change.
  */
 const SCRIPT_BASE = raw(`
 document.body.addEventListener("htmx:beforeSwap", function (e) {
@@ -89,6 +92,9 @@ document.body.addEventListener("htmx:afterSettle", function () {
 window.addEventListener("pagehide", function () {
   var menu = document.getElementById("menu");
   if (menu && menu.matches(":popover-open")) menu.hidePopover();
+});
+window.addEventListener("pageshow", function (e) {
+  if (e.persisted) window.location.reload();
 });
 document.querySelectorAll("[data-aparença-ara]").forEach(function (el) {
   if (!window.matchMedia) return;

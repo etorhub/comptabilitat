@@ -42,6 +42,7 @@ import {
   seriesHistories,
   seriesInWorkspace,
 } from "../src/services/recurring-list.ts";
+import { expectedFlow } from "../src/services/forecast.ts";
 import { listTransactions } from "../src/services/transactions.ts";
 import {
   createSeriesFromBill,
@@ -686,6 +687,37 @@ describe("pausing, discarding and the panel", () => {
     const history = (await seriesHistories(ledgerId, series ? [series] : [])).get(proposal.id);
     expect(history?.charges).toHaveLength(3);
     expect(history?.charges[0]?.amount).toBe("-55.00");
+  });
+
+  test("a new frequency moves the forecast at once, as the detector would", async () => {
+    const c = await category("recurrent-auto");
+    const m = await merchant("ASSEGURANÇA");
+    const today = todayLocal();
+    for (const [i, days] of [70, 40, 10].entries()) {
+      await transaction(`a${i}`, addDays(today, -days), "-60.00", c, m);
+    }
+    await detectRecurring(ledgerId);
+    const proposal = (await listSeries(ledgerId, { statuses: ["suggested"] }))[0];
+    if (!proposal) throw new Error("calia una proposta");
+    await confirmSeries(proposal.id, { cadence: "monthly", amountMode: "exact" });
+    const expected = async () =>
+      (await expectedFlow(ledgerId, addDays(today, 90))).events.map(({ day }) => day);
+    expect(await expected()).toEqual([20, 50, 80].map((days) => addDays(today, days)));
+
+    await updateSeriesSettings(proposal.id, { cadence: "annual", amountMode: "exact" });
+    expect(await expected()).toEqual([]);
+    const { nextExpectedDate } = await seriesInWorkspace(proposal.id, ledgerId);
+    await detectRecurring(ledgerId);
+    expect((await seriesInWorkspace(proposal.id, ledgerId)).nextExpectedDate).toBe(
+      nextExpectedDate,
+    );
+  });
+
+  test("a new frequency keeps the date somebody typed when nothing has been charged", async () => {
+    const id = await lateSeries("Quota");
+    const typed = (await seriesInWorkspace(id, ledgerId)).nextExpectedDate;
+    await updateSeriesSettings(id, { cadence: "quarterly", amountMode: "exact" });
+    expect((await seriesInWorkspace(id, ledgerId)).nextExpectedDate).toBe(typed);
   });
 });
 

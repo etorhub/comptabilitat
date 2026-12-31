@@ -285,7 +285,8 @@ There is very little and it has to stay that way.
 - **Do not introduce any client framework or any state that depends on a
   bundler.** If something looks like it is asking for one, stop and ask.
 - All there is: the `htmx:beforeSwap` for 4xx, the chart redraw, closing the
-  phone menu when the page is left, the workspace picker's `onchange`, `public/revisio.js` (the review keys, the
+  phone menu when the page is left, asking again for a page the back button
+  brings back frozen, the workspace picker's `onchange`, `public/revisio.js` (the review keys, the
   category menu's focus and filter, and the Desfés timer),
   `public/cerca.js` (opening Cerca and moving through its results) and
   `public/consums.js` (Enter goes to the box of the bill below). The server

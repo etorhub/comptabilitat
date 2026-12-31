@@ -600,14 +600,17 @@ export async function updateSeriesSettings(
   connection: Transactor = db,
 ): Promise<void> {
   const [series] = await connection
-    .select({ expectedAmount: recurringSeries.expectedAmount })
+    .select({
+      expectedAmount: recurringSeries.expectedAmount,
+      cadence: recurringSeries.cadence,
+    })
     .from(recurringSeries)
     .where(eq(recurringSeries.id, seriesId))
     .limit(1);
   if (!series) return;
 
   const amounts = await connection
-    .select({ amount: recurringOccurrences.amount })
+    .select({ amount: recurringOccurrences.amount, day: transactions.bookingDate })
     .from(recurringOccurrences)
     .innerJoin(transactions, eq(transactions.id, recurringOccurrences.transactionId))
     .where(eq(recurringOccurrences.seriesId, seriesId))
@@ -630,6 +633,12 @@ export async function updateSeriesSettings(
       amountMode: options.amountMode,
       expectedAmount: toMoneyString(expected),
       amountTolerance: toMoneyString(amountToleranceFor(expected)),
+      // The detector would only move the date at night, and until then the
+      // forecast would expect the next charge at the old rhythm. Without any
+      // charge the date is the one somebody typed.
+      ...(latest && options.cadence !== series.cadence
+        ? { nextExpectedDate: addDays(latest.day, CADENCE_DAYS[options.cadence]) }
+        : {}),
     })
     .where(eq(recurringSeries.id, seriesId));
 }
