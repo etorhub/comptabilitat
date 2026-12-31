@@ -27,13 +27,23 @@ export function places(espai: {
   isAdmin: boolean;
   /** "Pot configurar" in this espai. */
   canConfigure: boolean;
+  savingsEnabled: boolean;
   today: string;
 }): Place[] {
-  const { code, name, isAdmin, canConfigure, today } = espai;
+  const { code, name, isAdmin, canConfigure, savingsEnabled, today } = espai;
   const base = `/e/${code}`;
   const settings = `${base}/configuracio?seccio=`;
   const setting = `${copy.configuracio} de ${name}`;
 
+  const savings: Place[] = [
+    {
+      label: copy.estalvi,
+      meta: name,
+      icon: "wallet",
+      href: `${base}/estalvi`,
+      words: ["objectiu", "reptes", "segells", "ratxa"],
+    },
+  ];
   const own: Place[] = [
     {
       label: "Revisa els moviments",
@@ -81,13 +91,7 @@ export function places(espai: {
       href: `${base}/previsio/recurrents`,
       words: ["rebuts", "subscripcions"],
     },
-    {
-      label: copy.estalvi,
-      meta: name,
-      icon: "wallet",
-      href: `${base}/estalvi`,
-      words: ["objectiu", "reptes", "segells", "ratxa"],
-    },
+    ...(savingsEnabled ? savings : []),
     {
       label: copy.informes,
       meta: name,
@@ -132,6 +136,13 @@ export function places(espai: {
       icon: "sliders",
       href: `${settings}general#camp-color`,
       words: ["color", "nom de l'espai"],
+    },
+    {
+      label: "Activa o desactiva Estalvi",
+      meta: `${setting} › General`,
+      icon: "sliders",
+      href: `${settings}general#camp-savings_enabled`,
+      words: ["estalvi", "habilita", "deshabilita"],
     },
     {
       label: "Comptes de l'espai",

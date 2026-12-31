@@ -23,7 +23,9 @@ export async function analysisJob(): Promise<string> {
     const recurring = await detectRecurring(workspace.id);
     const missing = await checkMissingBills(workspace.id);
     const overdrafts = await checkOverdrafts(workspace);
-    const stamps = await placeDueStamps(workspace.id, todayLocal());
+    const stamps = workspace.savingsEnabled
+      ? await placeDueStamps(workspace.id, todayLocal())
+      : 0;
     lines.push(
       `${workspace.name}: ${summaryRecurring(recurring)}, ${missing} rebuts que falten, ${overdrafts} avisos de descobert, ${stamps} segells d'estalvi`,
     );

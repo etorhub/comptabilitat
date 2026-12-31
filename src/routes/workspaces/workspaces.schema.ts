@@ -45,6 +45,7 @@ export const workspaceUpdateSchema = z
       .trim()
       .regex(/^-?\d+([.,]\d{1,2})?$/, "Ha de ser un import")
       .transform((v) => v.replace(",", ".")),
+    savings_enabled: z.enum(["0", "1"]).transform((v) => v === "1"),
   })
   .partial();
 
