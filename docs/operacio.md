@@ -168,10 +168,9 @@ vegades alhora.
 
 La versió instal·lada surt al menú lateral, sota Aparença. Surt de `package.json`.
 
-A cada fusió a `master`, release-please obre o actualitza una pull request amb la versió
-següent i la llista de canvis. Fusionar-la crea l'etiqueta, la release de GitHub i el
-`CHANGELOG.md`. Mentre no es fusiona, el NAS pot tenir canvis més nous que el número que
-ensenya, perquè Portainer desplega cada fusió.
+Les versions surten soles. Mig minut després de fusionar una pull request a `master`, un
+robot de GitHub (`.github/workflows/release.yml`) apunta el número nou a `package.json` i
+els canvis a `CHANGELOG.md`, i crea l'etiqueta i la release. No s'ha d'aprovar res.
 
 | Títol del commit | De la 0.1.0 passa a |
 | ---------------- | ------------------- |
@@ -179,14 +178,12 @@ ensenya, perquè Portainer desplega cada fusió.
 | `feat: …`        | 0.2.0               |
 | `feat!: …`       | 0.2.0               |
 
-Els altres tipus (`docs`, `test`, `chore`…) no fan cap versió. Per passar a la 1.0.0, cal
-un commit amb la línia `Release-As: 1.0.0` al final del missatge.
+Els altres tipus (`docs`, `test`, `chore`…) no fan cap versió. El pas a la 1.0.0 es fa a
+mà: a GitHub, **Actions → Release → Run workflow**, i s'hi escriu `1.0.0`.
 
-Perquè la pull request es pugui obrir, a GitHub ha d'estar activat **Settings → Actions →
-General → Allow GitHub Actions to create and approve pull requests**. A les pull requests
-que obre release-please, la CI espera que algú l'aprovi des de la mateixa pull request,
-perquè les crea un robot. Aprovar-la no cal per fusionar: només canvien el número i la
-llista de canvis.
+El número arriba a `master` en un commit a part. Si Portainer mira el repositori just
+entre la fusió i aquest commit, desplega dues vegades: la primera encara amb el número
+d'abans, i la segona, al cap de cinc minuts, amb el bo.
 
 ## Mirar què passa
 

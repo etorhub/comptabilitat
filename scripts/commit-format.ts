@@ -1,9 +1,9 @@
 /**
  * Checks that commit titles follow Conventional Commits.
  *
- * release-please reads them on master to pick the next version and to write
- * CHANGELOG.md. It skips a title it cannot read without saying so, and then the
- * change is missing from the release.
+ * `scripts/release.ts` reads them on master to pick the next version and to write
+ * CHANGELOG.md. It leaves out a title it cannot read, and then the change is
+ * missing from the release.
  *
  *   bun run commits          # what this branch adds to origin/master
  *   bun run commits <base>   # what it adds to <base>

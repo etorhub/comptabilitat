@@ -1,23 +1,51 @@
 name: Release
 
-# Keeps one pull request open with the next version and its changes. Merging it
-# creates the tag and the GitHub release. Nothing else releases.
+# Publishes a version on its own after every merge that has something to publish.
+# `scripts/release.ts` says how. What it pushes starts no other workflow, because
+# GitHub does not start them for the default token, so it cannot call itself.
 on:
   push:
     branches: [master]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Only to choose the number by hand, such as 1.0.0"
+        required: false
 
 permissions:
   contents: write
-  issues: write # the labels it tracks its pull request with
-  pull-requests: write
 
+# A run reads everything since the last tag, so one waiting run is enough.
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  release-please:
+  release:
     runs-on: ubuntu-latest
     steps:
-      # Pinned by commit because it can write to the repository.
-      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - uses: actions/checkout@v5
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3"
+
+      - name: Number, changelog and tag
+        id: release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bun run scripts/release.ts "$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
+          NOTES_FILE: ${{ runner.temp }}/notes.md
+
+      - name: GitHub release
+        if: steps.release.outputs.tag
+        run: gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}

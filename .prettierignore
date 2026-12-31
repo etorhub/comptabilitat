@@ -16,6 +16,5 @@ docs/src
 docs/tokens.json
 docs/HANDOFF.md
 docs/DESIGN-SYSTEM.md
-# release-please writes these, in its own style.
+# scripts/release.ts writes it.
 CHANGELOG.md
-.release-please-manifest.json
