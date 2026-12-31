@@ -1,5 +1,11 @@
 # Canvis
 
+## 0.2.1 (2026-12-31)
+
+### Correccions
+
+- offer at least three movements when adding a recurrent (#94)
+
 ## 0.2.0 (2026-12-31)
 
 ### Novetats
