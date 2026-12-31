@@ -99,22 +99,25 @@ Tasks: [`09-moviments-rows.md`](tasks/09-moviments-rows.md), [`10-moviments-filt
 
 Tasks: [`13-forecast-sentence.md`](tasks/13-forecast-sentence.md), [`14-forecast-chart.md`](tasks/14-forecast-chart.md), [`15-recurrents.md`](tasks/15-recurrents.md).
 
-## 4. Inici
+## 4. Inici, and the Resum of each espai
 
-`/e/:espai` · `reference/desktop/Inici.dc.html` · phone: section 11
+`/` and `/e/:espai` · `reference/desktop/Inici.dc.html` · phone: section 11
 
-**Was.** Panell wasn't in the screenshots. The audit's finding that applies here: nothing compared espais side by side.
+**Was.** One page per espai that also showed the others. On 31 December 2026 Etor asked for Inici to be the "Comptabilitat" button at the top left, outside any espai, so the page was split in two. The drawing is the old one page.
 
-**Now.**
-- Date, greeting and sync time ("Sincronitzat avui a les 06:30").
-- One card per espai the person can see: balance and status ("Tot revisat", "7 per revisar", "Risc 22 des."); the current one marked "Ara mateix".
+**Now: Inici.** Above the espais, reached from the brand. The menu there is the list of espais.
+- Date and greeting.
+- One card per espai the person can see: balance and status ("Tot revisat", "7 per revisar", "Risc 22 des.").
+- "Pendent a tots els espais": each item names its espai and has one action ("Revisa", "Mira").
+
+**Now: Resum.** The first section of each espai, and only what is in it.
+- Sync time ("Sincronitzat avui a les 06:30").
 - Saldo previst: 30 / 90 dies, "Obre", the answer sentence, the chart, today's balance, low point, next payday and the 90-day figure.
 - "Desembre, fins avui": spent so far against the monthly average, fixed and variable, the top categories and "3 més".
 - "Últims moviments" (three) and "Tots".
-- "Pendent a tots els espais": each item names its espai and has one action ("Revisa", "Mira").
 - "Propers rebuts".
 
-Tasks: [`19-inici-cards.md`](tasks/19-inici-cards.md), [`20-inici-figures.md`](tasks/20-inici-figures.md).
+Tasks: [`50-inici-above.md`](tasks/50-inici-above.md), after [`19-inici-cards.md`](tasks/19-inici-cards.md) and [`20-inici-figures.md`](tasks/20-inici-figures.md).
 
 ## 5. Informes and Etiquetes
 
@@ -210,7 +213,8 @@ Removed in #41. The panel, the page and the shortcut are gone. Do not build them
 **Now.**
 - The menu is the sidebar, hidden behind the button at the top left. Etor replaced the tab bar and Més with it on 31 December 2026, so `MTabBar` is the old drawing. Every section, the espais with balance and pending count, Administració (admins), the person, Aparença and signing out are in it. A dot on the button says something waits: movements to review or alerts.
 - Every page has the same bar on top, which stays while scrolling: the menu button, the section, and the espai in a pill of its colour, which opens the menu too. The bar is part of the page until it scrolls, and then it gets a line. Cerca is in the menu. The page does not repeat its title under it, unless it is an inner page whose title says more ("Tria què segueixes").
-- Inici: the espai's balance, the answer sentence, a small forecast chart and "Veure la previsió", what's pending across espais, the month's spending.
+- Inici: the greeting, the espais with balance and status, and what is pending across them. The pill says "Tots els espais".
+- Resum: the espai's balance, the answer sentence, a small forecast chart and "Veure la previsió", and the month's spending.
 - Moviments: horizontally scrolling filter chips (period, Categoria, Compte, Etiqueta); day groups headed "Avui", "Ahir", then dates.
 - Revisa: one merchant at a time ("Pardals · comerç 1 de 6", "Salta"), its moviments, the proposal as the main button, two alternatives, "Una altra categoria", and the note of what it reaches.
 - Previsió: 30 d / 90 d / 180 d, the answer, the chart, four figures, upcoming bills with the balance after each.

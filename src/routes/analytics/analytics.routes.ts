@@ -7,15 +7,15 @@
 import { Hono, type Context } from "hono";
 
 import { workspacePage } from "../../components/workspace-page.ts";
+import { copy } from "../../copy.ts";
 import { roleAtLeast } from "../../db/schema/index.ts";
 import { fragment, page, pushUrl } from "../../lib/http.ts";
 import { todayLocal } from "../../lib/time.ts";
-import { currentUser } from "../../middleware/session.ts";
-import { currentRole, currentWorkspace, myWorkspaces } from "../../middleware/workspace.ts";
+import { currentRole, currentWorkspace } from "../../middleware/workspace.ts";
 import { switcherFacts } from "../../services/balances.ts";
 import { listSeries } from "../../services/recurring-list.ts";
 import { buildForecast } from "../../services/forecast.ts";
-import { espaiOverviews, lastSync } from "../../services/overview.ts";
+import { lastSync } from "../../services/overview.ts";
 import {
   monthBounds,
   categoryBreakdown,
@@ -34,7 +34,7 @@ import {
   CategoriesContent,
   ReportsContent,
   ForecastContent,
-  DashboardPage,
+  SummaryPage,
   ExpectedBalance,
   ForecastPage,
   ReportsPage,
@@ -53,42 +53,26 @@ import {
 
 export const analyticsRoutes = new Hono();
 
-// --- Dashboard -------------------------------------------------------------
+// --- Resum -----------------------------------------------------------------
 
 analyticsRoutes.get("/", async (c) => {
   const workspace = currentWorkspace(c);
   const { horitzo } = dashboardSchema.parse(c.req.query());
-
-  const user = currentUser(c);
   const today = todayLocal();
-  const espais = await myWorkspaces(user.id);
 
-  const [overviews, syncedOn, latest, month, forecast] = await Promise.all([
-    espaiOverviews(espais),
+  const [syncedOn, latest, month, forecast] = await Promise.all([
     lastSync(workspace.id),
     latestTransactions(workspace.id, today, 3),
     monthToDate(workspace.id, today),
     buildForecast(workspace, horitzo),
   ]);
-  const canReview = new Set(
-    espais.filter((espai) => roleAtLeast(espai.role, "editor")).map((espai) => espai.id),
-  );
 
   return page(
     c,
     await workspacePage(
       c,
-      workspace.name,
-      DashboardPage({
-        code: workspace.code,
-        personName: user.fullName,
-        today,
-        syncedOn,
-        espais: overviews.map((espai) => ({ ...espai, canReview: canReview.has(espai.id) })),
-        latest,
-        month,
-        forecast,
-      }),
+      `${copy.resum} de ${workspace.name}`,
+      SummaryPage({ code: workspace.code, today, syncedOn, latest, month, forecast }),
       { legacy: false },
     ),
   );

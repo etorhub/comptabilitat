@@ -1513,20 +1513,11 @@ tr.exclos {
   text-decoration: none;
 }
 
-.app .inici-espai.is-current {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink);
-}
-
 .inici-espai-nom {
   display: flex;
   align-items: center;
   gap: 8px;
   font: 500 14px/20px var(--font-ui);
-}
-
-.inici-espai-nom .t-caption {
-  margin-left: auto;
 }
 
 .inici-espai-estat {
@@ -2854,6 +2845,28 @@ textarea:focus {
   top: 0;
 }
 
+/* The brand is the way to Inici, which is above the espais. */
+.app .brand-inici {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  margin: -4px -8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.app .brand-inici:hover {
+  background: var(--surface-3);
+}
+
+.app .brand-inici.is-active {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-1);
+}
+
 .side-foot {
   margin-top: auto;
   display: flex;
@@ -3500,10 +3513,8 @@ dialog.menu-categoria::backdrop {
     display: inline-flex;
   }
 
-  /* Read out, not drawn: the espai takes the place of the greeting. */
-  .inici-cap,
-  #saldo-previst h2,
-  .inici-tot-pendent > .card-head {
+  /* Read out, not drawn: the figure says what the card is. */
+  #saldo-previst h2 {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -3516,7 +3527,6 @@ dialog.menu-categoria::backdrop {
     gap: 12px;
   }
 
-  /* The month goes last, after what is pending. */
   .inici-cos > div {
     display: contents;
   }
@@ -3524,10 +3534,6 @@ dialog.menu-categoria::backdrop {
   .inici-cos > div > .card {
     flex: 1 1 100%;
     min-width: 0;
-  }
-
-  .inici-aquest-mes {
-    order: 1;
   }
 
   /* Balance, sentence, chart and the link, in that order. */

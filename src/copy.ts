@@ -7,6 +7,7 @@
 
 export const copy = {
   inici: "Inici",
+  resum: "Resum",
   moviments: "Moviments",
   revisa: "Revisa",
   previsio: "Previsió",
