@@ -377,6 +377,13 @@ export function AccountRow({
           ? html`<p class="t-caption">Fins que no en tingui, els moviments no es veuen enlloc.</p>`
           : ""
       }
+      ${
+        account.isActive
+          ? ""
+          : html`<p class="t-caption">
+              El banc ja no comparteix aquest compte: no s'hi importa res i el saldo no suma.
+            </p>`
+      }
     </td>
   </tr>` as Html;
 }

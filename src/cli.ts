@@ -8,6 +8,7 @@
  *   bun run src/cli.ts crea-usuari --email a@b.cat --password ... [--admin]
  *   bun run src/cli.ts dona-acces  --email a@b.cat --espai personal --rol admin
  *   bun run src/cli.ts neteja-sessions
+ *   bun run src/cli.ts ajunta-comptes [--aplica]
  *
  * The equivalent of the old `python -m app.cli`.
  */
@@ -21,6 +22,7 @@ import { espaiUi } from "./lib/espai-color.ts";
 import { workspaceCreateSchema } from "./routes/workspaces/workspaces.schema.ts";
 import { seedCategories } from "./services/seed.ts";
 import { fillForTests } from "./services/demo.ts";
+import { findDuplicates, joinGroup, planJoin } from "./services/duplicate-accounts.ts";
 import { seedLedgers } from "./services/seed.ts";
 
 function arg(name: string): string | undefined {
@@ -163,6 +165,44 @@ async function cleanSessions(): Promise<void> {
   console.log(`${n} sessions caducades esborrades.`);
 }
 
+/**
+ * Joins the copies of a bank account that old renewals left behind.
+ * Without `--aplica` it only says what it would do.
+ */
+async function joinAccounts(): Promise<void> {
+  const apply = process.argv.includes("--aplica");
+  const { groups, skipped } = await findDuplicates();
+  if (groups.length + skipped.length === 0) {
+    console.log("No hi ha cap compte repetit.");
+    return;
+  }
+
+  for (const group of groups) {
+    const plan = await planJoin(group);
+    console.log(
+      [
+        `${plan.iban}: es queda el compte ${plan.staysId} i s'hi ajunten ${plan.goesIds.join(", ")} (el banc respon pel ${plan.liveId})`,
+        `  moviments: ${plan.before} ara, ${plan.after} després`,
+        `  repetits: ${plan.repeated}; només a una còpia que marxa, i es conserven: ${plan.moved}`,
+        `  pendents que el banc ja no té: ${plan.stale}`,
+        `  a repassar, el banc ja no els dona i es conserven: ${plan.doubtful.length}`,
+        ...plan.doubtful.map(({ day, amount }) => `    ${day}  ${amount}`),
+        plan.gap === null
+          ? "  sense prou saldos per comprovar si quadra"
+          : `  diferència amb el saldo del banc, del ${plan.gap.from} al ${plan.gap.to}: ${plan.gap.amount}`,
+      ].join("\n"),
+    );
+    if (apply) {
+      await joinGroup(group);
+      console.log("  fet");
+    }
+  }
+  for (const { iban, ids, reason } of skipped) {
+    console.log(`${iban}: comptes ${ids.join(", ")} sense tocar, ${reason}`);
+  }
+  if (!apply) console.log("No s'ha canviat res. Per fer-ho: ajunta-comptes --aplica");
+}
+
 /** Creates the three workspaces and their category plans, if absent. */
 async function initialize(): Promise<void> {
   const created = await seedLedgers();
@@ -192,6 +232,7 @@ const orders: Record<string, () => Promise<void>> = {
   "crea-usuari": createUser,
   "dona-acces": grantsAccess,
   "neteja-sessions": cleanSessions,
+  "ajunta-comptes": joinAccounts,
 };
 
 // Migrations run here too: `init` and `demo` are used against a freshly

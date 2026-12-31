@@ -308,6 +308,19 @@ An inactive account's balance no longer counts, so a bill that was paid from it
 cannot count either: subtracting it from what is left would announce an
 overdraft that is not coming. Those series are neither forecast nor awaited.
 
+## Why an account is not its uid
+
+Enable Banking gives an account a new uid with every session, and it stops
+working when the session does. Accounts were matched by it, so every renewal
+inserted them all again without an espai, and the old ones went on being asked
+for with «Session is closed». Matching by IBAN only when there was exactly one
+candidate did not get out of it: with two copies there it added a third.
+
+So several candidates mean picking one, never inserting another, and what the
+new session does not bring is closed. The copies already made are joined by
+hand with `ajunta-comptes`, because it deletes rows. It matches movements by
+the import's key, which the bank keeps from one session to the next.
+
 ## Why Estalvi and Informes can say different figures
 
 Informes leaves every transfer out, because moving your own money is neither

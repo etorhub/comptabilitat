@@ -76,6 +76,27 @@ l'autenticació al banc. L'aplicació avisa **15, 7, 3 i 1 dia abans** amb un av
 Per renovar-lo: **Administració → Bancs** → **Renova el consentiment** a la connexió que toqui. Es
 conserven els comptes, l'espai que tinguessin assignat i tot l'històric importat.
 
+El banc dona un identificador nou a cada compte a cada renovació, i l'aplicació el reconeix
+per l'IBAN. Tria al banc **tots** els comptes que vulguis continuar important: el que no hi
+surti deixa d'importar-se i el seu saldo no suma, fins que el tornis a compartir.
+
+### Comptes repetits
+
+Fins al desembre del 2026 cada renovació podia deixar una còpia nova de cada compte. Per
+ajuntar-les, amb una [còpia de seguretat](operacio.md#còpies-de-seguretat) acabada de fer:
+
+```bash
+docker exec comptabilitat-app-1 bun run cli ajunta-comptes            # només ho explica
+docker exec comptabilitat-app-1 bun run cli ajunta-comptes --aplica   # ho fa
+```
+
+Es queda la còpia que té espai, amb les categories, les etiquetes i les notes, i passa a fer
+servir l'identificador viu. Els moviments repetits en queden un, i els que només eren a una
+còpia es conserven. Els de la línia «a repassar» també es queden, però el banc ja no els dona:
+busca'ls a Moviments pel dia i l'import. La diferència amb el saldo del banc diu si sobren: si
+és la suma d'aquests moviments amb el signe canviat, no van existir mai. Per desfer-ho cal restaurar la còpia
+de seguretat.
+
 Si el consentiment caduca abans d'hora, la sincronització ho detecta (`EXPIRED_SESSION`),
 marca la connexió com a caducada i genera un avís urgent, en lloc de fallar en silenci.
 

@@ -33,7 +33,7 @@ import { resolveCounterparty } from "./contraparts.ts";
 import { refreshReportingDate } from "./reporting-date.ts";
 
 /** Margin for matching a pending entry with its final booked one. */
-const PENDING_MATCH_DAYS = 5;
+export const PENDING_MATCH_DAYS = 5;
 /** Alternative windows (in months) when the bank rejects the period asked for. */
 const FALLBACK_WINDOWS_MONTHS = [24, 12, 6, 3, 1];
 
