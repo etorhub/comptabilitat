@@ -92,6 +92,11 @@ const Expenses: readonly (readonly [string, number, number, string])[] = [
   ["PEAJE AP-7 PEATGE", -15, -4, "transport-peatges-i-parquing"],
 ];
 
+/** It went up four months ago: Subscripcions says so. */
+const NETFLIX = "RECIBO NETFLIX INTERNATIONAL B.V.";
+const NETFLIX_ROSE = 4;
+const NETFLIX_PRICE = "-14.99";
+
 /** [concept, amount, every how many days, workspace, category slug] */
 const Recurring: readonly (readonly [string, string, number, string, string])[] = [
   [
@@ -101,13 +106,7 @@ const Recurring: readonly (readonly [string, string, number, string, string])[] 
     "personal",
     "subministraments-electricitat",
   ],
-  [
-    "RECIBO NETFLIX INTERNATIONAL B.V.",
-    "-12.99",
-    30,
-    "personal",
-    "oci-i-cultura-subscripcions",
-  ],
+  [NETFLIX, "-12.99", 30, "personal", "oci-i-cultura-subscripcions"],
   ["RECIBO SPOTIFY AB", "-11.99", 30, "personal", "oci-i-cultura-subscripcions"],
   [
     "ADEUDO POR DOMICILIACION DE AGBAR AIGUES",
@@ -579,7 +578,8 @@ export async function fillForTests(
       if (!account) continue;
       if (description === SPOTIFY && month < 2) continue;
       if (month % Math.max(1, Math.round(days / 30)) !== 0) continue;
-      await add(account, addDays(base, 3), new Decimal(amount), description);
+      const price = description === NETFLIX && month < NETFLIX_ROSE ? NETFLIX_PRICE : amount;
+      await add(account, addDays(base, 3), new Decimal(price), description);
     }
 
     // Transfers to a person with a declared periodicity (the rent). The

@@ -60,6 +60,7 @@ Cada espai és **Personal** o **De despeses**. Es tria a **Configuració → Gen
 | El Resum ensenya     | Estalvi, saldo previst i despesa variable | Cobertura, cost real al mes, coixí i ingressos del mes |
 | Subministraments     | Al menú només si en segueix algun         | Sempre al menú                                         |
 | Rebuts               | No hi és                                  | Al menú i al Resum                                     |
+| Subscripcions        | Al menú i al Resum                        | No hi és                                               |
 | Estalvi, en triar-lo | S'activa                                  | Es desactiva                                           |
 
 La **cobertura** compara els ingressos i les aportacions confirmats a Recurrents amb el cost
@@ -79,6 +80,10 @@ La pàgina **Rebuts** diu com va cada rebut del mes:
 Hi surten els recurrents confirmats i els subministraments que se segueixen, no el que
 s'envia a un altre espai. A sota hi ha els dotze mesos següents, amb els rebuts que venen un
 o dos cops l'any marcats.
+
+La pàgina **Subscripcions** ensenya els recurrents confirmats de la categoria Subscripcions,
+amb el que costa cadascun en un any segons l'últim càrrec. **Ha pujat** vol dir que l'últim
+canvi de preu, dins dels últims tretze mesos, ha estat una pujada de més del 2 %.
 
 Els espais que ja existien són Personal fins que algú ho canviï, i conserven l'Estalvi com el
 tenien.

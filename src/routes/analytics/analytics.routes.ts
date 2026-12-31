@@ -16,6 +16,7 @@ import { switcherFacts } from "../../services/balances.ts";
 import type { MoneyString } from "../../lib/money.ts";
 import { monthBills } from "../../services/bills.ts";
 import { coverage } from "../../services/coverage.ts";
+import { subscriptions } from "../../services/subscriptions.ts";
 import { savingsView } from "../../services/savings.ts";
 import { listSeries } from "../../services/recurring-list.ts";
 import { buildForecast } from "../../services/forecast.ts";
@@ -97,12 +98,13 @@ async function expensesData(ledgerId: number, balance: MoneyString, today: strin
 }
 
 async function personalData(workspace: Ledger, today: string) {
-  const [month, variable, view] = await Promise.all([
+  const [month, variable, view, subs] = await Promise.all([
     monthToDate(workspace.id, today),
     variableByNow(workspace.id, today),
     workspace.savingsEnabled ? savingsView(workspace.id, today) : null,
+    subscriptions(workspace.id, today),
   ]);
-  return { month, variable, saving: view?.kind === "open" ? view : null };
+  return { month, variable, saving: view?.kind === "open" ? view : null, subscriptions: subs };
 }
 
 analyticsRoutes.get("/fragment/saldo-previst", async (c) => {

@@ -22,7 +22,7 @@ import { ON_TIME_MARGIN_DAYS } from "../../services/recurring.ts";
 import { monthlyNet } from "../../services/recurring-list.ts";
 import type { CreateSeriesInput } from "./recurring.schema.ts";
 
-const CADENCES: Record<Cadence, string> = {
+export const CADENCES: Record<Cadence, string> = {
   weekly: "Setmanal",
   biweekly: "Quinzenal",
   monthly: "Mensual",
