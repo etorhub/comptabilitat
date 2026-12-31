@@ -15,7 +15,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { Detail, Table } from "../../src/routes/transactions/transactions.fragment.ts";
+import { Detail, Row, Table } from "../../src/routes/transactions/transactions.fragment.ts";
 import { dayHeader } from "../../src/lib/format.ts";
 import { addDays, todayLocal } from "../../src/lib/time.ts";
 import type { CategoryGroup } from "../../src/services/categories.ts";
@@ -254,6 +254,26 @@ describe("the row", () => {
 
     expect([...markup.matchAll(/class="m-banc"/g)]).toHaveLength(1);
     expect(markup).toContain('<span class="m-banc">Rebut farmacia</span>');
+  });
+
+  test("the tags sit on the meta line, before the bank's text", async () => {
+    const row: TransactionView = {
+      ...transaction(1),
+      merchantName: "Farmacia Central",
+      description: "Rebut farmacia",
+      tags: ["casament", "obres"],
+      notes: "Meitat cadascú",
+    };
+    const markup = String(await Row({ code: "personal", transaction: row, canEdit: true }));
+    const meta = markup.slice(
+      markup.indexOf('class="m-meta"'),
+      markup.indexOf('class="m-extra'),
+    );
+
+    expect(meta).toContain(">casament</a>");
+    expect(meta.indexOf(">obres</a>")).toBeLessThan(meta.indexOf('class="m-banc"'));
+    expect(meta.indexOf(">obres</a>")).toBeGreaterThan(0);
+    expect(meta).not.toContain("Meitat cadascú");
   });
 
   test("a category has its colour's dot, and is not drawn as a chosen one", async () => {
