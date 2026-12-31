@@ -1,5 +1,11 @@
 # Canvis
 
+## 0.2.4 (2026-12-31)
+
+### Correccions
+
+- keep the forecast current after changing a recurrent (#96)
+
 ## 0.2.3 (2026-12-31)
 
 ### Correccions
