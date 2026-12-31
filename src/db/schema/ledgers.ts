@@ -18,7 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { domainEnum, money, timestamps } from "./columns.ts";
-import type { LedgerRole } from "./enums.ts";
+import type { LedgerKind, LedgerRole } from "./enums.ts";
 import { users } from "./users.ts";
 
 export const ledgers = pgTable(
@@ -42,6 +42,8 @@ export const ledgers = pgTable(
     isActive: boolean("is_active").notNull(),
     /** This workspace's alert recipients; when empty, the general ones. */
     alertRecipients: varchar("alert_recipients", { length: 255 }).array().notNull(),
+    /** What the espai is for. Changing it touches no data. */
+    kind: domainEnum<LedgerKind>().notNull().default("personal"),
     /** Whether Estalvi exists here. Off keeps its goals, challenges and stamps. */
     savingsEnabled: boolean("savings_enabled").notNull().default(false),
     ...timestamps,

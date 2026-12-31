@@ -355,6 +355,19 @@ signature keeps that espai's id and the screen never names it. When the pair
 appears after the series was confirmed as income, the series is kept and takes
 the new signature: a second one would count the money twice.
 
+## Why the kind belongs to the espai, and decides so little
+
+An account cannot carry it: Resum, the forecast, the alerts and the members are
+all of an espai, and two kinds of account in one would need two answers on the
+same page. The kind picks which questions Resum opens with and what the menu
+offers. It never filters a movement, changes a figure of Informes or gives
+access, so a wrong choice costs one click and not a migration.
+
+Coverage takes its income from the confirmed series and its cost from what was
+spent. The other way round would be wrong on both sides: a contribution that
+was raised last month is worth its new amount from now on, and the bills nobody
+confirmed as recurrent are paid all the same.
+
 ## Why a utility is a category, and its forecast looks a year back
 
 A recurring series hangs off whoever charges, so changing electricity company

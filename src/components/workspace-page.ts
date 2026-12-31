@@ -13,6 +13,8 @@ import { isApple } from "./search-dialog.ts";
 import type { Html } from "../lib/html.ts";
 import { switcherFacts } from "../services/balances.ts";
 import { counters, countToReview } from "../services/counters.ts";
+import { followedUtilities } from "../services/utilities.ts";
+import { todayLocal } from "../lib/time.ts";
 import { currentUser } from "../middleware/session.ts";
 import { currentWorkspace, myWorkspaces } from "../middleware/workspace.ts";
 
@@ -39,9 +41,13 @@ export async function workspacePage(
   const user = currentUser(c);
   const workspace = currentWorkspace(c);
 
-  const [workspaces, { toReview, newAlerts }] = await Promise.all([
+  const [workspaces, { toReview, newAlerts }, hasUtilities] = await Promise.all([
     sidebarEspais(user.id),
     counters(workspace.id),
+    // The other kind has the link anyway.
+    workspace.kind === "personal"
+      ? followedUtilities(workspace.id, todayLocal()).then((all) => all.length > 0)
+      : true,
   ]);
 
   return Layout({
@@ -53,6 +59,7 @@ export async function workspacePage(
     workspace,
     toReview,
     newAlerts,
+    hasUtilities,
     apple: isApple(c.req.header("user-agent") ?? ""),
     legacy: options?.legacy ?? true,
     ...(options?.section ? { section: options.section } : {}),

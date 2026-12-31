@@ -152,6 +152,13 @@ export function places(espai: {
       words: ["color", "nom de l'espai"],
     },
     {
+      label: "Tipus d'espai",
+      meta: `${setting} › General`,
+      icon: "sliders",
+      href: `${settings}general#camp-kind`,
+      words: ["personal", "de despeses", "tipus"],
+    },
+    {
       label: "Activa o desactiva Estalvi",
       meta: `${setting} › General`,
       icon: "sliders",

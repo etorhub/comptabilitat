@@ -71,6 +71,11 @@ export const OOB_TARGETS = {
     when: "Estalvi is switched on or off in the espai",
     mode: "outerHTML",
   },
+  "camp-savings_enabled": {
+    owner: "routes/workspaces",
+    when: "the kind of espai changes, which sets Estalvi with it",
+    mode: "outerHTML",
+  },
   "espai-dalt": {
     owner: "components/layout.ts",
     when: "the espai's name or colour changes",

@@ -5,7 +5,7 @@
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
-import { ledgers } from "../../db/schema/index.ts";
+import { ledgerKindSchema, ledgers } from "../../db/schema/index.ts";
 
 const base = createInsertSchema(ledgers);
 
@@ -23,6 +23,7 @@ export const workspaceCreateSchema = base.pick({ name: true }).extend({
     .string()
     .regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/, "El color ha de ser un codi hexadecimal")
     .default("#2563eb"),
+  kind: ledgerKindSchema.default("personal"),
 });
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/, "El color no és vàlid");
@@ -45,6 +46,7 @@ export const workspaceUpdateSchema = z
       .trim()
       .regex(/^-?\d+([.,]\d{1,2})?$/, "Ha de ser un import")
       .transform((v) => v.replace(",", ".")),
+    kind: ledgerKindSchema,
     savings_enabled: z.enum(["0", "1"]).transform((v) => v === "1"),
   })
   .partial();

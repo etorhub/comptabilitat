@@ -23,6 +23,7 @@ registered there does not compile.
 | `#selector-espai`             | components/layout.ts | the espai's name or colour changes                           |
 | `#color-espai`                | components/layout.ts | the espai's name or colour changes                           |
 | `#nav-estalvi`                | components/layout.ts | Estalvi is switched on or off in the espai                   |
+| `#camp-savings_enabled`       | routes/workspaces    | the kind of espai changes, which sets Estalvi with it        |
 | `#espai-dalt`                 | components/layout.ts | the espai's name or colour changes                           |
 | `#titol-configuracio`         | routes/workspaces    | the espai's name or colour changes                           |
 | `#detall` _(content)_         | routes/transactions  | a movement is changed from its panel, or the list is redrawn |

@@ -8,11 +8,13 @@ import { Hono, type Context } from "hono";
 
 import { workspacePage } from "../../components/workspace-page.ts";
 import { copy } from "../../copy.ts";
-import { roleAtLeast } from "../../db/schema/index.ts";
+import { roleAtLeast, type Ledger } from "../../db/schema/index.ts";
 import { fragment, page, pushUrl } from "../../lib/http.ts";
 import { todayLocal } from "../../lib/time.ts";
 import { currentRole, currentWorkspace } from "../../middleware/workspace.ts";
 import { switcherFacts } from "../../services/balances.ts";
+import { coverage } from "../../services/coverage.ts";
+import { savingsView } from "../../services/savings.ts";
 import { listSeries } from "../../services/recurring-list.ts";
 import { buildForecast } from "../../services/forecast.ts";
 import { lastSync } from "../../services/overview.ts";
@@ -24,6 +26,7 @@ import {
   merchantParts,
   monthlySeries,
   monthToDate,
+  variableByNow,
   periodFigures,
   leftOutTransfers,
   tagReports,
@@ -34,12 +37,12 @@ import {
   CategoriesContent,
   ReportsContent,
   ForecastContent,
-  SummaryPage,
   ExpectedBalance,
   ForecastPage,
   ReportsPage,
   TagsReport,
 } from "./analytics.page.ts";
+import { ExpensesSummary, PersonalSummary } from "./summary.page.ts";
 import {
   dashboardSchema,
   forecastSchema,
@@ -60,23 +63,37 @@ analyticsRoutes.get("/", async (c) => {
   const { horitzo } = dashboardSchema.parse(c.req.query());
   const today = todayLocal();
 
-  const [syncedOn, latest, month, forecast] = await Promise.all([
+  const [syncedOn, latest, forecast] = await Promise.all([
     lastSync(workspace.id),
     latestTransactions(workspace.id, today, 3),
-    monthToDate(workspace.id, today),
     buildForecast(workspace, horitzo),
   ]);
+  const common = { code: workspace.code, today, syncedOn, latest, forecast };
 
   return page(
     c,
     await workspacePage(
       c,
       `${copy.resum} de ${workspace.name}`,
-      SummaryPage({ code: workspace.code, today, syncedOn, latest, month, forecast }),
+      workspace.kind === "expenses"
+        ? ExpensesSummary({
+            ...common,
+            coverage: await coverage(workspace.id, forecast.openingBalance, today),
+          })
+        : PersonalSummary({ ...common, ...(await personalData(workspace, today)) }),
       { legacy: false },
     ),
   );
 });
+
+async function personalData(workspace: Ledger, today: string) {
+  const [month, variable, view] = await Promise.all([
+    monthToDate(workspace.id, today),
+    variableByNow(workspace.id, today),
+    workspace.savingsEnabled ? savingsView(workspace.id, today) : null,
+  ]);
+  return { month, variable, saving: view?.kind === "open" ? view : null };
+}
 
 analyticsRoutes.get("/fragment/saldo-previst", async (c) => {
   const workspace = currentWorkspace(c);

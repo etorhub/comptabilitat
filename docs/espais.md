@@ -48,10 +48,31 @@ s'ha de classificar un cop a cada espai on aparegui. El motiu: si es compartissi
 sogra confirmant una categoria a Calella canviaria com es classifica el mateix comerç al
 teu Personal, i el nom d'un comerç sovint és el nom d'una persona (transferències, Bizum).
 
+## Dos tipus d'espai
+
+Cada espai és **Personal** o **De despeses**. Es tria a **Configuració → General** (cal el rol
+`admin`) i es pot canviar sempre: no toca cap dada ni cap permís, només què s'hi veu.
+
+|                      | Personal                                  | De despeses                                            |
+| -------------------- | ----------------------------------------- | ------------------------------------------------------ |
+| Per a                | L'espai on entra la nòmina                | El que viu d'aportacions i paga rebuts                 |
+| El Resum respon      | Quant em queda, i en què se'n va?         | N'hi ha prou amb el que hi entra?                      |
+| El Resum ensenya     | Estalvi, saldo previst i despesa variable | Cobertura, cost real al mes, coixí i ingressos del mes |
+| Subministraments     | Al menú només si en segueix algun         | Sempre al menú                                         |
+| Estalvi, en triar-lo | S'activa                                  | Es desactiva                                           |
+
+La **cobertura** compara els ingressos i les aportacions confirmats a Recurrents amb el cost
+mitjà dels últims dotze mesos sencers. Així un rebut anual pesa una dotzena part cada mes. El
+que s'envia a un altre espai no hi compta com a cost. El **coixí** és quants mesos d'aquest
+cost paga el saldo.
+
+Els espais que ja existien són Personal fins que algú ho canviï, i conserven l'Estalvi com el
+tenien.
+
 ## Estalvi, només on té sentit
 
 L'apartat **Estalvi** s'activa espai per espai a **Configuració → General** (cal el rol
-`admin`), i neix apagat: un espai de despeses del dia a dia no en necessita. Apagat, no
+`admin`). El tipus d'espai en posa el valor inicial i després mana l'interruptor. Apagat, no
 surt al menú ni a la cerca i la seva adreça respon un 404. L'objectiu, els reptes i els
 segells es conserven per si es torna a activar.
 
@@ -101,8 +122,10 @@ d'una vegada, i una pantalla que es fa servir un cop és una pantalla de més.
 
 ```bash
 docker compose exec app bun run cli crea-espai \
-  --codi nou --nom "Nom de l'espai" --color "#7c3aed"
+  --codi nou --nom "Nom de l'espai" --color "#7c3aed" --tipus despeses
 ```
+
+Sense `--tipus`, l'espai és Personal.
 
 Es crea amb el seu pla de categories sencer, però **sense ningú a dins**: l'accés es dona
 a part, amb `dona-acces`. Després només cal assignar-hi un compte des de **Administració → Bancs**. El

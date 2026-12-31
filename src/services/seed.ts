@@ -11,7 +11,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import { categories, ledgers, type Ledger } from "../db/schema/index.ts";
-import type { CategoryKind } from "../db/schema/index.ts";
+import type { CategoryKind, LedgerKind } from "../db/schema/index.ts";
 import { espaiUi } from "../lib/espai-color.ts";
 import { slugify } from "./slugs.ts";
 
@@ -83,10 +83,16 @@ export const TRANSFER_TREE: Tree = [
   ],
 ];
 
-export const DEFAULT_LEDGERS: readonly (readonly [string, string, string, string])[] = [
-  ["personal", "Personal", "#2563eb", "Comptabilitat personal"],
-  ["calella", "Calella", "#0891b2", "Comptabilitat de Calella"],
-  ["pardals", "Pardals", "#c2410c", "Comptabilitat de Pardals"],
+export const DEFAULT_LEDGERS: readonly (readonly [
+  string,
+  string,
+  string,
+  string,
+  LedgerKind,
+])[] = [
+  ["personal", "Personal", "#2563eb", "Comptabilitat personal", "personal"],
+  ["calella", "Calella", "#0891b2", "Comptabilitat de Calella", "expenses"],
+  ["pardals", "Pardals", "#c2410c", "Comptabilitat de Pardals", "expenses"],
 ];
 
 /**
@@ -172,7 +178,7 @@ export async function seedCategories(ledgerId: number): Promise<number> {
 export async function seedLedgers(): Promise<Ledger[]> {
   const created: Ledger[] = [];
 
-  for (const [position, [code, name, color, description]] of DEFAULT_LEDGERS.entries()) {
+  for (const [position, [code, name, color, description, kind]] of DEFAULT_LEDGERS.entries()) {
     const [already] = await db.select().from(ledgers).where(eq(ledgers.code, code)).limit(1);
     if (already) {
       await seedCategories(already.id);
@@ -191,6 +197,8 @@ export async function seedLedgers(): Promise<Ledger[]> {
         overdraftThreshold: "0.00",
         position: position,
         isActive: true,
+        kind,
+        savingsEnabled: kind === "personal",
         alertRecipients: [],
       })
       .returning();

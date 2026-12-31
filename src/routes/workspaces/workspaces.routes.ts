@@ -33,6 +33,7 @@ import {
   Recipients,
   AccountsList,
   MembersList,
+  SavingsSetting,
   Setting,
   SettingsTitle,
   type MemberView,
@@ -132,6 +133,8 @@ workspacesRoutes.post("/", requireWorkspaceAdmin, async (c) => {
   }
 
   const { data } = parsed;
+  // Each kind starts with Estalvi on or off. From there its own switch rules.
+  const newKind = data.kind !== undefined && data.kind !== workspace.kind;
   const [updatedOne] = await db
     .update(ledgers)
     .set({
@@ -140,7 +143,8 @@ workspacesRoutes.post("/", requireWorkspaceAdmin, async (c) => {
       color: data.color,
       colorUi: data.color === undefined ? undefined : espaiUi(data.color),
       overdraftThreshold: data.overdraft_threshold,
-      savingsEnabled: data.savings_enabled,
+      kind: data.kind,
+      savingsEnabled: newKind ? data.kind === "personal" : data.savings_enabled,
     })
     .where(eq(ledgers.id, workspace.id))
     .returning();
@@ -155,7 +159,8 @@ workspacesRoutes.post("/", requireWorkspaceAdmin, async (c) => {
           PhoneEspai(updated, true),
           EspaiSwitch(await sidebarEspais(currentUser(c).id), updated, true),
         ];
-  if (data.savings_enabled !== undefined) {
+  if (newKind) shell.push(SavingsSetting(updated, true));
+  if (newKind || data.savings_enabled !== undefined) {
     shell.push(SavingsNav(updated, false, true));
   }
 

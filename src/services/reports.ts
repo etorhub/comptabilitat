@@ -740,6 +740,76 @@ export async function monthToDate(ledgerId: number, today: string): Promise<Mont
   };
 }
 
+export interface UsualByNow {
+  name: string;
+  color: string | null;
+  amount: MoneyString;
+  /** What it had cost by this day in an average month. Null without history. */
+  usual: MoneyString | null;
+}
+
+export interface VariableByNow extends Pick<UsualByNow, "amount" | "usual"> {
+  /** Top-level categories with spending this month, largest first. */
+  categories: UsualByNow[];
+}
+
+/**
+ * This month's variable spending next to the same days of an average month.
+ *
+ * Up to twelve complete months, from the first one with movements. On the last
+ * day of a short month the longer ones count whole, or the 31st would be lost.
+ */
+export async function variableByNow(ledgerId: number, today: string): Promise<VariableByNow> {
+  const current = today.slice(0, 7);
+  const start = addMonths(current, -12);
+  const day = Number(today.slice(8, 10));
+  const until = day === daysInMonth(current) ? 31 : day;
+  const month = sql<string>`substring(${effectiveReportingDate}::text, 1, 7)`;
+  const name = sql<string | null>`coalesce(pare.name, ${categories.name})`;
+  const color = sql<string | null>`coalesce(pare.color, ${categories.color})`;
+
+  const [rows, history] = await Promise.all([
+    db
+      .select({ month, name, color, amount: sql<string>`sum(-${transactions.amount})` })
+      .from(transactions)
+      .leftJoin(categories, eq(categories.id, transactions.categoryId))
+      .leftJoin(sql`categories as pare`, sql`pare.id = ${categories.parentId}`)
+      .where(
+        and(
+          baseFilter([ledgerId], `${start}-01`, today),
+          sql`${transactions.amount} < 0`,
+          sql`not ${isFixedExpense}`,
+          sql`extract(day from ${effectiveReportingDate}) <= ${until}`,
+        ),
+      )
+      .groupBy(month, name, color),
+    monthlySeries([ledgerId], `${start}-01`, addDays(`${current}-01`, -1)),
+  ]);
+
+  const oldest = history[0]?.periode;
+  const months = oldest === undefined ? 0 : monthsInRange(`${oldest}-01`, `${current}-01`) - 1;
+  const figures = (own: typeof rows) => {
+    const past = own.filter((row) => row.month !== current);
+    const now = own.filter((row) => row.month === current);
+    return {
+      amount: toMoneyString(addUp(now)),
+      usual: months === 0 ? null : toMoneyString(addUp(past).dividedBy(months)),
+    };
+  };
+
+  return {
+    ...figures(rows),
+    categories: [...Map.groupBy(rows, (row) => row.name).entries()]
+      .map(([label, own]) => ({
+        name: label ?? "Sense classificar",
+        color: own[0]?.color ?? null,
+        ...figures(own),
+      }))
+      .filter((row) => decimal(row.amount).isPositive() && !decimal(row.amount).isZero())
+      .toSorted((a, b) => decimal(b.amount).comparedTo(decimal(a.amount))),
+  };
+}
+
 export interface TransferSummary {
   /**
    * Cross-workspace transfers only, signed. Positive means money arrived
