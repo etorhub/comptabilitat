@@ -143,6 +143,7 @@ beforeEach(async () => {
         position,
         isActive: true,
         alertRecipients: [],
+        savingsEnabled: true,
       })),
     )
     .returning();
@@ -464,6 +465,28 @@ describe("who gets in", () => {
     expect(await db.select().from(savingsStamps)).toMatchObject([
       { month: twoAgo, saved: "900.00", goal: "100.00" },
     ]);
+  });
+
+  test("where Estalvi is off nothing answers, and what there was is kept", async () => {
+    const session = await person("tot@exemple.cat", { [personal]: "admin" });
+    await setGoal(personal, "500.00", todayLocal());
+    const nav = 'href="/e/personal/estalvi"';
+    const toggle = (value: string) =>
+      requestAs(session, "/e/personal/configuracio", form({ savings_enabled: value }));
+
+    const off = await (await toggle("0")).text();
+    expect(off).toMatch(/id="nav-estalvi" hx-swap-oob="true"/);
+    expect(off).not.toContain(nav);
+    for (const [url, init] of [["/e/personal/estalvi", {}], ...actions("personal")] as const) {
+      expect((await requestAs(session, url, init)).status, url).toBe(404);
+    }
+    expect(await (await requestAs(session, "/e/personal")).text()).not.toContain(nav);
+    const search = await requestAs(session, "/e/personal/cerca?q=segells");
+    expect(await search.text()).not.toContain("/e/personal/estalvi");
+
+    // The sidebar and Més.
+    expect((await (await toggle("1")).text()).split(nav)).toHaveLength(3);
+    expect(await (await requestAs(session, "/e/personal/estalvi")).text()).toContain("500,00");
   });
 
   test("a wrong amount comes back with what was typed", async () => {

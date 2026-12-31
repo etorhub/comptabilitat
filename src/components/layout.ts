@@ -253,6 +253,26 @@ function NavLink(item: NavItem, current: boolean): Html {
   </a>` as Html;
 }
 
+const savingsHref = (workspace: Ledger) => `/e/${workspace.code}/estalvi`;
+
+/** Estalvi in the sidebar. Empty where the espai has it off. */
+export function SavingsNav(workspace: Ledger, current = false, oob = false): Html {
+  return html`<div class="nav-opcional" ${oobAttributes("nav-estalvi", oob)}>
+    ${
+      workspace.savingsEnabled
+        ? NavLink({ href: savingsHref(workspace), text: copy.estalvi, icon: "wallet" }, current)
+        : ""
+    }
+  </div>` as Html;
+}
+
+/** The same link in Més. */
+export function SavingsMore(workspace: Ledger, oob = false): Html {
+  return html`<div class="nav-opcional" ${oobAttributes("mes-estalvi", oob)}>
+    ${workspace.savingsEnabled ? MoreLink(savingsHref(workspace), "wallet", copy.estalvi) : ""}
+  </div>` as Html;
+}
+
 function Sidebar({
   user,
   workspaces,
@@ -277,7 +297,6 @@ function Sidebar({
           counter: ReviewCounter(toReview),
         },
         { href: `/e/${code}/previsio`, text: copy.previsio, icon: "trend" },
-        { href: `/e/${code}/estalvi`, text: copy.estalvi, icon: "wallet" },
         { href: `/e/${code}/informes`, text: "Informes", icon: "bars" },
         { href: `/e/${code}/subministraments`, text: copy.subministraments, icon: "bolt" },
         {
@@ -308,7 +327,11 @@ function Sidebar({
 
   const shown = admin ? adminLinks : [...links, ...espaiLinks];
   const active = activeLink(
-    [...shown.map((e) => e.href), ...(user.isAdmin && !admin ? ["/administracio"] : [])],
+    [
+      ...shown.map((e) => e.href),
+      ...(workspace && !admin ? [savingsHref(workspace)] : []),
+      ...(user.isAdmin && !admin ? ["/administracio"] : []),
+    ],
     path,
   );
 
@@ -338,7 +361,14 @@ function Sidebar({
           </div>`
         : html`${code ? EspaiTools(workspaces, workspace, apple) : ""}
           <div class="nav">
-            ${links.map((item) => NavLink(item, item.href === active))}
+            ${links.map(
+              (item) => html`${NavLink(item, item.href === active)}
+              ${
+                workspace && item.href === `/e/${code}/previsio`
+                  ? SavingsNav(workspace, active === savingsHref(workspace))
+                  : ""
+              }`,
+            )}
           </div>
           ${
             espaiLinks.length > 0
@@ -494,7 +524,7 @@ function MorePanel({ user, workspaces, workspace, admin, theme }: PhoneNavProps)
         ? ""
         : html`<div class="card">
             ${MoreSearch(base)}
-            ${MoreLink(`${base}/estalvi`, "wallet", copy.estalvi)}
+            ${SavingsMore(workspace)}
             ${MoreLink(`${base}/informes`, "bars", copy.informes)}
             ${MoreLink(`${base}/subministraments`, "bolt", copy.subministraments)}
             ${MoreLink(`${base}/avisos`, "bell", copy.avisos)}

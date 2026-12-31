@@ -48,6 +48,13 @@ s'ha de classificar un cop a cada espai on aparegui. El motiu: si es compartissi
 sogra confirmant una categoria a Calella canviaria com es classifica el mateix comerç al
 teu Personal, i el nom d'un comerç sovint és el nom d'una persona (transferències, Bizum).
 
+## Estalvi, només on té sentit
+
+L'apartat **Estalvi** s'activa espai per espai a **Configuració → General** (cal el rol
+`admin`), i neix apagat: un espai de despeses del dia a dia no en necessita. Apagat, no
+surt al menú ni a la cerca i la seva adreça respon un 404. L'objectiu, els reptes i els
+segells es conserven per si es torna a activar.
+
 ## Diners que passen d'un espai a l'altre
 
 Un traspàs entre dos comptes que aquesta instal·lació coneix no és ni un ingrés ni una

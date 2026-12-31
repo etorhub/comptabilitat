@@ -38,7 +38,7 @@ interface SettingProps {
 }
 
 const TEXT_SETTINGS: Record<
-  Exclude<SettingName, "color" | "overdraft_threshold">,
+  Exclude<SettingName, "color" | "overdraft_threshold" | "savings_enabled">,
   { tag: string; value: (workspace: Ledger) => string; required?: boolean; help?: string }
 > = {
   name: { tag: "Nom", value: (w) => w.name, required: true },
@@ -49,6 +49,8 @@ export function Setting(props: SettingProps & { name: SettingName }): Html {
   const { name, workspace, typed, errors } = props;
   if (name === "color") return ColorSetting({ workspace, errors });
   if (name === "overdraft_threshold") return ThresholdSetting({ workspace, typed, errors });
+
+  if (name === "savings_enabled") return SavingsSetting(workspace);
 
   const { tag, value, required, help } = TEXT_SETTINGS[name];
   return html`<div
@@ -61,6 +63,32 @@ export function Setting(props: SettingProps & { name: SettingName }): Html {
     hx-swap="outerHTML"
   >
     ${Field({ name, tag, value: typed ?? value(workspace), errors, required, help })}
+  </div>` as Html;
+}
+
+/** A box that is off sends nothing, so the request says what it changes to. */
+function SavingsSetting(workspace: Ledger): Html {
+  const on = workspace.savingsEnabled;
+  return html`<div id="camp-savings_enabled" class="field">
+    <label class="check">
+      <input
+        type="checkbox"
+        id="savings_enabled"
+        aria-describedby="estalvi-ajuda"
+        ${on ? raw("checked") : ""}
+        hx-post="/e/${workspace.code}/configuracio"
+        hx-trigger="change"
+        hx-vals='{"savings_enabled":"${on ? "0" : "1"}"}'
+        hx-target="#camp-savings_enabled"
+        hx-swap="outerHTML"
+        hx-sync="this:drop"
+      />
+      <span>Estalvi</span>
+    </label>
+    <p class="help" id="estalvi-ajuda">
+      Objectius mensuals, reptes i segells. Si el desactives, la pestanya desapareix per a tots
+      els membres, però no s'esborra res.
+    </p>
   </div>` as Html;
 }
 

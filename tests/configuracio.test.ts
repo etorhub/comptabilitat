@@ -30,6 +30,7 @@ const STORED = {
   colorUi: "#2563EB",
   overdraftThreshold: "-50.00",
   alertRecipients: ["avisos@exemple.cat"],
+  savingsEnabled: false,
 };
 
 let ledgerId = 0;
@@ -82,6 +83,7 @@ describe("saving one setting", () => {
       [{ description: "" }, { description: "" }],
       [{ color: "#0E9384" }, { color: "#0E9384", colorUi: espaiUi("#0E9384") }],
       [{ overdraft_threshold: "-120,5" }, { overdraftThreshold: "-120.50" }],
+      [{ savings_enabled: "1" }, { savingsEnabled: true }],
     ] as const;
 
     for (const [sent, changed] of cases) {

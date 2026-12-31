@@ -830,6 +830,10 @@ export async function fillForTests(
   // Last month's, when it reached the goal, is left for whoever tries it.
   if (personal) {
     const start = `${addMonths(today.slice(0, 7), -11)}-01`;
+    await db
+      .update(ledgers)
+      .set({ savingsEnabled: true })
+      .where(eq(ledgers.id, personal.ledgerId));
     await setGoal(personal.ledgerId, "1100.00", start);
     for (const [slug, limit] of [
       ["restauracio", "100.00"],

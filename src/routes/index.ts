@@ -50,6 +50,16 @@ function withConfigure(routes: Hono): Hono {
   return sub;
 }
 
+/** Where the espai has Estalvi off, its pages are not there. */
+function withSavings(routes: Hono): Hono {
+  const sub = new Hono();
+  sub.use("*", (c, next) =>
+    currentWorkspace(c).savingsEnabled ? next() : Promise.resolve(c.notFound()),
+  );
+  sub.route("/", routes);
+  return sub;
+}
+
 /** Installation administration: a session, and being an administrator. */
 function adminApp(routes: Hono): Hono {
   const sub = new Hono();
@@ -111,7 +121,7 @@ export function registerRoutes(app: Hono): void {
   workspace.route("/moviments", transactionsRoutes);
   workspace.route("/previsio/recurrents", recurringRoutes);
   workspace.route("/recurrents", recurringRoutes);
-  workspace.route("/estalvi", savingsRoutes);
+  workspace.route("/estalvi", withSavings(savingsRoutes));
   workspace.route("/subministraments", utilitiesRoutes);
   // Downloads hang off Transactions and Reports, which is where they come
   // from. Each program knows only its own routes: before, a single one was

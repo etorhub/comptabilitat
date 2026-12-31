@@ -31,7 +31,7 @@ const SECCIO_LABEL: Record<Seccio, string> = {
 
 /** The sections made of settings that save on their own. */
 export const SETTINGS: Partial<Record<Seccio, SettingName[]>> = {
-  general: ["name", "color", "description"],
+  general: ["name", "color", "description", "savings_enabled"],
   avisos: ["overdraft_threshold"],
 };
 

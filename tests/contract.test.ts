@@ -70,7 +70,6 @@ const Pages: { resource: string; url: string; what: string }[] = [
   { resource: "analytics", url: "/e/personal/previsio", what: "previsio de saldo" },
   { resource: "savings", url: "/e/personal/estalvi", what: "estalvi" },
   { resource: "savings", url: "/e/personal/estalvi/objectiu", what: "objectiu d'estalvi" },
-  { resource: "savings", url: "/e/pardals/estalvi", what: "estalvi sense objectiu" },
   { resource: "utilities", url: "/e/pardals/subministraments", what: "subministraments" },
   {
     resource: "utilities",

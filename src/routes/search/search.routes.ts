@@ -30,7 +30,9 @@ export const searchRoutes = new Hono();
 const IN_ALL = 5;
 const IN_GROUP = 25;
 
-type Espai = Pick<Ledger, "id" | "code" | "name" | "color"> & { role: LedgerRole };
+type Espai = Pick<Ledger, "id" | "code" | "name" | "color" | "savingsEnabled"> & {
+  role: LedgerRole;
+};
 
 async function searchEspai(
   espai: Espai,
