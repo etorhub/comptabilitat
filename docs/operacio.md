@@ -162,6 +162,29 @@ L'`app` aplica les migracions pendents en arrencar, abans d'acceptar cap petici�
 `worker` no les aplica i espera que l'`app` estigui sana, de manera que no s'executen dues
 vegades alhora.
 
+## Versions
+
+La versió instal·lada surt al menú lateral, sota Aparença. Surt de `package.json`.
+
+A cada fusió a `master`, release-please obre o actualitza una pull request amb la versió
+següent i la llista de canvis. Fusionar-la crea l'etiqueta, la release de GitHub i el
+`CHANGELOG.md`. Mentre no es fusiona, el NAS pot tenir canvis més nous que el número que
+ensenya, perquè Portainer desplega cada fusió.
+
+| Títol del commit | De la 0.1.0 passa a |
+| ---------------- | ------------------- |
+| `fix: …`         | 0.1.1               |
+| `feat: …`        | 0.2.0               |
+| `feat!: …`       | 0.2.0               |
+
+Els altres tipus (`docs`, `test`, `chore`…) no fan cap versió. Per passar a la 1.0.0, cal
+un commit amb la línia `Release-As: 1.0.0` al final del missatge.
+
+Perquè la pull request es pugui obrir, a GitHub ha d'estar activat **Settings → Actions →
+General → Allow GitHub Actions to create and approve pull requests**. Les pull requests
+que obre release-please no passen la CI: GitHub no l'engega per a les que crea un robot
+amb el permís per defecte. Només canvien el número i la llista de canvis.
+
 ## Mirar què passa
 
 ```bash

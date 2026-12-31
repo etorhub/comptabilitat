@@ -323,6 +323,15 @@ or when alerts are sent.
 
 New work starts on a branch from current `master`. One concern per commit.
 
+**Commit and pull request titles follow Conventional Commits**: `feat: …`,
+`fix: …`, `docs: …`. They decide the next version, and CI rejects any other.
+`bun run commits` checks the branch, and the list of types is in
+`scripts/commit-format.ts`. Add `!` (`feat!: …`) when whoever runs the
+installation has to do something by hand to update.
+
+Never edit the version in `package.json` or `CHANGELOG.md`. release-please writes
+both in its own pull request, and merging that one is a person's decision.
+
 1. `bun run ok` clean.
 2. `bun run test:db` green if you touched routes or the database.
 3. Check that every out-of-band target the resource touches really updates, by

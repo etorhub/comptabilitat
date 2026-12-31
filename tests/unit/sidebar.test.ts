@@ -21,6 +21,7 @@ import { html } from "hono/html";
 import type { Html } from "../../src/lib/html.ts";
 import { clearToast, toast } from "../../src/lib/http.ts";
 import { balance } from "../../src/lib/format.ts";
+import { VERSION } from "../../src/lib/version.ts";
 import type { SwitcherFacts } from "../../src/lib/switcher.ts";
 import type { Ledger, LedgerRole, User } from "../../src/db/schema/index.ts";
 
@@ -358,4 +359,11 @@ describe("#toast", () => {
   test("the message is escaped", () => {
     expect(String(toast("<img src=x onerror=alert(1)>"))).not.toContain("<img");
   });
+});
+
+test("the user menu says which version is running", async () => {
+  const foot = (await bar("/e/personal/moviments")).match(
+    /<div class="side-foot">[\s\S]*?<\/nav>/,
+  );
+  expect(foot?.[0]).toContain(`v${VERSION}`);
 });
