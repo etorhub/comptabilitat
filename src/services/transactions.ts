@@ -35,6 +35,7 @@ import {
 
 import { maskIban } from "../lib/format.ts";
 import { parseDescription, type OperationType, type ParsedDescription } from "./concept.ts";
+import { countedAmount } from "./filters.ts";
 import { merchantIsNamed, merchantLabel, merchantLabelOrNull } from "./merchant-label.ts";
 import { FOLD, fold } from "./search-query.ts";
 import { hasTag } from "./tags.ts";
@@ -112,6 +113,8 @@ export interface TransactionView {
   notes: string;
   tags: string[];
   isExcluded: boolean;
+  /** What it adds to income or spending: `amount` without what a link covers. */
+  counted: MoneyString;
   /** True if someone has hidden the bank's concept. */
   isMasked: boolean;
   /** Recurring series linked via `recurring_occurrences`, if any. */
@@ -170,6 +173,7 @@ const Fields = {
   notes: transactions.notes,
   tags: transactions.tags,
   isExcluded: transactions.isExcluded,
+  counted: countedAmount,
   seriesId: recurringSeries.id,
   seriesLabel: recurringSeries.label,
 } as const;
@@ -215,6 +219,7 @@ interface RawRow {
   notes: string;
   tags: string[];
   isExcluded: boolean;
+  counted: string;
   seriesId: number | null;
   seriesLabel: string | null;
 }
@@ -292,6 +297,7 @@ export function transactionView(row: RawRow): TransactionView {
       notes: row.notes,
       tags: row.tags,
       isExcluded: row.isExcluded,
+      counted: toMoneyString(row.counted),
       isMasked: true,
       seriesId: row.seriesId,
       seriesLabel: row.seriesLabel,
@@ -332,6 +338,7 @@ export function transactionView(row: RawRow): TransactionView {
     notes: row.notes,
     tags: row.tags,
     isExcluded: row.isExcluded,
+    counted: toMoneyString(row.counted),
     isMasked: false,
     seriesId: row.seriesId,
     seriesLabel: row.seriesLabel,

@@ -14,9 +14,10 @@ import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
 
 import { balance, money } from "../lib/format.ts";
-import { money as decimal } from "../lib/money.ts";
+import { money as decimal, type MoneyString } from "../lib/money.ts";
 import type { TransactionView } from "./transactions.ts";
 import {
+  describeCovered,
   describeTransfers,
   type MonthlyPoint,
   type CategoryPart,
@@ -100,6 +101,7 @@ export async function summaryToXlsx(
   monthly: MonthlyPoint[],
   categories: CategoryPart[],
   transfers?: TransferSummary,
+  covered: MoneyString = "0.00",
 ): Promise<Uint8Array<ArrayBuffer>> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Comptabilitat";
@@ -121,8 +123,12 @@ export async function summaryToXlsx(
   }
   for (const col of [2, 3, 4]) months.getColumn(col).numFmt = '#,##0.00 "€"';
 
-  const note = transfers ? describeTransfers(transfers) : null;
-  if (note) months.addRow([note]);
+  for (const note of [
+    transfers ? describeTransfers(transfers) : null,
+    describeCovered(covered),
+  ]) {
+    if (note) months.addRow([note]);
+  }
 
   const cats = workbook.addWorksheet("Categories");
   header(cats, [

@@ -35,6 +35,7 @@ import { ConflictError } from "../lib/http.ts";
 import { Decimal, money, toMoneyString } from "../lib/money.ts";
 import { daysBetween } from "../lib/time.ts";
 import { boxTheCounters, moveAccountToWorkspace } from "./accounts.ts";
+import { moveCovers } from "./covers.ts";
 import { PENDING_MATCH_DAYS } from "./import.ts";
 import { refreshReportingDate } from "./reporting-date.ts";
 import { alreadySyncing } from "./sync.ts";
@@ -639,6 +640,7 @@ async function joinMovement(
       .set({ transactionId: stays.id })
       .where(eq(utilityBills.transactionId, goes.id));
   }
+  await moveCovers(tx, goes.id, stays.id);
   await tx
     .update(chatActionItems)
     .set({ transactionId: stays.id })

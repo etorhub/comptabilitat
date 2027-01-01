@@ -4,13 +4,14 @@
  */
 
 import { beforeAll, describe, expect, test } from "bun:test";
-import { and, eq, ilike, sql } from "drizzle-orm";
+import { and, eq, ilike, inArray, sql } from "drizzle-orm";
 
 import { db } from "../src/db/client.ts";
 import { ledgers, recurringSeries, transactions } from "../src/db/schema/index.ts";
 import { addDays, addMonths, todayLocal } from "../src/lib/time.ts";
 import { fillForTests } from "../src/services/demo.ts";
 import { workspacePredictability } from "../src/services/predictability.ts";
+import { addCover } from "../src/services/covers.ts";
 import { money } from "../src/lib/money.ts";
 import { setSeriesInForecast } from "../src/services/recurring.ts";
 import { monthlySeries } from "../src/services/reports.ts";
@@ -60,6 +61,45 @@ describe("the figures", () => {
       }
     },
   );
+
+  test("the covered part is no spending, here or in Informes", async () => {
+    const id = await idOf("calella");
+    const month = addMonths(current, -2);
+    const before = await ofMonth("calella", month);
+    const [like] = await db.select().from(transactions).where(eq(transactions.ledgerId, id));
+    if (!like) throw new Error("the demo has no movements in Calella");
+    const { id: _, ...row } = { ...like, transferGroupId: null, categoryId: null };
+    const added = await db
+      .insert(transactions)
+      .values(
+        [
+          { ...row, dedupKey: "caldera", bookingDate: `${month}-10`, amount: "-600.00" },
+          { ...row, dedupKey: "tot", bookingDate: `${month}-11`, amount: "-50.00" },
+          { ...row, dedupKey: "ajuda", bookingDate: `${month}-12`, amount: "450.00" },
+        ].map((movement) => ({ ...movement, reportingDate: null })),
+      )
+      .returning({ id: transactions.id });
+    const [boiler, small, help] = added.map((movement) => movement.id);
+    await addCover(id, small ?? 0, help ?? 0, null);
+    await addCover(id, boiler ?? 0, help ?? 0, null);
+
+    const after = await ofMonth("calella", month);
+    const [informes] = await monthlySeries(
+      [id],
+      `${month}-01`,
+      addDays(`${addMonths(month, 1)}-01`, -1),
+    );
+    await db.delete(transactions).where(
+      inArray(
+        transactions.id,
+        added.map((m) => m.id),
+      ),
+    );
+
+    expect(money(after.spent).minus(money(before.spent)).toFixed(2)).toBe("200.00");
+    expect(informes?.expenses).toBe(after.spent);
+    expect(after.causes.some((cause) => cause.id === small)).toBe(false);
+  });
 
   test("a purchase of another size is what weighs the most in its month", async () => {
     const [jewel] = await db

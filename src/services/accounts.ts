@@ -18,6 +18,7 @@ import {
 } from "../db/schema/index.ts";
 import { NotFoundError } from "../lib/http.ts";
 import { classifyPending } from "./classification.ts";
+import { dropCoversAcross } from "./covers.ts";
 import { getOrCreateMerchant } from "./merchants.ts";
 import { normalizeDescription } from "./normalization.ts";
 
@@ -114,6 +115,9 @@ export async function moveAccountToWorkspace(
         .returning({ id: transactions.id });
       undoneTransfers = orphans.length;
     }
+
+    // A link between an expense and its income does not cross workspaces.
+    await dropCoversAcross(tx, accountId);
 
     // --- The move ---
 

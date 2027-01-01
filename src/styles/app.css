@@ -3009,6 +3009,29 @@ textarea:focus {
   min-height: 60px;
 }
 
+.detall-cobertures {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detall-cobertura {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.detall-cobertura .m-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.detall-cobertura form {
+  margin: 0;
+}
+
 .detall-banc {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);

@@ -36,7 +36,12 @@ import {
   type MoneyString,
 } from "../lib/money.ts";
 import { addDays, addMonths, daysBetween, todayLocal } from "../lib/time.ts";
-import { countableTransactions, otherWorkspace } from "./filters.ts";
+import {
+  countableTransactions,
+  countedAmount,
+  coveredPart,
+  otherWorkspace,
+} from "./filters.ts";
 import { merchantLabel } from "./merchant-label.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
 import { transactionViewsWhere, type TransactionView } from "./transactions.ts";
@@ -79,8 +84,8 @@ export async function incomeAndExpenses(
 
   const [row] = await db
     .select({
-      income: sql<string>`coalesce(sum(case when ${transactions.amount} > 0 then ${transactions.amount} else 0 end), 0)`,
-      expenses: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 then -${transactions.amount} else 0 end), 0)`,
+      income: sql<string>`coalesce(sum(case when ${countedAmount} > 0 then ${countedAmount} else 0 end), 0)`,
+      expenses: sql<string>`coalesce(sum(case when ${countedAmount} < 0 then -${countedAmount} else 0 end), 0)`,
     })
     .from(transactions)
     .where(baseFilter(ledgerIds, dateFrom, dateTo));
@@ -105,6 +110,8 @@ export interface MonthlyPoint {
   /** Expenses that are not from a recurring series. */
   variableExpenses: MoneyString;
   cleaned: MoneyString;
+  /** Paid by what somebody linked to it, so it is in none of the figures above. */
+  covered?: MoneyString;
   /** The month is not over. Totals skip it, and the result line does not plot it. */
   inProgress?: boolean;
 }
@@ -139,10 +146,11 @@ export async function monthlySeries(
   const rows = await db
     .select({
       periode,
-      income: sql<string>`coalesce(sum(case when ${transactions.amount} > 0 then ${transactions.amount} else 0 end), 0)`,
-      expenses: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 then -${transactions.amount} else 0 end), 0)`,
-      fixedExpenses: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 and ${isFixedExpense} then -${transactions.amount} else 0 end), 0)`,
-      variableExpenses: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 and not ${isFixedExpense} then -${transactions.amount} else 0 end), 0)`,
+      income: sql<string>`coalesce(sum(case when ${countedAmount} > 0 then ${countedAmount} else 0 end), 0)`,
+      expenses: sql<string>`coalesce(sum(case when ${countedAmount} < 0 then -${countedAmount} else 0 end), 0)`,
+      fixedExpenses: sql<string>`coalesce(sum(case when ${countedAmount} < 0 and ${isFixedExpense} then -${countedAmount} else 0 end), 0)`,
+      variableExpenses: sql<string>`coalesce(sum(case when ${countedAmount} < 0 and not ${isFixedExpense} then -${countedAmount} else 0 end), 0)`,
+      covered: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 then ${coveredPart} else 0 end), 0)`,
     })
     .from(transactions)
     .where(baseFilter(ledgerIds, dateFrom, dateTo))
@@ -158,6 +166,7 @@ export async function monthlySeries(
       expenses: toMoneyString(expenses),
       fixedExpenses: toMoneyString(decimal(f.fixedExpenses)),
       variableExpenses: toMoneyString(decimal(f.variableExpenses)),
+      covered: toMoneyString(decimal(f.covered)),
       cleaned: toMoneyString(income.minus(expenses)),
     };
   });
@@ -169,6 +178,8 @@ export interface PeriodFigures {
   expenses: MoneyString;
   fixedExpenses: MoneyString;
   variableExpenses: MoneyString;
+  /** Spending that linked income covers. It is not in `expenses`. */
+  covered: MoneyString;
   /** Income minus expenses over the whole period. */
   saving: MoneyString;
   savingPerMonth: MoneyString;
@@ -205,6 +216,7 @@ export function periodFigures(points: MonthlyPoint[], from: string, to: string):
     expenses: toMoneyString(expenses),
     fixedExpenses: toMoneyString(fixed),
     variableExpenses: toMoneyString(expenses.minus(fixed)),
+    covered: toMoneyString(total((point) => point.covered ?? "0.00")),
     saving: toMoneyString(saving),
     savingPerMonth: toMoneyString(months === 0 ? ZERO : saving.dividedBy(months)),
     savingRate: income.isZero()
@@ -250,7 +262,7 @@ export async function variableSpendRate(
   const rows = await db
     .select({
       periode,
-      total: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 and not ${isConfirmedRecurrent} then -${transactions.amount} else 0 end), 0)`,
+      total: sql<string>`coalesce(sum(case when ${countedAmount} < 0 and not ${isConfirmedRecurrent} then -${countedAmount} else 0 end), 0)`,
     })
     .from(transactions)
     .where(and(baseFilter(ledgerIds, dateFrom, dateTo), only))
@@ -299,7 +311,7 @@ export async function categoryBreakdown(
   const groupId = sql<number | null>`coalesce(pare.id, ${categories.id})`;
   const groupName = sql<string | null>`coalesce(pare.name, ${categories.name})`;
   const groupColor = sql<string | null>`coalesce(pare.color, ${categories.color})`;
-  const total = sql<string>`sum(abs(${transactions.amount}))`;
+  const total = sql<string>`sum(abs(${countedAmount}))`;
 
   const rows = await db
     .select({
@@ -315,11 +327,11 @@ export async function categoryBreakdown(
     .where(
       and(
         baseFilter(ledgerIds, dateFrom, dateTo),
-        expenses ? sql`${transactions.amount} < 0` : sql`${transactions.amount} > 0`,
+        expenses ? sql`${countedAmount} < 0` : sql`${countedAmount} > 0`,
       ),
     )
     .groupBy(groupId, groupName, groupColor)
-    .orderBy(sql`sum(abs(${transactions.amount})) desc`)
+    .orderBy(sql`sum(abs(${countedAmount})) desc`)
     .limit(limit);
 
   const grandTotal = rows.reduce((acc, f) => acc.plus(decimal(f.amount)), new Decimal(0));
@@ -383,7 +395,7 @@ async function categoryMonths(
       name,
       color,
       leaf,
-      amount: sql<string>`sum(abs(${transactions.amount}))`,
+      amount: sql<string>`sum(abs(${countedAmount}))`,
       transactions: count(transactions.id),
     })
     .from(transactions)
@@ -392,7 +404,7 @@ async function categoryMonths(
     .where(
       and(
         baseFilter([ledgerId], from, to),
-        expenses ? sql`${transactions.amount} < 0` : sql`${transactions.amount} > 0`,
+        expenses ? sql`${countedAmount} < 0` : sql`${countedAmount} > 0`,
       ),
     )
     .groupBy(month, id, name, color, leaf);
@@ -489,7 +501,7 @@ export async function merchantBreakdown(
 ): Promise<MerchantPart[]> {
   if (ledgerIds.length === 0) return [];
 
-  const total = sql<string>`sum(abs(${transactions.amount}))`;
+  const total = sql<string>`sum(abs(${countedAmount}))`;
 
   const rows = await db
     .select({
@@ -502,12 +514,12 @@ export async function merchantBreakdown(
     .where(
       and(
         baseFilter(ledgerIds, dateFrom, dateTo),
-        sql`${transactions.amount} < 0`,
+        sql`${countedAmount} < 0`,
         isNull(transactions.displayDescription),
       ),
     )
     .groupBy(merchantLabel)
-    .orderBy(sql`sum(abs(${transactions.amount})) desc`)
+    .orderBy(sql`sum(abs(${countedAmount})) desc`)
     .limit(limit);
 
   return rows.map((f) => ({
@@ -695,7 +707,7 @@ export async function tagReports(ledgerId: number): Promise<TagReports> {
     .select({
       tags: transactions.tags,
       day: transactions.bookingDate,
-      amount: transactions.amount,
+      amount: countedAmount,
       categoryName: categories.name,
       color: categories.color,
       merchantId: sql<number | null>`case when ${visibleMerchant} then ${merchants.id} end`,
@@ -720,6 +732,8 @@ export interface MonthToDate {
   expenses: MoneyString;
   fixedExpenses: MoneyString;
   variableExpenses: MoneyString;
+  /** Spending that linked income covers. It is not in `expenses`. */
+  covered: MoneyString;
   /** What an average month cost, over the last twelve complete ones. */
   monthlyAverage: MoneyString;
   categories: CategoryPart[];
@@ -743,6 +757,7 @@ export async function monthToDate(ledgerId: number, today: string): Promise<Mont
     expenses: figures.expenses,
     fixedExpenses: figures.fixedExpenses,
     variableExpenses: figures.variableExpenses,
+    covered: figures.covered,
     monthlyAverage: toMoneyString(decimal(year.expenses).dividedBy(year.months)),
     categories: parts,
   };
@@ -778,14 +793,14 @@ export async function variableByNow(ledgerId: number, today: string): Promise<Va
 
   const [rows, history] = await Promise.all([
     db
-      .select({ month, name, color, amount: sql<string>`sum(-${transactions.amount})` })
+      .select({ month, name, color, amount: sql<string>`sum(-${countedAmount})` })
       .from(transactions)
       .leftJoin(categories, eq(categories.id, transactions.categoryId))
       .leftJoin(sql`categories as pare`, sql`pare.id = ${categories.parentId}`)
       .where(
         and(
           baseFilter([ledgerId], `${start}-01`, today),
-          sql`${transactions.amount} < 0`,
+          sql`${countedAmount} < 0`,
           sql`not ${isFixedExpense}`,
           sql`extract(day from ${effectiveReportingDate}) <= ${until}`,
         ),
@@ -870,9 +885,9 @@ export async function transferSummary(
 
   const [row] = await db
     .select({
-      income: sql<string>`coalesce(sum(case when ${transactions.amount} > 0 then ${transactions.amount} else 0 end), 0)`,
-      expenses: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 then -${transactions.amount} else 0 end), 0)`,
-      traspassos: sql<string>`coalesce(sum(case when ${otherWorkspace} then ${transactions.amount} else 0 end), 0)`,
+      income: sql<string>`coalesce(sum(case when ${countedAmount} > 0 then ${countedAmount} else 0 end), 0)`,
+      expenses: sql<string>`coalesce(sum(case when ${countedAmount} < 0 then -${countedAmount} else 0 end), 0)`,
+      traspassos: sql<string>`coalesce(sum(case when ${otherWorkspace} then ${countedAmount} else 0 end), 0)`,
     })
     .from(transactions)
     .where(pairedTransfers(ledgerIds, dateFrom, dateTo));
@@ -954,6 +969,13 @@ export function describeTransfers(summary: TransferSummary): string | null {
     text += ` Entre espais: ${money(summary.traspassos)}.`;
   }
   return text;
+}
+
+/** The same, for what linked income covers. Null when there is nothing. */
+export function describeCovered(covered: MoneyString): string | null {
+  return decimal(covered).isZero()
+    ? null
+    : `Hi ha ${balance(covered)} d'imprevistos coberts, que no són ni a les despeses ni als ingressos.`;
 }
 
 export async function countPendingReview(ledgerIds: number[]): Promise<number> {

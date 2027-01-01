@@ -15,6 +15,7 @@ export * from "./alerts.ts";
 export * from "./banking.ts";
 export * from "./chat.ts";
 export * from "./columns.ts";
+export * from "./covers.ts";
 export * from "./enums.ts";
 export * from "./jobs.ts";
 export * from "./ledgers.ts";

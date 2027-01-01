@@ -14,6 +14,7 @@ import { workspacePage } from "../../components/workspace-page.ts";
 import { db } from "../../db/client.ts";
 import { accounts, categories, roleAtLeast, transactions } from "../../db/schema/index.ts";
 import {
+  AppError,
   NotFoundError,
   clearToast,
   fragment,
@@ -39,6 +40,7 @@ import {
   categoryOptions,
   createCategory,
 } from "../../services/categories.ts";
+import { addCover, coversOf, removeCover } from "../../services/covers.ts";
 import { categorizeBulk, categorizeTransaction } from "../../services/categorization.ts";
 import {
   acceptProposals,
@@ -62,6 +64,7 @@ import {
   merchantRule,
   transactionInWorkspace,
   transferPairOf,
+  type TransactionView,
   cardsAvailable,
 } from "../../services/transactions.ts";
 import {
@@ -93,6 +96,8 @@ import {
   noteSchema,
   excludeSchema,
   reportingDateSchema,
+  coverSchema,
+  uncoverSchema,
   PER_PAGE,
   PERIOD_LIMIT,
   listFilters,
@@ -312,12 +317,12 @@ transactionsRoutes.get("/:id/fragment/detall", async (c) => {
   const transaction = await transactionInWorkspace(id, workspace.id);
   return fragment(
     c,
-    Detail({
-      code: workspace.code,
+    await panelOf(
+      workspace.id,
+      workspace.code,
       transaction,
-      rule: await merchantRule(id, workspace.id),
-      canEdit: roleAtLeast(currentRole(c), "editor"),
-    }),
+      roleAtLeast(currentRole(c), "editor"),
+    ),
   );
 });
 
@@ -334,6 +339,21 @@ transactionsRoutes.get("/:id/fragment/traspas", async (c) => {
   );
 });
 
+/** The panel of a movement, with its rule and what it covers or is covered by. */
+async function panelOf(
+  ledgerId: number,
+  code: string,
+  transaction: TransactionView,
+  canEdit: boolean,
+  errors?: DetailErrors,
+): Promise<Html> {
+  const [rule, covers] = await Promise.all([
+    merchantRule(transaction.id, ledgerId),
+    coversOf(ledgerId, transaction, canEdit),
+  ]);
+  return Detail({ code, transaction, rule, covers, canEdit, errors });
+}
+
 // --- Mutations -------------------------------------------------------------
 
 /** Returns the updated row, the review counter, a toast and, if asked, the panel. */
@@ -344,10 +364,9 @@ async function rowResponse(
   id: number,
   { message, panel = false, extra }: { message?: string; panel?: boolean; extra?: Html } = {},
 ) {
-  const [transaction, toReview, rule] = await Promise.all([
+  const [transaction, toReview] = await Promise.all([
     transactionInWorkspace(id, workspaceId),
     countToReview(workspaceId),
-    panel ? merchantRule(id, workspaceId) : null,
   ]);
 
   return fragment(
@@ -363,7 +382,7 @@ async function rowResponse(
             // `<form>` is closed the moment it opens and its fields fall out.
             html`<template>
               <div ${oobWrapper("detall")}>
-                ${Detail({ code, transaction, rule, canEdit: true })}
+                ${await panelOf(workspaceId, code, transaction, true)}
               </div>
             </template>` as Html,
           ]
@@ -381,13 +400,10 @@ async function detailRefused(
   id: number,
   errors: DetailErrors,
 ) {
-  const [transaction, rule] = await Promise.all([
-    transactionInWorkspace(id, workspaceId),
-    merchantRule(id, workspaceId),
-  ]);
+  const transaction = await transactionInWorkspace(id, workspaceId);
   c.header("HX-Retarget", "#detall");
   c.header("HX-Reswap", "innerHTML");
-  return fragment(c, Detail({ code, transaction, rule, canEdit: true, errors }), 422);
+  return fragment(c, await panelOf(workspaceId, code, transaction, true, errors), 422);
 }
 
 /** True when the form that posted lives in the panel. */
@@ -643,6 +659,54 @@ transactionsRoutes.post("/:id/informes", requireEditor, async (c) => {
     .where(eq(transactions.id, id));
   return rowResponse(c, workspace.id, workspace.code, id, {
     message: parsed.data.exclou ? "Fora dels informes" : "Torna a comptar als informes",
+    panel: true,
+  });
+});
+
+/** Links an expense to the income that pays for it. */
+transactionsRoutes.post("/:id/cobertures", requireEditor, async (c) => {
+  const workspace = currentWorkspace(c);
+  const id = idFromRoute(c.req.param("id"), "Aquest moviment no existeix");
+  await transactionInWorkspace(id, workspace.id);
+  const body = await c.req.parseBody();
+  const refused = (message: string) =>
+    detailRefused(c, workspace.id, workspace.code, id, {
+      cover: {
+        value: typed(body, "import_cobert"),
+        income: typed(body, "ingres"),
+        message,
+      },
+    });
+
+  const parsed = coverSchema.safeParse(body);
+  if (!parsed.success) {
+    const wrongAmount = parsed.error.issues.some((issue) => issue.path[0] === "import_cobert");
+    return refused(wrongAmount ? "L'import no és vàlid" : "Tria quins diners la cobreixen");
+  }
+
+  const { ingres, import_cobert } = parsed.data;
+  try {
+    await addCover(workspace.id, id, ingres, import_cobert);
+  } catch (err) {
+    if (err instanceof AppError && err.status === 422) return refused(err.message);
+    throw err;
+  }
+  return rowResponse(c, workspace.id, workspace.code, id, {
+    message: "Lligam desat",
+    panel: true,
+  });
+});
+
+transactionsRoutes.post("/:id/cobertures/treure", requireEditor, async (c) => {
+  const workspace = currentWorkspace(c);
+  const id = idFromRoute(c.req.param("id"), "Aquest moviment no existeix");
+  await transactionInWorkspace(id, workspace.id);
+  const parsed = uncoverSchema.safeParse(await c.req.parseBody());
+  if (!parsed.success) return toastOnly(c, "No s'ha pogut treure el lligam", 422);
+
+  await removeCover(id, parsed.data.cobertura);
+  return rowResponse(c, workspace.id, workspace.code, id, {
+    message: "Lligam tret",
     panel: true,
   });
 });

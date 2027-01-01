@@ -58,6 +58,7 @@ function transaction(id: number): TransactionView {
     accountId: 1,
     accountName: "Compte",
     accountLabel: null,
+    counted: "-30.00",
     isMasked: false,
     seriesId: null,
     seriesLabel: null,

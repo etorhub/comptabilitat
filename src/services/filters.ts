@@ -30,6 +30,44 @@ export const otherWorkspace = sql`exists (
     and altre.ledger_id <> ${transactions.ledgerId}
 )`;
 
+/**
+ * How much of this movement is matched with another in `expense_covers`: of an
+ * expense, what linked income pays; of an income, what it pays of expenses.
+ * Without a sign.
+ *
+ * A link only counts while both sides do. Leaving one out of the reports, or
+ * finding out that the income came from an account of this same workspace, has
+ * to give the other side its whole amount back.
+ *
+ * The columns are written out because Drizzle drops the table's name from a
+ * selected expression, and `id` alone would mean the one of the subquery.
+ */
+export const coveredPart = sql<string>`coalesce((
+  select sum(lligam.amount)
+  from expense_covers as lligam
+  join transactions as despesa on despesa.id = lligam.expense_id
+  join transactions as ingres on ingres.id = lligam.income_id
+  where transactions.id in (lligam.expense_id, lligam.income_id)
+    and despesa.ledger_id = ingres.ledger_id
+    and despesa.status = 'booked' and ingres.status = 'booked'
+    and not despesa.is_excluded and not ingres.is_excluded
+    and despesa.transfer_group_id is null
+    and (ingres.transfer_group_id is null or exists (
+      select 1 from transactions as altre
+      where altre.transfer_group_id = ingres.transfer_group_id
+        and altre.ledger_id <> ingres.ledger_id
+    ))
+), 0)`;
+
+/**
+ * What a movement adds to income or to spending: its amount, signed, without
+ * the part that is covered or that covers. Every sum of income or spending
+ * uses this one. Balances, bills and lists of movements use the bank's amount.
+ */
+export const countedAmount = sql<string>`(
+  sign(transactions.amount) * greatest(abs(transactions.amount) - ${coveredPart}, 0)
+)`;
+
 export interface FilterOptions {
   /** One workspace or several. */
   workspaces: number | number[];

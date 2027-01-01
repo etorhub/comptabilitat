@@ -17,7 +17,7 @@ import {
 } from "../db/schema/index.ts";
 import { money, toMoneyString, type MoneyString } from "../lib/money.ts";
 import { addMonths } from "../lib/time.ts";
-import { countableTransactions } from "./filters.ts";
+import { countableTransactions, countedAmount } from "./filters.ts";
 import { predictability, type Expense, type Predictability } from "./predictability-rules.ts";
 import { AVERAGE_CHARGES, medianAmount } from "./recurring.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
@@ -71,7 +71,8 @@ export async function workspacePredictability(
       .select({
         id: transactions.id,
         day: sql<string>`${effectiveReportingDate}::text`,
-        amount: sql<string>`(-${transactions.amount})::text`,
+        amount: sql<string>`(-${countedAmount})::text`,
+        charged: sql<string>`(-${transactions.amount})::text`,
       })
       .from(transactions)
       .where(countableTransactions({ workspaces: ledgerId, onlyExpenses: true }))
@@ -93,15 +94,17 @@ export async function workspacePredictability(
   }
 
   const charges = new Map<number, MoneyString[]>();
-  const expenses = rows.map((row): Expense => {
+  const expenses = rows.flatMap(({ charged, ...row }): Expense[] => {
     const own = series.get(row.id);
     const before = own ? (charges.get(own.id) ?? []) : [];
-    if (own) charges.set(own.id, [...before, toMoneyString(money(row.amount))]);
-    if (own?.isPaused) return { ...row, kind: "paused", expected: null };
+    if (own) charges.set(own.id, [...before, toMoneyString(money(charged))]);
+    // Somebody else paid it all: it is no spending, but the next charge follows it.
+    if (money(row.amount).isZero()) return [];
+    if (own?.isPaused) return [{ ...row, kind: "paused", expected: null }];
     const guess = utilityGuess.get(row.id);
-    if (guess !== undefined) return { ...row, kind: "bill", expected: guess };
-    if (!own) return { ...row, kind: "habitual", expected: null };
-    return { ...row, kind: "bill", expected: usualOf(own.amountMode, before) };
+    if (guess !== undefined) return [{ ...row, kind: "bill", expected: guess }];
+    if (!own) return [{ ...row, kind: "habitual", expected: null }];
+    return [{ ...row, kind: "bill", expected: usualOf(own.amountMode, before) }];
   });
 
   // The month an account was connected in is rarely all there.

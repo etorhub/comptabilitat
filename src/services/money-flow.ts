@@ -234,11 +234,13 @@ export async function flowMovements(
   const byId = new Map(tree.map((category) => [category.id, category]));
   // A movement in two recurrents comes back twice.
   const once = new Map(views.map((view) => [view.id, view])).values();
-  return [...once].map((view) => {
+  // What is covered went nowhere, and what covers it came from nowhere.
+  const counting = [...once].filter((view) => !money(view.counted).isZero());
+  return counting.map((view) => {
     const leaf = byId.get(view.categoryId ?? 0);
     const parent = byId.get(leaf?.parentId ?? 0);
     return {
-      amount: view.amount,
+      amount: view.counted,
       title: view.title,
       tags: view.tags,
       isTransfer: view.transferGroupId !== null,

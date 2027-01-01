@@ -377,7 +377,9 @@ describe("the detail panel's actions", () => {
     });
     const html = await panel(ownRows[0] ?? 0);
     expect(html).toContain("Amagat");
-    expect(html).not.toContain("Floristeria");
+    // The menu of «Coberta per» names other movements, which are not masked.
+    const own = html.replace(/<select[\s\S]*?<\/select>/g, "");
+    expect(own).not.toContain("Floristeria");
     expect(html).not.toContain("ES000000111111222222");
   });
 

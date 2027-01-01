@@ -13,7 +13,7 @@ import { transactions, type Cadence } from "../db/schema/index.ts";
 import { Decimal, money, toMoneyString, ZERO, type MoneyString } from "../lib/money.ts";
 import { addDays, addMonths } from "../lib/time.ts";
 import { seriesOfClosedAccounts } from "./connections.ts";
-import { countableTransactions } from "./filters.ts";
+import { countableTransactions, countedAmount } from "./filters.ts";
 import { categoryOutlets, flowMovements, perMonthOf, type Outlet } from "./money-flow.ts";
 import { listSeries, seriesHistories } from "./recurring-list.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
@@ -117,7 +117,7 @@ const isYearly = sql`exists (
 )`;
 
 const total = (when = sql`true`) =>
-  sql<string>`coalesce(sum(case when ${when} then -${transactions.amount} else 0 end), 0)`;
+  sql<string>`coalesce(sum(case when ${when} then -${countedAmount} else 0 end), 0)`;
 
 /** The last complete months, never before the first one that is whole. */
 async function costRange(ledgerId: number, today: string): Promise<[string, string]> {

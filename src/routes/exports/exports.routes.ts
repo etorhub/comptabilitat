@@ -24,7 +24,9 @@ import { todayLocal } from "../../lib/time.ts";
 import { currentWorkspace } from "../../middleware/workspace.ts";
 import { reportToPdf, transactionsToCsv, summaryToXlsx } from "../../services/export.ts";
 import {
+  describeCovered,
   describeTransfers,
+  periodFigures,
   incomeAndExpenses,
   categoryBreakdown,
   monthlySeries,
@@ -101,7 +103,12 @@ reportsExportRoutes.get("/informe.xlsx", async (c) => {
   ]);
 
   return c.body(
-    await summaryToXlsx(monthly, categories, transfers),
+    await summaryToXlsx(
+      monthly,
+      categories,
+      transfers,
+      periodFigures(monthly, des, to).covered,
+    ),
     200,
     headers(
       `informe-${workspace.code}-${today.replace(/-/g, "")}.xlsx`,
@@ -132,7 +139,12 @@ reportsExportRoutes.get("/informe.pdf", async (c) => {
     cleaned: totals.cleaned,
     monthly,
     categories,
-    transfersNote: describeTransfers(transfers),
+    transfersNote: [
+      describeTransfers(transfers),
+      describeCovered(periodFigures(monthly, des, to).covered),
+    ]
+      .filter(Boolean)
+      .join(" "),
   });
 
   return c.body(
