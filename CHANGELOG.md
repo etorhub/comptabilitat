@@ -1,5 +1,11 @@
 # Canvis
 
+## 0.4.0 (2027-01-01)
+
+### Novetats
+
+- score each month by how much of its spending was foreseen (#101)
+
 ## 0.3.0 (2027-01-01)
 
 ### Novetats
