@@ -1,5 +1,11 @@
 # Canvis
 
+## 0.7.0 (2027-01-01)
+
+### Novetats
+
+- link an unexpected expense to the money that covers it (#103)
+
 ## 0.6.0 (2027-01-01)
 
 ### Novetats
