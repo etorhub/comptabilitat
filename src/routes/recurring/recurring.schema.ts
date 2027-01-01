@@ -44,6 +44,9 @@ export const pickedSchema = z.object({
   moviment: z.coerce.number().int().positive().optional().catch(undefined),
 });
 
+/** Every charge of the merchant, or only those of a similar amount. */
+export const followSchema = z.object({ segueix: z.enum(["tots", "import"]) });
+
 export const pickSearchSchema = z.object({
   q: z.string().trim().max(200).catch(""),
 });
