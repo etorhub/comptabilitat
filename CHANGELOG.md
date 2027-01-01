@@ -1,5 +1,11 @@
 # Canvis
 
+## 0.6.0 (2027-01-01)
+
+### Novetats
+
+- show where the money of a personal espai goes, and open each way out (#102)
+
 ## 0.5.0 (2027-01-01)
 
 ### Novetats
