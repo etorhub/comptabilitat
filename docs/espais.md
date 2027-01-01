@@ -10,6 +10,10 @@ que veus a sota és sempre d'un sol espai, i la seva adreça ho reflecteix
 
 ## Qui hi entra
 
+**Aquesta instal·lació la fa servir una sola persona.** És una decisió, també per
+seguretat: amb un sol compte hi ha una sola contrasenya per protegir. L'aplicació continua
+admetent més usuaris, i el que segueix val per si algun dia n'hi ha.
+
 L'accés es dona espai per espai, amb tres nivells:
 
 | Rol      | Què pot fer                                                                      |
@@ -21,9 +25,11 @@ L'accés es dona espai per espai, amb tres nivells:
 **Ser administrador de l'aplicació no dona accés a cap espai.** Qui gestiona les connexions
 bancàries i els usuaris no veu, per defecte, la comptabilitat de ningú: l'accés s'ha de
 concedir explícitament. Això vol dir que tu, encara que administris la instal·lació,
-necessites accés a Personal, Calella i Pardals com qualsevol altre.
+necessites accés a Personal, Calella i Pardals, també si ets l'única persona que hi entra.
 
 Qui no té accés a un espai rep un **404**, no un 403: no ha de saber ni que existeix.
+
+Per donar accés a una altra persona:
 
 ```bash
 docker compose exec app bun run cli dona-acces \
@@ -44,9 +50,9 @@ docker compose exec app bun run cli dona-acces \
 | Avisos i destinataris   |           | ✓                         |
 
 Que els comerços no es comparteixin té un cost i un motiu. El cost: el mateix Mercadona
-s'ha de classificar un cop a cada espai on aparegui. El motiu: si es compartissin, la
-sogra confirmant una categoria a Calella canviaria com es classifica el mateix comerç al
-teu Personal, i el nom d'un comerç sovint és el nom d'una persona (transferències, Bizum).
+s'ha de classificar un cop a cada espai on aparegui. El motiu: si es compartissin,
+confirmar una categoria a Calella canviaria com es classifica el mateix comerç a
+Personal, i el nom d'un comerç sovint és el nom d'una persona (transferències, Bizum).
 
 ## Dos tipus d'espai
 
