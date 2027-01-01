@@ -19,6 +19,28 @@ const isoDate = z
   .or(z.literal(""))
   .transform((v) => (v ? v : null));
 
+/** What the money diagram has open. A tag's name cannot have a comma, so one list fits. */
+export const flowSchema = z
+  .object({
+    sortida: z.string().max(60).nullable().catch(null).default(null),
+    etiquetes: z
+      .string()
+      .max(400)
+      .catch("")
+      .default("")
+      .transform((v) => [
+        ...new Set(
+          v
+            .split(",")
+            .map((name) => name.trim())
+            .filter(Boolean),
+        ),
+      ]),
+  })
+  .transform(({ sortida, etiquetes }) => ({ outlet: sortida, tags: etiquetes }));
+
+export type FlowChoice = z.infer<typeof flowSchema>;
+
 const blankToUndefined = (value: unknown) =>
   value === "" || value === undefined || value === null ? undefined : value;
 
@@ -59,7 +81,7 @@ export const reportFiltersSchema = z
 
 export type ReportFilters = z.infer<typeof reportFiltersSchema>;
 
-export function reportFiltersToQuery(f: ReportFilters): string {
+export function reportFiltersToQuery(f: ReportFilters, flow?: FlowChoice): string {
   const p = new URLSearchParams();
   if (f.criterion === "dates") {
     if (f.des) p.set("des", f.des);
@@ -74,6 +96,8 @@ export function reportFiltersToQuery(f: ReportFilters): string {
     if (f.direction !== "despeses") p.set("sentit", f.direction);
     if (f.category !== null) p.set("categoria", String(f.category));
   }
+  if (flow?.outlet) p.set("sortida", flow.outlet);
+  if (flow && flow.tags.length > 0) p.set("etiquetes", flow.tags.join(","));
   const q = p.toString();
   return q ? `?${q}` : "";
 }

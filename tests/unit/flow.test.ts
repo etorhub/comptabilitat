@@ -8,7 +8,9 @@ import {
   type FlowNode,
 } from "../../src/components/flow.ts";
 import { coverageFlow } from "../../src/routes/analytics/summary.page.ts";
+import type { FlowAddress } from "../../src/routes/analytics/money-flow.fragment.ts";
 import type { Inflow } from "../../src/services/coverage.ts";
+import type { Outlet } from "../../src/services/money-flow.ts";
 
 const node = (amount: number, name = "x"): FlowNode => ({ name, amount, color: "red" });
 
@@ -20,11 +22,25 @@ const inflow = (monthly: string, isContribution = false): Inflow => ({
   thisMonth: null,
 });
 
-const group = (monthly: string, name: string | null = "Habitatge") => ({
+const outlet = (amount: string, name = "Habitatge", more: Partial<Outlet> = {}): Outlet => ({
+  key: name,
+  kind: "category",
+  categoryId: 1,
   name,
   color: null,
-  monthly,
+  amount,
+  movements: 1,
+  concepts: [],
+  ...more,
 });
+
+const choice = { outlet: null, tags: [] };
+const address: FlowAddress = ({ outlet: key }) => ({
+  page: `/p/${key}`,
+  fragment: `/f/${key}`,
+});
+const flowOf = (covered: Parameters<typeof coverageFlow>[0]) =>
+  coverageFlow(covered, choice, address);
 
 describe("the layout", () => {
   test("a band is as wide as its money, and they meet the middle one after the other", () => {
@@ -46,9 +62,9 @@ describe("the layout", () => {
 
 describe("what the drawing of an espai says", () => {
   test("what is missing comes out of the balance, and both sides add up", () => {
-    const flow = coverageFlow({
+    const flow = flowOf({
       inflows: [inflow("60.00"), inflow("20.00", true)],
-      groups: [group("70.00"), group("30.00", null)],
+      outlets: [outlet("70.00"), outlet("30.00", "Sense classificar")],
       cost: "100.00",
       gap: "-20.00",
     });
@@ -61,9 +77,9 @@ describe("what the drawing of an espai says", () => {
   });
 
   test("what is left over stays in the account", () => {
-    const flow = coverageFlow({
+    const flow = flowOf({
       inflows: [inflow("120.00")],
-      groups: [group("100.00")],
+      outlets: [outlet("100.00")],
       cost: "100.00",
       gap: "20.00",
     });
@@ -71,9 +87,9 @@ describe("what the drawing of an espai says", () => {
   });
 
   test("cents are not worth a band", () => {
-    const flow = coverageFlow({
+    const flow = flowOf({
       inflows: [inflow("100.00")],
-      groups: [group("100.40")],
+      outlets: [outlet("100.40")],
       cost: "100.40",
       gap: "-0.40",
     });
@@ -81,9 +97,9 @@ describe("what the drawing of an espai says", () => {
   });
 
   test("without confirmed income it does not say that everything is missing", () => {
-    const flow = coverageFlow({
+    const flow = flowOf({
       inflows: [],
-      groups: [group("100.00")],
+      outlets: [outlet("100.00")],
       cost: "100.00",
       gap: "-100.00",
     });
@@ -91,10 +107,10 @@ describe("what the drawing of an espai says", () => {
   });
 
   test("many categories are folded, and no money is lost", () => {
-    const groups = Array.from({ length: 12 }, (_, i) => group("10.00", `C${i}`));
-    const { to } = coverageFlow({
+    const outlets = Array.from({ length: 12 }, (_, i) => outlet("10.00", `C${i}`));
+    const { to } = flowOf({
       inflows: [inflow("120.00")],
-      groups,
+      outlets,
       cost: "120.00",
       gap: "0.00",
     });

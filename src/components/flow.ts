@@ -1,5 +1,6 @@
 /**
- * Where money comes from and where it goes, as bands as wide as the money.
+ * Where money comes from and where it goes, as bands as wide as the money. A
+ * way out can be a link to what it is made of.
  *
  * Everything goes through one node in the middle: nobody can say which income
  * paid for which expense, so no band goes from one to the other.
@@ -21,7 +22,27 @@ export interface FlowNode {
   isRemainder?: boolean;
   /** Goes after the amount. */
   note?: string;
+  /** What opens its detail. Without it the node is only a drawing. */
+  link?: FlowLink;
 }
+
+export interface FlowLink {
+  key: string;
+  /** The page with this detail open, and the fragment that draws it. */
+  page: string;
+  fragment: string;
+  isOpen: boolean;
+}
+
+/** The last ones together when there are too many to tell apart. */
+export function foldNodes(nodes: FlowNode[], most: number, folded: Omit<FlowNode, "amount">) {
+  if (nodes.length <= most) return nodes;
+  return [...nodes.slice(0, most - 1), { ...folded, amount: sum(nodes.slice(most - 1)) }];
+}
+
+/** The same green, lighter for each income after the first. */
+export const incomeGreen = (index: number) =>
+  `color-mix(in srgb, var(--pos) ${Math.max(40, 100 - index * 25)}%, var(--surface))`;
 
 export interface FlowProps {
   from: FlowNode[];
@@ -152,6 +173,38 @@ function Name(node: Placed, side: "from" | "to", shape: Shape): Html {
     >` as Html;
 }
 
+/** A way out: its band, its bar and its name, which are one link when it opens. */
+function WayOut(node: Placed, shape: Shape, top: number): Html {
+  const { columns, node: bar, width, phone } = shape;
+  const [, middle, last] = columns;
+  const drawn = html`${Band(middle + bar, top + node.meets, last, node.y, node)}
+  ${NodeBar(last, node, bar)}${Name(node, "to", shape)}`;
+  const { link } = node;
+  if (link === undefined) return drawn as Html;
+
+  // A thin band is hard to hit: the room around the name counts too.
+  const tall = Math.max(TWO_LINES + 2, node.height);
+  const x = phone ? middle + bar + 20 : last - 6;
+  return html`<a
+    id="${`sortida-${phone ? "mobil" : "gran"}-${link.key}`}"
+    class="flux-sortida${link.isOpen ? " is-oberta" : ""}"
+    href="${link.page}"
+    hx-get="${link.fragment}"
+    aria-label="${node.name}, ${balance(node.amount)}"
+    aria-current="${link.isOpen ? "true" : "false"}"
+  >
+    ${drawn}
+    <rect
+      class="flux-toc"
+      x="${x}"
+      y="${px(node.y + (node.height - tall) / 2)}"
+      width="${width - x}"
+      height="${px(tall)}"
+      rx="6"
+    />
+  </a>` as Html;
+}
+
 function Drawing({ from, to, through, amount }: FlowProps, shape: Shape): Html {
   const total = flowTotal({ from, to });
   const height = Math.max(FLOW, columnHeight(from, total), columnHeight(to, total));
@@ -159,23 +212,23 @@ function Drawing({ from, to, through, amount }: FlowProps, shape: Shape): Html {
   const left = shift(place(from, total, height));
   const right = shift(place(to, total, height));
   const { columns, node: bar, width, phone } = shape;
-  const [first, middle, last] = columns;
+  const [first, middle] = columns;
+  const opens = to.some(({ link }) => link !== undefined);
   const top = TOP + (height - FLOW) / 2;
   const centre = middle + bar / 2;
   const label = [...from, ...to].map((one) => `${one.name}, ${balance(one.amount)}`).join("; ");
 
   return html`<svg
-    class="flux ${phone ? "flux-mobil" : "flux-gran"}"
+    class="flux ${phone ? "flux-mobil" : "flux-gran"}${to.some(({ link }) => link?.isOpen) ? " te-oberta" : ""}"
     viewBox="0 0 ${width} ${px(TOP + height + BOTTOM + (phone ? 12 : 0))}"
-    role="img"
+    role="${opens ? "group" : "img"}"
     aria-label="D'on venen i on van els diners. ${label}"
   >
     ${left.map((node) => Band(first + bar, node.y, middle, top + node.meets, node))}
-    ${right.map((node) => Band(middle + bar, top + node.meets, last, node.y, node))}
+    ${right.map((node) => WayOut(node, shape, top))}
     ${left.map((node) => NodeBar(first, node, bar))}
-    ${right.map((node) => NodeBar(last, node, bar))}
     <rect x="${middle}" y="${px(top)}" width="${bar}" height="${FLOW}" rx="2" class="flux-mig" />
-    ${left.map((node) => Name(node, "from", shape))} ${right.map((node) => Name(node, "to", shape))}
+    ${left.map((node) => Name(node, "from", shape))}
     <text class="flux-nom" x="${centre}" y="${px(top - 26)}" text-anchor="middle"
       >${shorten(through, shape.longestName)}</text
     >

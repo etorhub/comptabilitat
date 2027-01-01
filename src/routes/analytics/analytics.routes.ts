@@ -16,6 +16,7 @@ import { switcherFacts } from "../../services/balances.ts";
 import type { MoneyString } from "../../lib/money.ts";
 import { monthBills } from "../../services/bills.ts";
 import { coverage } from "../../services/coverage.ts";
+import { moneyFlow } from "../../services/money-flow.ts";
 import { subscriptions } from "../../services/subscriptions.ts";
 import { savingsView } from "../../services/savings.ts";
 import { listSeries } from "../../services/recurring-list.ts";
@@ -45,9 +46,10 @@ import {
   ReportsPage,
   TagsReport,
 } from "./analytics.page.ts";
-import { ExpensesSummary, PersonalSummary } from "./summary.page.ts";
+import { CoverageCard, ExpensesSummary, PersonalSummary } from "./summary.page.ts";
 import {
   dashboardSchema,
+  flowSchema,
   forecastSchema,
   openMonth,
   previousRange,
@@ -82,6 +84,7 @@ analyticsRoutes.get("/", async (c) => {
         ? ExpensesSummary({
             ...common,
             name: workspace.name,
+            choice: flowSchema.parse(c.req.query()),
             ...(await expensesData(workspace.id, forecast.openingBalance, today)),
           })
         : PersonalSummary({ ...common, ...(await personalData(workspace, today)) }),
@@ -118,6 +121,19 @@ analyticsRoutes.get("/fragment/saldo-previst", async (c) => {
   return fragment(c, ExpectedBalance({ code: workspace.code, forecast }));
 });
 
+/** The money diagram of an espai for expenses, with another way out open. */
+analyticsRoutes.get("/fragment/diners", async (c) => {
+  const { id, code, name } = currentWorkspace(c);
+  const choice = flowSchema.parse(c.req.query());
+  pushUrl(
+    c,
+    `/e/${code}${choice.outlet === null ? "" : `?sortida=${encodeURIComponent(choice.outlet)}`}`,
+  );
+  // The balance only sets the cushion, which this card does not show.
+  const covered = await coverage(id, "0.00", todayLocal());
+  return fragment(c, CoverageCard({ code, name, coverage: covered, choice }));
+});
+
 // --- Reports ---------------------------------------------------------------
 
 /**
@@ -148,13 +164,15 @@ async function appendOpenMonth(
   return [...closed, { ...point, inProgress: true }];
 }
 
-async function reportData(ledgerId: number, query: Record<string, string>) {
+async function reportData(workspace: Ledger, query: Record<string, string>) {
+  const ledgerId = workspace.id;
+  const choice = flowSchema.parse(query);
   const today = todayLocal();
   const filters = reportFiltersSchema.parse(query);
   const [des, to] = reportRange(filters, today);
   const open = openMonth(filters, today);
 
-  const [closedMonths, expensesPerCategory, incomeByCategory, merchantList, transfers] =
+  const [closedMonths, expensesPerCategory, incomeByCategory, merchantList, transfers, flow] =
     await Promise.all([
       monthlySeries([ledgerId], des, to),
       // No cut: each breakdown has to sum to Despeses.
@@ -162,10 +180,13 @@ async function reportData(ledgerId: number, query: Record<string, string>) {
       categoryBreakdown([ledgerId], des, to, false),
       merchantBreakdown([ledgerId], des, to, Number.MAX_SAFE_INTEGER),
       leftOutTransfers([ledgerId], des, to),
+      workspace.kind === "personal" ? moneyFlow(ledgerId, [des, to], choice.tags) : null,
     ]);
 
   return {
     filters,
+    choice,
+    flow: flow && { name: workspace.name, data: flow },
     figures: periodFigures(closedMonths, des, to),
     range: [des, to] as [string, string],
     monthly: await appendOpenMonth(ledgerId, closedMonths, open, today),
@@ -213,7 +234,7 @@ analyticsRoutes.get("/informes", async (c) => {
         })
       : tab === "categories"
         ? await categoriesContent(c, reportFiltersSchema.parse(c.req.query()))
-        : ReportsContent({ code, ...(await reportData(workspace.id, c.req.query())) });
+        : ReportsContent({ code, ...(await reportData(workspace, c.req.query())) });
 
   return page(
     c,
@@ -224,7 +245,8 @@ analyticsRoutes.get("/informes", async (c) => {
 analyticsRoutes.get("/informes/fragment/contingut", async (c) => {
   const workspace = currentWorkspace(c);
   const filters = reportFiltersSchema.parse(c.req.query());
-  pushUrl(c, `/e/${workspace.code}/informes${reportFiltersToQuery(filters)}`);
+  const choice = filters.tab ? undefined : flowSchema.parse(c.req.query());
+  pushUrl(c, `/e/${workspace.code}/informes${reportFiltersToQuery(filters, choice)}`);
 
   return fragment(
     c,
@@ -232,7 +254,7 @@ analyticsRoutes.get("/informes/fragment/contingut", async (c) => {
       ? await categoriesContent(c, filters)
       : ReportsContent({
           code: workspace.code,
-          ...(await reportData(workspace.id, c.req.query())),
+          ...(await reportData(workspace, c.req.query())),
         }),
   );
 });
