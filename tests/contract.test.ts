@@ -55,6 +55,16 @@ const Pages: { resource: string; url: string; what: string }[] = [
   { resource: "analytics", url: "/e/personal/informes", what: "informes" },
   {
     resource: "analytics",
+    url: "/e/personal/informes?sortida=espai&etiquetes=vacances",
+    what: "informes, amb una sortida oberta i una etiqueta",
+  },
+  {
+    resource: "analytics",
+    url: "/e/pardals?sortida=altres",
+    what: "resum, amb una sortida oberta",
+  },
+  {
+    resource: "analytics",
     url: "/e/pardals/informes?desglos=comerc",
     what: "informes per comerç",
   },
