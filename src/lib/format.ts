@@ -252,3 +252,8 @@ export function relative(value: Date, now = new Date()): string {
   if (days < 7) return `fa ${days} dies`;
   return shortDate(value);
 }
+
+/** Novembre de 2026: the first letter of a label. */
+export function capitalized(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

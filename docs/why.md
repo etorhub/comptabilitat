@@ -413,3 +413,25 @@ In Previsió a utility takes the place of the series of its category, and its
 bills leave the daily average. `expectedFlow` returns the bills and the average
 together, because asking for them apart is how something ends up counted twice.
 A paused series keeps its utility out too: somebody already said no.
+
+## Why a month is scored with what came before it
+
+Previsibilitat asks how much of a month's spending was foreseen, so each charge
+is compared with the ones before it and the habitual spending with the average
+of the months before. Judged with today's average, a month with one huge
+purchase would look foreseen, because that purchase is in the average.
+
+Nothing is stored, like in Estalvi: correcting an old movement corrects its
+month. The price is that nobody knows when a recurrent was confirmed, so one
+confirmed today counts as foreseen in older months too, from its second charge.
+
+Habitual spending counts as foreseen because the forecast already subtracts it.
+Leaving it out would call the weekly shopping a surprise. What one part leaves
+unspent never covers another, or a cheap month of bills would hide a jewel.
+
+The average divides by the months there are, and the forecast's divides by
+twelve always. With less than a year of history the two differ on purpose:
+changing the forecast moves the overdraft alert.
+
+The margin is a count and not a deviation: «in 10 of the last 12 months it did
+not go over this». Anyone can check it on the table with a finger.
