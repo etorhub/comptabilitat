@@ -2098,18 +2098,54 @@ tr.exclos {
   gap: var(--space-5);
 }
 
-/* Side by side with the calculation, five columns need the tighter cells. */
 @media (min-width: 40.01rem) {
-  .previsio-rebuts .tbl :is(td, th) {
-    padding-inline: 8px;
-  }
-
   .previsio-rebuts .tbl :is(td, th):first-child {
-    padding-left: 16px;
+    padding-left: 20px;
   }
 
   .previsio-rebuts .tbl :is(td, th):last-child {
-    padding-right: 16px;
+    padding-right: 20px;
+  }
+}
+
+.previsio-rebuts :is(.previsio-dia, .previsio-import, .previsio-saldo) {
+  white-space: nowrap;
+}
+
+.previsio-rebuts .previsio-nom {
+  width: 100%;
+}
+
+/* The category drops under the name before it can push the balance out. */
+.previsio-nom > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.previsio-nom .m-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.previsio-nom .cat {
+  height: auto;
+  min-height: 26px;
+  white-space: normal;
+}
+
+.previsio-rebuts .tbl tr.es-al-grafic > td {
+  background: var(--primary-soft);
+}
+
+/* The rows point at the chart, so it stays in sight while they scroll. */
+@media (min-width: 801px) and (min-height: 760px) {
+  .previsio-grafica {
+    position: sticky;
+    top: 0;
+    z-index: 2;
   }
 }
 
@@ -2147,11 +2183,11 @@ tr.exclos {
 }
 
 @media (max-width: 40rem) {
-  .previsio-cat {
+  .previsio-nom .cat {
     display: none;
   }
 
-  /* Five columns do not fit: the balance goes under its amount. */
+  /* Four columns do not fit: the balance goes under its amount. */
   .previsio-rebuts :is(table, tbody) {
     display: block;
   }
@@ -3838,10 +3874,6 @@ dialog.menu-categoria::backdrop {
   .previsio-rebuts,
   .previsio-costat {
     flex: 1 1 100%;
-  }
-
-  .previsio-rebuts .previsio-dia {
-    white-space: nowrap;
   }
 }
 

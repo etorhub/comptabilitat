@@ -86,7 +86,7 @@ Tasks: [`09-moviments-rows.md`](tasks/09-moviments-rows.md), [`10-moviments-filt
 - The answer first: "Arribes a la nòmina del 10 de gener amb uns 2.390 € de marge.", then how: confirmed recurrents plus habitual spending, "uns 15 € al dia".
 - Four figures: Saldo d'avui (with the account), Punt més baix ("9 gen., el dia abans de cobrar"), Propera nòmina ("d'aquí a 31 dies"), D'aquí a 90 dies (≈ figure and its range).
 - The chart: real line, forecast dashed, a band from "només rebuts" to "despesa alta", bill markers, the threshold labelled "Llindar", an "Avui" line, month ticks.
-- "Propers rebuts" by month, with the forecast balance after each one, and "Gestiona els recurrents".
+- "Propers rebuts" by month, with the category beside each name (under it when both do not fit), the forecast balance after each one, and "Gestiona els recurrents". Pointing at a bill shows its day on the chart, and the chart's tooltip names the bills of the day and marks their rows. On a tall enough desktop window the chart stays in sight while the list scrolls.
 - "Com es calcula": today's balance + confirmed bills − habitual spending = the 90-day figure. Habitual spending is the daily average of non-recurring moviments over the last 12 months; the range runs from no variable spending to 25 € a day.
 - The threshold as a setting line: "Llindar de descobert: 0 € · T'avisem si la previsió hi baixa · Canvia".
 

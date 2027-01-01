@@ -677,7 +677,10 @@ function capitalized(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The bills ahead, by month, each with the balance it leaves behind. */
+/**
+ * The bills ahead, by month, each with the balance it leaves behind.
+ * `data-grafic-dia` ties a row to its day on the chart: `public/grafics.js`.
+ */
 function Upcoming({ code, forecast }: ForecastPageProps): Html {
   const months = Map.groupBy(forecast.events, (event) => event.day.slice(0, 7));
 
@@ -698,8 +701,7 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
             <thead class="visualment-ocult">
               <tr>
                 <th>Dia</th>
-                <th>Rebut</th>
-                <th>Categoria</th>
+                <th>Rebut i categoria</th>
                 <th>Import</th>
                 <th>Saldo previst després</th>
               </tr>
@@ -707,15 +709,15 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
             ${[...months].map(
               ([month, events], index) => html`<tbody>
                 <tr class="day">
-                  <th colspan="4" scope="rowgroup">${capitalized(formatMonth(month))}</th>
+                  <th colspan="3" scope="rowgroup">${capitalized(formatMonth(month))}</th>
                   <th class="r nomes-gran">${index === 0 ? "Saldo després" : ""}</th>
                 </tr>
                 ${events.map(
-                  (event) => html`<tr>
+                  (event) => html`<tr data-grafic-dia="${event.day}">
                     <td class="num previsio-dia">
                       <time datetime="${event.day}">${shortDate(event.day)}</time>
                     </td>
-                    <td class="previsio-nom">
+                    <td class="previsio-nom"><div>
                       ${
                         event.utilityId === null
                           ? html`<span class="m-name">${event.label}</span>`
@@ -725,8 +727,6 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
                               >${event.label}</a
                             >`
                       }
-                    </td>
-                    <td class="previsio-cat">
                       ${
                         event.categoryName
                           ? CategoryChip({
@@ -735,7 +735,7 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
                             })
                           : ""
                       }
-                    </td>
+                    </div></td>
                     <td class="r previsio-import">${Amount(event.amount)}</td>
                     <td class="r num previsio-saldo">
                       <span class="nomes-mobil">després:</span> ${balance(event.balanceAfter)}

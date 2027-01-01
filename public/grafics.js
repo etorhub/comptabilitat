@@ -16,6 +16,7 @@
   "use strict";
 
   var instancies = new WeakMap();
+  var MIDA_REBUT = 9;
 
   /**
    * Colours come from the design tokens on the page, read when the chart is
@@ -100,6 +101,24 @@
     };
   }
 
+  /**
+   * The bills a day stands for. Three or six months leave a day narrower than
+   * its dot, so a day without bills answers for the nearest ones the dot covers.
+   */
+  function rebutsDelDia(rebuts, dia, amplada, dies) {
+    var mig = Math.round((MIDA_REBUT / 2) * (dies / amplada));
+    var millor = Infinity;
+    var trobats = [];
+    (rebuts || []).forEach(function (r) {
+      var lluny = Math.abs(new Date(r.day) - new Date(dia)) / 864e5;
+      if (lluny > mig || lluny > millor) return;
+      if (lluny < millor) trobats = [];
+      millor = lluny;
+      trobats.push(r);
+    });
+    return trobats;
+  }
+
   var constructors = {
     /** Ingressos i despeses (fixes a baix, variables a damunt) mes a mes. */
     mensual: function (dades, c) {
@@ -171,7 +190,7 @@
      * Forecast: the real balance up to today, the expected one dashed after it,
      * and the band between «bills only» and high spending.
      */
-    previsio: function (dades, c, compacte) {
+    previsio: function (dades, c, compacte, amplada) {
       var opcions = base(c);
       var historic = dades.history || [];
       var punts = dades.points || [];
@@ -212,8 +231,8 @@
       );
 
       var rebuts = {};
-      (dades.billDays || []).forEach(function (dia) {
-        rebuts[dia] = true;
+      (dades.bills || []).forEach(function (r) {
+        rebuts[r.day] = true;
       });
 
       function perDia(llegeix) {
@@ -241,6 +260,18 @@
         } else if (saldoPerDia[dia] != null) {
           linies.push("Real: " + euros(saldoPerDia[dia]));
         }
+        rebutsDelDia(dades.bills, dia, amplada, eixX.length).forEach(function (r) {
+          var quan =
+            r.day === dia
+              ? ""
+              : dataCurta(r.day, { day: "numeric", month: "short", timeZone: "UTC" }).replace(
+                  / (de |d['’])/,
+                  " ",
+                ) + " · ";
+          linies.push(
+            "<b>" + window.echarts.format.encodeHTML(quan + r.label + "  " + r.amount) + "</b>",
+          );
+        });
         return linies.join("<br>");
       };
 
@@ -302,7 +333,7 @@
           type: "line",
           stack: "rang",
           stackStrategy: "all",
-          showSymbol: false,
+          symbol: "none",
           silent: true,
           lineStyle: { opacity: 0 },
           itemStyle: { color: c.forecast, opacity: opacitat * 2 },
@@ -335,6 +366,7 @@
           return dades.threshold;
         }),
       );
+      llindar.symbol = "none";
       llindar.lineStyle.width = 1.5;
       llindar.endLabel = { show: true, formatter: "Llindar", color: c.alerta };
 
@@ -353,7 +385,8 @@
         {
           name: "Rebut",
           type: "scatter",
-          symbolSize: 9,
+          symbolSize: MIDA_REBUT,
+          emphasis: { scale: 1.8 },
           itemStyle: { color: c.forecast, borderColor: c.paper, borderWidth: 2 },
           data: perDia(function (dia) {
             return rebuts[dia] && previsPerDia[dia] ? previsPerDia[dia].expected : null;
@@ -734,9 +767,65 @@
     if (!instancia || instancia.isDisposed()) {
       instancia = window.echarts.init(node, null, { renderer: "svg" });
       instancies.set(node, instancia);
+      if (tipus === "previsio") enllacaTaula(node, instancia);
     }
-    instancia.setOption(constructor(dades, colors(), node.clientHeight < 150), true);
+    instancia.setOption(
+      constructor(dades, colors(), node.clientHeight < 150, node.clientWidth),
+      true,
+    );
     instancia.resize();
+  }
+
+  /** The chart to the table: the day under the pointer marks its rows. */
+  function enllacaTaula(node, instancia) {
+    instancia.on("updateAxisPointer", function (e) {
+      var eix = (e.axesInfo || [])[0];
+      var dies = instancia.getOption().xAxis[0].data;
+      var font = node.querySelector('script[type="application/json"]');
+      var marcats = {};
+      if (eix && font) {
+        rebutsDelDia(
+          JSON.parse(font.textContent).bills,
+          dies[eix.value],
+          node.clientWidth,
+          dies.length,
+        ).forEach(function (r) {
+          marcats[r.day] = true;
+        });
+      }
+      document.querySelectorAll("[data-grafic-dia]").forEach(function (fila) {
+        fila.classList.toggle(
+          "es-al-grafic",
+          Boolean(marcats[fila.getAttribute("data-grafic-dia")]),
+        );
+      });
+    });
+  }
+
+  /** The table to the chart: a row shows its day there, tooltip and dot. */
+  function assenyala(fila) {
+    var node = document.querySelector('[data-grafic="previsio"]');
+    var instancia = node && instancies.get(node);
+    if (!instancia) return;
+    instancia.dispatchAction({ type: "downplay", seriesName: "Rebut" });
+    if (!fila) {
+      instancia.dispatchAction({ type: "hideTip" });
+      instancia.dispatchAction({ type: "updateAxisPointer", currTrigger: "leave" });
+      return;
+    }
+    var opcions = instancia.getOption();
+    var lloc = {
+      seriesIndex: opcions.series.findIndex(function (s) {
+        return s.name === "Rebut";
+      }),
+      dataIndex: opcions.xAxis[0].data.indexOf(fila.getAttribute("data-grafic-dia")),
+    };
+    instancia.dispatchAction(Object.assign({ type: "showTip" }, lloc));
+    instancia.dispatchAction(Object.assign({ type: "highlight" }, lloc));
+  }
+
+  function filaDe(element) {
+    return element && element.closest ? element.closest("[data-grafic-dia]") : null;
   }
 
   function dibuixaTots() {
@@ -747,6 +836,21 @@
   window.Grafics = { dibuixaTots: dibuixaTots };
 
   document.addEventListener("DOMContentLoaded", dibuixaTots);
+  // Delegated, so the rows of a new horizon need nothing attached. Focus
+  // counts too: a row's link is reachable without a pointer.
+  document.addEventListener("mouseover", function (e) {
+    var fila = filaDe(e.target);
+    if (fila && fila !== filaDe(e.relatedTarget)) assenyala(fila);
+  });
+  document.addEventListener("mouseout", function (e) {
+    if (filaDe(e.target) && !filaDe(e.relatedTarget)) assenyala(null);
+  });
+  document.addEventListener("focusin", function (e) {
+    if (filaDe(e.target)) assenyala(filaDe(e.target));
+  });
+  document.addEventListener("focusout", function (e) {
+    if (filaDe(e.target) && !filaDe(e.relatedTarget)) assenyala(null);
+  });
   window.addEventListener("resize", dibuixaTots);
   var esquema = window.matchMedia("(prefers-color-scheme: dark)");
   if (esquema.addEventListener) esquema.addEventListener("change", dibuixaTots);

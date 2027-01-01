@@ -125,13 +125,17 @@ export function ForecastGraph(forecast: Forecast, height = 320): Html {
             high: toChartNumber(p.high),
           })),
           threshold: toChartNumber(forecast.threshold),
-          billDays: [...new Set(forecast.events.map((e) => e.day))],
+          bills: forecast.events.map((e) => ({
+            day: e.day,
+            label: e.label,
+            amount: money(e.amount),
+          })),
         })}
       </div>` as Html;
 }
 
 export function ForecastChart(forecast: Forecast): Html {
-  return html`<section class="card">
+  return html`<section class="card previsio-grafica">
     <div class="card-head"><h2 class="t-h2">Saldo, real i previst</h2></div>
     <div class="card-pad">${ForecastGraph(forecast)}</div>
   </section>` as Html;
