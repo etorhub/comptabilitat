@@ -6,14 +6,15 @@
  * is not a surprise. Money sent to another espai is not a cost of this one.
  */
 
-import { and, eq, min, sql } from "drizzle-orm";
+import { min, sql } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
-import { categories, transactions, type Cadence } from "../db/schema/index.ts";
+import { transactions, type Cadence } from "../db/schema/index.ts";
 import { Decimal, money, toMoneyString, ZERO, type MoneyString } from "../lib/money.ts";
 import { addDays, addMonths } from "../lib/time.ts";
 import { seriesOfClosedAccounts } from "./connections.ts";
 import { countableTransactions, countedAmount } from "./filters.ts";
+import { categoryOutlets, flowMovements, perMonthOf, type Outlet } from "./money-flow.ts";
 import { listSeries, seriesHistories } from "./recurring-list.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
 import { monthsInRange } from "./reports.ts";
@@ -44,24 +45,19 @@ export interface Inflow {
   thisMonth: { day: string; amount: MoneyString; state: "arrived" | "due" | "late" } | null;
 }
 
-export interface CostGroup {
-  /** Null for what nobody has filed. */
-  name: string | null;
-  color: string | null;
-  monthly: MoneyString;
-}
-
 export interface Coverage {
   /** Complete months the cost is taken from, up to twelve. Zero: too soon to say. */
   months: number;
+  /** The first and last day of them. */
+  range: [string, string];
   /** Confirmed income, largest first. */
   inflows: Inflow[];
   income: MoneyString;
   /** What an average month costs, and how much of it are bills of once or twice a year. */
   cost: MoneyString;
   yearlyBills: MoneyString;
-  /** The same cost by group of categories, largest first. */
-  groups: CostGroup[];
+  /** The same cost by top-level category and what each is made of, by month too. */
+  outlets: Outlet[];
   /** Income minus cost. */
   gap: MoneyString;
   /** What should come in every month, in whole euros. */
@@ -148,9 +144,7 @@ export async function coverage(
     to,
     onlyExpenses: true,
   });
-  const name = sql<string | null>`coalesce(pare.name, ${categories.name})`;
-  const color = sql<string | null>`coalesce(pare.color, ${categories.color})`;
-  const [inflows, [spent], groups] = await Promise.all([
+  const [inflows, [spent], movements] = await Promise.all([
     inflowsOf(ledgerId, today),
     db
       .select({
@@ -159,14 +153,7 @@ export async function coverage(
       })
       .from(transactions)
       .where(spending),
-    db
-      .select({ name, color, amount: total() })
-      .from(transactions)
-      .leftJoin(categories, eq(categories.id, transactions.categoryId))
-      .leftJoin(sql`categories as pare`, sql`pare.id = ${categories.parentId}`)
-      .where(and(spending, sql`${countedAmount} < 0`))
-      .groupBy(name, color)
-      .orderBy(sql`sum(-${countedAmount}) desc`),
+    flowMovements(ledgerId, [from, to], { onlyExpenses: true }),
   ]);
 
   const months = monthsInRange(from, to);
@@ -178,18 +165,12 @@ export async function coverage(
 
   return {
     months,
+    range: [from, to],
     inflows,
     income: toMoneyString(income),
     cost: toMoneyString(cost),
     yearlyBills: toMoneyString(yearly),
-    groups:
-      months === 0
-        ? []
-        : groups.map((group) => ({
-            name: group.name,
-            color: group.color,
-            monthly: toMoneyString(mean(group.amount)),
-          })),
+    outlets: months === 0 ? [] : perMonthOf(categoryOutlets(movements), months),
     gap: toMoneyString(income.minus(cost)),
     recommended: toMoneyString(cost.toDecimalPlaces(0, Decimal.ROUND_UP)),
     cushion: cost.isZero()

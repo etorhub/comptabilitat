@@ -33,6 +33,7 @@ import {
   transferSummary,
   variableSpendRate,
 } from "../src/services/reports.ts";
+import { moneyFlow } from "../src/services/money-flow.ts";
 import { savingsView, setGoal } from "../src/services/savings.ts";
 import { seedCategories } from "../src/services/seed.ts";
 import { transactionInWorkspace } from "../src/services/transactions.ts";
@@ -211,6 +212,22 @@ describe("what a link takes out of the figures", () => {
       await variableSpendRate([pis], TODAY),
       (await coverage(pis, "0", TODAY)).cost,
     ]).toEqual(clean);
+  });
+
+  test("the money flow and the cost by category add up to the same", async () => {
+    await move(pis, pisAccount, "2026-09-05", "-10.00");
+    const boiler = await move(pis, pisAccount, "2026-11-10", "-600.00");
+    const small = await move(pis, pisAccount, "2026-11-10", "-50.00");
+    const arrives = await contribution("2026-11-12", "500.00");
+    await addCover(pis, small, arrives, null);
+    await addCover(pis, boiler, arrives, "400.00");
+
+    const flow = await moneyFlow(pis, ["2026-11-01", "2026-11-30"], []);
+    expect(flow).toMatchObject({ left: "-150.00", betweenEspais: "50.00" });
+    expect(flow.outlets.map((one) => [one.amount, one.movements])).toEqual([["200.00", 1]]);
+    const { cost, outlets } = await coverage(pis, "0", TODAY);
+    // October and November.
+    expect([cost, ...outlets.map((one) => one.amount)]).toEqual(["100.00", "100.00"]);
   });
 
   test("part of an expense, paid by income of another month", async () => {

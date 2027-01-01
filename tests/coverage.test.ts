@@ -206,13 +206,21 @@ describe("coverage", () => {
     await movement("2026-11-04", "-50.00", "alimentacio");
     await movement("2026-11-05", "-80.00", "habitatge-comunitat");
     await movement("2026-11-06", "-20.00");
-    const { cost, groups } = await coverage(ledgerId, "0.00", TODAY);
+    const { cost, outlets } = await coverage(ledgerId, "0.00", TODAY);
     expect(cost).toBe("450.00");
-    expect(groups.map(({ name, monthly }) => [name, monthly])).toEqual([
+    expect(outlets.map(({ name, amount }) => [name, amount])).toEqual([
       [expect.stringContaining("Alimentaci"), "350.00"],
       ["Habitatge", "80.00"],
-      [null, "20.00"],
+      ["Sense classificar", "20.00"],
     ]);
+  });
+
+  test("a way out opens what it is made of, by the month", async () => {
+    await movement("2026-09-20", "-10.00");
+    await movement("2026-10-03", "-300.00", "alimentacio-supermercat");
+    await movement("2026-11-03", "-100.00", "alimentacio-supermercat");
+    const { outlets } = await coverage(ledgerId, "0.00", TODAY);
+    expect(outlets[0]?.concepts).toMatchObject([{ amount: "200.00", movements: 2 }]);
   });
 
   test("income of any cadence counts by the month", async () => {

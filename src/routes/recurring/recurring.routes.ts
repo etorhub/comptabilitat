@@ -24,6 +24,9 @@ import {
   confirmSeries,
   createSeriesManual,
   dismissSeries,
+  followAll,
+  followByAmount,
+  isContribution,
   restoreSeries,
   setSeriesInForecast,
   updateSeriesAmount,
@@ -57,6 +60,7 @@ import {
 import { RecurringPage } from "./recurring.page.ts";
 import {
   createSeriesSchema,
+  followSchema,
   forecastSwitchSchema,
   pickedSchema,
   pickSearchSchema,
@@ -226,6 +230,7 @@ recurringRoutes.post("/", requireEditor, async (c) => {
   const body = await c.req.parseBody();
   const parsed = createSeriesSchema.safeParse(body);
   const { moviment } = pickedSchema.parse(body);
+  const follow = followSchema.safeParse(body).data?.segueix;
   const [groups, picked] = await Promise.all([
     categoryOptions(workspace.id),
     moviment === undefined ? null : pickedBill(workspace.id, moviment),
@@ -239,6 +244,7 @@ recurringRoutes.post("/", requireEditor, async (c) => {
           code: workspace.code,
           groups,
           picked,
+          follow,
           values: {
             label: typeof body.label === "string" ? body.label : "",
             category_id:
@@ -273,7 +279,11 @@ recurringRoutes.post("/", requireEditor, async (c) => {
       expectedAmount: toMoneyString(signed),
     });
   } else {
-    await createSeriesFromBill(workspace.id, picked, { ...series, amount: data.amount });
+    await createSeriesFromBill(workspace.id, picked, {
+      ...series,
+      amount: data.amount,
+      follow,
+    });
   }
 
   return fragment(
@@ -318,6 +328,28 @@ recurringRoutes.post("/:id/ajusta", requireEditor, async (c) => {
   }
   const data = settingsSchema.parse(await c.req.parseBody());
   await updateSeriesSettings(id, { cadence: data.cadence, amountMode: data.amount_mode });
+
+  return fragment(
+    c,
+    await withOob(
+      ...(await redraw(c, workspace.id, workspace.code, id)),
+      toast("S'ha desat", "success"),
+    ),
+  );
+});
+
+recurringRoutes.post("/:id/segueix", requireEditor, async (c) => {
+  const workspace = currentWorkspace(c);
+  const id = idFromRoute(c.req.param("id"), "Aquesta sèrie no existeix");
+  const series = await seriesInWorkspace(id, workspace.id);
+  if (series.status !== "active" || isContribution(series)) {
+    throw new ConflictError("Aquesta sèrie no pot canviar els càrrecs que segueix");
+  }
+  const { segueix } = followSchema.parse(await c.req.parseBody());
+  if (segueix === "tots") await followAll(series);
+  else if (!(await followByAmount(series))) {
+    throw new ConflictError("No hi ha cap càrrec d'un import semblant al previst");
+  }
 
   return fragment(
     c,

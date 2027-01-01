@@ -7,6 +7,7 @@
  */
 
 import { beforeAll, describe, expect, test } from "bun:test";
+import { eq } from "drizzle-orm";
 
 import { db } from "../src/db/client.ts";
 import {
@@ -347,5 +348,41 @@ describe("Informes › Categories", () => {
       `/e/personal/informes/fragment/contingut?tab=categories&sentit=ingressos&des=${month}&fins=${month}`,
     );
     expect(html).toContain("No hi ha ingressos");
+  });
+});
+
+describe("Informes › the money diagram", () => {
+  const days = `criteri=dates&des=${year}-01-01&fins=${year}-01-31`;
+
+  test("what goes to another espai is a way out that never says which", async () => {
+    const html = await text(both, `/e/personal/informes?${days}&sortida=espai`);
+    expect(html).toContain("Un altre espai");
+    expect(html).toContain('<aside class="flux-detall" aria-label="Un altre espai"');
+    expect(html).toContain("vista=transferencies");
+    const card = html.slice(html.indexOf("flux-targeta"), html.indexOf("</aside>"));
+    for (const secret of ["Calella", "Compte Secret", "Clau"]) {
+      expect(card).not.toContain(secret);
+    }
+  });
+
+  test("a hidden concept is not in the detail either", async () => {
+    await db
+      .update(transactions)
+      .set({ displayDescription: "Regal" })
+      .where(eq(transactions.amount, "-350.00"));
+    const html = await text(one, `/e/personal/informes?${days}&sortida=0`);
+    await db
+      .update(transactions)
+      .set({ displayDescription: null })
+      .where(eq(transactions.amount, "-350.00"));
+    const card = html.slice(html.indexOf("flux-targeta"), html.indexOf("</aside>"));
+    expect(card).toContain("Regal");
+    expect(card.toUpperCase()).not.toContain("MARIA");
+  });
+
+  test("opening a way out leaves it in the address, with the period", async () => {
+    const query = `des=${year}-01-01&fins=${year}-01-31&criteri=dates&sortida=espai`;
+    const res = await requestAs(one, `/e/personal/informes/fragment/contingut?${query}`);
+    expect(res.headers.get("HX-Push-Url")).toBe(`/e/personal/informes?${query}`);
   });
 });

@@ -72,6 +72,16 @@ El diagrama **D'on venen i on van els diners** dibuixa aquest mes mitjà: a l'es
 ingressos confirmats, a la dreta les categories, i el que falta o el que queda al compte. Tot
 passa pel mig perquè no es pot saber quin ingrés paga quina despesa.
 
+Quan es clica una sortida, a sota en surten els conceptes: quants moviments són i quant sumen.
+
+Els espais **Personal** tenen el mateix diagrama a **Informes → Resum**, amb el període que s'hi
+tria i els diners que han entrat i sortit de debò:
+
+- **Etiquetes:** se'n poden separar fins a tres. Cadascuna passa a ser una sortida i es resta de
+  les categories d'on ve. Un moviment amb dues etiquetes triades compta a la primera.
+- **Un altre espai:** el que s'hi envia és una sortida, i el que n'arriba, una entrada. Per això
+  **Queda al compte** no és el mateix que l'**Estalvi** d'Informes, que no compta els traspassos.
+
 La pàgina **Rebuts** diu com va cada rebut del mes:
 
 - **No ha arribat:** passa del dia i del marge que també fa servir l'avís.

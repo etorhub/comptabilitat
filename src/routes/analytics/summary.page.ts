@@ -9,7 +9,13 @@
 import { html } from "hono/html";
 
 import { Amount, Icon, initialOf, Kpi, Notice, PageHead } from "../../components/ui.ts";
-import { Flow, type FlowNode, type FlowProps } from "../../components/flow.ts";
+import {
+  Flow,
+  foldNodes,
+  incomeGreen,
+  type FlowNode,
+  type FlowProps,
+} from "../../components/flow.ts";
 import { copy } from "../../copy.ts";
 import { categoryColor } from "../../lib/category-color.ts";
 import {
@@ -34,7 +40,14 @@ import { billNote, needsLook } from "../bills/bills.fragment.ts";
 import type { Subscriptions } from "../../services/subscriptions.ts";
 import { nextCharge } from "../subscriptions/subscriptions.page.ts";
 import { openLead } from "../savings/savings.page.ts";
-import { ExpectedBalance } from "./analytics.page.ts";
+import { ExpectedBalance, movementsOf } from "./analytics.page.ts";
+import type { FlowChoice } from "./analytics.schema.ts";
+import {
+  FlowDetail,
+  inWholeEuros,
+  outletNodes,
+  type FlowAddress,
+} from "./money-flow.fragment.ts";
 
 interface SummaryProps {
   code: string;
@@ -57,6 +70,8 @@ export interface ExpensesSummaryProps extends SummaryProps {
   name: string;
   bills: MonthBills;
   coverage: Coverage;
+  /** The way out that is open in the diagram. */
+  choice: FlowChoice;
 }
 
 const more = (href: string, label: string) =>
@@ -299,8 +314,6 @@ export function PersonalSummary(props: PersonalSummaryProps): Html {
 
 // --- De despeses -----------------------------------------------------------
 
-const inWholeEuros = (amount: string) => money(amount).abs().gte(1);
-
 /** The answer, and what it depends on. */
 function coverageLead({ code, coverage }: ExpensesSummaryProps): Html {
   const { months, income, cost, gap, yearlyBills, inflows } = coverage;
@@ -344,46 +357,25 @@ function coverageLead({ code, coverage }: ExpensesSummaryProps): Html {
 
 const nameOf = (inflow: Inflow) => (inflow.isContribution ? "Un altre espai" : inflow.label);
 
-/** The same green, lighter for each income after the first. */
-const green = (index: number) =>
-  `color-mix(in srgb, var(--pos) ${Math.max(40, 100 - index * 25)}%, var(--surface))`;
-
-const MOST_GROUPS = 7;
 const MOST_INFLOWS = 5;
-
-/** The last ones together when there are too many to tell apart. */
-function fold(nodes: FlowNode[], most: number, name: string, color: string): FlowNode[] {
-  if (nodes.length <= most) return nodes;
-  const rest = nodes.slice(most - 1);
-  const amount = rest.reduce((all, node) => all + node.amount, 0);
-  return [...nodes.slice(0, most - 1), { name, amount, color }];
-}
 
 /** What comes in, what it costs, and what is missing or left over. */
 export function coverageFlow(
-  coverage: Pick<Coverage, "inflows" | "groups" | "gap" | "cost">,
+  coverage: Pick<Coverage, "inflows" | "outlets" | "gap" | "cost">,
+  choice: FlowChoice,
+  address: FlowAddress,
 ): Pick<FlowProps, "from" | "to"> {
-  const { inflows, groups, gap, cost } = coverage;
-  const from = fold(
+  const { inflows, outlets, gap, cost } = coverage;
+  const from: FlowNode[] = foldNodes(
     inflows.map((inflow, index) => ({
       name: nameOf(inflow),
       amount: money(inflow.monthly).toNumber(),
-      color: green(index),
+      color: incomeGreen(index),
     })),
     MOST_INFLOWS,
-    "Altres ingressos",
-    green(MOST_INFLOWS),
+    { name: "Altres ingressos", color: incomeGreen(MOST_INFLOWS) },
   );
-  const to = fold(
-    groups.map((group) => ({
-      name: group.name ?? "Sense classificar",
-      amount: money(group.monthly).toNumber(),
-      color: categoryColor(group.color),
-    })),
-    MOST_GROUPS,
-    "Altres categories",
-    "var(--cat-altres)",
-  ).filter((node) => node.amount > 0);
+  const to = outletNodes({ outlets, choice, address }).filter((node) => node.amount > 0);
 
   if (inflows.length === 0) {
     const amount = money(cost).toNumber();
@@ -405,12 +397,28 @@ export function coverageFlow(
   return { from, to };
 }
 
-function CoverageCard({ name, coverage }: { name: string; coverage: Coverage }): Html {
+export interface CoverageCardProps {
+  code: string;
+  name: string;
+  coverage: Coverage;
+  choice: FlowChoice;
+}
+
+export function CoverageCard({ code, name, coverage, choice }: CoverageCardProps): Html {
   const { inflows, months, gap, recommended, yearlyBills } = coverage;
   const missing = money(gap).isNegative() && inWholeEuros(gap);
+  const address: FlowAddress = ({ outlet }) => {
+    const query = outlet === null ? "" : `?sortida=${encodeURIComponent(outlet)}`;
+    return { page: `/e/${code}${query}`, fragment: `/e/${code}/fragment/diners${query}` };
+  };
   const flowing = missing || inflows.length === 0 ? coverage.cost : coverage.income;
 
-  return html`<section class="card">
+  return html`<section
+    class="card flux-targeta"
+    id="diagrama-diners"
+    hx-target="#diagrama-diners"
+    hx-swap="outerHTML"
+  >
     <div class="card-head"><h2 class="t-h2">D'on venen i on van els diners</h2></div>
     <div class="card-pad cobertura">
       <p class="t-caption">
@@ -422,7 +430,7 @@ function CoverageCard({ name, coverage }: { name: string; coverage: Coverage }):
             : ""
         }
       </p>
-      ${Flow({ ...coverageFlow(coverage), through: name, amount: flowing })}
+      ${Flow({ ...coverageFlow(coverage, choice, address), through: name, amount: flowing })}
       ${
         missing && inflows.length > 0
           ? Notice({
@@ -435,6 +443,14 @@ function CoverageCard({ name, coverage }: { name: string; coverage: Coverage }):
           : ""
       }
     </div>
+    ${FlowDetail({
+      outlets: coverage.outlets,
+      choice,
+      address,
+      unit:
+        months === 1 ? "l'últim mes" : `en ${String(months)} mesos. Els imports són per mes`,
+      movements: ({ categoryId }) => movementsOf(code, categoryId, "despeses", coverage.range),
+    })}
   </section>` as Html;
 }
 
@@ -556,7 +572,7 @@ export function ExpensesSummary(props: ExpensesSummaryProps): Html {
     ${Head(syncedOn)} ${coverageLead(props)} ${Figures(props)}
     <div class="inici-cos">
       <div>
-        ${coverage.months > 0 ? CoverageCard({ name: props.name, coverage }) : ""}
+        ${coverage.months > 0 ? CoverageCard({ code, name: props.name, coverage, choice: props.choice }) : ""}
         ${ExpectedBalance({ code, forecast })} ${LatestMovements(code, latest, today)}
       </div>
       <div>

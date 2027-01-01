@@ -1,5 +1,11 @@
 # Canvis
 
+## 0.5.0 (2027-01-01)
+
+### Novetats
+
+- let one merchant have several recurrents, told apart by amount (#100)
+
 ## 0.4.0 (2027-01-01)
 
 ### Novetats

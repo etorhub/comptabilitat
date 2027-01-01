@@ -4276,6 +4276,7 @@ dialog.menu-categoria::backdrop {
   margin-bottom: 12px;
 }
 .rc-picked {
+  display: flex;
   flex-flow: row wrap;
   align-items: center;
   justify-content: space-between;
@@ -5841,6 +5842,182 @@ dialog.cerca::backdrop {
 
 .flux-cinta:hover {
   opacity: 0.4;
+}
+
+.flux-targeta {
+  overflow: hidden;
+}
+
+.flux-cos {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+
+.flux-dibuix {
+  padding: 16px 20px 20px;
+}
+
+.app .flux-sortida {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+
+.flux-toc {
+  fill: transparent;
+}
+
+.flux-sortida:focus-visible .flux-toc {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.te-oberta .flux-cinta {
+  opacity: 0.13;
+}
+
+.te-oberta .flux-sortida:hover .flux-cinta {
+  opacity: 0.3;
+}
+
+.te-oberta .is-oberta .flux-cinta {
+  opacity: 0.55;
+}
+
+.flux-sortida:hover .flux-nom {
+  text-decoration: underline;
+}
+
+.flux-sortida.is-oberta .flux-nom {
+  font-weight: 700;
+}
+
+.flux-etiquetes,
+.flux-etiquetes-resta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.flux-etiquetes {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.flux-etiquetes-resta {
+  padding-top: 8px;
+}
+
+.flux-etiquetes summary {
+  cursor: pointer;
+}
+
+.app .flux-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  color: var(--ink-2);
+  font: 500 13px/18px var(--font-ui);
+  text-decoration: none;
+}
+
+.app a.flux-etiqueta:hover {
+  background: var(--surface-2);
+}
+
+.app span.flux-etiqueta {
+  border-color: var(--line);
+  color: var(--ink-3);
+}
+
+.flux-etiqueta .num {
+  font-weight: 400;
+}
+
+.app a.flux-etiqueta.is-set {
+  border-color: var(--tag-ink);
+  background: var(--tag-soft);
+  color: var(--tag-ink);
+}
+
+.flux-detall {
+  min-width: 0;
+  padding: 20px;
+  border-left: 1px solid var(--line);
+}
+
+.cobertura + .flux-detall {
+  border-top: 1px solid var(--line);
+  border-left: 0;
+}
+
+.app .flux-detall :is(h3, p) {
+  margin: 0;
+}
+
+.flux-detall h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app .flux-detall .t-kpi-sm {
+  margin-top: 10px;
+}
+
+.flux-detall ul {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flux-detall li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.flux-detall li > .bar {
+  grid-column: 1 / -1;
+  height: 4px;
+}
+
+.flux-detall .m-name {
+  white-space: normal;
+}
+
+.app .flux-detall p + .btn {
+  margin-top: 12px;
+}
+
+.app .flux-detall .btn + p {
+  margin-top: 10px;
+}
+
+@media (max-width: 800px) {
+  .flux-cos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flux-dibuix {
+    padding: 12px;
+  }
+
+  .flux-cos > .flux-detall {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .app .flux-etiqueta {
+    min-height: 44px;
+  }
 }
 
 .flux-mig {

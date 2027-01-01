@@ -5,15 +5,15 @@
  * the detector sees them, so they are offered once and linked together. The
  * movements themselves are never touched.
  *
- * One merchant can charge several things. The detector still follows them as a
- * single series, so what the search offers apart, by amount, only decides what
- * the form is filled with: the charges of the others are linked all the same.
+ * One merchant can charge several things. The person chooses whether the
+ * recurrent follows all of them or only those of a similar amount, and a second
+ * one of the same merchant is always by amount (`recurring-amount.ts`).
  *
  * A masked movement only goes with others that carry the same alias: put next
  * to the visible ones of its merchant, the count would tell what it hides.
  */
 
-import { and, asc, eq, exists, inArray, isNull, ne, notExists, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import {
@@ -27,7 +27,14 @@ import { ConflictError, NotFoundError } from "../lib/http.ts";
 import { money, type MoneyString } from "../lib/money.ts";
 import { addDays, todayLocal } from "../lib/time.ts";
 import { countableTransactions } from "./filters.ts";
-import { amountToleranceFor, cadenceOf, createSeriesManual, signatureOf } from "./recurring.ts";
+import { claim, groupOf, isByAmount, sameBill, type Charged } from "./recurring-amount.ts";
+import {
+  cadenceOf,
+  chargesOfSeries,
+  createSeriesManual,
+  followByAmount,
+  signatureOf,
+} from "./recurring.ts";
 import {
   listTransactions,
   transactionInWorkspace,
@@ -40,11 +47,8 @@ const READ = 300;
 /** Fewer results than these are opened up by amount, and then charge by charge. */
 const AT_LEAST = 3;
 
-interface Charge {
-  id: number;
-  day: string;
-  amount: MoneyString;
-}
+/** Every charge of the merchant, or only those of a similar amount. */
+export type Follow = "tots" | "import";
 
 /** What a movement says about the recurrent it would start. */
 export interface PickedBill {
@@ -57,14 +61,17 @@ export interface PickedBill {
   /** Of the movement, signed. */
   amount: MoneyString;
   day: string;
-  /** Every one it links, oldest first. The picked movement is one of them. */
-  charges: Charge[];
-  /** Some of those charges are of quite another amount. */
-  mixed: boolean;
+  /** What it links in each case, oldest first. The picked movement is in both. */
+  charges: Record<Follow, Charged[]>;
+  /** The one that suits it, and whether there is anything to choose. */
+  follow: Follow;
+  canChoose: boolean;
   cadence: Cadence;
   nextDate: string;
   /** The confirmed recurrent that already follows it. */
   series: { id: number; label: string } | null;
+  /** One that follows the whole merchant, and will keep only its own amount. */
+  narrows: { label: string; amount: MoneyString } | null;
 }
 
 /** A result of the search: a bill, one of its amounts, or a single charge. */
@@ -73,33 +80,28 @@ export interface FoundBill extends PickedBill {
   count: number;
 }
 
-const similar = (a: MoneyString, b: MoneyString) =>
-  money(a)
-    .minus(money(b))
-    .abs()
-    .lte(amountToleranceFor(money(a)));
-
 function billKey(m: TransactionView): string {
   const direction = money(m.amount).isNegative() ? "out" : "in";
   const who = m.merchantId === null ? `x${m.id}` : `m${m.merchantId}`;
   return [m.categoryId ?? "-", who, direction, m.isMasked ? m.description : ""].join("|");
 }
 
-/** The charges of the same bill, oldest first, without those of another confirmed recurrent. */
-async function chargesLike(ledgerId: number, m: TransactionView): Promise<Charge[]> {
-  if (m.merchantId === null) return [{ id: m.id, day: m.bookingDate, amount: m.amount }];
+/** The movements of the same merchant, category and direction, oldest first. */
+async function chargesLike(ledgerId: number, m: TransactionView): Promise<Charged[]> {
   const alias = sql`coalesce(${transactions.displayDescription}, '')`;
   return db
     .select({
       id: transactions.id,
-      day: transactions.bookingDate,
+      bookingDate: transactions.bookingDate,
       amount: transactions.amount,
     })
     .from(transactions)
     .where(
       and(
         countableTransactions({ workspaces: ledgerId }),
-        eq(transactions.merchantId, m.merchantId),
+        m.merchantId === null
+          ? isNull(transactions.merchantId)
+          : eq(transactions.merchantId, m.merchantId),
         m.categoryId === null
           ? isNull(transactions.categoryId)
           : eq(transactions.categoryId, m.categoryId),
@@ -107,28 +109,16 @@ async function chargesLike(ledgerId: number, m: TransactionView): Promise<Charge
           ? sql`${transactions.amount} < 0`
           : sql`${transactions.amount} > 0`,
         eq(alias, m.isMasked ? m.description : ""),
-        or(
-          eq(transactions.id, m.id),
-          notExists(
-            db
-              .select({ id: recurringOccurrences.id })
-              .from(recurringOccurrences)
-              .innerJoin(recurringSeries, eq(recurringSeries.id, recurringOccurrences.seriesId))
-              .where(
-                and(
-                  eq(recurringOccurrences.transactionId, transactions.id),
-                  eq(recurringSeries.status, "active"),
-                ),
-              ),
-          ),
-        ),
       ),
     )
     .orderBy(asc(transactions.bookingDate), asc(transactions.id));
 }
 
-/** The confirmed recurrent that has the movement, or that the detector would give it to. */
-async function confirmedSeries(ledgerId: number, m: TransactionView) {
+const inGroup = (group: string) =>
+  sql`split_part(${recurringSeries.signature}, '|#', 1) = ${group}`;
+
+/** The confirmed recurrents of the same merchant, or that have any of these charges. */
+async function confirmedSeries(ledgerId: number, group: string | null, charges: Charged[]) {
   const linked = exists(
     db
       .select({ id: recurringOccurrences.id })
@@ -136,40 +126,64 @@ async function confirmedSeries(ledgerId: number, m: TransactionView) {
       .where(
         and(
           eq(recurringOccurrences.seriesId, recurringSeries.id),
-          eq(recurringOccurrences.transactionId, m.id),
+          inArray(
+            recurringOccurrences.transactionId,
+            charges.map(({ id }) => id),
+          ),
         ),
       ),
   );
-  const [found] = await db
-    .select({ id: recurringSeries.id, label: recurringSeries.label })
+  return db
+    .select({
+      id: recurringSeries.id,
+      label: recurringSeries.label,
+      signature: recurringSeries.signature,
+      expected: recurringSeries.expectedAmount,
+    })
     .from(recurringSeries)
     .where(
       and(
         eq(recurringSeries.ledgerId, ledgerId),
         eq(recurringSeries.status, "active"),
-        m.categoryId === null
-          ? linked
-          : or(
-              linked,
-              eq(recurringSeries.signature, signatureOf(m.categoryId, m.merchantId, m.amount)),
-            ),
+        group === null ? linked : or(linked, inGroup(group)),
       ),
     )
-    .limit(1);
-  return found ?? null;
+    .orderBy(asc(recurringSeries.id));
 }
 
+const days = (charges: Charged[]) => charges.map(({ bookingDate }) => bookingDate);
+
 async function billOf(ledgerId: number, m: TransactionView): Promise<PickedBill> {
-  const [charges, series] = await Promise.all([
-    chargesLike(ledgerId, m),
-    confirmedSeries(ledgerId, m),
-  ]);
-  const alike = charges.filter(({ amount }) => similar(m.amount, amount)).map(({ day }) => day);
-  const all = charges.map(({ day }) => day);
+  const group =
+    m.categoryId === null ? null : signatureOf(m.categoryId, m.merchantId, m.amount);
+  const items = await chargesLike(ledgerId, m);
+  const confirmed = await confirmedSeries(ledgerId, group, items);
+  const own = await chargesOfSeries(confirmed.map(({ id }) => id));
+  const claimants = confirmed.map(({ id, signature, expected }) => ({
+    key: id,
+    expected,
+    // One that follows the whole merchant keeps only what looks like its amount.
+    charges: signature === group ? [] : (own.get(id) ?? []),
+  }));
+
+  const now = claim(items, claimants);
+  const holder = confirmed.find(({ id }) => now.taken.get(id)?.some((c) => c.id === m.id));
+  const picked = { id: m.id, bookingDate: m.bookingDate, amount: m.amount };
+  const alike =
+    claim(items, [...claimants, { key: 0, expected: m.amount, charges: [picked] }]).taken.get(
+      0,
+    ) ?? [];
+  const family = confirmed.filter(({ signature }) => groupOf(signature) === group);
+  const whole = family.find(({ signature }) => !isByAmount(signature));
+  const canFollowAll = m.merchantId !== null && family.length === 0;
+  const all = canFollowAll ? now.rest : alike;
+  const canChoose = canFollowAll && alike.length < all.length;
+
+  const ownRhythm = cadenceOf(days(alike));
+  const rhythm = cadenceOf(days(all));
   // After a price rise there is only one alike, and the others tell the rhythm.
-  const own = cadenceOf(alike);
-  const cadence = own ?? cadenceOf(all) ?? "monthly";
-  const last = (own === null ? all : alike).at(-1) ?? m.bookingDate;
+  const cadence = ownRhythm ?? rhythm ?? "monthly";
+  const last = (ownRhythm === null ? all : alike).at(-1)?.bookingDate ?? m.bookingDate;
   const today = todayLocal();
   let nextDate = addDays(last, CADENCE_DAYS[cadence]);
   while (nextDate < today) nextDate = addDays(nextDate, CADENCE_DAYS[cadence]);
@@ -181,11 +195,16 @@ async function billOf(ledgerId: number, m: TransactionView): Promise<PickedBill>
     merchantId: m.merchantId,
     amount: m.amount,
     day: m.bookingDate,
-    charges,
-    mixed: alike.length < charges.length,
+    charges: { tots: all, import: alike },
+    follow: !canFollowAll || (canChoose && rhythm === null) ? "import" : "tots",
+    canChoose,
     cadence,
     nextDate,
-    series,
+    series: holder ? { id: holder.id, label: holder.label } : null,
+    narrows:
+      whole && (now.taken.get(whole.id)?.length ?? 0) > 0
+        ? { label: whole.label, amount: whole.expected }
+        : null,
   };
 }
 
@@ -199,7 +218,7 @@ const canStart = (m: TransactionView) =>
 function byAmount(movements: TransactionView[]): TransactionView[][] {
   const groups: TransactionView[][] = [];
   for (const movement of movements) {
-    const own = groups.find(([first]) => first && similar(first.amount, movement.amount));
+    const own = groups.find(([first]) => first && sameBill(movement.amount, first.amount));
     if (own) own.push(movement);
     else groups.push([movement]);
   }
@@ -210,8 +229,8 @@ function byAmount(movements: TransactionView[]): TransactionView[][] {
  * The bills among the movements of a search, most recent first, each one once.
  *
  * When that leaves too little to choose from, each bill shows its different
- * amounts, and if there are still few, its latest charges one by one. A bill
- * that is already a recurrent is not opened up: it only leads there.
+ * amounts, and if there are still few, its latest charges one by one. What is
+ * already a recurrent is there once, and only leads to it.
  */
 export async function searchBills(
   ledgerId: number,
@@ -227,39 +246,54 @@ export async function searchBills(
   const groups = [...Map.groupBy(items.filter(canStart), billKey).values()];
   const bills = await Promise.all(
     groups.slice(0, limit).map(async (group) => {
-      const bill = await billOf(ledgerId, group[0] as TransactionView);
-      return { group, found: { ...bill, count: bill.charges.length } };
+      const m = group[0] as TransactionView;
+      const bill = await billOf(ledgerId, m);
+      return {
+        group,
+        found: { ...bill, count: m.merchantId === null ? 1 : bill.charges[bill.follow].length },
+      };
     }),
   );
   if (bills.length >= AT_LEAST) return bills.map(({ found }) => found);
 
+  const open = async (rows: { movement: TransactionView; count: number }[]) =>
+    Promise.all(
+      rows.map(async ({ movement, count }) => ({
+        ...(await billOf(ledgerId, movement)),
+        count,
+      })),
+    );
   const firsts: { movement: TransactionView; count: number }[] = [];
   const others: typeof firsts = [];
-  for (const { group, found } of bills) {
-    const amounts = found.series === null ? byAmount(group) : [group];
-    const [first, ...rest] = amounts.map((same) => ({
+  for (const { group } of bills) {
+    const [first, ...rest] = byAmount(group).map((same) => ({
       movement: same[0] as TransactionView,
       count: same.length,
     }));
     if (first) firsts.push(first);
     others.push(...rest);
   }
-  const chosen = [...firsts, ...others].slice(0, limit);
-  const shown = new Set(chosen.map(({ movement }) => movement.id));
-  const single = bills
-    .filter(({ found }) => found.series === null)
+  const seen = new Set<number>();
+  const chosen = (await open([...firsts, ...others].slice(0, limit))).filter(({ series }) => {
+    if (series === null) return true;
+    if (seen.has(series.id)) return false;
+    seen.add(series.id);
+    return true;
+  });
+  const missing = AT_LEAST - chosen.length;
+  if (missing <= 0) return chosen;
+
+  const shown = new Set(chosen.map(({ transactionId }) => transactionId));
+  const singles = bills
     .flatMap(({ group }) => group)
     .filter(({ id }) => !shown.has(id))
     .toSorted((a, b) => b.bookingDate.localeCompare(a.bookingDate))
-    .slice(0, Math.max(0, AT_LEAST - chosen.length))
+    .slice(0, limit)
     .map((movement) => ({ movement, count: 1 }));
-
-  return Promise.all(
-    [...chosen, ...single].map(async ({ movement, count }) => ({
-      ...(await billOf(ledgerId, movement)),
-      count,
-    })),
-  );
+  return [
+    ...chosen,
+    ...(await open(singles)).filter(({ series }) => series === null).slice(0, missing),
+  ];
 }
 
 /** The bill of one movement. One that cannot start a recurrent does not exist here. */
@@ -277,6 +311,38 @@ export interface PickedSeriesData {
   /** Without its sign: the direction is the movement's. */
   amount: MoneyString;
   nextExpectedDate: string;
+  /** Only asked when there is a choice. */
+  follow?: Follow | undefined;
+}
+
+/**
+ * The series that is not confirmed and this one answers: a proposal of the
+ * whole merchant, or one of this amount that somebody had dismissed. A whole
+ * merchant that was dismissed stays so, or its other charges would be proposed
+ * again.
+ */
+async function answered(ledgerId: number, group: string, transactionId: number) {
+  const waiting = await db
+    .select({
+      id: recurringSeries.id,
+      signature: recurringSeries.signature,
+      status: recurringSeries.status,
+      hasIt: sql<boolean>`exists (
+        select 1 from recurring_occurrences as aparicio
+        where aparicio.series_id = ${recurringSeries.id}
+          and aparicio.transaction_id = ${transactionId}
+      )`,
+    })
+    .from(recurringSeries)
+    .where(
+      and(
+        eq(recurringSeries.ledgerId, ledgerId),
+        ne(recurringSeries.status, "active"),
+        inGroup(group),
+      ),
+    );
+  const same = waiting.find(({ signature, hasIt }) => isByAmount(signature) && hasIt);
+  return (same ?? waiting.find(({ status }) => status === "suggested"))?.id ?? null;
 }
 
 /**
@@ -292,25 +358,36 @@ export async function createSeriesFromBill(
     throw new ConflictError(`Aquest moviment ja és a «${bill.series.label}»`);
   }
   const amount = money(data.amount).abs();
-  const ids = bill.charges.map(({ id }) => id);
+  const signed = (money(bill.amount).isNegative() ? amount.negated() : amount).toFixed(2);
+  const follow = bill.canChoose ? (data.follow ?? bill.follow) : bill.follow;
+  const charges = bill.charges[follow];
+  const ids = charges.map((charge) => charge.id);
+  const categoryId = bill.categoryId ?? data.categoryId;
+  const group = signatureOf(categoryId, bill.merchantId, signed);
+  const instead =
+    follow === "import" ? await answered(ledgerId, group, bill.transactionId) : null;
 
-  return db.transaction(async (tx) => {
+  const created = await db.transaction(async (tx) => {
     const id = await createSeriesManual(
       ledgerId,
       {
         label: data.label,
-        categoryId: bill.categoryId ?? data.categoryId,
+        categoryId,
         merchantId: bill.merchantId,
         cadence: data.cadence,
-        expectedAmount: (money(bill.amount).isNegative() ? amount.negated() : amount).toFixed(
-          2,
-        ),
+        expectedAmount: signed,
         nextExpectedDate: data.nextExpectedDate,
-        charges: bill.charges,
+        charges: charges.map(({ bookingDate }) => ({ day: bookingDate })),
+        ...(follow === "import"
+          ? { byAmount: { own: `t${bill.transactionId}`, instead } }
+          : {}),
       },
       tx,
     );
-    // None of the others is confirmed, and a movement is of one series.
+    // What it replaces may have had others, and a movement is of one series.
+    if (follow === "import") {
+      await tx.delete(recurringOccurrences).where(eq(recurringOccurrences.seriesId, id));
+    }
     await tx
       .delete(recurringOccurrences)
       .where(
@@ -322,14 +399,29 @@ export async function createSeriesFromBill(
     await tx
       .insert(recurringOccurrences)
       .values(
-        bill.charges.map((charge) => ({
+        charges.map((charge) => ({
           seriesId: id,
           transactionId: charge.id,
-          occurredOn: charge.day,
+          occurredOn: charge.bookingDate,
           amount: charge.amount,
         })),
       )
       .onConflictDoNothing();
     return id;
   });
+  if (follow === "import") {
+    const [whole] = await db
+      .select()
+      .from(recurringSeries)
+      .where(
+        and(
+          eq(recurringSeries.ledgerId, ledgerId),
+          eq(recurringSeries.signature, group),
+          eq(recurringSeries.status, "active"),
+        ),
+      );
+    // With nothing of its own amount it goes on with what the others leave.
+    if (whole) await followByAmount(whole);
+  }
+  return created;
 }

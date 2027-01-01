@@ -31,6 +31,8 @@ import {
   confirmSeries,
   createSeriesManual,
   dismissSeries,
+  followAll,
+  followByAmount,
   restoreSeries,
   detectRecurring,
   setSeriesInForecast,
@@ -43,6 +45,7 @@ import {
   seriesInWorkspace,
 } from "../src/services/recurring-list.ts";
 import { expectedFlow } from "../src/services/forecast.ts";
+import { variableSpendRate } from "../src/services/reports.ts";
 import { listTransactions } from "../src/services/transactions.ts";
 import {
   createSeriesFromBill,
@@ -895,7 +898,15 @@ describe("starting from a movement", () => {
         cadence: "quarterly",
         nextDate: addDays(today, 73),
         series: null,
-        charges: [{ day: ago(200) }, { day: ago(109) }, { day: ago(18) }],
+        follow: "tots",
+        canChoose: false,
+        charges: {
+          tots: [
+            { bookingDate: ago(200) },
+            { bookingDate: ago(109) },
+            { bookingDate: ago(18) },
+          ],
+        },
       },
       { count: 1, day: ago(109), amount: "-80.00" },
       { count: 1, day: ago(200), amount: "-80.00" },
@@ -917,10 +928,10 @@ describe("starting from a movement", () => {
       { amount: "-25.00", count: 1, day: ago(2) },
       { amount: "-60.00", count: 1, day: ago(50) },
     ]);
-    // They are one series for the detector, so any of them links the six.
     for (const bill of bills) {
-      expect(bill.charges).toHaveLength(6);
-      expect(bill.mixed).toBe(true);
+      expect(bill.charges.tots).toHaveLength(6);
+      expect(bill.charges.import).toHaveLength(bill.count);
+      expect(bill.canChoose).toBe(true);
     }
   });
 
@@ -959,7 +970,7 @@ describe("starting from a movement", () => {
       .set({ displayDescription: "Regal" })
       .where(eq(transactions.dedupKey, "q1"));
     const bills = await searchBills(ledgerId, everything, 8);
-    expect(bills.map(({ label, charges }) => [label, charges.length])).toEqual([
+    expect(bills.map(({ label, charges }) => [label, charges.tots.length])).toEqual([
       ["Mutua Exemple", 2],
       ["Regal", 1],
       ["Mutua Exemple", 2],
@@ -1091,5 +1102,213 @@ describe("starting from a movement", () => {
     const missing = await requestAs(other, "/e/no-hi-es/recurrents/fragment/cerca?q=mutua");
     expect([closed.status, missing.status]).toEqual([404, 404]);
     expect(await closed.text()).toBe(await missing.text());
+  });
+});
+
+describe("two recurrents of one merchant", () => {
+  const today = todayLocal();
+  const ago = (days: number) => addDays(today, -days);
+
+  /** A monthly fee, with extras in between, the last one after the last fee. */
+  async function school() {
+    const c = await category("escola");
+    const m = await merchant("Escola Exemple");
+    for (const [i, days] of [100, 70, 40, 10].entries()) {
+      await transaction(`quota${i}`, ago(days), "-150.00", c, m);
+    }
+    for (const [i, days] of [95, 62, 35, 3].entries()) {
+      await transaction(`menjador${i}`, ago(days), "-60.00", c, m);
+    }
+    await transaction("sortida", ago(50), "-25.00", c, m);
+    return { c, m };
+  }
+
+  async function bill(key: string) {
+    const [row] = await db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(eq(transactions.dedupKey, key));
+    return pickedBill(ledgerId, row?.id ?? 0);
+  }
+
+  async function add(key: string, label: string, follow: "tots" | "import" = "import") {
+    const picked = await bill(key);
+    return createSeriesFromBill(ledgerId, picked, {
+      label,
+      categoryId: 0,
+      cadence: "monthly",
+      amount: picked.amount.replace("-", ""),
+      nextExpectedDate: picked.nextDate,
+      follow,
+    });
+  }
+
+  const byId = async (id: number) =>
+    (await listSeries(ledgerId, { includeFinished: true })).find((s) => s.id === id);
+  const openAlerts = async () =>
+    (await db.select({ type: alerts.type, status: alerts.status }).from(alerts)).filter(
+      ({ status }) => status === "new",
+    );
+
+  test("one by amount takes its own charges and lets the extras go", async () => {
+    await school();
+    const picked = await bill("quota3");
+    expect(picked).toMatchObject({ canChoose: true, follow: "import" });
+    const id = await add("quota3", "Quota");
+
+    await detectRecurring(ledgerId);
+    expect(await byId(id)).toMatchObject({
+      byAmount: true,
+      occurrencesCount: 4,
+      lastSeenDate: ago(10),
+      nextExpectedDate: addDays(today, 20),
+    });
+    expect(await seriesOccurrences(id, ledgerId)).toHaveLength(4);
+    // The extra that came last is not a change of price.
+    expect(await openAlerts()).toEqual([]);
+  });
+
+  test("the extras that are let go count as everyday spending again", async () => {
+    await school();
+    const id = await add("quota3", "Escola", "tots");
+    const daily = async () => Number((await variableSpendRate([ledgerId], today)).daily);
+    expect(await daily()).toBe(0);
+    await followByAmount(await seriesInWorkspace(id, ledgerId));
+    expect(await daily()).toBeGreaterThan(0);
+  });
+
+  test("the whole merchant goes on as it did, extras and alerts included", async () => {
+    await school();
+    const id = await add("quota3", "Escola", "tots");
+    await detectRecurring(ledgerId);
+    expect(await byId(id)).toMatchObject({
+      byAmount: false,
+      occurrencesCount: 9,
+      nextExpectedDate: ago(-27),
+    });
+    expect(await openAlerts()).toMatchObject([{ type: "recurring_amount_change" }]);
+  });
+
+  test("the second one narrows the first, and each keeps its charges", async () => {
+    await school();
+    const quota = await add("quota3", "Quota", "tots");
+    const second = await bill("menjador3");
+    expect(second).toMatchObject({
+      series: null,
+      canChoose: false,
+      follow: "import",
+      narrows: { label: "Quota", amount: "-150.00" },
+    });
+    const menjador = await add("menjador3", "Menjador");
+
+    for (const _ of [1, 2]) {
+      expect(await byId(quota)).toMatchObject({
+        byAmount: true,
+        occurrencesCount: 4,
+        nextExpectedDate: addDays(today, 20),
+      });
+      expect(await byId(menjador)).toMatchObject({
+        byAmount: true,
+        occurrencesCount: 4,
+        lastSeenDate: ago(3),
+      });
+      expect(await seriesOccurrences(quota, ledgerId)).toHaveLength(4);
+      await detectRecurring(ledgerId);
+    }
+    expect((await bill("quota0")).series?.id).toBe(quota);
+    expect((await bill("sortida")).series).toBeNull();
+    expect(add("quota0", "Una altra")).rejects.toBeInstanceOf(ConflictError);
+    expect(await openAlerts()).toEqual([]);
+  });
+
+  test("an extra does not hide that the fee is missing", async () => {
+    const { c, m } = await school();
+    const id = await add("quota3", "Quota");
+    await db.delete(transactions).where(eq(transactions.dedupKey, "quota3"));
+    await transaction("menjador4", ago(1), "-60.00", c, m);
+    await detectRecurring(ledgerId);
+    expect(await byId(id)).toMatchObject({ nextExpectedDate: ago(10) });
+    expect(await checkMissingBills(ledgerId)).toBe(1);
+  });
+
+  test("a new price is followed once somebody has typed it", async () => {
+    const { c, m } = await school();
+    const id = await add("quota3", "Quota");
+    await transaction("quota4", today, "-200.00", c, m);
+    await detectRecurring(ledgerId);
+    expect(await seriesOccurrences(id, ledgerId)).toHaveLength(4);
+    await updateSeriesAmount(id, "-200.00");
+    await detectRecurring(ledgerId);
+    expect(await seriesOccurrences(id, ledgerId)).toHaveLength(5);
+  });
+
+  test("the proposal of the merchant is answered, and a dismissed amount comes back", async () => {
+    const c = await category("escola");
+    const m = await merchant("Escola Exemple");
+    for (const [i, days] of [100, 70, 40, 10].entries()) {
+      await transaction(`quota${i}`, ago(days), "-150.00", c, m);
+    }
+    await detectRecurring(ledgerId);
+    const [proposal] = await listSeries(ledgerId, { statuses: ["suggested"] });
+    await transaction("extra", ago(5), "-20.00", c, m);
+    const id = await add("quota3", "Quota");
+    expect(id).toBe(proposal?.id ?? 0);
+
+    await dismissSeries(id);
+    await detectRecurring(ledgerId);
+    expect(await listSeries(ledgerId)).toEqual([]);
+    expect(await add("quota3", "Quota")).toBe(id);
+    expect(await db.select().from(recurringSeries)).toHaveLength(1);
+  });
+
+  test("the panel changes what it follows, both ways, and only for an editor", async () => {
+    await school();
+    const id = await add("quota3", "Quota", "tots");
+    const url = `/e/personal/recurrents/${id}/segueix`;
+    const send = (as: Awaited<ReturnType<typeof signIn>>, segueix: string) =>
+      requestAs(as, url, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: `segueix=${segueix}`,
+      });
+    const editor = await member("editor");
+    expect((await send(editor, "import")).status).toBe(200);
+    expect(await byId(id)).toMatchObject({ byAmount: true, occurrencesCount: 4 });
+    expect((await send(editor, "tots")).status).toBe(200);
+    expect(await byId(id)).toMatchObject({ byAmount: false, occurrencesCount: 9 });
+    expect((await send(await member("viewer"), "import")).status).toBe(403);
+
+    await add("menjador3", "Menjador");
+    expect((await send(editor, "tots")).status).toBe(409);
+    const stranger = await member("editor", await otherEspai());
+    const foreign = await requestAs(stranger, url.replace("personal", "altre"), {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "segueix=tots",
+    });
+    expect(foreign.status).toBe(404);
+  });
+
+  test("an amount that looks like no charge cannot be followed", async () => {
+    await school();
+    const id = await add("quota3", "Quota", "tots");
+    await updateSeriesAmount(id, "-900.00");
+    expect(await followByAmount(await seriesInWorkspace(id, ledgerId))).toBe(false);
+    expect(await seriesOccurrences(id, ledgerId)).toHaveLength(9);
+    await followAll(await seriesInWorkspace(id, ledgerId));
+    expect(await byId(id)).toMatchObject({ byAmount: false });
+  });
+
+  test("without a merchant, one category can have more than one", async () => {
+    const c = await category("quotes");
+    for (const [i, days] of [70, 40, 10].entries()) {
+      await transaction(`piano${i}`, ago(days), "-90.00", c);
+      await transaction(`lloguer${i}`, ago(days), "-700.00", c);
+    }
+    const piano = await add("piano2", "Piano");
+    const rent = await add("lloguer2", "Lloguer");
+    await detectRecurring(ledgerId);
+    expect(await byId(piano)).toMatchObject({ occurrencesCount: 3, expectedAmount: "-90.00" });
+    expect(await byId(rent)).toMatchObject({ occurrencesCount: 3, expectedAmount: "-700.00" });
   });
 });

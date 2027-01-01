@@ -32,6 +32,7 @@ import {
   type LeftOutTransfer,
   type LeftOutTransfers,
 } from "../../services/reports.ts";
+import type { MoneyFlow } from "../../services/money-flow.ts";
 import {
   MonthlyChart,
   ForecastChart,
@@ -42,7 +43,12 @@ import {
   TrendTable,
 } from "./analytics.fragment.ts";
 import { ForecastTabs, marginSentence } from "./predictability.page.ts";
-import { reportFiltersToQuery, type ReportFilters } from "./analytics.schema.ts";
+import { MoneyFlowCard } from "./money-flow.fragment.ts";
+import {
+  reportFiltersToQuery,
+  type FlowChoice,
+  type ReportFilters,
+} from "./analytics.schema.ts";
 
 const HOME_HORIZONS = [30, 90];
 
@@ -150,6 +156,9 @@ export function ReportsPage({ code, tab, content }: ReportsPageProps): Html {
 export interface ReportsContentProps {
   code: string;
   filters: ReportFilters;
+  /** Only a personal espai has it here: the other kind has it in Resum. */
+  flow: { name: string; data: MoneyFlow } | null;
+  choice: FlowChoice;
   figures: PeriodFigures;
   /** First and last day the totals cover. */
   range: [string, string];
@@ -169,14 +178,12 @@ const PRESETS = [
 ] as const;
 
 /** The period buttons. Choosing «Tria» is what shows the two dates. */
-function PeriodPicker(code: string, filters: ReportFilters): Html {
+function PeriodPicker(code: string, filters: ReportFilters, choice?: FlowChoice): Html {
   const link = (next: Pick<ReportFilters, "criterion" | "months">) => {
-    const q = reportFiltersToQuery({
-      ...filters,
-      des: null,
-      to: null,
-      ...next,
-    }).replaceAll("&", "&amp;");
+    const q = reportFiltersToQuery(
+      { ...filters, des: null, to: null, ...next },
+      choice,
+    ).replaceAll("&", "&amp;");
     return `hx-get="/e/${code}/informes/fragment/contingut${q}" href="/e/${code}/informes${q}"`;
   };
   const isActive = (preset: (typeof PRESETS)[number]["filters"]) =>
@@ -219,6 +226,16 @@ function PeriodPicker(code: string, filters: ReportFilters): Html {
             filters.tab
               ? html`<input type="hidden" name="tab" value="${filters.tab}" />
                   <input type="hidden" name="sentit" value="${filters.direction}" />`
+              : ""
+          }
+          ${
+            choice?.outlet
+              ? html`<input type="hidden" name="sortida" value="${choice.outlet}" />`
+              : ""
+          }
+          ${
+            choice && choice.tags.length > 0
+              ? html`<input type="hidden" name="etiquetes" value="${choice.tags.join(",")}" />`
               : ""
           }
           <label class="camp camp-linia camp-estret">
@@ -326,12 +343,12 @@ function TransfersNote({ amount, transfers }: LeftOutTransfers): Html | "" {
 }
 
 /** The period and the downloads, on both tabs that have them. */
-function ReportBar(code: string, filters: ReportFilters): Html {
+function ReportBar(code: string, filters: ReportFilters, choice?: FlowChoice): Html {
   // Inside the swapped piece, so they follow the filters: what you download is
   // what you are looking at.
   const query = reportFiltersToQuery({ ...filters, tab: null });
   return html`<div class="informes-barra">
-    ${PeriodPicker(code, filters)}
+    ${PeriodPicker(code, filters, choice)}
     <p class="descarregues-linia">
       <a class="boto boto-discret" href="/e/${code}/informes/informe.xlsx${query}">Excel</a>
       <a class="boto boto-discret" href="/e/${code}/informes/informe.pdf${query}">PDF</a>
@@ -343,6 +360,8 @@ export function ReportsContent(props: ReportsContentProps): Html {
   const {
     code,
     filters,
+    flow,
+    choice,
     figures,
     range,
     monthly,
@@ -354,20 +373,55 @@ export function ReportsContent(props: ReportsContentProps): Html {
   } = props;
 
   return html`<div id="contingut-informes">
-    ${ReportBar(code, filters)}
+    ${ReportBar(code, filters, choice)}
 
     <p class="t-body t-2">${periodInWords(filters, figures, range, openMonth)}</p>
 
     ${TransfersNote(transfers)} ${PeriodTotals(figures)}
+    ${flow ? PeriodFlow(props, flow) : ""}
 
     ${MonthlyChart(monthly)}
-    ${SpendBreakdown({ code, filters, expensesPerCategory, expensesPerMerchant })}
+    ${SpendBreakdown({ code, filters, choice, expensesPerCategory, expensesPerMerchant })}
 
     <section class="card">
       <div class="card-head"><h2 class="t-h2">Ingressos per categoria</h2></div>
       ${PartsTable("Categoria", categoryParts(incomeByCategory), "Encara no hi ha ingressos en aquest període.")}
     </section>
   </div>` as Html;
+}
+
+/** Where the money of the period went, with each way out in Moviments. */
+function PeriodFlow(
+  { code, filters, choice, figures, range }: ReportsContentProps,
+  { name, data }: { name: string; data: MoneyFlow },
+): Html | "" {
+  return MoneyFlowCard({
+    name,
+    flow: data,
+    choice,
+    months: figures.months,
+    target: "#contingut-informes",
+    address: (next) => {
+      const query = reportFiltersToQuery(filters, next);
+      return {
+        page: `/e/${code}/informes${query}`,
+        fragment: `/e/${code}/informes/fragment/contingut${query}`,
+      };
+    },
+    movements: (outlet) => {
+      if (outlet.kind === "category") {
+        return movementsOf(code, outlet.categoryId, "despeses", range);
+      }
+      const query = new URLSearchParams({ des: range[0], fins: range[1] });
+      if (outlet.kind === "espai") query.set("vista", "transferencies");
+      else {
+        query.set("etiqueta", outlet.name);
+        query.set("sentit", "despeses");
+        query.set("sense_traspassos", "1");
+      }
+      return `/e/${code}/moviments?${query.toString()}`;
+    },
+  });
 }
 
 function categoryParts(parts: CategoryPart[]): SpendPart[] {
@@ -378,15 +432,16 @@ function categoryParts(parts: CategoryPart[]): SpendPart[] {
 function SpendBreakdown({
   code,
   filters,
+  choice,
   expensesPerCategory,
   expensesPerMerchant,
 }: Pick<
   ReportsContentProps,
-  "code" | "filters" | "expensesPerCategory" | "expensesPerMerchant"
+  "code" | "filters" | "choice" | "expensesPerCategory" | "expensesPerMerchant"
 >): Html {
   const byMerchant = filters.breakdown === "comerc";
   const toggle = (breakdown: ReportFilters["breakdown"], label: string) => {
-    const query = reportFiltersToQuery({ ...filters, breakdown });
+    const query = reportFiltersToQuery({ ...filters, breakdown }, choice);
     const active = filters.breakdown === breakdown;
     return html`<a
       href="/e/${code}/informes${query}"
@@ -521,7 +576,7 @@ export function CategoriesContent(props: CategoriesContentProps): Html {
               months: trends.months,
               compared,
               back: link({ category: null }),
-              movements: movementsOf(code, open, filters.direction, range),
+              movements: movementsOf(code, open.id, filters.direction, range),
             })}
           </div>`
     }
@@ -529,9 +584,9 @@ export function CategoriesContent(props: CategoriesContentProps): Html {
 }
 
 /** The movements behind a category, in Moviments. Without transfers, like the figure. */
-function movementsOf(
+export function movementsOf(
   code: string,
-  category: CategoryTrend,
+  categoryId: number | null,
   direction: ReportFilters["direction"],
   [from, to]: [string, string],
 ): string {
@@ -541,8 +596,8 @@ function movementsOf(
     sentit: direction,
     sense_traspassos: "1",
   });
-  if (category.id === null) query.set("sense_classificar", "1");
-  else query.set("categoria", String(category.id));
+  if (categoryId === null) query.set("sense_classificar", "1");
+  else query.set("categoria", String(categoryId));
   return `/e/${code}/moviments?${query.toString()}`;
 }
 
