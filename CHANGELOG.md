@@ -1,5 +1,11 @@
 # Canvis
 
+## 0.9.0 (2027-01-01)
+
+### Novetats
+
+- publish the app on port 8010 of the NAS for Tailscale (#106)
+
 ## 0.8.0 (2027-01-01)
 
 ### Novetats
