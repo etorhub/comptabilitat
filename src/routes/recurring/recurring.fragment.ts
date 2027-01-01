@@ -12,13 +12,13 @@ import type { AmountMode, Cadence } from "../../db/schema/index.ts";
 import { Field, Select, type FieldErrors } from "../../components/form.ts";
 import { Button, Icon, Merchant, initialOf, safeColor } from "../../components/ui.ts";
 import type { Html } from "../../lib/html.ts";
-import { estimate, money, monthName, shortDate } from "../../lib/format.ts";
+import { balance, estimate, money, monthName, shortDate } from "../../lib/format.ts";
 import { money as decimal, type MoneyString } from "../../lib/money.ts";
 import { oobAttributes } from "../../lib/oob.ts";
 import { todayLocal } from "../../lib/time.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import type { SeriesHistory, SeriesView } from "../../services/recurring-list.ts";
-import type { FoundBill, PickedBill } from "../../services/recurring-pick.ts";
+import type { Follow, FoundBill, PickedBill } from "../../services/recurring-pick.ts";
 import { ON_TIME_MARGIN_DAYS } from "../../services/recurring.ts";
 import { monthlyNet } from "../../services/recurring-list.ts";
 import type { CreateSeriesInput } from "./recurring.schema.ts";
@@ -517,16 +517,21 @@ export function Detail({
         </div>
       </div>
     </div>
+    ${series.isContribution ? "" : Following({ url, series, canEdit })}
     <div class="rc-sec">
       <span class="t-overline">Avisa'm</span>
       <label class="check t-small"
         ><input type="checkbox" ${paused ? "" : raw("checked")} disabled />Si no ha arribat 3 dies
         després</label
       >
-      <label class="check t-small"
-        ><input type="checkbox" ${paused ? "" : raw("checked")} disabled />Si l'import canvia més
-        d'un 20 %</label
-      >
+      ${
+        series.byAmount
+          ? ""
+          : html`<label class="check t-small"
+              ><input type="checkbox" ${paused ? "" : raw("checked")} disabled />Si l'import canvia
+              més d'un 20 %</label
+            >`
+      }
     </div>
     <div class="rc-sec" style="gap: 2px">
       <span class="t-overline" style="padding-bottom: 6px">Últims cobraments</span>
@@ -578,11 +583,61 @@ export function Detail({
   </aside>` as Html;
 }
 
+/** Which charges it takes: the whole merchant, or only those of its amount. */
+function Following({
+  url,
+  series,
+  canEdit,
+}: {
+  url: string;
+  series: SeriesView;
+  canEdit: boolean;
+}): Html {
+  const options = [
+    { value: "tots", label: "Tots", on: !series.byAmount },
+    { value: "import", label: "Import semblant", on: series.byAmount },
+  ];
+  return html`<div class="rc-sec">
+    <div class="rc-kv" style="align-items: start">
+      <span class="label" style="padding-top: 6px">Segueix</span>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span class="seg" role="group" aria-label="Càrrecs que segueix">
+          ${options.map(
+            ({ value, label, on }) =>
+              html`<button
+                type="button"
+                class="${on ? "is-active" : ""}"
+                aria-pressed="${on ? "true" : "false"}"
+                ${
+                  canEdit
+                    ? raw(
+                        `hx-post="${url}/segueix" hx-swap="none" hx-vals='{"segueix":"${value}"}'`,
+                      )
+                    : raw("disabled")
+                }
+              >
+                ${label}
+              </button>`,
+          )}
+        </span>
+        <span class="t-caption"
+          >${
+            series.byAmount
+              ? "Només els càrrecs que s'assemblen a l'últim. Si l'import canvia més d'un 20 %, constarà com a no arribat."
+              : "Tots els càrrecs del mateix comerç i categoria."
+          }</span
+        >
+      </div>
+    </div>
+  </div>` as Html;
+}
+
 export interface CreateFormProps {
   code: string;
   groups: CategoryGroup[];
   /** The bill it is filled from. Without one, the form starts empty under the search. */
   picked?: PickedBill | null;
+  follow?: Follow | undefined;
   values?: Partial<CreateSeriesInput> & { amount?: string };
   errors?: FieldErrors;
 }
@@ -617,8 +672,9 @@ export function CreateForm(props: CreateFormProps): Html {
     { value: "in", text: "Ingrés" },
   ];
   return html`<div id="recurrent-nou">
-    ${picked === null ? PickSearch(code) : Picked(code, picked)}
+    ${picked === null ? PickSearch(code) : Picked(code, picked, props.follow ?? picked.follow)}
     <form
+      id="rc-nou-forma"
       class="rc-new-fields"
       hx-post="/e/${code}/recurrents"
       hx-target="#recurrent-nou"
@@ -707,24 +763,59 @@ function PickSearch(code: string): Html {
   </div>` as Html;
 }
 
-function Picked(code: string, bill: PickedBill): Html {
-  const n = bill.charges.length;
-  return html`<div class="rc-pick rc-picked">
-    <span class="t-small"
-      >${
-        n === 1
-          ? "S'hi enllaçarà el càrrec que has triat."
-          : `S'hi enllaçaran els ${n} càrrecs que ja en tens${bill.mixed ? ", també els d'altres imports" : ""}.`
-      }</span
-    >
-    ${Button({
-      label: "Tria'n un altre",
-      variant: "ghost",
-      size: "sm",
-      attributes: html`hx-get="/e/${code}/recurrents/fragment/nou" hx-target="#recurrent-nou" hx-swap="outerHTML"`,
-    })}
+function Picked(code: string, bill: PickedBill, follow: Follow): Html {
+  const n = bill.charges[bill.follow].length;
+  return html`<div class="rc-pick">
+    <div class="rc-picked">
+      <span class="t-small"
+        >${
+          bill.canChoose
+            ? "Quins càrrecs ha de seguir?"
+            : n === 1
+              ? "S'hi enllaçarà el càrrec que has triat."
+              : `S'hi enllaçaran els ${n} càrrecs que ja en tens.`
+        }</span
+      >
+      ${Button({
+        label: "Tria'n un altre",
+        variant: "ghost",
+        size: "sm",
+        attributes: html`hx-get="/e/${code}/recurrents/fragment/nou" hx-target="#recurrent-nou" hx-swap="outerHTML"`,
+      })}
+    </div>
+    ${
+      bill.canChoose
+        ? (["tots", "import"] as const).map(
+            (value) =>
+              html`<label class="check t-small"
+                ><input
+                  type="radio"
+                  name="segueix"
+                  value="${value}"
+                  form="rc-nou-forma"
+                  ${value === follow ? raw("checked") : ""}
+                />${
+                  value === "tots"
+                    ? "Tots els del comerç"
+                    : `Només els d'uns ${about(bill.amount)}`
+                }
+                (${bill.charges[value].length})</label
+              >`,
+          )
+        : ""
+    }
+    ${
+      bill.narrows === null
+        ? ""
+        : html`<p class="t-caption">
+            «${bill.narrows.label}» és del mateix comerç. A partir d'ara seguirà només els càrrecs
+            d'uns ${about(bill.narrows.amount)}.
+          </p>`
+    }
   </div>` as Html;
 }
+
+const about = (amount: MoneyString) => balance(decimal(amount).abs().toFixed(2));
 
 /** What the search found, each result with its last charge. */
 export function FoundBills({

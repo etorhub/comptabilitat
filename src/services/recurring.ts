@@ -12,9 +12,12 @@
  * What crosses to or from another workspace is a series too: it is not income
  * nor spending, but one workspace lives on it and the other one pays it. Those
  * group by the workspace at the other end, whoever the bank says it is.
+ *
+ * A confirmed series can be followed by amount (`recurring-amount.ts`), and then
+ * one merchant can have several.
  */
 
-import { and, asc, count, desc, eq, inArray, isNotNull, max, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, max, ne, sql } from "drizzle-orm";
 
 import { countableTransactions } from "./filters.ts";
 import { db, type Transactor } from "../db/client.ts";
@@ -34,6 +37,14 @@ import { Decimal, money, toMoneyString, type MoneyString } from "../lib/money.ts
 import { createAlert, resolveAlert, stillWaiting } from "./alerts.ts";
 import { categoryInWorkspace } from "./categories.ts";
 import { seriesOfClosedAccounts } from "./connections.ts";
+import {
+  claim,
+  groupOf,
+  isByAmount,
+  signatureByAmount,
+  type Charged,
+  type Claimant,
+} from "./recurring-amount.ts";
 import { followedUtilities } from "./utilities.ts";
 
 const CADENCE_TOLERANCE_DAYS: Record<Cadence, number> = {
@@ -179,8 +190,54 @@ export async function detectRecurring(ledgerId: number): Promise<RecurringStats>
   return stats;
 }
 
-/** The categorized history, oldest first, by the signature of the series it belongs to. */
+/**
+ * The categorized history, oldest first, by the signature of the series it
+ * belongs to. A series followed by amount has its own, and the group keeps the
+ * rest.
+ */
 async function groupedHistory(ledgerId: number): Promise<Map<string, TransactionSeries[]>> {
+  const groups = await historyByGroup(ledgerId);
+  const claimants = Map.groupBy(await seriesByAmount(ledgerId), ({ key }) => groupOf(key));
+  for (const [group, own] of claimants) {
+    const { taken, rest } = claim(groups.get(group) ?? [], own);
+    if (rest.length > 0) groups.set(group, rest);
+    else groups.delete(group);
+    for (const [key, items] of taken) if (items.length > 0) groups.set(key, items);
+  }
+  return groups;
+}
+
+/** The series that are followed by amount, whatever their status, with their charges. */
+async function seriesByAmount(ledgerId: number): Promise<Claimant<string>[]> {
+  const rows = (
+    await db
+      .select({
+        id: recurringSeries.id,
+        key: recurringSeries.signature,
+        expected: recurringSeries.expectedAmount,
+      })
+      .from(recurringSeries)
+      .where(eq(recurringSeries.ledgerId, ledgerId))
+  ).filter(({ key }) => isByAmount(key));
+  const charges = await chargesOfSeries(rows.map(({ id }) => id));
+  return rows.map(({ id, ...row }) => ({ ...row, charges: charges.get(id) ?? [] }));
+}
+
+export async function chargesOfSeries(seriesIds: number[]): Promise<Map<number, Charged[]>> {
+  if (seriesIds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      seriesId: recurringOccurrences.seriesId,
+      id: recurringOccurrences.transactionId,
+      bookingDate: recurringOccurrences.occurredOn,
+      amount: recurringOccurrences.amount,
+    })
+    .from(recurringOccurrences)
+    .where(inArray(recurringOccurrences.seriesId, seriesIds));
+  return Map.groupBy(rows, ({ seriesId }) => seriesId);
+}
+
+async function historyByGroup(ledgerId: number): Promise<Map<string, TransactionSeries[]>> {
   const des = addDays(todayLocal(), -HISTORY_MONTHS * 31);
 
   const transactionList = await db
@@ -572,6 +629,85 @@ export async function restoreSeries(series: RecurringSeries): Promise<void> {
   if (items) await refreshActive(series, items);
 }
 
+/**
+ * From now on the series follows only the charges of an amount like its own.
+ * The others are let go, and count again as everyday spending. False, and
+ * nothing changes, when no charge looks like it.
+ */
+export async function followByAmount(series: RecurringSeries): Promise<boolean> {
+  if (isByAmount(series.signature)) return true;
+  const items = (await groupedHistory(series.ledgerId)).get(series.signature) ?? [];
+  const { taken, rest } = claim(items, [
+    { key: series.id, expected: series.expectedAmount, charges: [] },
+  ]);
+  const own = taken.get(series.id) ?? [];
+  if (own.length === 0) return false;
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(recurringSeries)
+      .set({ signature: signatureByAmount(series.signature, `s${series.id}`) })
+      .where(eq(recurringSeries.id, series.id));
+    if (rest.length === 0) return;
+    await tx.delete(recurringOccurrences).where(
+      and(
+        eq(recurringOccurrences.seriesId, series.id),
+        inArray(
+          recurringOccurrences.transactionId,
+          rest.map(({ id }) => id),
+        ),
+      ),
+    );
+  });
+  await refreshActive(series, own);
+  // It may have been about a charge that is no longer its own.
+  await resolveAlert(`amount-change:${series.id}`);
+  return true;
+}
+
+/** The series follows every charge of its merchant again. Only one of them can. */
+export async function followAll(series: RecurringSeries): Promise<void> {
+  if (!isByAmount(series.signature)) return;
+  const group = groupOf(series.signature);
+  const others = (
+    await db
+      .select({
+        id: recurringSeries.id,
+        signature: recurringSeries.signature,
+        status: recurringSeries.status,
+        label: recurringSeries.label,
+      })
+      .from(recurringSeries)
+      .where(
+        and(eq(recurringSeries.ledgerId, series.ledgerId), ne(recurringSeries.id, series.id)),
+      )
+  ).filter(({ signature: other }) => groupOf(other) === group);
+  const active = others.find(({ status }) => status === "active");
+  if (active) {
+    throw new ConflictError(
+      `«${active.label}» és del mateix comerç: cadascun segueix els seus`,
+    );
+  }
+
+  await db.transaction(async (tx) => {
+    // A proposal or a dismissal of the same charges: this one answers for them.
+    if (others.length > 0) {
+      await tx.delete(recurringSeries).where(
+        inArray(
+          recurringSeries.id,
+          others.map(({ id }) => id),
+        ),
+      );
+    }
+    await tx
+      .update(recurringSeries)
+      .set({ signature: group })
+      .where(eq(recurringSeries.id, series.id));
+  });
+  const items = (await groupedHistory(series.ledgerId)).get(group);
+  if (items) await refreshActive(series, items);
+}
+
 async function resolveSeriesAlerts(seriesId: number): Promise<void> {
   await resolveAlert(`missing:${seriesId}`);
   await resolveAlert(`amount-change:${seriesId}`);
@@ -653,6 +789,11 @@ export interface ManualSeriesData {
   nextExpectedDate: string;
   /** The movements it starts from, oldest first. The caller links them. */
   charges?: { day: string }[];
+  /**
+   * It follows only the charges of its amount. `own` tells it apart in its
+   * group, and `instead` is a series that is not confirmed and it replaces.
+   */
+  byAmount?: { own: string; instead: number | null };
 }
 
 /** The signature the detector gives to the movements of this category, merchant and direction. */
@@ -695,7 +836,8 @@ export async function createSeriesManual(
   }
 
   const merchantId = data.merchantId ?? null;
-  const seriesSignature = signatureOf(data.categoryId, merchantId, data.expectedAmount);
+  const group = signatureOf(data.categoryId, merchantId, data.expectedAmount);
+  const seriesSignature = data.byAmount ? signatureByAmount(group, data.byAmount.own) : group;
   const charges = data.charges ?? [];
   const values = {
     signature: seriesSignature,
@@ -722,7 +864,9 @@ export async function createSeriesManual(
     .where(
       and(
         eq(recurringSeries.ledgerId, ledgerId),
-        eq(recurringSeries.signature, seriesSignature),
+        data.byAmount?.instead
+          ? eq(recurringSeries.id, data.byAmount.instead)
+          : eq(recurringSeries.signature, seriesSignature),
       ),
     )
     .limit(1);

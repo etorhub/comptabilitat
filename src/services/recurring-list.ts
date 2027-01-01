@@ -18,6 +18,7 @@ import { NotFoundError } from "../lib/http.ts";
 import { daysBetween } from "../lib/time.ts";
 import { money, toMoneyString, type MoneyString } from "../lib/money.ts";
 import { parseDescription } from "./concept.ts";
+import { isByAmount } from "./recurring-amount.ts";
 import { isContribution, monthlyCost, ON_TIME_MARGIN_DAYS } from "./recurring.ts";
 
 export interface SeriesView {
@@ -41,6 +42,8 @@ export interface SeriesView {
   includeInForecast: boolean;
   /** It comes from another workspace, or goes to one. */
   isContribution: boolean;
+  /** It follows only the charges of an amount like its own. */
+  byAmount: boolean;
 }
 
 /** A real transaction linked to a series (already masked). */
@@ -76,6 +79,7 @@ function toView(
     status: series.status,
     includeInForecast: series.includeInForecast,
     isContribution: isContribution(series),
+    byAmount: isByAmount(series.signature),
   };
 }
 

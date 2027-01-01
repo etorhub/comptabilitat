@@ -4078,6 +4078,7 @@ dialog.menu-categoria::backdrop {
   margin-bottom: 12px;
 }
 .rc-picked {
+  display: flex;
   flex-flow: row wrap;
   align-items: center;
   justify-content: space-between;
