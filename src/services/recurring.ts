@@ -54,6 +54,8 @@ const HISTORY_MONTHS = 18;
 const MIN_REGULARITY = 0.6;
 /** Windows for `amount_mode: average`. */
 const AVERAGE_MONTHS = 6;
+/** The same window for a monthly bill, in charges. */
+export const AVERAGE_CHARGES = AVERAGE_MONTHS;
 /** Days either side of the usual day that still count as on time. */
 export const ON_TIME_MARGIN_DAYS = 3;
 
@@ -76,7 +78,7 @@ function median(values: number[]): number {
   return ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
 }
 
-function medianAmount(values: string[]): Decimal {
+export function medianAmount(values: string[]): Decimal {
   if (values.length === 0) return new Decimal(0);
   const sorted = values.map((v) => new Decimal(v)).toSorted((a, b) => a.comparedTo(b));
   const mid = Math.floor(sorted.length / 2);

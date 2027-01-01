@@ -20,6 +20,7 @@ import { subscriptions } from "../../services/subscriptions.ts";
 import { savingsView } from "../../services/savings.ts";
 import { listSeries } from "../../services/recurring-list.ts";
 import { buildForecast } from "../../services/forecast.ts";
+import { workspacePredictability } from "../../services/predictability.ts";
 import { lastSync } from "../../services/overview.ts";
 import {
   monthBounds,
@@ -35,7 +36,7 @@ import {
   tagReports,
   type MonthlyPoint,
 } from "../../services/reports.ts";
-import { latestTransactions } from "../../services/transactions.ts";
+import { latestTransactions, transactionInWorkspace } from "../../services/transactions.ts";
 import {
   CategoriesContent,
   ReportsContent,
@@ -45,10 +46,12 @@ import {
   ReportsPage,
   TagsReport,
 } from "./analytics.page.ts";
+import { PredictabilityContent } from "./predictability.page.ts";
 import { ExpensesSummary, PersonalSummary } from "./summary.page.ts";
 import {
   dashboardSchema,
   forecastSchema,
+  predictabilitySchema,
   openMonth,
   previousRange,
   reportFiltersSchema,
@@ -242,8 +245,9 @@ analyticsRoutes.get("/informes/fragment/contingut", async (c) => {
 async function forecastData(c: Context) {
   const workspace = currentWorkspace(c);
   const { horitzo } = forecastSchema.parse(c.req.query());
-  const [forecast, facts, recurrents] = await Promise.all([
+  const [forecast, predictability, facts, recurrents] = await Promise.all([
     buildForecast(workspace, horitzo),
+    workspacePredictability(workspace.id, todayLocal()),
     switcherFacts([workspace.id]),
     listSeries(workspace.id, { statuses: ["active"] }),
   ]);
@@ -254,6 +258,7 @@ async function forecastData(c: Context) {
     props: {
       code: workspace.code,
       forecast,
+      predictability,
       accountLabel:
         account?.accountCount === 1
           ? (account.accountName ?? "Compte")
@@ -276,4 +281,46 @@ analyticsRoutes.get("/previsio/fragment/grafic", async (c) => {
   pushUrl(c, `/e/${props.code}/previsio${horitzo === 90 ? "" : `?horitzo=${horitzo}`}`);
 
   return fragment(c, ForecastContent(props));
+});
+
+async function predictabilityData(c: Context) {
+  const workspace = currentWorkspace(c);
+  const { mes } = predictabilitySchema.parse(c.req.query());
+  const [result, recurrents] = await Promise.all([
+    workspacePredictability(workspace.id, todayLocal()),
+    listSeries(workspace.id, { statuses: ["active"] }),
+  ]);
+  const last = result.months.at(-1) ?? null;
+  const selected = result.months.find(({ month }) => month === mes) ?? last;
+
+  return {
+    /** Without the month, the page opens on the last one. */
+    query: selected === last ? "" : `?mes=${selected?.month ?? ""}`,
+    props: {
+      code: workspace.code,
+      result,
+      selected,
+      movements: await Promise.all(
+        (selected?.causes ?? []).map(({ id }) => transactionInWorkspace(id, workspace.id)),
+      ),
+      recurrents: recurrents.length,
+    },
+  };
+}
+
+analyticsRoutes.get("/previsio/previsibilitat", async (c) => {
+  const { props } = await predictabilityData(c);
+
+  return page(
+    c,
+    await workspacePage(c, "Previsibilitat", PredictabilityContent(props), { legacy: false }),
+  );
+});
+
+analyticsRoutes.get("/previsio/previsibilitat/fragment/mes", async (c) => {
+  const { query, props } = await predictabilityData(c);
+
+  pushUrl(c, `/e/${props.code}/previsio/previsibilitat${query}`);
+
+  return fragment(c, PredictabilityContent(props));
 });

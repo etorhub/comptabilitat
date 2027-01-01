@@ -8,6 +8,7 @@ import { Amount, CategoryChip, Icon, PageHead, Tabs } from "../../components/ui.
 import type { Html } from "../../lib/html.ts";
 import {
   balance,
+  capitalized,
   estimate,
   monthName,
   onDay,
@@ -19,6 +20,7 @@ import type { LedgerKind } from "../../db/schema/index.ts";
 import { money as decimal } from "../../lib/money.ts";
 import { addDays, daysBetween, formatMonth } from "../../lib/time.ts";
 import type { Forecast } from "../../services/forecast.ts";
+import type { Predictability } from "../../services/predictability-rules.ts";
 import {
   type MonthlyPoint,
   type PeriodFigures,
@@ -39,6 +41,7 @@ import {
   TrendPanel,
   TrendTable,
 } from "./analytics.fragment.ts";
+import { ForecastTabs, marginSentence } from "./predictability.page.ts";
 import { reportFiltersToQuery, type ReportFilters } from "./analytics.schema.ts";
 
 const HOME_HORIZONS = [30, 90];
@@ -588,6 +591,7 @@ export function TagsReport(props: TagsReportProps): Html {
 export interface ForecastPageProps {
   code: string;
   forecast: Forecast;
+  predictability: Predictability;
   /** Where today's balance sits: one account's name, or how many there are. */
   accountLabel: string;
   /** Confirmed recurrents, for the tab. */
@@ -671,10 +675,6 @@ function Figures({ forecast, accountLabel }: ForecastPageProps): Html {
       `Rang: ${rounded(range.low)} – ${rounded(range.high)}`,
     )}
   </section>` as Html;
-}
-
-function capitalized(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /**
@@ -793,7 +793,8 @@ function Aside({ code, forecast, canConfigure }: ForecastPageProps): Html {
 }
 
 export function ForecastContent(props: ForecastPageProps): Html {
-  const { code, forecast, recurrents } = props;
+  const { code, forecast, recurrents, predictability } = props;
+  const margin = marginSentence(predictability);
 
   return html`<div id="previsio-contingut" class="previsio">
     ${PageHead({
@@ -814,14 +815,7 @@ export function ForecastContent(props: ForecastPageProps): Html {
         )}
       </div>`,
     })}
-    ${Tabs([
-      { href: `/e/${code}/previsio`, label: "Saldo previst", active: true },
-      {
-        href: `/e/${code}/previsio/recurrents`,
-        label: "Recurrents",
-        count: recurrents,
-      },
-    ])}
+    ${ForecastTabs(code, "saldo", recurrents)}
 
     <div class="previsio-resposta">
       <p>${forecastAnswer(forecast)}</p>
@@ -829,6 +823,13 @@ export function ForecastContent(props: ForecastPageProps): Html {
         Comptant els rebuts recurrents confirmats i la teva despesa habitual, uns
         ${rounded(forecast.dailySpend)} al dia.
       </p>
+      ${
+        margin === ""
+          ? ""
+          : html`<p class="page-sub">
+            ${margin} <a href="/e/${code}/previsio/previsibilitat">Com es calcula</a>
+          </p>`
+      }
       ${laterBreach(forecast)}
     </div>
 
