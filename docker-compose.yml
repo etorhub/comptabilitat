@@ -37,6 +37,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Tailscale hi arriba per aquest port del NAS: `tailscale serve` hi posa
+    # l'HTTPS i ho passa a http://127.0.0.1:8010. El 8000 del NAS es de Portainer.
+    ports:
+      - "8010:8000"
     # La comprovacio de salut es la de la imatge: GET /salut.
     networks: [interna, externa]
 
