@@ -42,7 +42,7 @@ const normal: TransactionView = {
   notes: "",
   tags: ["salut"],
   isExcluded: false,
-  covered: "0.00",
+  counted: "-45.20",
   isMasked: false,
   seriesId: null,
   seriesLabel: null,

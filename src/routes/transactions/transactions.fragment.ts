@@ -84,6 +84,12 @@ function bankText(transaction: TransactionView): string {
   return same ? "" : transaction.description;
 }
 
+/** How much of an expense linked income pays for. Of anything else, zero. */
+function coveredOf({ amount, counted }: TransactionView) {
+  const isExpense = decimal(amount).isNegative();
+  return isExpense ? decimal(counted).minus(decimal(amount)) : decimal("0");
+}
+
 /** System facts about a movement. Badges, so they do not look like the person's tags. */
 function Flags({ code, transaction }: { code: string; transaction: TransactionView }): Html {
   return html`${
@@ -108,12 +114,12 @@ function Flags({ code, transaction }: { code: string; transaction: TransactionVi
       ? Badge(`Compta el ${shortDate(transaction.reportingDate)}`, "calendar")
       : ""
   }${transaction.isExcluded ? Badge("Fora dels informes", "eye-off") : ""}${
-    decimal(transaction.covered).isZero()
+    coveredOf(transaction).isZero()
       ? ""
       : Badge(
-          decimal(transaction.covered).gte(decimal(transaction.amount).abs())
+          coveredOf(transaction).gte(decimal(transaction.amount).abs())
             ? "Coberta"
-            : `Coberta: ${balance(transaction.covered)}`,
+            : `Coberta: ${balance(coveredOf(transaction).toFixed(2))}`,
           "check",
         )
   }` as Html;
@@ -1534,7 +1540,7 @@ function CoversSection({
       }
     </li>`;
   };
-  const paused = isExpense && lines.length > 0 && decimal(transaction.covered).isZero();
+  const paused = isExpense && lines.length > 0 && coveredOf(transaction).isZero();
 
   return html`<section class="detall-bloc">
     <span class="t-overline">${isExpense ? "Coberta per" : "Cobreix"}</span>
