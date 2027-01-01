@@ -1,5 +1,11 @@
 # Canvis
 
+## 0.2.5 (2027-01-01)
+
+### Correccions
+
+- count unconfirmed recurrents in the habitual spending (#98)
+
 ## 0.2.4 (2026-12-31)
 
 ### Correccions
