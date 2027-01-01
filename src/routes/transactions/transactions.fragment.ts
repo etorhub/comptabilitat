@@ -29,6 +29,7 @@ import type { Html } from "../../lib/html.ts";
 import { monthName, recentDay, shortDate } from "../../lib/format.ts";
 import { addDays, addMonths, daysBetween, todayLocal } from "../../lib/time.ts";
 import { oobAttributes, oobWrapper } from "../../lib/oob.ts";
+import type { CoverLine, Covers } from "../../services/covers.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import {
   alsoLabel,
@@ -106,7 +107,16 @@ function Flags({ code, transaction }: { code: string; transaction: TransactionVi
     transaction.reportingDate !== transaction.bookingDate
       ? Badge(`Compta el ${shortDate(transaction.reportingDate)}`, "calendar")
       : ""
-  }${transaction.isExcluded ? Badge("Fora dels informes", "eye-off") : ""}` as Html;
+  }${transaction.isExcluded ? Badge("Fora dels informes", "eye-off") : ""}${
+    decimal(transaction.covered).isZero()
+      ? ""
+      : Badge(
+          decimal(transaction.covered).gte(decimal(transaction.amount).abs())
+            ? "Coberta"
+            : `Coberta: ${balance(transaction.covered)}`,
+          "check",
+        )
+  }` as Html;
 }
 
 export interface TableProps {
@@ -1422,6 +1432,7 @@ export interface DetailErrors {
   date?: { value: string; message: string };
   tag?: { value: string; message: string };
   note?: { value: string; message: string };
+  cover?: { value: string; income: string; message: string };
 }
 
 export interface DetailProps {
@@ -1429,6 +1440,7 @@ export interface DetailProps {
   transaction: TransactionView;
   canEdit: boolean;
   rule?: MerchantRule | null;
+  covers?: Covers;
   errors?: DetailErrors;
 }
 
@@ -1465,6 +1477,115 @@ function RuleSection({ code, transaction, canEdit, rule }: DetailProps): Html | 
             ${rule.category === null ? "Posa una regla" : "Canvia la regla"}
           </button>`
         : ""
+    }
+  </section>` as Html;
+}
+
+/** «12 des. 2026», with the year only when it is not the expense's. */
+function coverDay(day: string, beside: string): string {
+  const year = day.slice(0, 4);
+  return year === beside.slice(0, 4) ? shortDate(day) : `${shortDate(day)} ${year}`;
+}
+
+/** What pays for an expense, or which expenses an income pays for. */
+function CoversSection({
+  code,
+  transaction,
+  canEdit,
+  covers,
+  errors,
+  form,
+}: DetailProps & { form: (action: string) => unknown }): Html | "" {
+  if (!covers) return "";
+  const isExpense = decimal(transaction.amount).isNegative();
+  const lines = isExpense ? covers.coveredBy : covers.covers;
+  const error = errors?.cover;
+  if (lines.length === 0 && covers.options.length === 0 && !error) return "";
+
+  const line = ({ id, movement, amount }: CoverLine) => {
+    const day = movement.bookingDate;
+    return html`<li class="detall-cobertura">
+      <span class="m-body">
+        <a
+          class="t-small"
+          href="/e/${code}/moviments?des=${day}&fins=${day}&moviment=${String(movement.id)}"
+          >${movement.title}</a
+        >
+        <span class="t-caption"
+          >${coverDay(day, transaction.bookingDate)}${
+            movement.transferGroupId ? " · D'un altre espai" : ""
+          }</span
+        >
+      </span>
+      <span class="amt t-small">${balance(amount)}</span>
+      ${
+        canEdit && isExpense
+          ? html`<form ${form("cobertures/treure")}>
+              <input type="hidden" name="cobertura" value="${String(id)}" />
+              <button
+                type="submit"
+                class="btn btn-ghost btn-sm btn-icon"
+                aria-label="Treu el lligam amb ${movement.title}"
+              >
+                ${Icon("x", "xs")}
+              </button>
+            </form>`
+          : ""
+      }
+    </li>`;
+  };
+  const paused = isExpense && lines.length > 0 && decimal(transaction.covered).isZero();
+
+  return html`<section class="detall-bloc">
+    <span class="t-overline">${isExpense ? "Coberta per" : "Cobreix"}</span>
+    ${lines.length > 0 ? html`<ul class="detall-cobertures">${lines.map(line)}</ul>` : ""}
+    ${
+      paused
+        ? html`<p class="help">
+            Ara no compta: un dels dos moviments és fora dels informes o és un traspàs entre
+            comptes d'aquest espai.
+          </p>`
+        : ""
+    }
+    ${
+      covers.options.length > 0
+        ? html`<form class="detall-nota" ${form("cobertures")}>
+            ${
+              lines.length > 0
+                ? html`<p class="t-small">Queden ${balance(covers.left)} per cobrir.</p>`
+                : html`<p class="help">
+                    Si han entrat diners per pagar-la, tria'ls: la part coberta no comptarà ni
+                    com a despesa ni com a ingrés.
+                  </p>`
+            }
+            <label class="label" for="detall-ingres">Diners que la cobreixen</label>
+            <select class="select" id="detall-ingres" name="ingres">
+              <option value="">Tria un ingrés</option>
+              ${covers.options.map(
+                ({ movement, left }) => html`<option
+                  value="${String(movement.id)}"
+                  ${error?.income === String(movement.id) ? raw("selected") : ""}
+                >
+                  ${balance(left)} · ${coverDay(movement.bookingDate, transaction.bookingDate)} ·
+                  ${movement.title}${movement.transferGroupId ? " (un altre espai)" : ""}
+                </option>`,
+              )}
+            </select>
+            <label class="label" for="detall-cobert">Import</label>
+            <input
+              class="input"
+              id="detall-cobert"
+              type="text"
+              inputmode="decimal"
+              name="import_cobert"
+              maxlength="20"
+              placeholder="Tot el que es pugui"
+              value="${error?.value ?? ""}"
+            />
+            ${fieldError(error?.message)}
+            <button type="submit" class="btn btn-sm">Lliga'ls</button>
+          </form>`
+        : fieldError(error?.message)
     }
   </section>` as Html;
 }
@@ -1586,7 +1707,7 @@ export function Detail(props: DetailProps): Html {
       }
     </section>
 
-    ${RuleSection(props)} ${BankSection({ transaction })}
+    ${CoversSection({ ...props, form })} ${RuleSection(props)} ${BankSection({ transaction })}
 
     ${
       canEdit

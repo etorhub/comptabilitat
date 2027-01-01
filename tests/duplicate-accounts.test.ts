@@ -507,6 +507,8 @@ describe("joining the copies", () => {
        where contype = 'f' and confrelid = 'transactions'::regclass order by 1`);
     expect(rows.map((row) => row.name)).toEqual([
       "chat_action_items",
+      "expense_covers",
+      "expense_covers",
       "recurring_occurrences",
       "utility_bills",
     ]);

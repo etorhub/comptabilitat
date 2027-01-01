@@ -378,6 +378,23 @@ signature keeps that espai's id and the screen never names it. When the pair
 appears after the series was confirmed as income, the series is kept and takes
 the new signature: a second one would count the money twice.
 
+## Why a covered expense leaves both sides, in the month of the expense
+
+A boiler paid with money sent from another espai looked like a bad month and
+nothing else: the expense counted, the transfer did not, and for a year the
+forecast expected a twelfth of a boiler every month. Calling the transfer income
+would have fixed the result and inflated both totals. So a person links the two
+(`expense_covers`) and the covered part is in neither.
+
+It is taken from the month of the expense because that is the month somebody
+looks at and asks what happened. The income leaves its own month by the same
+amount, so a whole year adds up the same.
+
+`countedAmount` in `services/filters.ts` is the only place that knows. Every sum
+of income or spending uses it; balances, bills and lists keep the bank's amount.
+A link counts only while both movements do: otherwise, leaving the income out of
+the reports would also hide an expense nobody paid for.
+
 ## Why the kind belongs to the espai, and decides so little
 
 An account cannot carry it: Resum, the forecast, the alerts and the members are

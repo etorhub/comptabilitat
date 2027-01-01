@@ -267,7 +267,11 @@ function PeriodTotals(f: PeriodFigures): Html {
     ${Figure(
       "Despeses",
       Amount(spent),
-      `Fixes ${rounded(f.fixedExpenses)} · variables ${rounded(f.variableExpenses)}`,
+      `Fixes ${rounded(f.fixedExpenses)} · variables ${rounded(f.variableExpenses)}${
+        decimal(f.covered).isZero()
+          ? ""
+          : ` · ${balance(f.covered)} d'imprevistos coberts, a part`
+      }`,
     )}
     ${Figure("Estalvi", Amount(f.saving), `${rounded(f.savingPerMonth)} de mitjana al mes`)}
     ${Figure(

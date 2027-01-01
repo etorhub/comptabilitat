@@ -196,6 +196,12 @@ function VariableSpending({
         <p class="t-caption">
           Amb <span class="num">${balance(month.fixedExpenses)}</span> de despeses fixes, has gastat
           <span class="num">${balance(month.expenses)}</span>.
+          ${
+            money(month.covered).isZero()
+              ? ""
+              : html`A part, <span class="num">${balance(month.covered)}</span> d'imprevistos
+                  coberts.`
+          }
         </p>
       </div>
       ${

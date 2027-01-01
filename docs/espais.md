@@ -117,6 +117,29 @@ confirmada, resta a l'un i suma a l'altre. Si un mes no arriba, avisa com qualse
 recurrent. A la pantalla només hi diu «un altre espai», perquè qui la mira potser no té
 accés a l'altre.
 
+## Imprevistos coberts
+
+Quan entren diners per pagar una despesa imprevista, es poden lligar: al detall de la despesa,
+a **Moviments**, l'apartat **Coberta per** deixa triar un o més ingressos, o traspassos d'un
+altre espai, i quina part en paguen. Ho fa qui pot classificar, es pot desfer i no canvia cap
+categoria. Cap procés automàtic no en crea.
+
+- La part coberta deixa de comptar com a despesa i com a ingrés a Informes, Resum i Estalvi, i
+  a la despesa habitual de la Previsió. Informes diu a sota quant s'ha cobert.
+- Es resta al mes de la despesa, encara que els diners arribin en un altre.
+- Si només se'n cobreix una part, la resta continua sent despesa. Si sobren diners, el que
+  sobra compta com abans.
+- Els saldos, els imports de Moviments i els rebuts no es toquen. Els segells d'Estalvi ja
+  posats, tampoc.
+- No es poden triar els ingressos confirmats a Recurrents, que la previsió i la cobertura ja
+  compten cada mes, ni els traspassos entre comptes del mateix espai.
+- L'espai que envia els diners hi veu el mateix traspàs de sempre.
+
+Com que la despesa habitual baixa, l'avís de descobert pot saltar més tard o no saltar.
+
+Si un dels dos moviments es deixa fora dels informes, el lligam no compta mentre hi sigui. Si
+el compte d'un dels dos canvia d'espai, el lligam s'esborra.
+
 ## Moure un compte d'espai
 
 Es fa des de **Administració → Bancs** (cal ser administrador de l'aplicació). Arrossega

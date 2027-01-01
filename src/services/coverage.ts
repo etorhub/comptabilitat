@@ -6,14 +6,14 @@
  * is not a surprise. Money sent to another espai is not a cost of this one.
  */
 
-import { eq, min, sql } from "drizzle-orm";
+import { and, eq, min, sql } from "drizzle-orm";
 
 import { db } from "../db/client.ts";
 import { categories, transactions, type Cadence } from "../db/schema/index.ts";
 import { Decimal, money, toMoneyString, ZERO, type MoneyString } from "../lib/money.ts";
 import { addDays, addMonths } from "../lib/time.ts";
 import { seriesOfClosedAccounts } from "./connections.ts";
-import { countableTransactions } from "./filters.ts";
+import { countableTransactions, countedAmount } from "./filters.ts";
 import { listSeries, seriesHistories } from "./recurring-list.ts";
 import { effectiveReportingDate } from "./reporting-date.ts";
 import { monthsInRange } from "./reports.ts";
@@ -121,7 +121,7 @@ const isYearly = sql`exists (
 )`;
 
 const total = (when = sql`true`) =>
-  sql<string>`coalesce(sum(case when ${when} then -${transactions.amount} else 0 end), 0)`;
+  sql<string>`coalesce(sum(case when ${when} then -${countedAmount} else 0 end), 0)`;
 
 /** The last complete months, never before the first one that is whole. */
 async function costRange(ledgerId: number, today: string): Promise<[string, string]> {
@@ -164,9 +164,9 @@ export async function coverage(
       .from(transactions)
       .leftJoin(categories, eq(categories.id, transactions.categoryId))
       .leftJoin(sql`categories as pare`, sql`pare.id = ${categories.parentId}`)
-      .where(spending)
+      .where(and(spending, sql`${countedAmount} < 0`))
       .groupBy(name, color)
-      .orderBy(sql`sum(-${transactions.amount}) desc`),
+      .orderBy(sql`sum(-${countedAmount}) desc`),
   ]);
 
   const months = monthsInRange(from, to);

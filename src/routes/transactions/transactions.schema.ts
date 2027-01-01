@@ -4,6 +4,7 @@
 
 import { z } from "zod/v4";
 
+import { money, parseFormAmount } from "../../lib/money.ts";
 import { OPERATION_TYPES, type OperationType } from "../../services/concept.ts";
 import type { ParsedQuery } from "../../services/search-query.ts";
 import type { TransactionsFilters } from "../../services/transactions.ts";
@@ -389,6 +390,29 @@ export const noteSchema = z.object({
 /** Whether the reports leave this movement out. */
 export const excludeSchema = z.object({
   exclou: z.enum(["0", "1"]).transform((value) => value === "1"),
+});
+
+/** What covers an expense. Without an amount, as much as the two allow. */
+export const coverSchema = z.object({
+  ingres: z.coerce.number().int().positive().max(2_147_483_647),
+  import_cobert: z
+    .string()
+    .trim()
+    .max(20)
+    .default("")
+    .transform((v, ctx) => {
+      if (v === "") return null;
+      const parsed = parseFormAmount(v);
+      if (parsed === null || money(parsed).isZero()) {
+        ctx.addIssue({ code: "custom", message: "L'import no és vàlid" });
+        return z.NEVER;
+      }
+      return parsed;
+    }),
+});
+
+export const uncoverSchema = z.object({
+  cobertura: z.coerce.number().int().positive().max(2_147_483_647),
 });
 
 export const reportingDateSchema = z.object({

@@ -27,7 +27,7 @@ import { AppError, ConflictError, NotFoundError } from "../lib/http.ts";
 import { Decimal, money, toMoneyString, ZERO, type MoneyString } from "../lib/money.ts";
 import { addDays, addMonths, daysBetween } from "../lib/time.ts";
 import { categoryInWorkspace } from "./categories.ts";
-import { countableTransactions } from "./filters.ts";
+import { countableTransactions, countedAmount } from "./filters.ts";
 import { expectedFlow, HIGH_DAILY_SPEND } from "./forecast.ts";
 import { autoReportingDate, effectiveReportingDate } from "./reporting-date.ts";
 import { isFixedExpense } from "./reports.ts";
@@ -104,14 +104,14 @@ async function monthlySavings(
   fromMonth: string,
   to: string,
 ): Promise<Map<string, MonthSaving>> {
-  const inflow = sql`${transactions.amount}`;
-  const outflow = sql`-${transactions.amount}`;
-  const spent = sql`${isPlain} and ${transactions.amount} < 0`;
+  const inflow = sql`${countedAmount}`;
+  const outflow = sql`-${countedAmount}`;
+  const spent = sql`${isPlain} and ${countedAmount} < 0`;
 
   const rows = await db
     .select({
       month: monthOf,
-      income: total(sql`${isPlain} and ${transactions.amount} > 0`, inflow),
+      income: total(sql`${isPlain} and ${countedAmount} > 0`, inflow),
       fixed: total(sql`${spent} and ${isFixedExpense}`, outflow),
       variable: total(sql`${spent} and not ${isFixedExpense}`, outflow),
       transfers: total(sql`not (${isOwn})`, inflow),
@@ -172,19 +172,13 @@ async function spendByCategory(
       categoryId: groupId,
       name: groupName,
       color: groupColor,
-      fixed: sql<string>`coalesce(sum(case when ${isFixedExpense} then -${transactions.amount} else 0 end), 0)`,
-      amount: sql<string>`sum(-${transactions.amount})`,
+      fixed: sql<string>`coalesce(sum(case when ${isFixedExpense} then -${countedAmount} else 0 end), 0)`,
+      amount: sql<string>`sum(-${countedAmount})`,
     })
     .from(transactions)
     .innerJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(sql`categories as pare`, sql`pare.id = ${categories.parentId}`)
-    .where(
-      and(
-        savingRows(ledgerId, `${fromMonth}-01`, to),
-        isPlain,
-        sql`${transactions.amount} < 0`,
-      ),
-    )
+    .where(and(savingRows(ledgerId, `${fromMonth}-01`, to), isPlain, sql`${countedAmount} < 0`))
     .groupBy(monthOf, groupId, groupName, groupColor);
   return rows.map((row) => ({ ...row, fixed: money(row.fixed), amount: money(row.amount) }));
 }
@@ -568,7 +562,7 @@ async function dailyPoints(
 ): Promise<DayPoint[]> {
   const day = sql<string>`${effectiveReportingDate}::text`;
   const rows = await db
-    .select({ day, amount: sql<string>`sum(${transactions.amount})` })
+    .select({ day, amount: sql<string>`sum(${countedAmount})` })
     .from(transactions)
     .where(
       and(savingRows(ledgerId, `${month}-01`, today), sql`not (${isOwn} and ${isInvestment})`),
