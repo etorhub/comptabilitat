@@ -195,6 +195,9 @@ docker compose exec db psql -U comptabilitat -d comptabilitat \
 
 ## Seguretat
 
+- Aquesta instal·lació la fa servir una sola persona. A **Administració → Accés** hi ha
+  d'haver un sol usuari actiu. Si n'hi ha algun altre, desactiva'l: se li tanquen les sessions
+  i ja no pot entrar, i els espais i els moviments queden igual.
 - Les contrasenyes es desen amb argon2 i les sessions són galetes `httpOnly` + `Secure` +
   `SameSite=Lax`; a la base de dades només hi ha el resum del testimoni.
 - Cada ruta de dades penja d'un espai i el middleware que el resol comprova l'accés abans

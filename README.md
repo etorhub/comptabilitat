@@ -1,6 +1,6 @@
 # Comptabilitat
 
-Self-hosted personal and family accounting. It imports the transactions of your
+Self-hosted personal accounting. It imports the transactions of your
 bank accounts through the [Enable Banking](https://enablebanking.com) API,
 classifies them, and shows balances,
 charts, recurring transactions, overdraft forecasts and exportable reports.
@@ -10,9 +10,10 @@ Three **watertight workspaces** live in it — **Personal**, **Calella** and
 own category plan, its own merchants, its own rules and its own users. **No view
 mixes more than one**: you always work from inside a workspace.
 
-So only you get into Personal; into Pardals, you and your partner; into Calella,
-you and your mother-in-law. Whoever has no access to a workspace sees nothing of
-it, not even that it exists.
+**One person uses this installation.** That is a decision, also for security: one
+account is one password to protect. Several users remain supported and tested:
+access is granted one workspace at a time, and whoever has none to a workspace
+sees nothing of it, not even that it exists.
 
 ## Structure
 
@@ -52,7 +53,7 @@ decided (which is never touched), then the merchant memory. The rest goes to the
 review tray. When you correct a category, the decision is remembered for that
 merchant **in that workspace** and applies to the transactions that arrive from
 then on: a transaction that already has a category is never edited retroactively.
-Your mother-in-law classifying in Calella touches nothing in your Personal.
+Classifying in Calella touches nothing in Personal.
 
 **Forecast.** The detector looks at the categorized history and **only proposes**
 series (`suggested`). The person confirms them (`active`) or dismisses them under

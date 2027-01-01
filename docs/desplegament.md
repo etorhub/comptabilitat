@@ -124,8 +124,12 @@ docker compose exec app bun run cli crea-usuari \
   --email tu@example.com --nom "El teu nom" --password "una-contrasenya-llarga" --admin
 ```
 
-La contrasenya ha de tenir un mínim de 10 caràcters. Per a la resta de la família, des de
-**Administració → Accés** o bé:
+La contrasenya ha de tenir un mínim de 10 caràcters. Fes-ne una de llarga i que no facis
+servir enlloc més: aquest compte ho obre tot.
+
+Aquesta instal·lació la fa servir una sola persona, i amb aquest usuari n'hi ha prou: dona't
+accés als tres espais, com s'explica més avall, i passa al punt 5. Si mai hi ha d'entrar algú
+més, es fa des de **Administració → Accés** o bé:
 
 ```bash
 docker compose exec app bun run cli crea-usuari \

@@ -231,6 +231,9 @@ in progress at `/administracio/tasques`.
 
 ## Watertight workspaces
 
+One person uses this installation today. Several users stay a supported feature:
+do not remove it, and do not relax a check because there is only one account.
+
 Two product guarantees, not implementation details:
 
 1. **Whoever has no access to a workspace gets a 404, never a 403.** «It does
