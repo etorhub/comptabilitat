@@ -769,8 +769,8 @@ function Aside({ code, forecast, canConfigure }: ForecastPageProps): Html {
         Amount(forecast.finalBalance, "estimate"),
       )}
       <p class="t-caption">
-        La despesa habitual és la mitjana diària dels moviments no recurrents dels últims 12
-        mesos. L'import de la llum i altres factures que varien ve de
+        La despesa habitual és la mitjana diària dels últims 12 mesos, sense els recurrents
+        que has confirmat. L'import de la llum i altres factures que varien ve de
         <a href="/e/${code}/subministraments">Subministraments</a>. El rang va de no tenir cap despesa variable a tenir-ne
         ${rounded(forecast.highDailySpend)} al dia.
       </p>

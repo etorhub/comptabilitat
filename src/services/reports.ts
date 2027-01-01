@@ -115,6 +115,17 @@ export const isFixedExpense = sql`exists (
   where recurring_occurrences.transaction_id = ${transactions.id}
 )`;
 
+/**
+ * It belongs to a recurrent somebody confirmed. The spending of a proposal or a
+ * dismissed one is in no schedule, so the daily rate has to count it.
+ */
+const isConfirmedRecurrent = sql`exists (
+  select 1 from recurring_occurrences as aparicio
+  join recurring_series as serie on serie.id = aparicio.series_id
+  where aparicio.transaction_id = ${transactions.id}
+    and serie.status not in ('suggested', 'dismissed')
+)`;
+
 /** Income, expenses (fixed / variable) and result for each month. */
 export async function monthlySeries(
   ledgerIds: number[],
@@ -217,7 +228,7 @@ function daysInMonth(month: string): number {
  * How fast non-recurring spending runs.
  *
  * Booked, not excluded, not a transfer between accounts this installation
- * holds, and not already a recurring occurrence. Income does not reduce it.
+ * holds, and not of a confirmed recurrent. Income does not reduce it.
  * The window is the last twelve complete months: the open month is left out,
  * and a month with nothing counts as zero.
  */
@@ -239,7 +250,7 @@ export async function variableSpendRate(
   const rows = await db
     .select({
       periode,
-      total: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 and not ${isFixedExpense} then -${transactions.amount} else 0 end), 0)`,
+      total: sql<string>`coalesce(sum(case when ${transactions.amount} < 0 and not ${isConfirmedRecurrent} then -${transactions.amount} else 0 end), 0)`,
     })
     .from(transactions)
     .where(and(baseFilter(ledgerIds, dateFrom, dateTo), only))
