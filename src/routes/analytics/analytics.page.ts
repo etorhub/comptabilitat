@@ -8,6 +8,7 @@ import { Amount, CategoryChip, Icon, PageHead, Tabs } from "../../components/ui.
 import type { Html } from "../../lib/html.ts";
 import {
   balance,
+  capitalized,
   estimate,
   monthName,
   onDay,
@@ -19,6 +20,7 @@ import type { LedgerKind } from "../../db/schema/index.ts";
 import { money as decimal } from "../../lib/money.ts";
 import { addDays, daysBetween, formatMonth } from "../../lib/time.ts";
 import type { Forecast } from "../../services/forecast.ts";
+import type { Predictability } from "../../services/predictability-rules.ts";
 import {
   type MonthlyPoint,
   type PeriodFigures,
@@ -40,6 +42,7 @@ import {
   TrendPanel,
   TrendTable,
 } from "./analytics.fragment.ts";
+import { ForecastTabs, marginSentence } from "./predictability.page.ts";
 import { MoneyFlowCard } from "./money-flow.fragment.ts";
 import {
   reportFiltersToQuery,
@@ -643,6 +646,7 @@ export function TagsReport(props: TagsReportProps): Html {
 export interface ForecastPageProps {
   code: string;
   forecast: Forecast;
+  predictability: Predictability;
   /** Where today's balance sits: one account's name, or how many there are. */
   accountLabel: string;
   /** Confirmed recurrents, for the tab. */
@@ -728,11 +732,10 @@ function Figures({ forecast, accountLabel }: ForecastPageProps): Html {
   </section>` as Html;
 }
 
-function capitalized(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/** The bills ahead, by month, each with the balance it leaves behind. */
+/**
+ * The bills ahead, by month, each with the balance it leaves behind.
+ * `data-grafic-dia` ties a row to its day on the chart: `public/grafics.js`.
+ */
 function Upcoming({ code, forecast }: ForecastPageProps): Html {
   const months = Map.groupBy(forecast.events, (event) => event.day.slice(0, 7));
 
@@ -753,8 +756,7 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
             <thead class="visualment-ocult">
               <tr>
                 <th>Dia</th>
-                <th>Rebut</th>
-                <th>Categoria</th>
+                <th>Rebut i categoria</th>
                 <th>Import</th>
                 <th>Saldo previst després</th>
               </tr>
@@ -762,15 +764,15 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
             ${[...months].map(
               ([month, events], index) => html`<tbody>
                 <tr class="day">
-                  <th colspan="4" scope="rowgroup">${capitalized(formatMonth(month))}</th>
+                  <th colspan="3" scope="rowgroup">${capitalized(formatMonth(month))}</th>
                   <th class="r nomes-gran">${index === 0 ? "Saldo després" : ""}</th>
                 </tr>
                 ${events.map(
-                  (event) => html`<tr>
+                  (event) => html`<tr data-grafic-dia="${event.day}">
                     <td class="num previsio-dia">
                       <time datetime="${event.day}">${shortDate(event.day)}</time>
                     </td>
-                    <td class="previsio-nom">
+                    <td class="previsio-nom"><div>
                       ${
                         event.utilityId === null
                           ? html`<span class="m-name">${event.label}</span>`
@@ -780,8 +782,6 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
                               >${event.label}</a
                             >`
                       }
-                    </td>
-                    <td class="previsio-cat">
                       ${
                         event.categoryName
                           ? CategoryChip({
@@ -790,7 +790,7 @@ function Upcoming({ code, forecast }: ForecastPageProps): Html {
                             })
                           : ""
                       }
-                    </td>
+                    </div></td>
                     <td class="r previsio-import">${Amount(event.amount)}</td>
                     <td class="r num previsio-saldo">
                       <span class="nomes-mobil">després:</span> ${balance(event.balanceAfter)}
@@ -848,7 +848,8 @@ function Aside({ code, forecast, canConfigure }: ForecastPageProps): Html {
 }
 
 export function ForecastContent(props: ForecastPageProps): Html {
-  const { code, forecast, recurrents } = props;
+  const { code, forecast, recurrents, predictability } = props;
+  const margin = marginSentence(predictability);
 
   return html`<div id="previsio-contingut" class="previsio">
     ${PageHead({
@@ -869,14 +870,7 @@ export function ForecastContent(props: ForecastPageProps): Html {
         )}
       </div>`,
     })}
-    ${Tabs([
-      { href: `/e/${code}/previsio`, label: "Saldo previst", active: true },
-      {
-        href: `/e/${code}/previsio/recurrents`,
-        label: "Recurrents",
-        count: recurrents,
-      },
-    ])}
+    ${ForecastTabs(code, "saldo", recurrents)}
 
     <div class="previsio-resposta">
       <p>${forecastAnswer(forecast)}</p>
@@ -884,6 +878,13 @@ export function ForecastContent(props: ForecastPageProps): Html {
         Comptant els rebuts recurrents confirmats i la teva despesa habitual, uns
         ${rounded(forecast.dailySpend)} al dia.
       </p>
+      ${
+        margin === ""
+          ? ""
+          : html`<p class="page-sub">
+            ${margin} <a href="/e/${code}/previsio/previsibilitat">Com es calcula</a>
+          </p>`
+      }
       ${laterBreach(forecast)}
     </div>
 

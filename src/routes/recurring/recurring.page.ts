@@ -4,11 +4,12 @@
 
 import { html } from "hono/html";
 
-import { Button, PageHead, Tabs } from "../../components/ui.ts";
+import { Button, PageHead } from "../../components/ui.ts";
 import type { MoneyString } from "../../lib/money.ts";
 import type { Html } from "../../lib/html.ts";
 import type { CategoryGroup } from "../../services/categories.ts";
 import type { SeriesHistory, SeriesView } from "../../services/recurring-list.ts";
+import { ForecastTabs } from "../analytics/predictability.page.ts";
 import { Candidates, Confirmed, CreateForm, Detail, Summary } from "./recurring.fragment.ts";
 
 export interface RecurringPageProps {
@@ -37,15 +38,7 @@ export function RecurringPage(props: RecurringPageProps): Html {
         href: `/e/${code}/previsio`,
       }),
     })}
-    ${Tabs([
-      { href: `/e/${code}/previsio`, label: "Saldo previst" },
-      {
-        href: `/e/${code}/previsio/recurrents`,
-        label: "Recurrents",
-        count: active.length,
-        active: true,
-      },
-    ])}
+    ${ForecastTabs(code, "recurrents", active.length)}
     ${Summary({ series: active })}
     ${Candidates({ code, series: proposals, histories, canEdit })}
 

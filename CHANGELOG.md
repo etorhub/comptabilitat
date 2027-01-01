@@ -1,5 +1,17 @@
 # Canvis
 
+## 0.4.0 (2027-01-01)
+
+### Novetats
+
+- score each month by how much of its spending was foreseen (#101)
+
+## 0.3.0 (2027-01-01)
+
+### Novetats
+
+- link the upcoming bills and the forecast chart (#99)
+
 ## 0.2.5 (2027-01-01)
 
 ### Correccions

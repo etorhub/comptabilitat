@@ -85,16 +85,32 @@ describe("grafics contract", () => {
           high: "95.00",
         },
       ],
-      events: [],
+      events: [
+        {
+          day: "2026-01-02",
+          label: "Lloguer",
+          amount: "-350.00",
+          utilityId: null,
+          isYearly: false,
+          isContribution: false,
+          categorySlug: null,
+          categoryName: null,
+          categoryColor: null,
+          balanceAfter: "90.00",
+        },
+      ],
     };
     const data = payloadOf(ForecastChart(forecast)) as Record<string, unknown>;
     expect(Object.keys(data).toSorted()).toEqual(
-      ["billDays", "history", "points", "threshold"].toSorted(),
+      ["bills", "history", "points", "threshold"].toSorted(),
     );
+    expect(data.bills).toEqual([
+      { day: "2026-01-02", label: "Lloguer", amount: "−350,00\u00a0€" },
+    ]);
     expect(graficsJs).toContain("dades.history");
     expect(graficsJs).toContain("dades.points");
     expect(graficsJs).toContain("dades.threshold");
-    expect(graficsJs).toContain("dades.billDays");
+    expect(graficsJs).toContain("dades.bills");
     expect(graficsJs).not.toContain("dades.historic");
     expect(graficsJs).not.toContain("dades.punts");
   });
@@ -192,13 +208,15 @@ type ChartOptions = {
   legend: { data: { name: string }[] };
   xAxis: { name?: string };
   yAxis: { scale?: boolean };
+  tooltip: { formatter: (items: { axisValue: string }[]) => string };
 };
 
 /** Runs `grafics.js` against a stand-in page and returns the options ECharts got. */
-function optionsFor(type: string, payload: unknown): ChartOptions {
+function optionsFor(type: string, payload: unknown, width = 900): ChartOptions {
   const drawn: ChartOptions[] = [];
   const node = {
     clientHeight: 320,
+    clientWidth: width,
     getAttribute: () => type,
     setAttribute() {},
     removeAttribute() {},
@@ -208,10 +226,14 @@ function optionsFor(type: string, payload: unknown): ChartOptions {
     isDisposed: () => false,
     setOption: (o: ChartOptions) => drawn.push(o),
     resize() {},
+    on() {},
   };
   const window = {
     Grafics: { dibuixaTots() {} },
-    echarts: { init: () => chart },
+    echarts: {
+      init: () => chart,
+      format: { encodeHTML: (text: string) => text.replaceAll("<", "&lt;") },
+    },
     addEventListener() {},
     matchMedia: () => ({ addEventListener() {} }),
   };
@@ -227,6 +249,40 @@ function optionsFor(type: string, payload: unknown): ChartOptions {
   return drawn[0];
 }
 
+describe("the forecast tooltip", () => {
+  const days = Array.from({ length: 90 }, (_, i) =>
+    new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
+  );
+  const bills = [
+    { day: "2026-01-10", label: "Lloguer <b>", amount: "−350,00 €" },
+    { day: "2026-01-10", label: "Aigua", amount: "−44,00 €" },
+    { day: "2026-01-11", label: "Nòmina", amount: "+900,00 €" },
+  ];
+  const tooltipAt = (day: string, width: number) =>
+    optionsFor(
+      "previsio",
+      {
+        history: [],
+        points: days.map((d) => ({ day: d, expected: 1, low: 1, high: 1 })),
+        threshold: 0,
+        bills,
+      },
+      width,
+    ).tooltip.formatter([{ axisValue: day }]);
+
+  test("names every bill of the day, escaped, and no other", () => {
+    const text = tooltipAt("2026-01-10", 900);
+    expect(text).toContain("Lloguer &lt;b>  −350,00 €");
+    expect(text).toContain("Aigua");
+    expect(text).not.toContain("Nòmina");
+  });
+
+  test("a day under the dot of a bill names it with its own date", () => {
+    expect(tooltipAt("2026-01-12", 400)).toContain("11 gen. · Nòmina");
+    expect(tooltipAt("2026-01-12", 1200)).not.toContain("Nòmina");
+  });
+});
+
 describe("the forecast scale", () => {
   function forecastFrom(balance: number, threshold: number) {
     const options = optionsFor("previsio", {
@@ -236,7 +292,7 @@ describe("the forecast scale", () => {
       ],
       points: [{ day: "2026-01-02", expected: balance, low: balance, high: balance }],
       threshold,
-      billDays: [],
+      bills: [],
     });
     return {
       drawn: options.series.some((s) => s.name === "Llindar"),

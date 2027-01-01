@@ -163,3 +163,12 @@ export function openMonth(
 export const forecastSchema = z.object({
   horitzo: z.coerce.number().int().min(7).max(365).default(90),
 });
+
+/** `?mes=2026-10`. Anything else shows the last closed month. */
+export const predictabilitySchema = z.object({
+  mes: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional()
+    .catch(undefined),
+});
